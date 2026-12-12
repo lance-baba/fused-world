@@ -180,6 +180,35 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
             f.land.update(f.camera,.03,swimmer);
             return first>=0&&first===fish.tapped;
         }""",name),name
+    # Track real fish transforms over eight seconds without GPU readbacks.
+    for view,count,species in [('reef',24,7),('lotus',14,4)]:
+        report=page.evaluate("""([view,count])=>{
+          const f=__fw; f.setView(view); f.step();
+          const school=f.hero.view().children.find(m=>m.visible&&m.material.uniforms?.swim);
+          const {pose,swim}=school.material.uniforms;
+          const types=new Set();
+          school.geometry.attributes.coat.array.forEach((x,i)=>{
+            if(i%4===3&&x>=10)types.add(x)
+          });
+          let stride=0,yaw=0,prev;
+          for(let i=0;i<240;i++){
+            f.hero.update(1/30);f.hero.view();
+            const now=pose.value.slice(0,count).map((m,j)=>{
+              const e=m.elements;
+              return [e[12],e[14],Math.atan2(e[8],e[10]),swim.value[j].x];
+            });
+            if(prev)now.forEach(([x,z,a,phase],j)=>{
+              const [px,pz,b,t]=prev[j];
+              if(!(phase>t))throw Error('Tail phase stalled');
+              yaw=Math.max(yaw,Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b))));
+              stride=Math.max(stride,Math.hypot(x-px,z-pz));
+            });
+            prev=now;
+          }
+          return [types.size,stride,yaw,f.hero.state.diving];
+        }""",[view,count])
+        print(view,report,flush=True)
+        assert report[0]==species and 0<report[1]<.11 and 0<report[2]<.17 and report[3], report
     page.evaluate("__fw.setView('trail')")
     page.locator('#paneltab').tap()
     page.locator('#effects').tap()

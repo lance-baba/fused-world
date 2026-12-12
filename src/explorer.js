@@ -163,7 +163,7 @@ function makeTraveller(scene,depth,env,shadows){
 
 const TRAILHEADS={
   walk:[12,23,0],swim:[12,-62,0],trail:[76,376,0],lakeside:[-270,418.2,2.45],
-  pier:[138,376.6,0],catwalk:[42.6,39.4,-.07],burrow:[37.62,55.1,-.1],duckling:[75.95,26.25,-.04],
+  lotus:[-265,452,0],reef:[12,-62,0],pier:[138,376.6,0],catwalk:[42.6,39.4,-.07],burrow:[37.62,55.1,-.1],duckling:[75.95,26.25,-.04],
   vineyard:[-114,265,0],shrine:[280,541,0],rampart:[-108,503,Math.PI],
   waterfront:[148,395,-1.46],meadow:[38,48,-.32]
 };
@@ -256,6 +256,7 @@ function createExplorer({navigation,life,scene,depth,env,shadows,camera,orbit,la
     if(name==='pier')s.yaw=-.86;
     const bed=floor(x,z);
     s.swimming=bed< -1.25;s.y=s.swimming?0:bed;
+    if(name==='reef'||name==='lotus'){s.depth=Math.min(2.6,-bed-.73);perspective(true)}
     hero.show(true);hero.pose(s,1);
     $('travel').hidden=false;$('panelhide').click();labels();update(0);
   }
@@ -468,8 +469,9 @@ function makeDiveScene(player,floor,noise){
   const swimmer=new THREE.Mesh(player.geometry,player.material);
   swimmer.frustumCulled=false;
   scene.add(dome,bottom,swimmer);
-  // Silver reef fish and rising bubbles share a single moving vertex buffer.
-  const shapes=[],colors=[],idx=[],sphere=new THREE.SphereGeometry(1,8,5);
+  const schools=new Map();
+  let current;
+  const colors=[],idx=[],sphere=new THREE.SphereGeometry(1,8,5);
   const verts=sphere.attributes.position.array;
   function piece(tint){
     const base=colors.length/4,c=new THREE.Color(tint);
@@ -477,13 +479,12 @@ function makeDiveScene(player,floor,noise){
     for(let j=0;j<verts.length;j+=3)colors.push(c.r,c.g,c.b,.38);
     return base*3;
   }
-  for(let i=0;i<11;i++)shapes.push([piece(i%3===0?0xefad4f:0x549bab),piece(0xe6b659),piece(0x132231)]);
   const bubbles=Array.from({length:14},()=>piece(0xbfe4ed));
   const shoal=new THREE.BufferGeometry(),xyz=new THREE.BufferAttribute(new Float32Array(colors.length/4*3),3);
   shoal.setAttribute('position',xyz);
   shoal.setAttribute('normal',new THREE.Float32BufferAttribute(Array.from({length:colors.length/4},()=>[0,.87,.49]).flat(),3));
   shoal.setAttribute('paint',new THREE.Float32BufferAttribute(colors,4));shoal.setIndex(idx);
-  const fish=new THREE.Mesh(shoal,player.material);fish.frustumCulled=false;scene.add(fish);
+  const foam=new THREE.Mesh(shoal,player.material);foam.frustumCulled=false;scene.add(foam);
   function oval(k,x,y,z,w,h,d){
     for(let i=0;i<verts.length;i+=3){
       xyz.array[k+i]=x+w*verts[i];xyz.array[k+i+1]=y+h*verts[i+1];xyz.array[k+i+2]=z+d*verts[i+2];
@@ -500,14 +501,20 @@ function makeDiveScene(player,floor,noise){
       p.needsUpdate=true;
     }
     const head=player.rotation.y;
-    for(let i=0;i<shapes.length;i++){
-      const [body,tail,eye]=shapes[i],a=t*.36+i*.83;
-      const X=player.position.x+Math.sin(a)*4,Y=Math.min(-.32,player.position.y+.52+.68*Math.sin(a*2+i)),Z=player.position.z-3.2+Math.cos(a)*1.35;
-      const dir=Math.sign(Math.cos(a));
-      oval(body,X,Y,Z,.183,.068,.045);
-      oval(tail,X-dir*.177,Y,Z+.039*Math.sin(a*25),.052,.075,.012);
-      oval(eye,X+dir*.11,Y+.019,Z+.034,.014,.014,.014);
+    const lake=Math.hypot(.6*(player.position.x+265),player.position.z-467)<47||
+      Math.hypot(.83*(player.position.x-273),player.position.z-678)<58;
+    if(!schools.has(lake)){
+      const types=lake?LAKE_FISH:SEA_FISH.slice(0,24);
+      const motion=fishMotion(types,true);
+      const mesh=new THREE.Mesh(fishGeometry(types,true),motion.skin);
+      mesh.frustumCulled=false;scene.add(mesh);
+      schools.set(lake,{mesh,motion});
     }
+    if(current)current.mesh.visible=false;
+    current=schools.get(lake);current.mesh.visible=true;
+    current.motion.update(t,null,player,floor);
+    foam.visible=player.visible;
+    if(!foam.visible)return scene;
     for(let i=0;i<bubbles.length;i++){
       const k=(t*.61+i*.167)%1,r=.009+.012*k;
       const y=player.position.y+.11+k*2.3;
