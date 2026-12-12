@@ -1,0 +1,11 @@
+融合世界 v5.1 · SDF 海岛
+
+fused-world-v5.1.html 是单文件交付版。
+fused-world-v5.1-test.html 是同一场景加上 15 秒计时工具。
+
+iPhone 建议用 Safari 打开 https://lance-baba.github.io/fused-world/
+iOS「文件」应用的预览可能不会执行网页脚本。可将此 ZIP 下载至「文件」留存。
+电脑可使用现代浏览器打开 HTML。WebGPU 需要浏览器支持和安全上下文，可用 HTTPS 或 localhost 运行。
+
+进入测试版后点「信息」中的「测试 15 秒」，保持页面在前台。测试结束会显示平均 FPS、P95 帧时及起始和结束分辨率。
+融合世界使用 WebGL2。Bottle Sea 原版是独立的 WebGPU 场景。

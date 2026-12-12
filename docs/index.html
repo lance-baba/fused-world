@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<title>融合世界 v5.1 · 海岛验收</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+html{color-scheme:light;scroll-behavior:smooth}
+body{margin:0;color:#142d36;background:#f5f6f1;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif}
+main{max-width:970px;padding:0 max(18px,env(safe-area-inset-left)) max(28px,env(safe-area-inset-bottom));margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 0 16px;gap:8px}
+h1,h2,p,figure{margin:0}
+h1{font-size:24px;font-weight:680;letter-spacing:1px}
+small{font:600 13px ui-monospace,monospace;color:#0d6b70;letter-spacing:0}
+header a{font-weight:600}
+a{text-decoration:none;color:#10656c}
+section{padding:26px 0;border-bottom:1px solid #ccd8d4}
+section:first-of-type{padding-top:0}
+h2{font-size:20px;letter-spacing:.5px;margin:0 0 10px}
+p,figcaption{color:#4c6266;font-size:14px}
+img{max-width:100%;display:block;width:100%;border-radius:12px;background:#d3dadd}
+#hero{position:relative;background:#123036;border-radius:16px;overflow:hidden;display:block}
+#hero img{border-radius:0;aspect-ratio:1.95;object-fit:cover}
+#hero strong{position:absolute;bottom:0;left:0;right:0;padding:50px 16px 13px;color:white;background:linear-gradient(transparent,#04141baa);font-size:16px}
+.links,.gallery,.compare{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.links{margin:14px 0}
+.links a,button{font:inherit;display:flex;justify-content:center;align-items:center;text-align:center;min-height:48px;border:1px solid #98b7b6;border-radius:11px;color:#075a61;padding:6px;background:#f9faf7;cursor:pointer;line-height:1.35}
+.links .primary,button[aria-selected="true"]{background:#075a61;color:#fff;border-color:#075a61}
+.tags{display:flex;gap:7px;margin:14px 0}
+button{min-height:42px;flex:1;font-size:14px}
+.gallery{margin-top:13px}
+.gallery img{aspect-ratio:402/874;object-fit:contain}
+figcaption{padding-top:6px;font-size:13px}
+.compare figure{display:grid;gap:3px;align-content:start}
+.compare figcaption{font-weight:600;color:#143c42}
+#count{font-weight:600;color:#07685d;margin-top:10px}
+#downloads a{display:flex;align-items:center;justify-content:space-between;min-height:50px;border-top:1px solid #d8dfdb}
+#downloads span{font-size:13px;font-weight:400;color:#51686e}
+#downloads{border:0}
+@media(min-width:700px){.gallery{grid-template-columns:repeat(4,minmax(0,1fr))}#hero img{aspect-ratio:2.6}.links{grid-template-columns:1fr 1fr 1fr}.links a:last-child{grid-column:auto}h1{font-size:30px}}
+@media(max-width:699px){.links a:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>融合世界 <small>v5.1</small></h1><a href="#downloads">下载文件 ↓</a></header>
+<section>
+<a id="hero" href="release-port.png"><img src="release-port.png" alt="村港与原版海面"><strong>村港 · 可选扩展</strong></a>
+<div class="links">
+<a class="primary" href="test.html">进入真机测试</a>
+<a href="scene.html">运行交付版</a>
+<a href="scene.html#bottle-sea">Bottle Sea · WebGPU</a>
+</div>
+<p>请用 Safari 打开。真机测试版在交付版上增加了计时工具。载入后点右上角「信息」，开始 15 秒测试。可分别在全景和村港各测一次。</p>
+</section>
+<section>
+<h2>竖屏渲染截图</h2>
+<p>云端浏览器渲染，402 × 874。轻点图片查看原尺寸。</p>
+<div class="gallery">
+<figure><a href="mob-panorama.png"><img src="mob-panorama.png" alt="默认海岸"></a><figcaption>默认海岸</figcaption></figure>
+<figure><a href="mob-port.png"><img src="mob-port.png" alt="村港"></a><figcaption>村港</figcaption></figure>
+<figure><a href="mob-west.png"><img loading="lazy" src="mob-west.png" alt="西礁"></a><figcaption>西礁</figcaption></figure>
+<figure><a href="mob-over.png"><img loading="lazy" src="mob-over.png" alt="群岛"></a><figcaption>群岛</figcaption></figure>
+</div>
+</section>
+<section>
+<h2>同机位画面对照</h2>
+<p>下方两张图来自同一云端浏览器，固定机位和模拟步长，关闭额外场景。只比较画布，未包含控制面板。</p>
+<div class="tags" role="tablist">
+<button data-mode="panorama" role="tab" aria-selected="true">全景</button>
+<button data-mode="island" role="tab" aria-selected="false">海岛</button>
+<button data-mode="grass" role="tab" aria-selected="false">草地近景</button>
+</div>
+<div class="compare">
+<figure><a id="left" href="ref-panorama.png"><img id="a" width="448" style="aspect-ratio:1.6" src="ref-panorama.png" alt="原版"></a><figcaption>v5 原版</figcaption></figure>
+<figure><a id="right" href="release-panorama.png"><img id="b" width="448" style="aspect-ratio:1.6" src="release-panorama.png" alt="保真版"></a><figcaption>v5.1 保真版</figcaption></figure>
+</div>
+<div id="count" aria-live="polite"></div>
+</section>
+<section id="downloads">
+<h2>下载文件</h2>
+<a href="fused-world-v5.1.zip" download>交付版和计时版 ZIP <span>2.50 MB ↓</span></a>
+<a href="scene.html" download="fused-world-v5.1.html">单文件 HTML <span>1.67 MB ↓</span></a>
+<a href="test.html" download="fused-world-v5.1-test.html">计时版 HTML <span>1.68 MB ↓</span></a>
+<a href="v5.1-source.zip" download>场景源码和构建工具 <span>ZIP ↓</span></a>
+<a href="v5.1-proof.zip" download>完整画面对照 <span>5.73 MB ↓</span></a>
+<p>融合世界使用 WebGL2。独立的 Bottle Sea 需要浏览器支持 WebGPU。帧率数据只在本机显示。</p>
+<p style="margin-top:12px"><a href="https://github.com/lance-baba/fused-world">在 GitHub 查看源码和提交记录 ↗</a></p>
+</section>
+</main>
+<script>
+let generation=0;
+const el=id=>document.getElementById(id);
+const modeButtons=Array.from(document.querySelectorAll('[data-mode]'));
+async function pair(mode){
+ const stamp=++generation;
+ el('count').textContent='正在比对画面…';
+ for(let m of modeButtons)m.setAttribute('aria-selected',String(m.dataset.mode===mode));
+ const a=el('a'),b=el('b');
+ a.src=el('left').href='ref-'+mode+'.png';
+ b.src=el('right').href='release-'+mode+'.png';
+ try{
+   await Promise.all([a.decode(),b.decode()]);
+   if(stamp!==generation)return;
+   const w=a.naturalWidth,h=a.naturalHeight;
+   if(!w||w!==b.naturalWidth||h!==b.naturalHeight)throw Error();
+   // Check the lossless PNG files first. Some browsers perturb canvas readback.
+   const data=await Promise.all([a.src,b.src].map(async url=>{
+     const response=await fetch(url,{cache:'force-cache'});
+     if(!response.ok)throw Error(response.status);
+     const buf=new Uint8Array(await response.arrayBuffer());
+     if(buf[0]!==137||buf[1]!==80||buf[2]!==78||buf[3]!==71)throw Error('PNG');
+     return buf
+   }));
+   if(stamp!==generation)return;
+   if(data[0].length===data[1].length&&data[0].every((v,i)=>v===data[1][i])){
+     el('count').textContent=w+' × '+h+' · 文件逐字节一致，0 个像素不同';
+     return;
+   }
+   const c=document.createElement('canvas');c.width=w;c.height=h;
+   const ctx=c.getContext('2d',{willReadFrequently:true});
+   function read(im){ctx.clearRect(0,0,w,h);ctx.drawImage(im,0,0);return new Uint32Array(ctx.getImageData(0,0,w,h).data.buffer)}
+   let l=read(a),r=read(b),d=0;
+   for(let i=0;i<l.length;i++)if(l[i]!==r[i])d++;
+   el('count').textContent=w+' × '+h+' · '+d.toLocaleString()+' 个像素不同';
+ }catch(e){console.warn(String(e));if(stamp===generation)el('count').textContent='本机无法读取像素，请点开两张图查看。'}
+}
+for(let m of modeButtons)m.onclick=()=>pair(m.dataset.mode);
+pair('panorama')
+</script></body></html>
