@@ -59,7 +59,7 @@ function lakeMirror(renderer,meshes){
     source.getWorldDirection(dir);
     const change=dir.dot(lastDir),distance=source.position.distanceToSquared(lastPos);
     tick++;
-    if(change>.989&&cam.aspect===source.aspect&&distance<6&&abs(uniforms.evening.value-lastLight)<.15){
+    if(change>.989&&cam.aspect===source.aspect&&abs(cam.fov-source.fov-13)<1&&distance<6&&abs(uniforms.evening.value-lastLight)<.15){
       if(tick<(quality<.79?9:5)||distance<.24&&t-lastTime<2)return;
     }
     tick=0;lastTime=t;lastLight=uniforms.evening.value;

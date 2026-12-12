@@ -1,8 +1,15 @@
-# 风铃群岛 Windvale · v0.1.7
+# 风铃群岛 Windvale · v0.1.8
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=017) · [六组画面对比](https://lance-baba.github.io/fused-world/windvale/compare-017.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.7.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.7.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=018) · [六组画面对比](https://lance-baba.github.io/fused-world/windvale/compare-018.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.8.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.8.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.8 风中旅人
+
+- 在启程坡打开「行旅设置」里的「定格旅拍」，看旅人脸上的雀斑、青绿的虹膜和羽饰。切换到半身，转到背面可以看见两条长短不同的围巾飘带、束发扣和行囊。黄昏、阵雨和晴天都可以拍。
+- 按住疾跑，观察蹬地、抬膝和摆臂。游到北岸双瀑，靠近瀑布西侧的岩壁向上爬。陡壁上的手脚跟着攀升距离交替移动。滑翔转弯时，双手会跟随握把一起倾斜。
+- 手机点设置即可暂停当下动作，再点「定格旅拍」。拖动环绕，双指缩放，「反向」绕半圈，点景别可依次切换特写、半身、全身和远景。点「拍照」后，可长按图片或下载无界面的 PNG。返回取景后点「退出」继续游戏。键盘按 P 直接定格，Esc 返回。照片只在当前设备上生成。
+- 继续使用本地进度。[下载 v0.1.7](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.7.zip) · [v0.1.6 与 v0.1.7 对比](https://lance-baba.github.io/fused-world/windvale/compare-017.html)
 
 ## v0.1.7 风车集市
 
@@ -61,6 +68,7 @@
 | 疾跑 | 按住疾跑 | 按住 Shift |
 | 跳跃、展开或收起风筝翼 | 点跳跃，空中再点 | 空格，空中再按 |
 | 敲铃、交谈、乘风起飞 | 靠近后点互动按钮 | E |
+| 定格旅拍 | 设置 → 定格旅拍 | P，Esc 返回 |
 | 地图及目标 | 右上地图或左上进度 | M，Esc 返回 |
 
 向陡坡行走会自动攀爬，进入深水会游泳。疾跑、攀爬和滑翔要消耗体力，减速休息能恢复。空中展开翼后自动前进，可以拖动镜头转向。在已唤醒的塔下再次互动可以起飞，快到最高点时展开翼。
@@ -81,7 +89,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.7.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.8.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -89,6 +97,8 @@ python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 npm install --prefix windvale --no-save --no-package-lock @webgpu/glslang@0.0.15 naga-wasi-cli@0.1.0
 python3 windvale/build.py --gpu
 ```
+
+traveller.js 按同一组脸部截面生成下颌、眼睑和鼻梁，服装、发束与身体共用一个动态网格。跑步时按移动距离计算足踝位置，再反求髋关节和膝关节的角度。滑翔时双手与握把使用相同的躯干坐标。攀爬按坡度和距离估计落手点，岩壁装饰与手指之间仍可能有小缝隙或穿插。旅拍复用当前场景和相机，定格后只在调整取景、旋转屏幕或保存时重新渲染。
 
 atmosphere.js 在启动时生成一张 512 × 512 的周期云图，记录云顶、云底、覆盖和扰动。天空沿视线按距离采样云层，地面云影与湖面倒影使用同一张图估算遮挡。渲染比例低于 0.79 时加大采样间距。雨丝只在降雨时绘制，近处的水圈由水面着色器计算，与雨丝分别模拟。天气与积云是视觉近似。
 

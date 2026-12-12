@@ -20,12 +20,13 @@ function message(t){label('notice',t);notice=3;el('notice').hidden=false}
 function resize(){
   camera.aspect=innerWidth/innerHeight;
   camera.fov=camera.aspect<.8?61:54;camera.updateProjectionMatrix();
-  renderer.setPixelRatio(min(1.65,devicePixelRatio,1720/max(innerWidth,innerHeight))*scale);
+  renderer.setPixelRatio(min(1.65,devicePixelRatio,1720/max(innerWidth,innerHeight))*(photo?1:scale));
   renderer.setSize(innerWidth,innerHeight);
+  if(photo){if(!photo.manual)preset(photo.lens);else reframe()}
 }
 function place(p){
   const z=p.z+(p===spawn?0:3.6);
-  Object.assign(s,{bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,swimming:false,glide:false,climb:false,motion:0});
+  Object.assign(s,{bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,braced:false,swimming:false,glide:false,climb:false,motion:0});
   resident=null;flightZoom=0;yaw=0;pitch=.091;exhausted=false;legs=0;near=porch=-1;
 }
 function action(){
@@ -87,13 +88,17 @@ function move(dt){
   const turn=Math.atan2(sin(dir-s.face),cos(dir-s.face));
   s.bank+=(clamp(turn*1.58,-1,1)-s.bank)*(1-exp(-dt*6));
   s.face+=turn*(1-exp(-dt*(s.glide?5:17)));
-  const x=s.x,z=s.z;
+  const x=s.x,z=s.z,prevY=s.y;
   const speed=s.glide?10.6:s.swimming?3.35:s.running?8.5:4.55;
   const travel=dt*speed*(s.glide?1:push);
   let vx=sin(dir)*travel,vz=-cos(dir)*travel;
   const up=(bed(x+vx,z+vz)-bed(x,z))/max(.0001,travel);
   s.climb=!s.air&&!s.swimming&&up>.93&&push>.04;
   if(s.climb&&s.y>38)s.climb=false;
+  // Stopping partway up a wall keeps the pose, without changing the
+  // movement, stamina or collision rules.
+  s.braced=s.climb||(!s.air&&push<=.04&&s.braced);
+  if(s.climb)s.grade=up;
   if(s.climb){
     const factor=exhausted?0:min(1,2.6/(up*speed));
     vx*=factor;vz*=factor;
@@ -131,7 +136,7 @@ function move(dt){
   if(!s.air)s.y=s.swimming?0:ground;
   if(was!==s.swimming)sound.cue('splash');
   if(!s.air){
-    s.phase+=distance*(s.running?1.97:2.88);
+    s.phase+=s.climb?3.63*hypot(distance,s.y-prevY):distance*(s.running?1.97:2.88);
     if(floor(s.phase/PI)!==legs){
       legs=floor(s.phase/PI);
       sound.cue(s.swimming||s.y<.09?'water':road(nx,nz)<.91?'sand':'grass');
@@ -144,21 +149,7 @@ function move(dt){
     abs(s.x-x)<1.46*k&&abs(s.y-y)<1.32&&abs(s.z-z-3.52*k)<1.44);
   near=goals.findIndex(a=>hypot(s.x-a.x,s.z-a.z)<4.65&&abs(s.y-bed(a.x,a.z))<2.2);
 }
-function view(){
-  const d=mix(zoom,max(zoom+2.15,6.47/camera.aspect),flightZoom),tx=s.x,ty=s.y+(s.swimming?.48:1.18),tz=s.z;
-  // Give the counter a little room to the right of the traveller. Orbit
-  // before collision probes so the shifted camera still respects walls.
-  let shoulder=0;
-  if(!s.air&&!s.swimming&&cos(yaw)>.53){
-    for(const q of stalls){
-      const gap=tz-q.z;
-      if(gap<=0||gap>6||abs(tx-q.x)>3)continue;
-      shoulder=sstepGL(.53,.94,cos(yaw))*sstepGL(.25,1.25,gap)*
-        (1-sstepGL(4.35,6,gap))*(1-sstepGL(1.52,3,abs(tx-q.x)));
-    }
-  }
-  const angle=yaw-.307*shoulder,elevation=pitch+.12*shoulder;
-  const dx=-sin(angle)*cos(elevation),dz=cos(angle)*cos(elevation),dy=sin(elevation);
+function viewRange(d,tx,ty,tz,dx,dy,dz){
   let radius=d;
   for(let h=.17;h<d;h+=.15){
     const x=tx+h*dx,z=tz+h*dz;
@@ -181,6 +172,61 @@ function view(){
     const side2=(rx-h*dx)**2+(rz-h*dz)**2;
     if(side2<(p.r+.16)**2)radius=min(radius,max(.16,h-Math.sqrt((p.r+.16)**2-side2)));
   }
+  return radius;
+}
+// The lens orbits the posed skeleton. No call to move(), pose() or the
+// weather clock while the shutter is open. A still view costs no frames.
+let photo=null;
+const lenses=['特写','半身','全身','远景'];
+function photoView(){
+  const {a,p,h}=photo;
+  const focus=photo.focus;
+  traveller.head.getWorldPosition(focus);
+  focus.applyQuaternion(traveller.mesh.quaternion).add(traveller.mesh.position);
+  focus.y+=.078;
+  const wide=sstepGL(.59,2.61,h);
+  focus.lerp(photo.center,wide);
+  const dx=-sin(a)*cos(p),dz=cos(a)*cos(p),dy=sin(p);
+  const r=max(.46,viewRange(max(1.76,1.09*h),focus.x,focus.y,focus.z,dx,dy,dz));
+  camera.position.set(focus.x+dx*r,max(.23,focus.y+dy*r),focus.z+dz*r);
+  camera.lookAt(focus);
+  camera.fov=min(86,360/PI*Math.atan(h/(2*r)));
+  camera.updateProjectionMatrix();
+  traveller.mesh.visible=true;wing.mesh.visible=s.glide;
+  world.reflect(camera,s.time,1);
+  renderer.render(scene,camera);
+}
+function reframe(){
+  if(!photo||photo.queued)return;
+  photo.queued=requestAnimationFrame(()=>{
+    if(photo){photo.queued=0;photoView()}
+  });
+}
+function preset(index){
+  photo.lens=index;photo.manual=false;
+  photo.h=[max(.668,.483/camera.aspect),1.21,2.72,max(5.15,6.37/camera.aspect)][index];
+  label('lens',lenses[index]);reframe();
+}
+function magnify(factor){
+  photo.manual=true;photo.h=clamp(photo.h*factor,.41,16);
+  label('lens','景别');reframe();
+}
+function view(){
+  const d=mix(zoom,max(zoom+2.15,6.47/camera.aspect),flightZoom),tx=s.x,ty=s.y+(s.swimming?.48:1.18),tz=s.z;
+  // Give the counter a little room to the right of the traveller. Orbit
+  // before collision probes so the shifted camera still respects walls.
+  let shoulder=0;
+  if(!s.air&&!s.swimming&&cos(yaw)>.53){
+    for(const q of stalls){
+      const gap=tz-q.z;
+      if(gap<=0||gap>6||abs(tx-q.x)>3)continue;
+      shoulder=sstepGL(.53,.94,cos(yaw))*sstepGL(.25,1.25,gap)*
+        (1-sstepGL(4.35,6,gap))*(1-sstepGL(1.52,3,abs(tx-q.x)));
+    }
+  }
+  const angle=yaw-.307*shoulder,elevation=pitch+.12*shoulder;
+  const dx=-sin(angle)*cos(elevation),dz=cos(angle)*cos(elevation),dy=sin(elevation);
+  const radius=viewRange(d,tx,ty,tz,dx,dy,dz);
   // When the wall presses the camera against the backpack, ease up to
   // eye height and keep the character out of the line of sight.
   const tight=!s.air&&!s.swimming?1-sstepGL(1.58,2.84,radius):0;
@@ -251,7 +297,7 @@ async function start(){
   castHero=movingShadow(renderer,traveller.mesh,wing.mesh,world);
   place(spawn);controls();traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
-  if(args.has('inspect'))window.wv={s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  if(args.has('inspect'))window.wv={traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();requestAnimationFrame(loop)}
@@ -348,16 +394,21 @@ function controls(){
     if(!prev)return;
     look.set(e.pointerId,e);
     if(look.size===1){
+      if(photo){
+        photo.a+=(e.clientX-prev.clientX)*.006;
+        photo.p=clamp(photo.p+(e.clientY-prev.clientY)*.0046,-1.12,1.31);reframe();return;
+      }
       yaw+=(e.clientX-prev.clientX)*.006;
       pitch=clamp(pitch+(e.clientY-prev.clientY)*.0046,-.48,1.21);
     }else if(look.size===2){
       const other=[...look.values()].find(p=>p!==e);
       const d=p=>hypot(p.clientX-other.clientX,p.clientY-other.clientY);
+      if(photo){magnify(max(1,d(prev))/max(1,d(e)));return}
       zoom=clamp(zoom+.024*(d(prev)-d(e)),3,11);
     }
   };
   canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>look.delete(e.pointerId);
-  canvas.onwheel=e=>{zoom=clamp(zoom+e.deltaY*.006,3,11);e.preventDefault()};
+  canvas.onwheel=e=>{if(photo)magnify(exp(e.deltaY*.0017));else zoom=clamp(zoom+e.deltaY*.006,3,11);e.preventDefault()};
   function close(){
     panel.hidden=true;paused=false;release();last=performance.now();label('reset','重新启程');
     document.activeElement?.blur();
@@ -443,7 +494,50 @@ function controls(){
     if(e.currentTarget.textContent==='重新启程'){e.currentTarget.textContent='确认清除进度';return}
     save.mask=0;save.done=false;save.letter=0;followLetter=false;write();notice=0;el('home').click();
   };
+  function enterPhoto(){
+    panel.hidden=true;el('hud').hidden=true;el('studio').hidden=false;
+    release();paused=true;
+    const center=new V(s.x,s.y+(s.swimming?.37:s.glide?1.33:1),s.z);
+    photo={a:s.face+(s.braced?.62:PI+(s.glide?-.52:.35)),p:s.glide?-.147:.035,focus:new V(),center};
+    preset(s.glide?3:s.air||s.braced||s.motion>.15?2:0);
+    resize();
+  }
+  function discard(){
+    if(photo.url)URL.revokeObjectURL(photo.url);
+    photo.url=null;
+    el('print').hidden=true;el('still').removeAttribute('src');el('save').removeAttribute('href');
+  }
+  function leave(){
+    discard();cancelAnimationFrame(photo.queued);photo=null;
+    el('studio').hidden=true;el('hud').hidden=false;
+    close();resize();view();
+  }
+  el('compose').onclick=enterPhoto;
+  el('leave').onclick=leave;
+  el('lens').onclick=()=>preset((photo.lens+1)%lenses.length);
+  el('reverse').onclick=()=>{photo.a+=PI;reframe()};
+  el('retake').onclick=discard;
+  el('snap').onclick=()=>{
+    const session=photo;
+    // WebGL discards its drawing buffer after compositing. Read back in
+    // this task on both backends so the picture never includes controls.
+    photoView();
+    canvas.toBlob(blob=>{
+      if(session!==photo||photo.url)return;
+      if(!blob){label('snap','重试');return}
+      photo.url=URL.createObjectURL(blob);
+      el('still').src=photo.url;el('save').href=photo.url;
+      el('print').hidden=false;
+    },'image/png');
+  };
   window.addEventListener('keydown',e=>{
+    if(photo){
+      if((e.code==='Escape'||e.code==='KeyP')&&!e.repeat){
+        if(photo.url)discard();else leave();
+      }
+      return;
+    }
+    if(e.code==='KeyP'&&!paused&&!e.repeat&&!e.ctrlKey&&!e.metaKey){enterPhoto();return}
     if(e.code==='Escape'&&paused){close();return}
     if(e.code==='KeyM'&&!e.repeat){paused?close():open('atlas');return}
     if(paused||e.ctrlKey||e.metaKey||e.altKey)return;

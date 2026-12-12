@@ -113,7 +113,7 @@ function joints(bytes,n){
 
 // Split faces share a tilted bedding plane, but chipped rims have independent
 // offsets. Sinking the foot prevents a gap against steep ground.
-function outcrop(g,x,y,z,w,h,d,angle,c,seed){
+function outcrop(g,x,y,z,w,h,d,angle,c,seed,lip){
   const a=cos(angle),b=sin(angle),tilt=(seed()-.5)*.37,lean=(seed()-.5)*.28;
   const n=w>.95?8:6,top=[],rim=[],base=[];
   for(let i=0;i<n;i++){
@@ -121,7 +121,13 @@ function outcrop(g,x,y,z,w,h,d,angle,c,seed){
     const radius=.83+.23*seed(),u=cos(t)*radius,v=sin(t)*radius;
     const at=(r,k)=>{
       const dx=w*(u*r+k*lean),dz=d*v*r;
-      return [x+a*dx-b*dz,y+h*k,z+b*dx+a*dz];
+      const xx=x+a*dx-b*dz,yy=y+h*k,zz=z+b*dx+a*dz;
+      if(lip===undefined)return [xx,yy,zz];
+      // The handholds may project from the metre grid, but a whole
+      // boulder must not fill the climbing lane on a near-vertical step.
+      const low=bed(xx,lip+1),rise=max(1,bed(xx,lip)-low);
+      const wall=lip+1-clamp((yy-low)/rise,0,1);
+      return [xx,yy,min(zz,wall+.082+.113*sstepGL(0,.71,zz-wall))];
     };
     const grade=u*tilt+.09*v;
     base.push(at(1.08,-min(1.8,.4+.8/h)));
@@ -154,8 +160,8 @@ function riverRocks(g){
       const d=(.31+r()*.64)*mix(.31,1,sstepGL(-.7,1.1,gap));
       const ledge=blend(0x424457,0x797563,r());
       const k=.43+.29*r();
-      outcrop(g,x,y-.22,start+.62,.89+r()*.54,h*k,d,.15*r(),ledge,r);
-      outcrop(g,x,y+h*(k-.21),start-.06,1.03,h*(1.13-k),d*.82,-.18*r(),ledge,r);
+      outcrop(g,x,y-.22,start+.62,.89+r()*.54,h*k,d,.15*r(),ledge,r,start);
+      outcrop(g,x,y+h*(k-.21),start-.06,1.03,h*(1.13-k),d*.82,-.18*r(),ledge,r,start);
     }
     for(let j=0;j<38;j++){
       const z=start+2.4+r()*(start===-56?1.52:4.84);

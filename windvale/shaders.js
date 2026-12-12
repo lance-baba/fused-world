@@ -414,6 +414,31 @@ void main(){
     result+=base*vec3(.119,.141,.124)*max(0.,-n.y);
     result=mix(result,result*vec3(.83,.87,1.04),.37*(1.-edge));
   }
+  if(kind>19.5&&kind<22.5){
+    // Warm skylight on skin, clean pigment around the eyes and a broad
+    // blue-violet sheen across the swept hair. Never shade the pupils as metal.
+    float facing=clamp(dot(n,v),0.,1.);
+    float direct=smoothstep(-.43,.53,dot(n,sun))*shade;
+    float fill=.24+.76*direct;
+    if(kind<20.5){
+      vec3 cool=mix(vec3(.675,.554,.621),vec3(.865,.685,.613),.5+.5*n.y);
+      result=base*mix(cool,vec3(1.13,1.065,.949),fill);
+      result+=vec3(.175,.079,.054)*pow(1.-facing,3.);
+    }else if(kind<21.5){
+      result=base*(.832+.203*direct);
+    }else{
+      float shine=pow(max(dot(n,normalize(sun+v)),0.),9.);
+      result=base*(.69+.46*direct)+vec3(.097,.116,.172)*shine*shade;
+      result+=mix(vec3(.08,.154,.203),vec3(.51,.303,.152),direct)*pow(1.-facing,3.);
+    }
+    result*=mix(vec3(1.),vec3(1.045,.805,.746),evening);
+  }
+  if(kind>22.5&&kind<23.5){
+    float fold=smoothstep(-.21,.48,dot(n,sun))*shade;
+    result=base*mix(vec3(.603,.514,.594),vec3(1.095,1.047,.974),fold);
+    result+=vec3(.193,.103,.057)*pow(1.-clamp(dot(n,v),0.,1.),3.);
+    result*=mix(vec3(1.),vec3(1.,.76,.676),evening);
+  }
   if(kind>3.5&&kind<4.5)result=base*(1.+.09*sin(3.5*uTime+P.y));
   if(kind>11.5&&kind<12.5){
     float u=clamp((abs(cloth.x)-.05)/2.78,0.,1.);

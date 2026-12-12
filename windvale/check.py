@@ -204,16 +204,19 @@ def play(browser, base, gl):
     }""")
     page.keyboard.down('w')
     crossing = js("""()=>{
-      let swim=0,climb=0;
+      let swim=0,climb=0,cycles=0;
       for(let i=0;i<2200&&wv.s.z>-76;i++){
+        const {phase,y}=wv.s;
         wv.advance(1/90);
+        if(wv.s.climb&&wv.s.grade>4&&wv.s.y>y+.02&&(wv.s.phase-phase)>3.6*(wv.s.y-y))cycles++;
         if(wv.s.swimming)swim++;
         if(wv.s.climb)climb++;
       }
-      return {swim,climb,y:wv.s.y,z:wv.s.z};
+      return {swim,climb,cycles,y:wv.s.y,z:wv.s.z};
     }""")
     page.keyboard.up('w')
     print('Cascades',crossing,flush=True)
+    assert crossing['cycles']>90
     assert crossing['swim'] and crossing['climb'] and crossing['y']>23 and crossing['z']<=-76
     # Startle the stag and check that its legs move it away.
     assert js("""()=>{
@@ -299,6 +302,73 @@ def play(browser, base, gl):
     }""")
     print('Lanes, lamps, daily work and shelter in rain OK', flush=True)
     print('Weather, persistence, damp surfaces and automatic cycle OK', flush=True)
+    assert not errors, errors
+    # Freeze a real airborne pose, orbit, export and return without
+    # advancing movement or changing the player's view controls.
+    tap('jump')
+    js('wv.frame(.29)')
+    tap('jump')
+    js('wv.frame(.17)')
+    frozen = js('[wv.s.time,wv.s.x,wv.s.y,wv.s.z,wv.s.energy]')
+    tap('settings')
+    tap('compose')
+    assert page.locator('#hud').is_hidden()
+    assert page.locator('#lens').text_content() == '远景'
+    tap('lens')
+    tap('reverse')
+    page.mouse.move(181, 300)
+    page.mouse.down()
+    page.mouse.move(226, 317)
+    page.mouse.up()
+    page.mouse.wheel(0, -178)
+    tap('snap')
+    page.wait_for_function('document.querySelector("#still").naturalWidth>0')
+    assert js("""async()=>{
+      const im=document.querySelector('#still'),c=document.createElement('canvas');
+      const blob=await (await fetch(im.src)).blob();
+      c.width=32;c.height=48;
+      const g=c.getContext('2d');
+      g.drawImage(im,0,0,32,48);
+      return new Set(g.getImageData(0,0,32,48).data).size>80&&blob.type==='image/png'&&
+        im.naturalWidth===wv.renderer.domElement.width;
+    }""")
+    tap('retake')
+    js('wv.frame(.4)')
+    assert js('[wv.s.time,wv.s.x,wv.s.y,wv.s.z,wv.s.energy]') == frozen
+    tap('leave')
+    js('wv.frame(.05)')
+    assert js('wv.s.glide && wv.s.time>'+str(frozen[0]))
+    page.keyboard.press('p')
+    assert page.locator('#studio').is_visible()
+    page.keyboard.press('Escape')
+    assert page.locator('#hud').is_visible()
+    print('Freeze, camera, PNG export and mid-flight resume OK', flush=True)
+    errors_mm = js("""()=>{
+      const {traveller:r,wing}=wv,st={...wv.s,x:0,z:54,y:wv.bed(0,54),land:0,ring:0,
+        motion:1,running:true,climb:false,swimming:false,face:0,air:false,glide:false,bank:0};
+      const point=r.mesh.position.clone(),anchor=point.clone();
+      let slip=0,gap=0;
+      for(let n=0;n<=32;n++){
+        st.phase=2*Math.PI*n/32;
+        r.pose(st,1);
+        for(const {side,foot} of r.limbs){
+          const a=st.phase+(side<0?Math.PI:0),c=Math.atan2(Math.sin(a),Math.cos(a));
+          if(Math.abs(c)<.65)slip=Math.max(slip,Math.abs(foot.matrixWorld.elements[14]-c/1.97));
+        }
+      }
+      for(let i=-5;i<=5;i++){
+        Object.assign(st,{air:true,glide:true,bank:i/5,face:i*.77,time:1+i*.1});
+        r.pose(st,.032);wing(st);wing.mesh.updateMatrixWorld(true);
+        for(const {side,elbow} of r.limbs){
+          anchor.set(side*.393,-.333,-.16).applyMatrix4(wing.mesh.matrixWorld);
+          point.set(0,-.282,0).applyMatrix4(elbow.matrixWorld).applyQuaternion(r.mesh.quaternion).add(r.mesh.position);
+          gap=Math.max(gap,point.distanceTo(anchor));
+        }
+      }
+      return [slip*1000,gap*1000];
+    }""")
+    print('Stride and grip errors (mm)', errors_mm, flush=True)
+    assert errors_mm[0] < 25 and errors_mm[1] < 1
     assert not errors, errors
     page.close()
 

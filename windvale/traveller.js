@@ -1,12 +1,13 @@
 // Articulated rig adapted from fused-world v5.4.2. Metres, facing local -Z.
 function makeTraveller(scene,floor,role=0){
   const inkRGB=color;
+  let dyeKind=3;
   const rig=new THREE.Group(),parts=[],indices=[],paint=[];
   function joint(parent,x,y,z){
     const node=new THREE.Group();node.position.set(x,y,z);parent.add(node);return node;
   }
 
-  const ball=new THREE.SphereGeometry(1,role?9:12,role?7:9),small=new THREE.SphereGeometry(1,role?6:8,role?5:6);
+  const ball=new THREE.SphereGeometry(1,role?9:11,role?7:8),small=new THREE.SphereGeometry(1,role?6:7,role?5:4);
   function form(node,color,x,y,z,w,h,d,tilt=0,taper=0){
     const src=w+h+d<.24?small:ball,offset=paint.length/4,dye=inkRGB(color);
     const p=src.attributes.position.array.slice(),n=src.attributes.normal.array.slice();
@@ -16,10 +17,10 @@ function makeTraveller(scene,floor,role=0){
       p[i]=x+a;p[i+1]=y+b*co-e*si;p[i+2]=z+e*co+b*si;
       const u=n[i]/w,v=n[i+1]/h,l=n[i+2]/d,len=Math.hypot(u,v,l);
       n[i]=u/len;n[i+1]=(v*co-l*si)/len;n[i+2]=(l*co+v*si)/len;
-      paint.push(...dye,3);
+      paint.push(...dye,dyeKind);
     }
     for(const k of src.index.array)indices.push(k+offset);
-    parts.push({node,p,n,offset:offset*3,cloth:color===coat||color===trim});
+    parts.push({node,p,n,offset:offset*3});
   }
   // Horizontal patterns in metres. Superellipse sections give the pack flat
   // panels, the sleeves a little ease and the boot a broad, level sole.
@@ -32,7 +33,7 @@ function makeTraveller(scene,floor,role=0){
         const a=i*Math.PI*2/count,xx=power(Math.sin(a)),zz=power(Math.cos(a));
         p.push(x+w*xx,y,z+dz+d*zz);
         const k=shade*(1+.026*Math.cos(5*a+j*1.3));
-        paint.push(dye[0]*k,dye[1]*k,dye[2]*k,3);
+        paint.push(dye[0]*k,dye[1]*k,dye[2]*k,dyeKind);
         if(j){
           const u=offset+j*count+i,v=offset+j*count+(i+1)%count;
           indices.push(u-count,v-count,u,v-count,v,u);
@@ -47,11 +48,11 @@ function makeTraveller(scene,floor,role=0){
       const len=Math.hypot(nx,ny,nz)||1;
       n.push(nx/len,ny/len,nz/len);
     }
-    parts.push({node,p:new Float32Array(p),n:new Float32Array(n),offset:offset*3,cloth:color===coat||color===trim||color===canvas||color===denim});
+    parts.push({node,p:new Float32Array(p),n:new Float32Array(n),offset:offset*3});
   }
   const skin=[0xf3b489,0xffbd85,0xc37a52][role],hair=[0x27283e,0x653626,0x797069][role],
     coat=[0x205875,0xffe9bd,0x986146][role],trim=[0xe24524,0x26826c,0x223f51][role],denim=[0x293651,0x4d5344,0x453431][role],
-    leather=0x623c33,canvas=0x465e57,sole=0x292522,binding=0x273e39,webbing=0x46332b;
+    leather=0x623c33,sole=0x292522;
   const body=joint(rig,0,0,0),head=joint(body,0,.612,0);
   // Hand-cut panels anchored to the joint. The cross section follows the
   // taper and the seam without introducing another mesh or material.
@@ -66,7 +67,7 @@ function makeTraveller(scene,floor,role=0){
         const f=u.clone().multiplyScalar(c).addScaledVector(v,r*depth);
         const h=u.clone().multiplyScalar(c*depth).addScaledVector(v,r).normalize();
         p.push(x+w*f.x,y+w*f.y,z+w*f.z);n.push(h.x,h.y,h.z);
-        paint.push(...tint(dye,.89+.17*abs(c)),3);
+        paint.push(...tint(dye,.89+.17*abs(c)),dyeKind);
         const k=start+j*steps+i,l=start+j*steps+(i+1)%steps;
         if(j)indices.push(k-steps,k,l,l,l-steps,k-steps);
       }
@@ -85,18 +86,108 @@ function makeTraveller(scene,floor,role=0){
   sew(body,0x76371f,0,0,[[.514,.115,.112],[.554,.128,.113],[.594,.118,.106],[.598,.04,.06]],.92);
   sew(body,trim,0,-.01,[[.523,.095,.109],[.54,.128,.112],[.555,.125,.116,0,.74],
     [.572,.119,.112],[.606,.093,.091,-.005],[.61,.053,.055]]);
+  dyeKind=role?3:20;
   form(body,skin,0,.608,0,.065,.09,.068);
-  sew(head,skin,0,-.015,[[.006,.018,.027,-.052,.64],[.018,.049,.066,-.035,.83],
-    [.049,.077,.084,-.018],[.088,.094,.104,-.005],[.114,.098,.106],
-    [.13,.1,.101,0,.76],[.156,.102,.107,0,.88],[.202,.101,.102,0,.79],[.249,.059,.064]],.86,16);
+  // Thin curved patches for the eyelids, inset irises and the bridge of
+  // the nose. Shared vertices preserve the contour under a moving light.
+  function patch(node,cols,rows,kind,at){
+    const start=paint.length/4,p=[],n=[];
+    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const [x,y,z,c]=at(i/cols,j/rows);
+      p.push(x,y,z);paint.push(...inkRGB(c),kind);
+      const k=start+j*(cols+1)+i;
+      if(i&&j)indices.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1);
+    }
+    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const k=j*(cols+1)+i;
+      const delta=(a,b)=>new V().fromArray(p,3*a).sub(new V().fromArray(p,3*b));
+      const v=delta(i<cols?k+1:k,i?k-1:k).cross(delta(j<rows?k+cols+1:k,j?k-cols-1:k)).normalize();
+      n.push(v.x,v.y,v.z);
+    }
+    parts.push({node,p:new Float32Array(p),n:new Float32Array(n),offset:3*start});
+  }
+  const limbs=[],eyes=[],locks=[];
+  if(!role){
+    // Width, depth and centre are sampled again by every facial detail.
+    const rings=[[.003,.012,.013,-.073,.69],[.011,.036,.039,-.061,.86],
+      [.026,.055,.057,-.048],[.045,.071,.072,-.039],[.064,.083,.083,-.032],
+      [.082,.094,.098,-.019],[.096,.099,.105,-.013],[.118,.102,.106,-.011],
+      [.143,.105,.109,-.01,.98],[.171,.108,.112,-.008,.88],[.214,.098,.097,-.003,.78],[.25,.043,.053]];
+    const face=(x,y)=>{
+      let i=1;
+      while(i<rings.length-1&&rings[i][0]<y)i++;
+      const a=rings[i-1],b=rings[i],f=clamp((y-a[0])/(b[0]-a[0]),0,1);
+      const w=mix(a[1],b[1],f),d=mix(a[2],b[2],f);
+      return mix(a[3],b[3]||0,f)-d*Math.pow(max(0,1-Math.pow(abs(x)/w,2.44)),1/2.44);
+    };
+    dyeKind=20;
+    const first=paint.length/4;
+    sew(head,skin,0,0,rings,2/2.44,36);
+    const jaw=parts.at(-1).p;
+    for(let i=0;i<jaw.length;i+=3){
+      const cheek=exp(-(((abs(jaw[i])-.059)/.033)**2+((jaw[i+1]-.089)/.019)**2));
+      paint[4*(first+i/3)+1]*=1-.225*cheek;
+      paint[4*(first+i/3)+2]*=1-.115*cheek;
+    }
+    patch(head,10,9,20,(u,t)=>{
+      const x=(u-.5)*(.045-.024*t),y=.075+.065*t+.007*(2*u-1)**2;
+      const h=(1-(2*u-1)**2)**2*(.019*exp(-(((t-.187)/.141)**2))*sstepGL(0,.103,t)+.006*sin(PI*t));
+      return [x,y,face(x,y)-h-.00045,blend(skin,0xd57955,(1-(2*u-1)**2)**2*sin(PI*min(1,t*3.1))*.79)];
+    });
+    for(const side of [-1,1]){
+      form(head,skin,side*.103,.094,-.007,.018,.033,.019,-.23);
+      form(head,0xc97056,side*.114,.095,-.019,.006,.018,.009);
+      const eye=joint(head,0,.118,0);eyes.push(eye);
+      // Almond opening, raised outer corner, two-tone lagoon iris.
+      const lid=(u,t,lift,c)=>{
+        const x=.043+.026*u,h=max(.0001,1-u*u)**.71;
+        const y=.002*u+h*mix(-.0117,.015,t);
+        return [side*x,y,face(x,.118+y)-.0026-.003*h-lift,c];
+      };
+      patch(eye,18,2,21,(u,t)=>lid(2*u-1,t,0,t===1?0xcaa79c:0xfff1d8));
+      for(const [w,lo,hi,z,a,b] of [[.57,.045,.991,.0013,0x20343b,0x251b2b],
+        [.48,.118,.955,.0021,0x48c5a6,0x143849],[.273,.318,.922,.0029,0x14273a,0x171427]]){
+        patch(eye,12,3,21,(u,t)=>{
+          const q=2*u-1,r=Math.sqrt(max(.0001,1-q*q));
+          return lid(q*w-.033,(lo+hi)*.5+(t-.5)*(hi-lo)*r,z,blend(a,b,sstepGL(.03,.86,t)));
+        });
+      }
+      patch(eye,18,1,21,(u,t)=>{
+        const [x,y,z]=lid(2*u-1,1,.0035);
+        return [x+side*.005*u**8,y+.005*u**8+(t-.3)*(.001+.004*sin(PI*u)),z,0x301d28];
+      });
+      dyeKind=21;
+      form(eye,0xfffce5,side*.037,.006,-.125,.0038,.0039,.0014);
+      form(eye,0xa9ffec,side*.047,-.005,-.123,.0016,.0016,.0008);
+      patch(head,12,1,21,(u,t)=>{
+        const x=.019+.055*u,y=.142+.009*sin(u*PI*.88)+.002*u+(t-.5)*(.002+.006*sin(PI*u)**.58);
+        return [side*x,y,face(x,y)-.0024,0x38202a];
+      });
+      for(const [a,b,r] of [[.042,.092,.0013],[.055,.088,.0016],[.064,.094,.0012],[.032,.087,.0009]])
+        form(head,0xb26049,side*a,b,face(a,b)-.001,r,r*.8,.0009);
+    }
+    patch(head,16,2,21,(u,t)=>{
+      const x=(u-.5)*.057,y=.053+.005*(2*u-1)**2+(t-.6)*(.001+.003*sin(PI*u));
+      return [x,y,face(x,y)-.0019,[0xb75245,0x783738,0x983f39][2*t]];
+    });
+    patch(head,10,1,20,(u,t)=>{
+      const x=.035*(u-.5),y=.049-(1-t)*.004*sin(u*PI);
+      return [x,y,face(x,y)-.0016,t?0xdf8164:0xffb392];
+    });
+    dyeKind=22;
+  }else{
+    sew(head,skin,0,-.015,[[.006,.018,.027,-.052,.64],[.018,.049,.066,-.035,.83],
+      [.049,.077,.084,-.018],[.088,.094,.104,-.005],[.114,.098,.106],
+      [.13,.1,.101,0,.76],[.156,.102,.107,0,.88],[.202,.101,.102,0,.79],[.249,.059,.064]],.86,16);
 
+    form(head,skin,0,.098,-.12,.014,.032,.014,-.23);
+    form(head,0xcd8765,0,.084,-.129,.016,.012,.013);
+    form(head,0x7b4236,0,.056,-.119,.028,.0038,.004);
+    form(head,0xc47b61,0,.051,-.119,.018,.0048,.003);
+
+  }
   sew(head,hair,0,.039,[[.02,.02,.021,.046],[.044,.073,.066,.022,.65],
     [.079,.1,.093,.005],[.169,.111,.103],[.206,.116,.108,-.007],[.226,.089,.097,-.005]],.89,16);
-
-  form(head,skin,0,.098,-.12,.014,.032,.014,-.23);
-  form(head,0xcd8765,0,.084,-.129,.016,.012,.013);
-  form(head,0x7b4236,0,.056,-.119,.028,.0038,.004);
-  form(head,0xc47b61,0,.051,-.119,.018,.0048,.003);
 
   // The courier carries a sun-coloured sash, a coral scarf and a high knot.
   form(head,hair,0,.188,.002,.123,.102,.132);
@@ -120,23 +211,60 @@ function makeTraveller(scene,floor,role=0){
   }else{
     // A loose knot with two kingfisher plumes, framing the cheekbones.
     form(head,hair,0,.273,.082,.075,.076,.086,.32,.13);
+    dyeKind=3;
     sew(head,0xc43a24,0,.072,[[.212,.084,.099],[.232,.089,.105],[.25,.082,.096]],.93);
     for(const h of [.22,.246])sew(head,gold,0,.072,[[h,.089,.106],[h+.008,.089,.106]]);
-    for(let j=-3;j<=3;j++){
-      const x=j*.024,z=.156-j*j*.003;
-      braid(head,j%2?0x34354f:0x24223d,[[x*.57,.253,.092,.019],[x,.19,z-.02,.042],
-        [x+.009,.106,z,.032],[x+.019,.054,z-.013,.026],[x+.028,.017+.015*cos(j*5),z-.028,.002]]);
+    dyeKind=22;
+    // Curves across the crown flow towards the fastening. The two free
+    // side locks rotate from the temples, independent of the feather pin.
+    function lock(node,c,knots){
+
+      const path=[],count=(knots.length-1)*2;
+      for(let j=0;j<=count;j++){
+        const k=Math.floor(j/2);
+        // Catmull-Rom midpoint, with repeated end knots.
+        path.push(j%2?knots[k].map((v,i)=>(9*(v+knots[k+1][i])-knots[max(0,k-1)][i]-
+          knots[min(k+2,knots.length-1)][i])/16):knots[k]);
+      }
+      braid(node,c,path,.49);
+    }
+    for(let j=-4;j<=4;j++){
+      const x=j*.023,z=.154-j*j*.0023;
+      lock(head,j%2?0x32364f:0x25273f,[[x*.55,.247,.101,.014],[x+.017,.182,z-.006,.035],
+        [x,.116,z,.026],[x-.016,.062,z-.009,.022],[x-.031,.016+.021*cos(j*4),z-.037,.0003]]);
     }
     for(const side of [-1,1]){
-      braid(head,0x252540,[[side*.061,.256,-.039,.043],[side*.093,.17,-.062,.041],
-        [side*.097,.116,-.073,.026],[side*.093,.056,-.072,.017],[side*.082,.021,-.1,.001]]);
-      braid(head,0x3a3956,[[side*.026,.281,.086,.024],[side*.084,.232,.076,.024],
-        [side*.122,.152,.045,.018],[side*.108,.086,.026,.001]]);
+      const tuft=joint(head,side*.089,.184,-.06);locks.push(tuft);
+      lock(tuft,0x2a283f,[[-side*.02,.045,.026,.043],[0,.002,-.01,.033],
+        [side*.006,-.056,-.019,.023],[side*.01,-.103,-.012,.015],
+        [side*.003,-.147,-.027,.001]]);
+      lock(tuft,0x353651,[[side*.012,.024,.011,.025],[side*.018,-.056,.005,.017],
+        [side*.028,-.091,.012,.009],[side*.028,-.119,.027,.0001]]);
+      lock(head,0x35374f,[[side*.024,.267,.086,.027],[side*.084,.232,.076,.042],
+        [side*.112,.152,.045,.03],[side*.113,.081,.03,.016],[side*.139,.056,.029,.001]]);
+      for(let j=0;j<3;j++){
+        const x=side*(.016+j*.024);
+        lock(head,j===1?0x353650:0x292d48,[[x*.56,.31,.146,.018],[x,.324-j*.008,.095,.018],
+          [x,.312-j*.007,.041,.015],[x*.74,.28,.01,.001]]);
+      }
     }
-    for(let j=-2;j<=2;j++){
-      const u=j*.034;
-      braid(head,j%2?0x393754:hair,[[u*.66-.034,.256,-.064,.03],[u-.013,.217,-.11,.038],
-        [u+.004,.188,-.122+u*u*5,.026],[u+.024,.148-.019*cos(2*j),-.129+u*u*5,.001]]);
+    // The fringe has an asymmetric part above the right brow.
+    for(const [x,z,end,y,w] of [[-.07,-.073,-.095,.139,.025],[-.056,-.113,-.076,.161,.032],
+      [-.028,-.129,-.053,.151,.032],[.008,-.14,-.026,.135,.033],[.037,-.128,.018,.163,.027],
+      [.059,-.11,.078,.16,.034],[.076,-.091,.097,.13,.023]]){
+      const d=x>.05?-1:1;
+      lock(head,x<0?0x30334d:0x282a44,[[.021+x*.49,.268,-.043,.012],
+        [x+d*.015,.243,z*.79,w],[x,.207,z,w*.88],[end+d*.019,y+.021,z*1.03,.016],[end,y,z*.98,.0002]]);
+    }
+
+    dyeKind=3;
+    for(const s of [-1,1]){
+      form(head,gold,s*.113,.066,-.01,.008,.008,.009);
+      braid(head,jade,[[s*.113,.064,-.01,.001],[s*.115,.046,-.009,.009],[s*.114,.032,-.011,.001]]);
+    }
+    for(let j=-1;j<=1;j++){
+      const u=.035*j;
+      braid(head,j?gold:0x52d9bd,[[u,.247,.182,.001],[u,.232,.183,.011],[u,.216,.182,.001]]);
     }
     for(let j=0;j<2;j++){
       const w=j?.155:.096,h=j?.08:.144;
@@ -146,35 +274,50 @@ function makeTraveller(scene,floor,role=0){
     }
     form(plume,gold,0,0,.017,.023,.023,.018);
   }
+  dyeKind=3;
   if(role){
     for(let i=-3;i<=3;i++)form(head,hair,i*.023,.131,.097,.036,.108,.054,-.22+i*.09);
     form(head,hair,-.089,.145,-.077,.045,.104,.043,.22);
     form(head,hair,.089,.154,-.073,.032,.079,.052,.21);
   }
-  for(const s of [-1,1])form(head,0xffd360,s*.105,.079,.0,.012,.024,.015);
+  if(role)for(const s of [-1,1])form(head,0xffd360,s*.105,.079,.0,.012,.024,.015);
   sew(body,0x163658,0,0,[[-.116,.234,.156],[-.087,.231,.153],[.107,.18,.125]],.88,16);
   sew(body,0xf5ad42,0,0,[[-.113,.235,.157],[-.09,.233,.156]],.88,16);
   sew(body,leather,0,0,[[.055,.206,.147],[.128,.2,.14]],.84,16);
   sew(body,0xffcb62,0,0,[[.112,.205,.144],[.128,.205,.146]],.84,16);
   form(body,0x964d2b,.18,.074,.104,.085,.104,.054);
   form(body,0xffbf59,.18,.097,.151,.024,.029,.015);
-  sew(body,trim,0,0,[[.35,.212,.153],[.431,.252,.166],[.512,.264,.14],[.575,.149,.131]],.86,16);
+  sew(body,trim,0,0,[[.35,.212,.153],[.431,role?.252:.219,.166],[.512,role?.264:.231,.14],[.575,.149,.131]],.86,16);
   sew(body,0xffb24c,0,0,[[.342,.213,.154],[.363,.223,.158]],.86,16);
   form(body,0xfec359,0,.437,.166,.051,.058,.014);
   form(body,0x1d6767,0,.437,.173,.031,.037,.016);
   if(!role){
-    // Folded ochre lining and scalloped embroidery on the vermilion mantle.
+    // Pleats radiate out from the clasp. The gold border and kite motif
+    // share the curved cut of the fabric instead of a flat decal.
+    const wrap=(side,u,t,k=0)=>{
+      const angle=u*1.29,r=.003*sin(PI*t)+.004*cos(18*u)*sin(PI*t);
+      return [side*(.239+.006*t+r)*sin(angle),.312+.093*u*u+(.192-.091*u*u)*t-.018*sin(PI*u),
+        -(.171+.01*sin(PI*t)+r)*cos(angle)-.003-k];
+    };
     for(const side of [-1,1]){
-      for(let i=0;i<3;i++){
-        const x=side*(.029+.056*i),z=-.164+.009*i*i;
-        braid(body,0xffcc64,[[x-.027,.411,z-side*.006*i,.003],[x,.378,z,.008],[x+.027,.411,z+side*.006*i,.003]]);
+      patch(body,24,10,23,(u,t)=>[...wrap(side,u,t),blend(0xad2822,0xee4a27,.3+.58*t+.119*cos(u*20+t*4))]);
+      for(const [h,w] of [[.014,.059],[.099,.016]])patch(body,24,1,23,(u,t)=>[...wrap(side,u,h+w*t,.0018),gold]);
+      for(let j=0;j<4;j++){
+        const a=.027+j*.216;
+        patch(body,6,1,23,(u,t)=>[...wrap(side,a+.187*u,.17+.133*abs(2*u-1)+t*.027,.0023),ivory]);
+        patch(body,4,1,23,(u,t)=>[...wrap(side,a+.074+.04*u,.298+.055*(2*t-1)*(1-abs(2*u-1)),.0024),gold]);
       }
-      braid(body,0xb32d24,[[side*.169,.515,-.111,.013],[side*.106,.505,-.154,.031],[0,.476,-.165,.008]]);
-      braid(body,leather,[[side*.179,.365,-.103,.018],[side*.138,.256,-.116,.023],[side*.069,.121,-.142,.017]]);
+      braid(body,0xba3428,[[side*.183,.538,-.09,.023],[side*.125,.538,-.142,.039],
+        [side*.063,.482,-.181,.033],[0,.466,-.179,.012]]);
+      braid(body,0xf86833,[[side*.16,.542,-.098,.003],[side*.118,.554,-.153,.011],
+        [side*.061,.499,-.192,.009],[0,.479,-.194,.001]]);
+      braid(body,leather,[[side*.171,.391,-.116,.019],[side*.138,.256,-.116,.023],[side*.069,.121,-.142,.017]]);
     }
-    form(body,gold,0,.469,-.175,.046,.048,.012);
-    form(body,0x167878,0,.469,-.185,.032,.034,.012);
-    form(body,0xb6ffdc,.008,.48,-.198,.009,.012,.003);
+    sew(body,0xd84025,0,-.006,[[.513,.144,.128],[.537,.161,.142],[.557,.148,.133,0,.76],
+      [.576,.151,.131],[.593,.135,.117],[.61,.103,.104,0,.73],[.594,.056,.07]],.9,20);
+    form(body,gold,0,.469,-.203,.046,.048,.012);
+    form(body,0x167878,0,.469,-.213,.032,.034,.012);
+    form(body,0xb6ffdc,.008,.48,-.225,.009,.012,.003);
     form(body,gold,0,.086,-.148,.046,.041,.012);
     form(body,0x683427,0,.086,-.158,.028,.026,.009);
     for(let j=-1;j<=1;j++)for(const side of [-1,1]){
@@ -182,12 +325,23 @@ function makeTraveller(scene,floor,role=0){
       braid(body,0x65b5aa,[[x-.031,-.024,z-.004*x*side,.003],[x,-.068,z,.009],[x+.031,-.024,z-.004*x*side,.003]]);
     }
   }
-  const scarf=joint(body,-.113,.54,.165),tail=joint(scarf,0,-.243,.068);
   const satchel=joint(body,.026,.155,.156),needle=joint(satchel,0,.142,.141);
+  const ribbons=[];
   if(!role){
-    sew(scarf,0xe43c26,0,0,[[-.25,.07,.015,.068],[-.12,.074,.021,.06],[.01,.061,.036]],.55,8);
-    sew(tail,0xf2522d,0,0,[[-.34,.011,.006,.108],[-.248,.074,.012,.064],[0,.066,.019]],.61,8);
-
+    const jointAt=joint(body,-.127,.553,.143);
+    form(jointAt,0xba3423,0,0,0,.061,.048,.051);
+    // A chain of constant-length frames carries the trailing scarf.
+    // Rail spacing puts the gold stitching directly into the woven edge.
+    for(let j=0;j<2;j++){
+      const count=j?11:16;
+      const rail=[-1,-.88,-.787,-.39,0,.39,.787,.88,1];
+      patch(jointAt,8,count,23,(u,t)=>{
+        const v=rail[u*8],k=Math.round(t*count);
+        const c=abs(v)===.88||k===count-2?0xffcf65:j?0xbc3122:0xfa4826;
+        return [v,t,0,tint(c,1-.15*abs(v))];
+      });
+      ribbons.push({part:parts.at(-1),rail,count});
+    }
     // Stitch a roll-top satchel, a folded chart and a brass compass to the spine.
     sew(satchel,0x492e25,0,0,[[-.046,.081,.034],[0,.139,.074],[.21,.144,.071],[.251,.11,.035]],.54);
     sew(satchel,0xa1502c,0,.014,[[-.028,.126,.071],[.034,.144,.074],[.167,.139,.068],
@@ -219,24 +373,26 @@ function makeTraveller(scene,floor,role=0){
     }
     sew(satchel,0xffd788,.15,.024,[[.019,.027,.027],[.298,.031,.031],[.301,.006,.006]]);
     for(const h of [.092,.164,.231])sew(satchel,leather,.15,.024,[[h,.037,.037],[h+.015,.037,.037]]);
-    for(const h of [-.232,-.208])sew(tail,0xffba44,0,.066,[[h,.055,.014,.02],[h+.012,.057,.014,.02]],.55,8);
+
   }
   sew(body,0xd69e61,0,0,[[.026,.005,.004,-.133],[.074,.005,.004,-.14],[.16,.005,.004,-.125],
     [.296,.005,.004,-.138],[.42,.005,.004,-.137],[.53,.005,.005,-.105]],.7,6);
-  const limbs=[],eyes=[];
+
   for(const side of [-1,1]){
     const x=side*.106;
-    const eye=joint(head,0,.123,0);eyes.push(eye);
-    form(eye,0xffebcb,side*.042,0,-.113,.019,.011,.005);
-    form(eye,0x633628,side*.041,0,-.116,.011,.011,.004);
-    form(eye,0x251a17,side*.041,0,-.119,.007,.008,.003);
-    form(eye,0xffe9be,side*.038,.004,-.122,.003,.003,.001);
-    form(head,hair,side*.042,.142,-.111,.022,.0047,.005);
-    form(head,skin,side*.101,.099,.002,.017,.031,.019);
+    if(role){
+      const eye=joint(head,0,.123,0);eyes.push(eye);
+      form(eye,0xffebcb,side*.042,0,-.113,.019,.011,.005);
+      form(eye,0x633628,side*.041,0,-.116,.011,.011,.004);
+      form(eye,0x251a17,side*.041,0,-.119,.007,.008,.003);
+      form(eye,0xffe9be,side*.038,.004,-.122,.003,.003,.001);
+      form(head,hair,side*.042,.142,-.111,.022,.0047,.005);
+      form(head,skin,side*.101,.099,.002,.017,.031,.019);
 
-    form(head,hair,side*.092,.17,-.034,.021,.054,.051);
-    form(head,hair,side*.064,.17,-.086,.031,.042,.02);
+      form(head,hair,side*.092,.17,-.034,.021,.054,.051);
+      form(head,hair,side*.064,.17,-.086,.031,.042,.02);
 
+    }
     form(body,0x254567,side*.137,.187,-.104,.01,.068,.008,.14);
     const arm=joint(body,side*.21,.491,0),elbow=joint(arm,0,-.301,0);
     sew(arm,coat,0,0,[[-.327,.056,.057],[-.28,.067,.069],[-.26,.065,.063,0,.76],
@@ -244,7 +400,7 @@ function makeTraveller(scene,floor,role=0){
     sew(elbow,coat,0,0,[[-.218,.05,.059],[-.19,.056,.061],[-.162,.054,.061,0,.75],
       [-.135,.061,.064],[-.043,.066,.074],[.008,.066,.068],[.04,.047,.05]]);
     sew(elbow,0x843f23,0,0,[[-.242,.048,.05],[-.206,.054,.062],[-.197,.058,.063]]);
-    form(elbow,skin,0,-.285,0,.036,.084,.048);
+    if(role)form(elbow,skin,0,-.285,0,.036,.084,.048);
     form(elbow,skin,-side*.027,-.28,-.04,.016,.036,.018);
     const hip=joint(rig,x,-.021,0),knee=joint(hip,0,-.418,0),foot=joint(knee,0,-.406,0);
     sew(hip,denim,0,0,[[-.46,.067,.069],[-.408,.077,.081],[-.36,.081,.088,0,.81],
@@ -260,17 +416,29 @@ function makeTraveller(scene,floor,role=0){
     for(let i=0;i<3;i++)form(foot,0x926639,0,.021+i*.009,-.113+i*.017,.049,.005,.006);
     if(!role){
       // Split gloves, brass cuff clasps and layered gaiters.
-      sew(arm,0x164261,0,0,[[-.195,.075,.078],[-.13,.073,.077],[-.091,.083,.086]],1,10);
-      for(const h of [-.192,-.165])sew(arm,gold,0,0,[[h,.076,.079],[h+.009,.076,.079]],1,10);
+      sew(arm,0x164261,0,0,[[-.195,.079,.082],[-.13,.082,.087],[-.091,.087,.094]],1,10);
+      for(const h of [-.192,-.165])sew(arm,gold,0,0,[[h,.084,.089],[h+.009,.084,.089]],1,10);
       sew(elbow,leather,0,0,[[-.235,.053,.056],[-.174,.061,.066],[-.094,.067,.075]],1,10);
       for(const h of [-.198,-.132])sew(elbow,0xd8893f,0,0,[[h,.067,.074],[h+.013,.067,.074]],1,10);
       form(elbow,0x492c29,0,-.274,0,.042,.061,.053);
-      for(let f=-1;f<=1;f++)form(elbow,skin,0,-.333,-.024*f,.027,.031,.016);
+      dyeKind=20;
+      for(let f=0;f<4;f++){
+        const z=-.033+.022*f,h=-.324+.003*f;
+        braid(elbow,skin,[[.022*side,h+.014,z,.012],[.013*side,h-.012,z,.013],
+          [-.008*side,h-.018,z,.012],[-.027*side,h+.003,z,.009]],.93);
+      }
+      dyeKind=3;
+      // A stitched edge and a brass button close the leather bracer.
+      for(const d of [-1,1]){
+        braid(elbow,0xeeae58,[[side*.063,-.136,d*.027,.004],[side*.059,-.168,-d*.028,.004]]);
+      }
+      form(elbow,gold,side*.056,-.212,0,.009,.011,.011);
       sew(knee,0x703d29,0,0,[[-.359,.071,.081],[-.292,.073,.079],[-.146,.086,.092],[-.104,.084,.089]],.92,10);
       sew(knee,0x98562d,0,0,[[-.139,.092,.098],[-.088,.087,.096]],1,10);
       for(const h of [-.139,-.31])sew(knee,0xe59d4e,0,0,[[h,.089,.096],[h+.014,.089,.096]],1,10);
       for(const d of [-1,1])braid(knee,0xbe7546,[[d*.041,-.144,.084,.01],[0,-.205,.09,.012],[-d*.044,-.274,.073,.01]]);
     }
+    hip.rotation.order="YXZ";
     limbs.push({side,arm,elbow,hip,knee,foot});
   }
   const g=new THREE.BufferGeometry(),size=paint.length/4*3;
@@ -300,23 +468,85 @@ function makeTraveller(scene,floor,role=0){
       (i?right:left).value.set(m[12],m[14]-.047,1-sstepGL(.103,.27,m[13]));
     }
   }
+  // All panels share the actor draw. Positions and normals are streamed
+  // together without allocating vectors for each vertex in the hot loop.
+  const xyz=pos.array,normal=norm.array;
   function pack(){
     rig.updateMatrixWorld(true);
-    for(const {node,p,n,offset,outfit} of parts){
+    for(const {node,p,n,offset} of parts){
       const m=node.matrixWorld.elements;
-      for(let i=0;i<p.length;i+=3){
-        for(let j=0;j<3;j++){
-          pos.array[offset+i+j]=m[j]*p[i]+m[j+4]*p[i+1]+m[j+8]*p[i+2]+m[j+12];
-          norm.array[offset+i+j]=m[j]*n[i]+m[j+4]*n[i+1]+m[j+8]*n[i+2];
-        }
+      for(let i=0,k=offset;i<p.length;i+=3,k+=3){
+        const x=p[i],y=p[i+1],z=p[i+2],u=n[i],v=n[i+1],w=n[i+2];
+        xyz[k]=m[0]*x+m[4]*y+m[8]*z+m[12];
+        xyz[k+1]=m[1]*x+m[5]*y+m[9]*z+m[13];
+        xyz[k+2]=m[2]*x+m[6]*y+m[10]*z+m[14];
+        normal[k]=m[0]*u+m[4]*v+m[8]*w;
+        normal[k+1]=m[1]*u+m[5]*v+m[9]*w;
+        normal[k+2]=m[2]*u+m[6]*v+m[10]*w;
       }
     }
     pos.needsUpdate=norm.needsUpdate=true;
   }
+  // One contact interval per leg per 2π. Its length is tied to the same
+  // metres-to-phase conversion used by movement and footstep sounds.
+  function stride(cycle,run){
+    const a=mix(1.08,.728,run),rate=mix(2.88,1.97,run);
+    const c=Math.atan2(sin(cycle),cos(cycle)),z=c/rate;
+    if(abs(c)<=a)return [z,0,0];
+    const u=((c<a?c+TAU:c)-a)/(TAU-2*a),lift=sin(PI*u);
+    // Toe trails behind during recovery, heel leads on the forward swing.
+    const sweep=mix(a/rate,-a/rate,u)+(.124+.117*run)*sin(2*PI*u);
+    const flex=lift*(mix(-.61,-1.28,run)+(.76+.58*run)*sstepGL(.32,.84,u));
+    return [sweep,lift*(.156+.273*run)*(.94+.42*cos(PI*u)),flex];
+  }
+  function stepLeg(limb,s,cycle,run,weight){
+    const {side,hip,knee,foot}=limb;
+    let [z,lift,pitch]=stride(cycle,run);
+    z*=weight;lift*=weight;pitch*=weight;
+    const dx=cos(s.face)*side*.106-sin(s.face)*z,dz=sin(s.face)*side*.106+cos(s.face)*z;
+    const base=floor(s.x+dx,s.z+dz);
+    const slope=clamp((floor(s.x+dx+.11*sin(s.face),s.z+dz-.11*cos(s.face))-base)/.11,-.31,.31);
+    pitch+=slope*(1-sstepGL(0,.16,lift));
+    const rise=clamp(base-s.y,-.115,.142);
+    // Preserve the joint centres. Solve the two links back from the sole.
+    const target=rig.position.y-.021-.094-rise-lift;
+    const reach=clamp(hypot(z,target),.15,.8239);
+    const bend=Math.acos(clamp((reach*reach-.418**2-.406**2)/(2*.418*.406),-1,1));
+    const angle=Math.atan2(-z,target)+Math.atan2(.406*sin(bend),.418+.406*cos(bend));
+    hip.position.y=-.021+clamp(rise*.19,-.027,.027);
+    hip.rotation.set(angle,0,0);knee.rotation.set(-bend,0,0);
+    foot.rotation.set(bend-angle+pitch,-.074*side,0);
+  }
+  // Solve both elbows in the chest frame, shared with the kite's grips.
+  const down=new V(0,-1,0),target=new V(),upper=new V(),pole=new V();
+  function hold({arm,elbow,side},reach=null){
+    if(reach===null)target.set(.393*side,.967,-.16).sub(arm.position);
+    else target.set(side*(.089+.048*reach),-.065+.464*reach,-.386+.028*reach);
+
+    const d=target.length(),along=(d*d+.301**2-.282**2)/(2*d);
+    target.normalize();
+    if(reach===null)pole.set(side,.02,.54);
+    else pole.set(side*.68,-1,.42);
+    pole.addScaledVector(target,-target.dot(pole)).normalize();
+    upper.copy(target).multiplyScalar(along).addScaledVector(pole,Math.sqrt(max(0,.301**2-along**2)));
+    arm.quaternion.setFromUnitVectors(down,upper.normalize());
+    target.multiplyScalar(d).addScaledVector(upper,-.301).normalize();
+    elbow.quaternion.copy(arm.quaternion).invert();
+    target.applyQuaternion(elbow.quaternion);
+    elbow.quaternion.setFromUnitVectors(down,target);
+  }
+  let run=0,releaseArms=0;
+  const next=new THREE.Group();
+  function relax(node,x,z,f){
+    next.rotation.set(x,0,z);
+    node.quaternion.slerp(next.quaternion,f);
+  }
   function pose(s,dt){
     const t=s.time,phase=s.phase,pace=s.running?1.37:1,m=s.motion;
     const swing=Math.sin(phase)*m,air=s.air?1:0,swim=s.swimming;
-    const a=s.climb||s.glide;
+    const climb=s.climb||s.braced;
+    const tilt=climb?Math.atan(1/max(1.19,s.grade||4)):0;
+    const a=climb||s.glide;
     const follow=1-Math.exp(-dt*15);
     function rot(node,x=0,y=0,z=0){
       node.rotation.x+=(x-node.rotation.x)*follow;
@@ -325,23 +555,57 @@ function makeTraveller(scene,floor,role=0){
     }
     const blink=abs(((t+role*1.1)%4.67)-2.6);
     for(const eye of eyes)eye.scale.y=.11+.89*sstepGL(.015,.089,blink);
-    const height=swim?-.19+.043*Math.sin(t*3):.936-.058*swing*swing-.125*s.land;
-    rig.position.y+=(height-rig.position.y)*follow;
-    rot(rig,swim?-.69-.4*m:s.glide?.23:s.climb?-.21:-s.land*.15,0,-s.bank*(s.glide?.269:.104));
-    body.position.y=.004*Math.sin(t*2);
+    releaseArms=(s.glide||climb)?.29:max(0,releaseArms-dt);
+    const grounded=!swim&&!air&&!climb;
+    const walk=!role&&grounded;
+    run+=(Number(!!s.running)-run)*(1-exp(-dt*12));
+    const step=m*cos(phase*2),turn=s.bank;
+    const height=climb?.102+.91*cos(tilt)+.031*cos(phase*2):swim?-.19+.043*sin(t*3):walk?
+      .936-.15*s.land-m*(.044+.018*run)-step*(.019+.031*run):.936-.058*swing*swing-.125*s.land;
+    rig.position.y+=(height-rig.position.y)*(walk&&m>.2?1:follow);
+    rig.position.z+=((climb?.52-.9*sin(tilt):0)-rig.position.z)*follow;
+    rot(rig,swim?-.69-.4*m:s.glide?-.072:climb?-tilt:0,0,-turn*(s.glide?.31:.104));
+    body.position.y=.004*sin(t*2);
     const ease=!swim&&!air&&!a?1-m:0;
     const work=s.work||0;
-    const weight=ease*(.022*Math.sin(.77*t+.78)+.008*Math.sin(1.57*t));
-    body.position.x=.018*swing+weight;
-    body.position.z=.004*ease*Math.sin(t*1.45);
-    rot(body,swim?0:-.146*work-.145*m+.018*sin(t*2),swing*.15+ease*.067*sin(.76*t+.74),-weight);
-    rot(head,swim?.68:s.climb?.27:.05-.31*work+.043*sin(t*2.7)*ease,.09*sin(t)+ease*.15*sin(.88*t+1.1)-(s.glance||0),weight);
+    const weight=ease*(.022*sin(.77*t+.78)+.008*sin(1.57*t));
+    const drive=walk?m*(.119+.186*run):0;
+    body.position.x=weight+(s.glide?0:.018*swing);
+    body.position.z=.004*ease*sin(t*1.45);
+    rot(body,swim||s.glide?0:climb?-.054:air?-.14:-.146*work-(role?.145*m:drive)-.31*s.land+.018*sin(t*2),
+      s.glide?0:climb?-.086*sin(phase):swing*.17+ease*.067*sin(.76*t+.74),-weight);
+    rot(head,swim?.68:climb?.38+tilt*.6:s.glide?.08:.05+.71*drive-.31*work+.043*sin(t*2.7)*ease,
+      .058*sin(t)+ease*.121*sin(.88*t+1.1)-(s.glance||0)-turn*.31-.093*swing,weight+.078*turn);
     needle.rotation.z=-s.face;
     rot(plume,.14*sin(t*3.7)+m*.38,0,.06*cos(t*4.43)-.2*m);
     rot(satchel,-.024+.054*swing,.032*sin(phase)*m,-.041*swing);
-    rot(scarf,-.5-m*.61-.094*sin(t*5)-(s.glide?.48:0),.27*s.bank,-.63+.15*cos(t*3));
-    rot(tail,.32*sin(t*6)+.24*s.land,.4*sin(t*4)-.49*s.bank,-.13+.29*cos(t*5));
-    for(const {side,arm,elbow,hip,knee,foot} of limbs){
+    const wind=uniforms.weather.value.x,flow=max(m,s.glide?1:0);
+    for(const [index,tress] of locks.entries()){
+      rot(tress,-.03-.09*flow-.046*sin(t*4.7+index),0,.038*sin(3.7*t+index)+.061*s.bank);
+    }
+    for(let r=0;r<ribbons.length;r++){
+      const {part,rail,count}=ribbons[r];
+      let x=0,y=0,z=0;
+      for(let j=0;j<=count;j++){
+        const u=j/count,w=5.6*t-u*7+r*1.21;
+        const drop=.89-.92*flow-.23*wind+.32*sin(w)+.17*s.land;
+        const out=(r?.38:.68)+.16*cos(w*.72)+.27*s.bank;
+        const dx=-sin(out)*cos(drop),dy=-sin(drop),dz=cos(out)*cos(drop);
+        if(j){x+=.044*dx;y+=.044*dy;z+=.044*dz}
+        const a=.58+.53*sin(w*.74)+.23*s.bank;
+        const ca=cos(a),sa=sin(a);
+        const vx=cos(out)*ca+sin(out)*sin(drop)*sa,vy=-cos(drop)*sa,vz=sin(out)*ca-cos(out)*sin(drop)*sa;
+        const nx=dy*vz-dz*vy,ny=dz*vx-dx*vz,nz=dx*vy-dy*vx;
+        for(let i=0;i<rail.length;i++){
+          const k=3*(j*rail.length+i),v=rail[i],b=v*(r?.039:.066)*(.62+.38*sin(u*PI*.76));
+          const tip=j===count?.048*abs(v):0,fold=.012*v*v;
+          part.p[k]=x+vx*b+nx*fold+dx*tip;part.p[k+1]=y+vy*b+ny*fold+dy*tip;part.p[k+2]=z+vz*b+nz*fold+dz*tip;
+          part.n[k]=nx-.36*v*vx;part.n[k+1]=ny-.36*v*vy;part.n[k+2]=nz-.36*v*vz;
+        }
+      }
+    }
+    for(const limb of limbs){
+      const {side,arm,elbow,hip,knee,foot}=limb;
       const f=side*swing,cycle=phase+(side<0?Math.PI:0);
       let leg=f*.54*pace,bend=.06+.18*m+Math.max(0,-Math.cos(cycle))*m*(s.running?1.1:.62);
       let shoulder=-f*.59*pace-.14+.024*side*Math.sin(t*1.5),curl=.31+.82*m*(pace-.5),spread=.112+.011*Math.sin(t*2.),hand=0;
@@ -351,14 +615,25 @@ function makeTraveller(scene,floor,role=0){
         shoulder=.68+.76*m+.39*Math.cos(stroke);spread=1.07+.46*Math.sin(stroke);
         curl=.36+.31*Math.cos(stroke);hand=-.27;
       }else if(s.glide){
-        leg=-.38+.09*side+.08*sin(t*2);bend=.55;shoulder=.65;curl=.54;spread=2.41;
-      }else if(s.climb){
-        const u=sin(cycle*1.3);
-        leg=.83+.59*u;bend=.99+.6*u;shoulder=2.28-.45*u;spread=.31;curl=.49;
+        leg=-.305+side*.154+.085*sin(t*2+side);bend=.57+.133*side+.102*cos(2*t);
+        hold(limb);
+      }else if(climb){
+        const u=.5+.5*sin(cycle),reach=.5+.5*sin(cycle+PI+.33);
+        // Knee comes up as the opposite hand reaches. The planted toe
+        // stays close to the rock as the shin changes angle.
+        bend=.51+1.32*u;
+        leg=.42+.5*bend;
+        hold(limb,reach);
       }else if(air){
-        leg=side>0?.84:-.14;bend=.89;spread=.94;shoulder=.21;
+        const rise=sstepGL(-4,4,s.vy);
+        leg=side>0?.15+.65*rise:-.25;bend=.49+.54*rise;spread=.94-.41*rise;
+        shoulder=.173+side*.72*rise;curl=.48+.42*rise;
+      }else if(walk){
+        const pump=side*sin(phase+.34);
+        shoulder=-.16+m*(.13+run*.11+pump*(.54+run*.138));
+        curl=.33+m*(.48+.55*run-.14*pump);spread=.137+.025*run;hand=-m*(.09+.19*run);
       }
-      if(!swim&&!air&&!s.climb){
+      if(grounded){
         const crouch=s.land*.83;
         bend+=crouch;leg+=.22*crouch;spread+=.47*crouch;
         if(side===1){
@@ -380,21 +655,26 @@ function makeTraveller(scene,floor,role=0){
         spread=mix(spread,grain?.037-side*.114*sin(7*t):-.076,work);
         hand=mix(hand,grain?-side*.118*sin(7*t):-.133,work);
       }
-      const angle=swim||air||!a?leg+.4*bend:leg;
-      const planted=!swim&&!air&&!s.climb;
-      const stride=-.418*sin(angle)-.406*sin(angle-bend);
-      const dx=cos(s.face)*side*.106-sin(s.face)*stride;
-      const dz=sin(s.face)*side*.106+cos(s.face)*stride;
-      const ground=planted?clamp(floor(s.x+dx,s.z+dz)-s.y,-.136,.146):0;
-      hip.position.y+=(-.021+ground-hip.position.y)*follow;
-      rot(hip,angle);rot(knee,-bend);rot(foot,swim?-.94:s.glide?-.72:bend-angle,side*-.082);
-      rot(arm,shoulder,0,spread*side);rot(elbow,curl,0,hand*side);
+      if(walk)stepLeg(limb,s,cycle,run,m);
+      else{
+        const angle=climb?leg:leg+.4*bend;
+        hip.position.y=-.021;
+        rot(hip,angle,climb?-side*(.09+.5*(bend-.51)):0);rot(knee,-bend);
+        rot(foot,swim?-.94:s.glide?-.72:climb?bend-angle-.94:bend-angle,side*-.082);
+      }
+      if(!s.glide&&!climb){
+        if(releaseArms){
+          relax(arm,shoulder,spread*side,follow);relax(elbow,curl,hand*side,follow);
+        }else{
+          rot(arm,shoulder,0,spread*side);rot(elbow,curl,0,hand*side);
+        }
+      }
     }
     pack();
     mesh.position.set(s.x,s.y,s.z);mesh.rotation.y=-s.face;
     ground(s);
   }
-  return {mesh,pose,contact};
+  return {mesh,pose,contact,body,head,limbs};
 }
 function makeWing(scene){
   const b=batch();
@@ -412,16 +692,26 @@ function makeWing(scene){
       if(i%3===0)b.rod(pt(a,0),pt(a,1),.022,bronze);
     }
     for(let j=0;j<12;j++)b.rod(pt(j/12,1),pt((j+1)/12,1),.023,0x773319);
-    const hand=[s*.43,-.4,0];
+    const hand=[s*.393,-.333,-.16];
     b.rod(hand,pt(.57,0),.018,bronze);b.rod(hand,pt(.74,1),.018,bronze);
-    b.rod(hand,[s*.28,-.71,-.3],.046,bronze);
+    b.rod([s*.393,-.333,-.304],[s*.393,-.333,-.016],.027,0x622f1e);
+    for(const z of [-.271,-.062])b.rod([s*.393,-.333,z],[s*.393,-.333,z+.021],.034,gold);
     b.face(pt(.86,.78),pt(1,.78),[s*2.82,-.28,2.33],[s*2.68,-.37,1.9],0xed5527);
   }
+  // Bind the two sail roots to a common spine.
+  b.rod([0,.39,-.76],[0,.431,.145],.074,0x733923);
+  b.rod([0,.431,.145],[0,.27,1.075],.074,0x733923);
+  for(const z of [-.76,1.075])b.rod([-.075,z<0?.39:.27,z],[.075,z<0?.39:.27,z],.055,gold);
   const m=b.mesh(scene);
+  const orientation=new THREE.Quaternion(),origin=new V(),up=new V(0,1.3,0);
   function turn(s){
     m.visible=s.glide;
-    m.position.set(s.x,s.y+2.15+.027*sin(s.time*3.6),s.z);
-    m.rotation.set(-.04+.017*sin(2*s.time),-s.face,.036*sin(3*s.time)-s.bank*.26,'YXZ');
+    if(!s.glide)return;
+    // Both grip sockets retain their chest-space position at any bank.
+    traveller.body.matrixWorld.decompose(origin,orientation,m.scale);
+    m.quaternion.multiplyQuaternions(traveller.mesh.quaternion,orientation);
+    m.position.copy(up).applyQuaternion(m.quaternion)
+      .add(origin.applyQuaternion(traveller.mesh.quaternion)).add(traveller.mesh.position);
   }
   turn.mesh=m;
   return turn;
