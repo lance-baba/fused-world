@@ -97,11 +97,11 @@ function batch(){
       rod([x+r*cos(a),y+r*sin(a),z],[x+r*cos(b),y+r*sin(b),z],t,c,t,5,k);
     }
   }
-  function geometry(){
+  function geometry(normals=true){
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
     g.setAttribute('paint',new THREE.Float32BufferAttribute(rgb,4));
-    g.setIndex(idx);g.computeVertexNormals();return g;
+    g.setIndex(idx);if(normals)g.computeVertexNormals();return g;
   }
   return {point,quad,tri:(a,b,c)=>idx.push(a,b,c),face,box,lathe,orb,rod,ring,geometry,mesh:scene=>object(scene,geometry())};
 }
@@ -174,7 +174,8 @@ function land(scene){
     const slope=hypot(h-(heights[at+1]??h),h-(heights[at+grid]??h));
     const verge=sstepGL(.26,1.23,road(x,z)+.23*sin(z*2.6));
     const rust=sstepGL(28,60,x)*(1-sstepGL(9,43,z));
-    const lush=blend(0x42864d,0xa6bf45,dry);
+    const high=sstepGL(11,25,h)*(1-sstepGL(-54,-12,z));
+    const lush=blend(blend(0x42864d,0xa6bf45,dry),blend(0x235e52,0x739c51,dry),high*.79);
     const c=blend(0xc8a46a,blend(lush,0xd98a3b,rust*.76),verge);
     g.point(x,h,z,tint(c,.96+.049*sin(x*5+z)),1);
     // The water is opaque. Keep the first band below the shore for accurate normals.
@@ -188,45 +189,49 @@ function land(scene){
 }
 function meadow(scene){
   const g=new THREE.InstancedBufferGeometry();
-  const points=[-1,0,0,1,0,0,-.64,.56,0,.64,.56,0,0,1,0];
+  // A bent ribbon flanked by two shorter blades, sharing its two roots.
+  const points=[-1,0,0,1,0,0,-.58,.54,0,.58,.54,0,0,1,0,
+    -2.26,0,-1,-.34,.83,-1,2.42,0,1,.38,.72,1];
   g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
-  g.setIndex([0,1,2,2,1,3,2,3,4]);
-  const r=sequence(396),n=36000,blades=new Float32Array(n*4);
+  g.setIndex([0,1,2,2,1,3,2,3,4,5,0,6,1,7,8]);
+  const r=sequence(396),n=19200,blades=new Float32Array(n*4);
   // Reserve one quarter of the same budget for shorter foreground shoots.
   for(let i=0;i<n;i++){
-    const near=i%4===0,span=near?16:38;
-    blades.set([span*r(),span*r(),r()*(near?.84:1),(near?-1:1)*r()],i*4);
+    const near=i%4===0,span=near?12:32;
+    blades.set([span*r(),span*r(),r()*(near?.89:1),(near?-1:1)*r()],i*4);
   }
   g.setAttribute('sprig',new THREE.InstancedBufferAttribute(blades,4));g.instanceCount=n;
   const m=object(scene,g,material('grass'));m.frustumCulled=false;
   return m;
 }
 const barriers=[],collide=(x,z,r,h)=>barriers.push({x,z,r,top:bed(x,z)+h});
-function wilds(scene){
+function wilds(scene,woods){
   const b=batch(),f=batch(),leaves=leafLayer();
   const colors=[0x48884a,0x6fa936,0x859f2f,0x467f42,0x89aa3e,0xa8bd40];
   function tree(x,z,h,conifer=false){
     if(x>55&&x<62&&z<-13&&z>-22){x+=4.74;z+=3.13}
     const y=bed(x,z),lean=h*(rand()-.5)*.21;
     if(y<1.32||abs(bed(x,z+1)-y)>1.24||cottages.some(([a,b])=>abs(a-x)<4&&abs(b-z)<4)||road(x,z)<1.86||hypot(x,z-54)<6.5||sites.some(a=>hypot(a.x-x,a.z-z)<5))return;
+    woods.tree(x,y,z,h,conifer,x>25&&z<32);
     collide(x,z,.29+h*.026,h*.8);
-    b.lathe(x,y,z,[[-.48,.074*h],[.64,.036*h],[h*.54,.025*h,.026*h,lean],[h*.82,.008*h,.01*h,lean]],6,0x604334,8);
+    b.lathe(x,y,z,[[-.48,.074*h],[.64,.036*h],[h*.54,.025*h,.026*h,lean],[h*.82,.008*h,.01*h,lean]],6,0x79513c,16);
     if(conifer){
-      const c=blend(0x1c524a,0x438047,rand());
+      const c=blend(0x124443,0x387551,rand());
       for(let k=0;k<4;k++){
         const r=(.231-.042*k)*h;
-        leaves.pine(x+lean,y+h*(.23+.175*k),z,r,tint(c,1+k*.111));
-        b.lathe(x+lean,y+h*(.23+.175*k),z,[[0,.018,.018,0,0,.59],[.027*h,r,r,0,0,.72],[h*(.37-k*.028),.01,.01,0,0,1.23]],7,tint(c,1+k*.098),2,k);
+        leaves.pine(b,x+lean,y+h*(.23+.175*k),z,r,h*(.36-k*.027),tint(c,1+k*.116));
       }
     }else{
       const c=x>25&&z<32?blend(0xf3aa28,0xcd4623,rand()):colors[floor(rand()*colors.length)];
       for(let j=0;j<6;j++){
         const a=TAU*j/5+x*.8,r=j===5?0:(.147+rand()*.161)*h;
         const px=x+lean+cos(a)*r,pz=z+sin(a)*r,py=y+h*(j===5?.916:.52+rand()*.284);
-        b.rod([x+lean*.6,y+.38*h,z],[px,py,pz],.022*h,0x624435,.013*h,5);
+        const joint=[mix(x+lean*.64,px,.63),py-.19*h,mix(z,pz,.53)];
+        b.rod([x+lean*.6,y+.334*h,z],joint,.026*h,0x76503c,.016*h,5,16);
+        b.rod(joint,[px,py,pz],.017*h,0x644538,.006*h,4,16);
         leaves.oak(b,px,py,pz,h,h*(.162+rand()*.068),tint(c,.88+j*.039));
         if(j!==5&&abs(z)<70&&abs(x)<68){
-          const branch=[mix(x+lean*.6,px,.69),mix(y+.38*h,py,.69),mix(z,pz,.69)];
+          const branch=joint;
           const twig=[px-.102*h*sin(a),py-.02*h,pz+.102*h*cos(a)];
           b.rod(branch,twig,.013*h,0x52332b,.003*h,4,8);
         }
@@ -279,7 +284,7 @@ function wilds(scene){
   }
   terraces(b);riverRocks(b);riverPlants(f);
   ridgelines(scene);
-  leaves.finish(scene);pilgrimTrail(f);
+  woods.finish();leaves.finish(scene);pilgrimTrail(f);
   partition(scene,f.mesh(scene),48);return b.mesh(scene);
 }
 const stone=0xb7b397,ivory=0xffedc3,bronze=0xa5682e,jade=0x226b75,gold=0xffc965;
@@ -486,7 +491,7 @@ function makeWorld(renderer,scene,save){
   const sky=object(scene,new THREE.SphereGeometry(1,30,18),material('sky',{depthWrite:false}));
   sky.frustumCulled=false;sky.renderOrder=5;
   const moving=[],mills=[],ground=land(scene),climate=weatherCycle(scene);
-  const plants=wilds(scene),houses=village(scene,moving,mills),gates=shrines(scene,moving,save);
+  const woods=woodland(scene),plants=wilds(scene,woods),houses=village(scene,moving,mills),gates=shrines(scene,moving,save);
   const shops=workshops(scene),people=residents(scene);
   const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops]);
   const plane=new THREE.PlaneGeometry(960,960);plane.rotateX(-PI/2);
@@ -495,15 +500,17 @@ function makeWorld(renderer,scene,save){
   const cascade=falls(scene);flock(scene,moving);
   windSeeds(scene);woodWhites(scene,moving);
   const chime=chimeWake(scene);moving.push(chime.update);
-  makeField();
+  makeField(woods.roots);
   const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade]);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
-  return {grass,climate,chime,reflect,deer,people,mills,sunlight,update(t,p,dt){
+  return {grass,woods,climate,chime,reflect,deer,people,mills,sunlight,update(t,p,dt,scale){
     for(const person of people)person.update(p,dt,save);
     for(const animal of deer)animal.update(p,dt);
-    brush(p,deer,people);
+    brush(p,deer,people);woods.update(p);
     // Skip the local meadow once even the tallest ridge is out of range.
     grass.visible=p.y<46;
+    const blades=grass.geometry;
+    blades.instanceCount=blades.attributes.sprig.count*(scale<.79?.75:1);
     uniforms.porcelain.value=save.letter===2?1:0;
     uniforms.uTime.value=t;uniforms.heroPos.value.set(p.x,p.y,p.z);
     uniforms.wakeDir.value.set(sin(p.face),p.swimming?p.motion:0,-cos(p.face));

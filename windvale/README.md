@@ -1,8 +1,14 @@
-# 风铃群岛 Windvale · v0.1.5
+# 风铃群岛 Windvale · v0.1.6
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=015) · [六组画面对比](https://lance-baba.github.io/fused-world/windvale/compare-015.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.5.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.5.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=016) · [六组画面对比](https://lance-baba.github.io/fused-world/windvale/compare-016.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.6.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.6.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.6 风过山林
+
+- 从启程坡往左看，金色草穗和野花随风起伏。走到坡上的阔叶树下，观察穿过树冠的光斑、树根旁的蕨叶和翻转飘落的叶片。切换阵雨后，风吹动草尖和枝叶的幅度更大。
+- 沿北岸瀑布向上爬，松林间能找到成簇的蓝紫花穗。高地以冷绿为主，赤陶岭的林下则有赭红和金色叶丛。低角度观察时，贴近镜头的草叶会让开视线。
+- 保留原有树位、碰撞范围、任务和存档。[下载 v0.1.5](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.5.zip) · [v0.1.4 与 v0.1.5 对比](https://lance-baba.github.io/fused-world/windvale/compare-015.html)
 
 ## v0.1.5 云上晴雨
 
@@ -68,7 +74,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.5.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.6.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -81,11 +87,13 @@ atmosphere.js 在启动时生成一张 512 × 512 的周期云图，记录云顶
 
 cascades.js 定义河床、落差、两条水流和岸边植物，ranges.js 生成远山、裂纹、岩台与近景岩壁，wildlife.js 负责鹿的骨架和避让，village-life.js 负责居民、摊位及上升气流。details.js 负责建筑细节、枝叶、近地植被、投影与反射。倒影使用独立低分辨率相机，随视点变化更新，水面波纹逐帧计算。水中不会映出所有动态物件。画面对比页及 WebP 截图为独立验收资料，游戏不加载它们。
 
-草叶总数为 36,000，其中 9,000 株用于补充近景。花草在旅人周围 20 米见方的区域内读取 128 × 128 的足迹纹理，按世界坐标记录约 2.26 秒。白昼和黄昏各有一张静态阴影贴图，黄昏贴图首次切换时生成，此后复用。移动物体的阴影贴图每帧更新，范围为旅人附近 18 米见方的光源投影平面。
+woodland.js 根据 375 棵树的位置生成根系、蕨类、阔叶丛、落叶和花穗。树冠覆盖写入 fieldMap 的透明度通道，用于调整地表与草色。林下细节按 22 米见方分块，距主角 12 至 18 米逐渐淡出。落叶采用程序动画，按地表高度估算落点。树影轮廓沿用日间和黄昏的预烘焙投影，光斑随时间变化。
+
+每丛草用五个三角形生成三片草叶。高清模式最多绘制 19,200 丛，渲染比例低于 0.79 时降至 14,400 丛。四分之一的草丛集中于近景，其余铺开到更大的区域。花草在旅人周围 20 米见方的区域内读取 128 × 128 的足迹纹理，按世界坐标记录约 2.26 秒。白昼和黄昏各有一张静态阴影贴图，黄昏贴图首次切换时生成，此后复用。移动物体的阴影贴图每帧更新，范围为旅人附近 18 米见方的光源投影平面。
 
 北岸地形与攀爬共用高度网格。瀑布采用沿水流方向展开的曲面，六个落点共用一批飞沫粒子。水流是视觉模拟，旅人可以涉水，没有冲力或冲走物体的物理效果。远山用于构成天际线。
 
-自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证天气切换与保存、雨后湿度、自动天气、北岸游泳与连续攀爬、草地恢复、黄昏投影复用、交互、攀爬、游泳、滑翔、气流、鹿群反应、送信、存档、传送与重置。帧率请以设备实测为准。
+自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证树木数量、林下覆盖、草丛数量和地块剔除、天气切换与保存、雨后湿度、自动天气、北岸游泳与连续攀爬、草地恢复、黄昏投影复用、交互、攀爬、游泳、滑翔、气流、鹿群反应、送信、存档、传送与重置。帧率请以设备实测为准。
 
 ```sh
 python3 windvale/check.py

@@ -198,7 +198,7 @@ function frame(dt){
   for(let n=Math.ceil(dt*90),i=0;i<n;i++)move(dt/n);
   flightZoom+=(Number(s.glide)-flightZoom)*(1-exp(-dt*7));
   const weather=world.climate.update(dt,scale);
-  world.update(s.time,s,dt);
+  world.update(s.time,s,dt,scale);
   const focus=world.people.find(p=>hypot(p.x-s.x,p.z-s.z)<4.55)||world.deer.find(p=>hypot(p.x-s.x,p.z-s.z)<4.55);
   const gaze=focus?Math.atan2(focus.x-s.x,s.z-focus.z)-s.face:0;
   s.glance=!(s.air||s.swimming||s.climb)&&cos(gaze)>-.13?clamp(Math.atan2(sin(gaze),cos(gaze)),-.71,.71):0;

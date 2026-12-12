@@ -1,6 +1,6 @@
 // Ground contact and vegetation coverage share a precomputed mask.
 // G keeps grass out of doorways. B paints the worn ground under foot traffic.
-function makeField(){
+function makeField(roots){
   const n=768,data=new Uint8Array(n*n*4);
   function stamp(x,z,a,b,weight,cut=0,dirt=0,box=false){
     const cx=n*.5+x*2,cz=n*.5+z*2;
@@ -12,6 +12,15 @@ function makeField(){
         data[k+1]=max(data[k+1],cut*255*(1-sstepGL(.71,.99,q)));
         data[k+2]=max(data[k+2],dirt*255*(1-sstepGL(.4,.98,q)));
       }
+  }
+  // A holds canopy cover. Keep it independent of collision and trails.
+  for(const [x,z,h,pine] of roots){
+    const w=(pine?.41:.57)*h,limit=Math.ceil(2*w);
+    for(let j=-limit;j<=limit;j++)for(let i=-limit;i<=limit;i++){
+      const u=floor(n/2+x*2)+i,v=floor(n/2+z*2)+j;
+      const q=4*(v*n+u)+3;
+      data[q]=max(data[q],255*(1-sstepGL(.14,1,hypot(i,j)/(2*w))));
+    }
   }
   for(const {x,z,r,bottom,rail} of barriers){
     if(bottom||rail||r>2.7)continue;
@@ -182,19 +191,32 @@ function leafAtlas(){
     a.beginPath();a.moveTo(0,0);a.quadraticCurveTo(.32*len,w,len,0);a.fill();
     a.restore();
   }
-  for(let i=0;i<44;i++){
+  for(let i=0;i<36;i++){
     const t=i*2.399,d=75*Math.sqrt(r()),x=63+cos(t)*d*.58,y=126+sin(t)*d;
     const angle=t+r()*.53;
-    leaf(x,y,10+22*r(),11+12*r(),angle);
-    leaf(x,y,9+16*r(),8+6*r(),angle+1.22);
-    leaf(x,y,12+16*r(),8+8*r(),angle-1.22);
+    leaf(x,y,10+22*r(),8+9*r(),angle);
+    leaf(x,y,9+16*r(),6+6*r(),angle+1.22);
+    leaf(x,y,12+16*r(),5+7*r(),angle-1.22);
   }
-  for(let j=0;j<11;j++){
-    const x=192+(r()-.5)*64,y=44+r()*172;
-    a.strokeStyle='#8f8439';a.lineWidth=3;
-    a.beginPath();a.moveTo(192,210);a.lineTo(x,y);a.stroke();
-    for(let i=0;i<7;i++)for(const s of [-1,1]){
-      leaf(mix(192,x,i/7),mix(210,y,i/7),13+15*r(),6+9*r(),s*.95-PI*.5);
+  // A central twig and alternating side shoots. Canvas +Y maps to the
+  // upper edge of a sprig. Keep tips inside their half of the atlas.
+  function shoot(x,y,u,v,width){
+    a.strokeStyle='#877439';a.lineWidth=width;
+    a.beginPath();a.moveTo(x,y);a.lineTo(u,v);a.stroke();
+    const dir=Math.atan2(v-y,u-x);
+    for(let j=0;j<9;j++){
+      const t=j/9,px=mix(x,u,t),py=mix(y,v,t);
+      for(const sign of [-1,1]){
+        const angle=dir+sign*(.54+.62*r())*(1.-t*.47);
+        leaf(px,py,8+12*r(),4+5*r(),angle);
+      }
+    }
+  }
+  shoot(193,219,185,29,3);
+  for(let j=0;j<6;j++){
+    for(const sign of [-1,1]){
+      const y=209-j*25-17*r(),x=184+(y-29)*.052;
+      shoot(x,y,x+sign*(25+r()*11-j*2),y-24-r()*30,2);
     }
   }
   const bytes=new Uint8Array(a.getImageData(0,0,n,n).data.buffer);
@@ -213,12 +235,12 @@ function leafLayer(){
   // Uneven layered crowns. The lobes, transparent leaf sprays and branch
   // tips grow from the same points, so the outline survives close inspection.
   function oak(b,x,y,z,h,height,c){
-    const phase=r()*TAU,slope=r()*.54-.27,span=.18+r()*.075;
+    const phase=r()*TAU,slope=r()*.54-.27,span=.202+r()*.097;
     const tip=b.point(x,y+height*.79,z,tint(c,1.17),2);
     const base=b.point(x,y-height*.73,z,tint(c,.55),2);
     for(let i=0;i<9;i++){
       const a=phase+TAU*i/9,dx=cos(a),dz=sin(a);
-      const width=h*span*(.7+.38*r()),u=dx*width,v=dz*width;
+      const width=h*span*(.62+.54*r()),u=dx*width,v=dz*width;
       const dy=slope*u+height*(r()*.46-.25);
       const k=.89+.24*r()-.097*dx;
       const edge=b.point(x+u*.79,y+dy-.44*height,z+v*.78,tint(c,.61*k),2);
@@ -227,19 +249,29 @@ function leafLayer(){
       const next=i===8?edge-24:edge+3;
       b.tri(base,edge,next);b.quad(edge,edge+1,next+1,next);
       b.quad(edge+1,edge+2,next+2,next+1);b.tri(edge+2,tip,next+2);
-      const w=h*(.106+.057*r());
+      const w=h*(.104+.052*r());
       cluster(x+u,y+dy+height*.03,z+v,w,w*(.64+.21*r()),tint(c,k*(.82+.23*r())),false,a);
-      if(i%3===1&&abs(z)<78&&abs(x)<78){
-        cluster(x+.81*u,y+dy-height*.424,z+.79*v,w*.886,w*.74,tint(c,k*.72),false,a+.3);
+      if(i%2===1&&abs(z)<78&&abs(x)<78){
+        cluster(x+.74*u,y+dy-height*.422,z+.74*v,w*1.02,w*.88,tint(c,k*.72),false,a+.3);
       }
       if(i%3===0)cluster(x+u*.61,y+height*.51+dy,z+v*.61,w,w*.64,tint(c,1.11*k),false,a+.7);
     }
   }
-  function pine(x,y,z,w,c){
-    for(let i=0;i<11;i++){
-      const a=i*TAU/11,q=sin(a);
-      cluster(x+cos(a)*w*.89,y+(.08+.21*r())*w,z+q*w*.89,.41*w,.56*w,
-        tint(c,.72+r()*.4),true,cos(a)*.93);
+  function pine(b,x,y,z,w,h,c){
+    // Loops of hanging tips and raised notches break the conical outline.
+    const phase=r()*TAU,top=b.point(x,y+h,z,tint(c,1.21),2);
+    const base=b.point(x,y+w*.02,z,tint(c,.38),2);
+    for(let i=0;i<14;i++){
+      const a=phase+i*TAU/14,u=cos(a),v=sin(a);
+      const d=w*(i%2?.56+.17*r():.74+.24*r());
+      const lift=w*(i%2?.19+r()*.22:r()*.23+.02);
+      const k=b.point(x+u*d,y+lift,z+v*d,tint(c,(i%2?.64:.89)+.22*r()),2);
+      const next=i===13?k-13:k+1;
+      b.tri(k,top,next);b.tri(k,next,base);
+      if(i%2===0){
+        cluster(x+u*d*.965,y+lift+w*.105,z+v*d*.965,(.33+r()*.15)*w,(.42+.24*r())*w,tint(c,.76+.36*r()),true,u*.96+r()*.5-.25);
+        cluster(x+u*d*.6,y+h*(.42+r()*.21),z+v*d*.6,.34*w,.48*w,tint(c,.88+.33*r()),true,u*.9);
+      }
     }
   }
   function finish(scene){

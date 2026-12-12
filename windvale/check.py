@@ -27,6 +27,24 @@ def play(browser, base, gl):
         assert js('!!wv.renderer.isWebGPU') == (not gl)
 
     ready()
+    # Existing tree sites and trails, ground cover, and the active set of
+    # herb patches are independent of foliage animation and render quality.
+    assert js("""()=>{
+      const {grass,woods}=wv.world;
+      const field=wv.uniforms.fieldMap.value.image;
+      const cover=(x,z)=>field.data[4*((384+2*z)*768+384+2*x)+3];
+      const {parts,roots}=woods;
+      const active=()=>parts.filter(m=>m.visible);
+      const start=active();
+      if(roots.length!==375||cover(-9,52)<245||cover(0,54)>0)return false;
+      if(start.length===0||start.length>=parts.length/3)return false;
+      if(grass.geometry.instanceCount!==19200||grass.geometry.index.count!==15)return false;
+      woods.update({x:6,y:25,z:-75});
+      const north=active();
+      woods.update(wv.s);
+      return north.length>0&&!north.some(m=>start.includes(m))&&start.every(m=>m.visible);
+    }""")
+    print('Tree sites, canopy mask, grass budget and patch culling OK', flush=True)
     # A footprint survives takeoff and decays in world space. No new
     # pressure under the airborne courier, even while moving horizontally.
     assert js("""()=>{
@@ -217,6 +235,7 @@ def play(browser, base, gl):
     assert page.locator('#rain').get_attribute('aria-pressed') == 'true'
     tap('close')
     js('wv.frame(6)')
+    assert js('wv.world.grass.geometry.instanceCount===14400')
     assert js('wv.uniforms.skySteps.value===8&&wv.uniforms.weather.value.x>.92&&wv.uniforms.weather.value.z>.65')
     page.reload()
     ready()
