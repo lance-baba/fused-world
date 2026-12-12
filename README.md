@@ -1,10 +1,21 @@
-# 融合世界 v5.2.1 · 海岸小动物
+# 融合世界 v5.2.2 · 环岛飞行
 
-[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?v=521) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.2.1.zip)
+[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.2.2.zip)
 
-[![农舍旁的两只小猫](docs/kittens.webp)](https://lance-baba.github.io/fused-world/scene.html?view=kittens)
+[![水上飞机飞过海蚀拱门](docs/flight.webp)](https://lance-baba.github.io/fused-world/scene.html?view=flight)
 
-主场景继续使用 WebGL2、NeuralSpecOcean 海洋和 Golden Line 大气。打开后可从「信息」选择机位、时段与天气。另有独立的 [Bottle Sea 原版 WebGPU](https://lance-baba.github.io/fused-world/scene.html#bottle-sea) 入口，切换时重新加载页面。
+## 环岛飞行
+
+[直接登机](https://lance-baba.github.io/fused-world/scene.html?view=flight) 后从村港外的空中出发，自动沿 15 个航点绕过灯塔、外岛和风车湾，一圈约两分钟。进入飞行时载入村港和 50 倍海域，退出后恢复进入前的两项开关，回到全景。
+
+- 手机长按左右箭头转弯，按上下箭头升降。电脑用方向键或 WASD。操作任一方向就接管驾驶，点「自动巡航」从附近的航点继续。
+- 拖动环视，跟飞时可双指或滚轮缩放。点「观景」看机头前方，再点「跟飞」看整架飞机。「暂停」只停飞机，海浪和天气会继续。手动高度限制在 52–190 米，接近场景边界会自动转回。当前只支持空中游览。
+
+## 海面和草地
+
+- 主世界继续用 WebGL2 和 Golden Line 大气。[海岛](https://lance-baba.github.io/fused-world/scene.html?view=island) 与[水边](https://lance-baba.github.io/fused-world/scene.html?view=shore) 默认使用从后发 Bottle Sea 移植的三层频谱、GPU 逆 FFT、白沫历史与水面着色。海岸场适配本场景的 SDF 主岛与滩地，倒影、浅水与风浪随光照和天气变化。原项目的船尾流、特写飞沫未接入。[原版 WebGPU 场景](https://lance-baba.github.io/fused-world/scene.html#bottle-sea) 仍可单独打开。
+- 在「信息 → 海洋」切换到[原海洋 NSO](https://lance-baba.github.io/fused-world/scene.html?view=island&sea=nso)。长波原先一直混入启动时的纹理，现按实际采样间隔轮换前后两帧，远海与近海共享纹理。两套海洋只更新当前显示的一套。
+- [牧场](https://lance-baba.github.io/fused-world/scene.html?view=pasture) 与[近景](https://lance-baba.github.io/fused-world/scene.html?view=grass) 使用 Golden Line 的草叶、草穗、图集和风场。花径留出走道，新增草丛按距离渐隐，飞行时跳过近景草叶。原有树木模型和光照轨道保留。
 
 ## 轻点一只小动物
 
@@ -13,7 +24,7 @@
 | ![木箱上的两只猫](docs/mobile-kittens.webp) | ![花径上的三只兔子](docs/mobile-rabbits.webp) | ![母鸭和四只小鸭](docs/mobile-ducks.webp) |
 | 歪头、眨眼、摆尾 | 抽鼻子、蹲下、跳起 | 踏步、抬头、拍翅 |
 
-点「信息」切换机位。近处轻点某一只，看它回应。拖动环视，双指或滚轮缩放。三张截图来自云端 Chromium 的 402 × 874 竖屏画布。主画面依次为 349,983、470,482、331,116 个三角形，绘制调用依次为 19、27、15 次。[用手机测试近景](https://lance-baba.github.io/fused-world/test.html?view=rabbits)。
+点「信息」切换机位。近处轻点某一只，看它回应。拖动环视，双指或滚轮缩放。三张截图来自云端 Chromium 的 402 × 874 竖屏画布。主画面依次为 395,642、538,255、354,796 个三角形，绘制调用依次为 21、29、13 次。[用手机测试近景](https://lance-baba.github.io/fused-world/test.html?view=rabbits)。
 
 ## 漫游
 
@@ -28,9 +39,9 @@
 
 ## iPhone 验收
 
-用 Safari 分别打开[风车湾晴天](https://lance-baba.github.io/fused-world/test.html?view=mill)和[风车湾阵雨](https://lance-baba.github.io/fused-world/test.html?view=mill&weather=rain)。首次进入要重建地形。等画面稳定后，在「信息」中点「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和起止分辨率，尽量保持相同的屏幕方向与电量模式。结果只在本机显示。iOS「文件」预览可能无法执行脚本。
+用 Safari 打开[飞行计时](https://lance-baba.github.io/fused-world/test.html?view=flight)或[海岛计时](https://lance-baba.github.io/fused-world/test.html?view=island)。也可比较[风车湾晴天](https://lance-baba.github.io/fused-world/test.html?view=mill)和[风车湾阵雨](https://lance-baba.github.io/fused-world/test.html?view=mill&weather=rain)。首次进入要重建地形。等画面稳定后，在「信息」中点「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和起止分辨率，尽量保持相同的屏幕方向与电量模式。结果只在本机显示。iOS「文件」预览可能无法执行脚本。
 
-下表是云端 Chromium 中，同为 576 × 356、DPR 1、固定晴天机位的主画面统计。v5.2 开启了海岸建筑、花草和动物，两个版本均关闭村港与外岛。
+历史数据如下。云端 Chromium 中，同为 576 × 356、DPR 1、固定晴天机位的主画面统计。v5.2 开启了海岸建筑、花草和动物，两个版本均关闭村港与外岛。
 
 | 机位 | v5.1 三角形 | v5.2 三角形 | v5.1 绘制调用 | v5.2 绘制调用 |
 |---|---:|---:|---:|---:|
@@ -38,11 +49,13 @@
 | 海岛 | 396,504 | 373,306 | 14 | 15 |
 | 草地近景 | 905,810 | 821,874 | 32 | 38 |
 
-相机裁剪使用更细的索引分组。水面和泡沫层跳过埋在干燥陆地下方的网格。建筑按街区合并，羊群使用实例化，花草按距离隐藏，建筑、风车、柏树和羊共用原有阴影贴图。402 × 874 竖屏下，风车湾晴天为 436,940 个三角形、28 次调用，阵雨增加 2,700 个三角形和 1 次调用。帧率较低时会减少雨丝。
+相机裁剪使用更细的索引分组。水面和泡沫层跳过埋在干燥陆地下方的网格。建筑按街区合并，羊群使用实例化，花草按距离隐藏，建筑、风车、柏树和羊共用原有阴影贴图。帧率较低时会减少雨丝。
 
-这些统计不包含离屏阴影、波浪模拟、内存与像素着色成本。没有 iPhone 16 Pro 真机帧率结论。另在 448 × 280、DPR 1、关闭全部扩展的晴天下按固定顺序步进，三组画布 PNG 与仓库中的 v5 原版参考图逐字节相同。截图比较仅覆盖这三个机位和模拟状态。
+v5.2.2 的云端 Chromium 竖屏截图帧为 402 × 874，DPR 1。飞行起始帧 759,095 个三角形、26 次主画面调用，海岛 268,768 个、8 次，草地 589,645 个、32 次。几何统计不包含离屏阴影、波浪模拟、内存与像素着色成本。新海面每帧另有 19 次离屏绘制。尚无 iPhone 16 Pro 真机帧率结论。
 
-单文件从 v5.2 的 1,688,845 字节变为 1,702,948 字节。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.2.zip) · [v5.1 历史对照图](https://lance-baba.github.io/fused-world/v5.1-proof.zip)
+验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归分别校验原图哈希和实时渲染与 v5.2.2 截图的一致性。
+
+单文件从 v5.2.1 的 1,702,948 字节变为约 1.73 MB。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.2.1.zip) · [v5.1 历史对照图](https://lance-baba.github.io/fused-world/v5.1-proof.zip)
 
 ## 开发
 
@@ -58,6 +71,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory docs
 
 - `src/shell.html` 控制面板、解压与渲染入口。五段 JavaScript 按 `build.py` 中的顺序拼接。
 - `src/world.js` 场景、岛体、相机、植被、可见性和扩展。树木数据在 `src/trees.bin`。
+- `src/bottle-water.js` 负责海浪频谱、GPU 逆变换、主岛岸距与海面材质。`src/flight.js` 包含飞机模型、驾驶、航点和镜头。
 - `src/coastal-life.js` 负责新增建筑、牧场和动物的几何、光照与动画。`src/weather.js` 负责天气参数、海面散射与降雨。
 - `src/wildlife.js` 生成三组小动物，复用场景光照和阴影贴图。每组用一份关节矩阵驱动模型和投影，另画接触阴影。12 米外或离开视野时跳过绘制，6 米内启用高细节，退到 8 米外切回简化模型。各档首次使用时生成，随后复用。
 - `src/three.js`、`src/golden-line.js`、`src/ocean.js`、`src/coast.js` 提供渲染器、大气、草地、水面与海岸。
@@ -65,7 +79,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory docs
 - `docs/index.html` 和对照图是静态验收页。更新场景后重新构建，将源码及对应的 `docs/` 产物一起提交。GitHub Pages 从 `main` 分支的 `/docs` 发布。
 - `tools/import-v5/` 存放最初从两份 HTML 移植和比对的脚本，日常构建无需原始附件。详见[移植记录和验证结果](tools/import-v5/README.md)、[v5 性能分析](tools/import-v5/v5-audit.md)和 [Bottle Sea 渲染分析](tools/import-v5/bottle.md)。
 
-完整仓库在构建后可运行 `python3 tools/verify-release.py` 核对静态资源与下载包。附加 `--render` 需要 Playwright 和 Chromium，会额外检查原景截图、天气、机位和复位。逐字节截图比较依赖相同版本的 Chromium、SwiftShader 和 PNG 编码。
+完整仓库在构建后可运行 `python3 tools/verify-release.py` 核对静态资源与下载包。附加 `--render` 需要 Playwright 和 Chromium，会额外检查新版截图、三频带波高、旧海洋纹理轮换、飞行操控、天气、触控和复位。`tools/check-water.js` 用独立的傅里叶求和核对 8 个不等间隔时刻的 GPU 输出，再取同一机位连续 10 帧检查水面变化。逐字节截图比较依赖相同版本的 Chromium、SwiftShader 和 PNG 编码。
 
 ## 来源
 

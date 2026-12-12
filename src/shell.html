@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>融合世界 v5.2.1 · SDF 海岛</title><link rel="icon" href="data:,">
+<title>融合世界 v5.2.2 · SDF 海岛</title><link rel="icon" href="data:,">
 <style>
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0b0e12; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
   #gl { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
@@ -64,6 +64,19 @@
     #panel {width:min(300px, calc(100% - 20px));}
     #fpsbadge{font-size:10px;}
   }
+  #flyStart{color:#ffecd2!important;background:#633d27!important;border-color:#dd9869!important}
+  #cockpit{position:absolute;inset:0;pointer-events:none;z-index:12;color:#fcf6e5;font-size:13px}
+  #cockpit button,#flyReadout{box-sizing:border-box;color:inherit;font:inherit;font-weight:550;background:rgba(12,26,34,.76);
+    border:1px solid #fff5;border-radius:11px;padding:10px;backdrop-filter:blur(7px)}
+  #cockpit button{pointer-events:auto;touch-action:none;min-height:44px;min-width:44px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  #cockpit button:active{background:#90502c}
+  #flyReadout{position:absolute;top:49px;left:12px;padding:6px 10px;font-variant-numeric:tabular-nums}
+  .pilots,.flyTools{position:absolute;display:flex;gap:7px;align-items:center}
+  .pilots{bottom:max(74px,calc(64px + env(safe-area-inset-bottom)))}
+  .pilots button{width:48px;height:48px;font-size:22px!important;border-radius:50%!important;line-height:1}
+  .pilots.left{left:max(12px,env(safe-area-inset-left))}.pilots.right{right:max(12px,env(safe-area-inset-right))}
+  .flyTools{bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap}
+  @media(min-width:570px){.pilots{bottom:max(12px,env(safe-area-inset-bottom))}}
 </style>
 <script>
 /* Boot error recorder: registered before everything else so failures inside
@@ -92,7 +105,8 @@ window.addEventListener('unhandledrejection', function (e) {
   </div>
 </div>
 <div id="panel" style="display:none">
-  <div id="panelhead"><h1>融合世界 · v5.2.1</h1><button id="panelhide" type="button" title="收起信息栏">收起 ›</button></div>
+  <div id="panelhead"><h1>融合世界 · v5.2.2</h1><button id="panelhide" type="button" title="收起信息栏">收起 ›</button></div>
+  <div class="row scenic" style="grid-template-columns:1fr"><button data-view="flight" id="flyStart">水上飞机 · 环岛飞行</button></div>
   <h2>海岸漫游</h2>
   <div class="row scenic">
     <button data-view="mill">风车湾</button><button data-view="pasture">牧场</button>
@@ -103,6 +117,10 @@ window.addEventListener('unhandledrejection', function (e) {
     <button data-view="ducks">沙滩小鸭</button>
   </div>
   <label><input type="checkbox" id="withLife">海岸建筑、花草和动物</label>
+  <h2>海洋</h2>
+  <div class="row scenic" style="grid-template-columns:1fr 1fr">
+    <button data-sea="bottle">Bottle Sea</button><button data-sea="nso">原海洋 · NSO</button>
+  </div>
   <h2>天气</h2>
   <div class="row scenic">
     <button data-weather="clear" class="on" aria-pressed="true">晴天</button><button data-weather="cloud">多云</button>
@@ -142,10 +160,16 @@ window.addEventListener('unhandledrejection', function (e) {
   <h2>场景实测</h2>
   <div class="row"><button id="b-fps" type="button">FPS 显示：开</button></div>
   <div id="stats">—</div>
-  <div class="sub" style="margin-top:8px">融合世界运行于 WebGL2。Bottle Sea 为独立的原版 WebGPU 场景。</div>
+  <div class="sub" style="margin-top:8px">主场景用 WebGL2 运行 Bottle Sea 海浪。原版 WebGPU 场景可单独打开。</div>
 </div>
 <button id="paneltab" type="button" title="展开信息栏">‹ 信息</button>
 <div id="fpsbadge" style="display:block">fps — · — ms · 渲染比例 ×1.00</div>
+<div id="cockpit" hidden>
+  <output id="flyReadout"></output>
+  <div class="pilots left"><button data-pilot="left" aria-label="左转">←</button><button data-pilot="right" aria-label="右转">→</button></div>
+  <div class="pilots right"><button data-pilot="up" aria-label="爬升">↑</button><button data-pilot="down" aria-label="下降">↓</button></div>
+  <div class="flyTools"><button id="flyAuto">手动驾驶</button><button id="flyCam">观景</button><button id="flyPause">暂停</button><button id="flyExit">退出</button></div>
+</div>
 <div id="hint">拖动旋转 · 滚轮缩放 · 右键/双指平移</div>
 <script>
 /* Panel collapse/expand: pure show/hide — the panel DOM (slider position,

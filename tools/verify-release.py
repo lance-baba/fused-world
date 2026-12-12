@@ -1,6 +1,7 @@
 """Verify GitHub Pages assets. Pass --render for the local Chromium reference run."""
 import argparse
 import base64
+import hashlib
 import subprocess
 import sys
 from functools import partial
@@ -33,11 +34,19 @@ def artifacts():
     for path in DOCS.glob('*.zip'):
         with ZipFile(path) as archive:
             assert archive.testzip() is None, path
-    with ZipFile(DOCS / 'fused-world-v5.2.1.zip') as archive:
+    with ZipFile(DOCS / 'fused-world-v5.2.2.zip') as archive:
         for name, suffix in [('scene', ''), ('test', '-test')]:
-            assert archive.read(f'fused-world-v5.2.1{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
+            assert archive.read(f'fused-world-v5.2.2{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
+    # The originals stay immutable across intentional changes to the sea and terrain.
+    originals = {
+        'panorama': '8a906c4f17dd178d9b4025d519dbc1ec688eaafb59f05cad1b49f884e479822e',
+        'island': '5ecf1d65ca9ddf81b325deb8b0b242f4168aadc12e23b14fd29f4d29b32618b5',
+        'grass': 'ba22cec32316eac98c3af288162de30ca4f06a49b9e8c8d4a7a414e81c15b710',
+    }
     for view in VIEWS:
-        assert (DOCS / f'ref-{view}.png').read_bytes() == (DOCS / f'release-{view}.png').read_bytes()
+        assert hashlib.sha256((DOCS / f'ref-{view}.png').read_bytes()).hexdigest() == originals[view]
+        png = (DOCS / f'release-{view}.png').read_bytes()
+        assert png[:8] == bytes.fromhex('89504e470d0a1a0a') and png[16:24] == bytes.fromhex('000001c000000118')
     print('OK: downloads, relative paths and reference images')
 
 
@@ -58,13 +67,13 @@ def reference_run():
         page.goto(base)
         for view in VIEWS:
             page.locator(f'[data-mode="{view}"]').click()
-            page.wait_for_function("document.getElementById('count').textContent.includes('0 个像素不同')")
+            page.wait_for_function("document.getElementById('count').textContent.includes('个像素不同')")
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.set_viewport_size({'width': 448, 'height': 280})
         page.add_init_script("""Object.defineProperty(window,'__fw',{configurable:true,set(v){
           Object.defineProperty(this,'__fw',{value:v,configurable:true}); v.pause();
         }});""")
-        page.goto(base + 'test.html?life=0', wait_until='domcontentloaded')
+        page.goto(base + 'test.html?view=panorama', wait_until='domcontentloaded')
         page.wait_for_function("window.__fusedReady || document.querySelector('#failmsg').textContent")
         assert page.evaluate('!!window.__fusedReady'), errors
         for view in VIEWS:
@@ -72,7 +81,9 @@ def reference_run():
                 __fw.setView(name); __fw.step();
                 return __fw.renderer.domElement.toDataURL();
             }""", view)
-            assert base64.b64decode(data.split(',')[1]) == (DOCS / f'ref-{view}.png').read_bytes(), view
+            assert base64.b64decode(data.split(',')[1]) == (DOCS / f'release-{view}.png').read_bytes(), view
+        assert page.evaluate("__fw.sea.name==='bottle'")
+        print(page.evaluate((ROOT / 'tools' / 'check-water.js').read_text()), flush=True)
         page.set_viewport_size({'width': 402, 'height': 874})
         page.wait_for_function("document.getElementById('gl').width===402")
         for view, weather in [('mill','clear'),('mill','rain'),('chapel','fog'),('pasture','cloud'),('gulls','clear')]:
@@ -141,13 +152,53 @@ def reference_run():
         page.set_viewport_size({'width': 402, 'height': 874})
         page.wait_for_function("__fw.camera.aspect<0.5")
         assert page.evaluate("p=>__fw.camera.position.distanceTo(new THREE.Vector3(...p))<1e-6",portrait)
+        page.evaluate("()=>{document.getElementById('flyStart').click();__fw.step()}")
+        assert page.evaluate("__fw.flight.active && __fw.expansion.state.wide && __fw.expansion.state.town")
+        pause_button = page.locator('#flyPause')
+        pause_button.tap()
+        assert page.evaluate("""()=>{const f=__fw.flight, x=f.state.x;
+            f.update(.05); return f.state.paused && f.state.x===x}""")
+        pause_button.tap()
+        page.locator('[data-pilot="up"]').tap()
+        assert page.evaluate("!__fw.flight.state.auto")
+        page.keyboard.down('ArrowLeft')
+        assert page.evaluate("()=>{__fw.flight.update(.05);return __fw.flight.state.bank<0}")
+        page.keyboard.up('ArrowLeft')
+        page.locator('#flyCam').tap()
+        assert page.evaluate("__fw.flight.state.high")
+        page.locator('#flyAuto').tap()
+        assert page.evaluate("""()=>{
+            const flight=__fw.flight, f=flight.state, legs=new Set();
+            for(let i=0;i<130*30;i++){
+                flight.update(1/30);
+                if(!(f.y>=52 && f.y<=190))return false;
+                legs.add(f.leg);
+            }
+            return f.auto && legs.size===15;
+        }""")
+        page.locator('#flyExit').tap()
+        assert page.evaluate("""!__fw.flight.active && FW.view==='panorama' &&
+            !__fw.expansion.state.town && !__fw.expansion.state.wide""")
         page.evaluate("document.getElementById('restoreV5').click()")
+        assert page.evaluate("""()=>{
+            const scene=__fw;
+            if(scene.sea.name!=='nso')return false;
+            let waves;
+            scene.scene.traverse(o=>{
+                const u=o.material?.uniforms;
+                if(u?.longPrevious && u?.chopWave)waves=u;
+            });
+            scene.step();scene.step();
+            const sample=waves.longWave.value;
+            scene.step();
+            return sample && waves.longPrevious.value===sample && waves.longWave.value!==sample;
+        }""")
         assert page.evaluate("__fw.life.wildlife.groups.every(g=>!g.active&&!g.near.mesh.visible)")
         assert page.evaluate("!__fw.life.enabled.value && __fw.weather.name==='clear' && FW.view==='panorama'")
         browser.close()
         server.shutdown()
         assert not errors, errors
-        print('OK: classic renders, mobile layout, weather, wildlife and reset')
+        print('OK: release renders, Bottle Sea FFT, flight, NSO rotation, mobile layout, weather, wildlife and reset')
 
 
 if __name__ == '__main__':

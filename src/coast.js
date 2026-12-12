@@ -187,14 +187,18 @@ function createSeabedMaterialFromDemo(ocean, shoreDetail, shoreDebug, hostContac
       uCausticsQuality: { value: 1.0 },
       uIsDepthCapture: ocean.uniforms.uIsDepthCapture
     },
-    vertexShader: `varying vec3 w;varying vec3 n;
+    vertexShader: BS_BEACH+`varying vec3 w;varying vec3 n;
+uniform float bsWater;
 void main(){
   w = (modelMatrix * vec4(position, 1.0)).xyz;
   n = normalize(mat3(modelMatrix) * normal);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  if(bsWater>.5){
+    w.y=min(w.y,-.18*backshore(w.xz));
+    gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+  }else gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`,
-    fragmentShader: `varying vec3 w;varying vec3 n;
-uniform float fwLife;
+    fragmentShader: BS_BEACH+`varying vec3 w;varying vec3 n;
+uniform float fwLife,bsWater;
 uniform sampler2D detailMap, longWave, longPrevious, shortWave;
 uniform float longMix, amplitude, midScale, bedStyle, caustics, uCausticsQuality, beachMode, naturalRevision, shoreDetail, shoreDebug, foamScaleDebug, uWaveLinear, waterDepthScale, uIsDepthCapture;
 ${shoreVisualGLSL}
@@ -285,7 +289,7 @@ void main(){
   vec3 sunTintBed = clamp(pbrSunIrradiance(normalize(sunDirection)) * 0.24 + bedSkyIrr * 0.36, minBedTint, vec3(1.16));
   float sunDiffuse = 0.42 + 0.68 * max(dot(bedNormal, normalize(sunDirection)), 0.0) * bedSunShadow;
 
-  bool nearShoreBelt = beachMode > 0.5 && w.y > -1.15 && w.y < 1.25;
+  bool nearShoreBelt = bsWater<.5 && beachMode > 0.5 && w.y > -1.15 && w.y < 1.25;
   float offshoreWaveH = nearShoreBelt ? wave(w.xz) * smoothstep(0.02, 0.88, max(0.0, -w.y)) : 0.0;
   float hydroX = nearShoreBelt ? evaluateCoastalHydro(w.xz, time, amplitude).x : 0.0;
   float liveColDepth = beachMode > 0.5 ? (offshoreWaveH + hydroX - w.y) : -w.y;
@@ -295,7 +299,12 @@ void main(){
   vec3 c = subSand;
 
   // Skip evaluateBeachSand completely on deep submerged ocean floor (underwaterWeight >= 0.998) AND reuse bedSunShadow + liveColDepth!
-  if (beachMode > 0.5 && underwaterWeight < 0.998) {
+  if(bsWater>.5){
+    float shore=-w.y*25.;
+    float pulse=sin(shore*.62+time*1.65+sin(w.x*.19)*2.+sin(w.z*.23)*2.);
+    float wet=1.-smoothstep(.048,.21,w.y-.038*pulse+.065*(broad-.5));
+    c=mix(baseSand*sunDiffuse*sunTintBed,subSand,wet);
+  }else if (beachMode > 0.5 && underwaterWeight < 0.998) {
     float sandBed = (w.z > -88.0 && w.z < 58.0 && abs(w.x) < 178.0) ? sampleBathymetry(w.xz).r : w.y;
     vec3 beachShaded = evaluateBeachSandDirect(baseSand, w, bedNormal, underwaterWeight, ridge, offshoreWaveH + hydroX - sandBed, bedSunShadow);
     c = mix(beachShaded, subSand, underwaterWeight);
@@ -303,7 +312,7 @@ void main(){
 
   // Quality-scaled Dynamic Snell Refracted Solar Caustics (off in Low, fast Hessian in Med, full 9-wave chromatic in High!)
   float optBedDepth = max(0.06, -w.y) * waterDepthScale;
-  if (uCausticsQuality > 0.5 && underwaterWeight > 0.01 && caustics > 0.01 && pixelMeters < 0.62 && optBedDepth < 8.6) {
+  if (bsWater<.5 && uCausticsQuality > 0.5 && underwaterWeight > 0.01 && caustics > 0.01 && pixelMeters < 0.62 && optBedDepth < 8.6) {
     float depth = max(0.06, -w.y), e = 0.42;
     vec2 sunSlant = normalize(sunDirection.xz + vec2(1e-5, 0.0)) * (-depth * 0.36);
     vec2 p = w.xz + sunSlant;
@@ -327,19 +336,34 @@ void main(){
 
   if (beachMode > 0.5) {
     c = coastalBackshore(c, w);
+    if(bsWater>.5&&w.y>.2){
+      vec2 q=w.xz;
+      float a=texture2D(detailMap,q*.012).r;
+      float b=texture2D(detailMap,q*.053).r;
+      float r=texture2D(detailMap,q*.003).r;
+      float scrub=smoothstep(.3,.74,.39*a+.18*b+.43*r);
+      vec3 hillside=mix(vec3(.057,.084,.018),vec3(.31,.234,.073),scrub);
+      float verge=smoothstep(.26,.92,w.y+.32*(a-.5))*smoothstep(2.,13.,-backshore(q));
+      vec3 lit=hillside*(.42+.88*b+.55*sediment)*sunTintBed*(.27+.73*bedSunShadow);
+      c=mix(c,lit,verge);
+    }
     if(fwLife>.5 && w.y>.28){
       // Meadows stop short of the existing swash zone. Match the fence opening.
       vec2 q=w.xz;
-      float reach=min(length(q-vec2(36.,43.)),length(q-vec2(-30.,43.)));
+      float reach=min(min(length(q-vec2(36.,43.)),length(q-vec2(-30.,43.))),length(q-vec2(5.,34.))+7.);
       float field=(1.-smoothstep(18.,33.,reach))*smoothstep(.28,.73,w.y);
       float grain=texture2D(detailMap,q*.41).g;
       float path=abs(q.x-34.-(q.y-37.)*.32-1.3*sin((q.y-37.)*.26));
       float passage=(1.-smoothstep(.51,1.12,path+grain*.25))*smoothstep(37.,40.,q.y);
-      vec3 meadow=mix(vec3(.15,.19,.052),vec3(.36,.28,.094),clamp(broad*.72+grain*.54,0.,1.));
-      vec3 albedo=mix(meadow,vec3(.54,.41,.235),passage);
+      float turf=texture2D(detailMap,q*1.7).g;
+      float fleck=texture2D(detailMap,q*3.4).r;
+      vec3 meadow=mix(vec3(.056,.085,.014),vec3(.245,.184,.052),smoothstep(.31,.81,broad*.76+grain*.31));
+      meadow*=.51+.62*turf+.37*fleck;
+      vec3 albedo=mix(meadow,vec3(.46,.34,.185)*(.65+.35*turf+.33*fleck),passage);
       c=mix(c,albedo*(.56+grain*.69)*sunTintBed*(.33+.67*bedSunShadow),field);
     }
-    c = mix(pbrAerialPerspective(c, w, cameraPosition, sunDirection, skyTop, skyHorizon), c, underwaterWeight);
+    float holdLand=bsWater*.73*smoothstep(.04,1.2,w.y);
+    c = mix(pbrAerialPerspective(c, w, cameraPosition, sunDirection, skyTop, skyHorizon), c, max(holdLand,underwaterWeight));
     if (shoreDebug > 0.5) c = shoreDebugColor(w, underwaterWeight);
   }
   if (foamScaleDebug > 0.5 && beachMode > 0.5) c = vec3(foamWorldDiagnostic(w.xz, foamScaleDebug));

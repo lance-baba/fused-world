@@ -387,16 +387,13 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
       const u=cx+x,v=cz+z,y=shoreBed(u,v)-.018;
       if(y<.31 || (u>20&&v>38&&Math.abs(u-34-(v-37)*.32-1.3*Math.sin((v-37)*.26))<.83))continue;
       joint[1]=y;
-      const height=.12+.24*rnd(),green=[0x788039,0x8c8739,0x536032,0xac9849,0x717335][i%5];
-      for(let j=0;j<4;j++){
-        const f=j*2.4+a,dx=Math.cos(f),dz=Math.sin(f),b=.05+rnd()*.12;
-        const p=x+b*dx,q=z+b*dz;
-        face([[p-dz*.033,y,q+dx*.033],[p+dz*.033,y,q-dx*.033],
-          [p+dx*.14,y+height*(.6+rnd()),q+dz*.14]],green,4,.65+rnd()*.42);
-      }
+      // Old four-triangle grass tufts are now native Golden Line clumps.
+      // Keep flower positions stable by consuming the former tuft seed slots.
+      rnd();
+      for(let j=0;j<12;j++)rnd();
       if(i%4)continue;
       const h=.36+rnd()*.38,bx=x+.088*Math.sin(a),bz=z+.075*Math.cos(a);
-      face([[x-.012,y,z],[x+.012,y,z],[bx+.006,y+h,bz],[bx-.006,y+h,bz]],0x697339,4);
+      face([[x-.004,y,z],[x+.004,y,z],[bx+.002,y+h,bz],[bx-.002,y+h,bz]],0x697339,4);
       const lavender=Math.sin(u*1.6)+Math.sin(v*2.18)>.52;
       const colour=lavender?0x9676bd:(rnd()<.60?0xbb3518:0xead4ac);
       const b=lavender ? .026 : .045;

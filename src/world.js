@@ -171,12 +171,12 @@ function setupExpansion({scene,island,trees,rockShadow,syncShadowEnabled,orbit})
     byId('withTown').checked=on;
     rockShadow.bake();syncShadowEnabled();
   }
-  function wide(on){
+  function wide(on,reset=true){
     if(on&&!outer){outer=makeOutliers(island);scene.add(outer.group)}
     if(outer)outer.group.visible=on;
     state.wide=on;byId('withSea').checked=on;
     orbit.state.extended=on;
-    if(!on)orbit.setView('panorama');
+    if(!on&&reset)orbit.setView('panorama');
   }
   const guard=fn=>{
     try{fn()}catch(e){byId('extraNote').textContent=e.message;console.error(e)}
@@ -249,14 +249,17 @@ function makeSurfaceVisibility(ocean,ring,foam,coast) {
     };
   }
   // Keep wide shifts on top of the complete v5 wave and wet sand envelope.
-  const jobs=[prepare(ocean,16,true),prepare(ring,16),prepare(foam,16,true),prepare(coast,.5)];
+  const jobs=[prepare(ocean,16,true),prepare(ring,16),prepare(foam,16,true)],land=prepare(coast,.5);
+  let wasOcean=false;
   return camera=>{
     camera.updateMatrixWorld();
     vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-    if(prev.equals(vp))return;
+    if(prev.equals(vp)&&wasOcean===ocean.visible)return;
+    wasOcean=ocean.visible;
     prev.copy(vp);
     frustum.setFromProjectionMatrix(vp);
-    for(const job of jobs)job();
+    land();
+    if(wasOcean)for(const job of jobs)job();
   };
 }
 
@@ -264,22 +267,34 @@ function makeSurfaceVisibility(ocean,ring,foam,coast) {
 // Compact v5's world-space vegetation in place for the main camera, retaining
 // input order, the same shader inputs, and the original object-level sort bounds.
 // The independent RockShadowPass geometry still includes all off-screen casters.
-function makeVegetationCull(grassGroup, treesGroup, bakedGroup) {
+function makeVegetationCull(grassGroup, treesGroup, bakedGroup, life) {
   const jobs = [], frustum = new Frustum(), vp = new THREE.Matrix4(), prev = new THREE.Matrix4();
-  let previousPixel = -1;
-  function batch(meshes, sources, bounds, ribbon = 0) {
+  let previousPixel = -1, previousLife = -1, previousView;
+  function batch(meshes, sources, bounds, ribbon = 0, meadow = null) {
     // Save immutable inputs. The work buffers keep full capacity even if empty.
     const entries = sources.map(a => {
       a.setUsage(THREE.DynamicDrawUsage);
       return [a, a.array.slice()];
     });
     const n = bounds.length, keep = new Uint8Array(n).fill(1);
+    const closeGrass=meshes[0].geometry.attributes.aBlade&&meshes[0].material.uniforms.u_farDim?.value===1;
     jobs.push((eye, pixel) => {
+      if(closeGrass&&FW.view==='flight'){
+        for(const m of meshes)m.visible=false;
+        return;
+      }
+      if(closeGrass)for(const m of meshes)m.visible=true;
+      if(meadow){
+        const visible=!!life.enabled.value;
+        for(const m of meshes)m.visible=visible;
+        if(!visible)return;
+      }
       let changed = false, count = 0;
       for (let i = 0; i < n; ++i) {
         const s = bounds[i], r = s.radius;
         if (ribbon) s.radius += ribbon * pixel * Math.max(.05, eye.distanceTo(s.center) + r);
-        const inside = frustum.intersectsSphere(s) ? 1 : 0;
+        const inRange=!meadow||eye.distanceToSquared(s.center)<meadow.range**2;
+        const inside = inRange&&frustum.intersectsSphere(s) ? 1 : 0;
         s.radius = r;
         if (keep[i] !== inside) { changed = true; keep[i] = inside; }
         count += inside;
@@ -327,7 +342,7 @@ function makeVegetationCull(grassGroup, treesGroup, bakedGroup) {
     }
     const spheres = Array.from({length:base.count}, (_,i) =>
       new Sphere(new THREE.Vector3().fromBufferAttribute(base, i), r));
-    batch(meshes, Object.values(a).filter(x => x.isInstancedBufferAttribute), spheres, ribbon);
+    batch(meshes, Object.values(a).filter(x => x.isInstancedBufferAttribute), spheres, ribbon, meshes[0].userData.meadow);
   }
   const mat = new THREE.Matrix4();
   for (const group of [treesGroup, bakedGroup]) for (const m of group.children) {
@@ -360,7 +375,9 @@ function makeVegetationCull(grassGroup, treesGroup, bakedGroup) {
     camera.updateMatrixWorld();
     vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const pixel = grassGroup.children[0]?.material.uniforms.u_pixelK.value || 0;
-    if (pixel === previousPixel && prev.equals(vp)) return;
+    if (pixel === previousPixel && prev.equals(vp) && previousLife===life.enabled.value && previousView===FW.view) return;
+    previousView=FW.view;
+    previousLife=life.enabled.value;
     previousPixel = pixel;
     prev.copy(vp);
     frustum.setFromProjectionMatrix(vp);
@@ -961,6 +978,12 @@ function createGrassMaterial(grassTex, shadowUniforms, { alpha = true, far = fal
       attribute vec3 iBase; attribute vec3 iData1; // rnd, H, phase
       attribute vec3 iData2; // drifts, dry, fieldTint
       attribute vec3 iGround; attribute float iKind;
+      #ifdef FW_ORIGINAL_CARDS
+        uniform float withPasture;
+      #endif
+      #ifdef FW_MEADOW
+        uniform float meadowLimit;
+      #endif
       uniform float u_pixelK; uniform float u_windTime; uniform float u_type; uniform float u_farDim;
       varying vec3 vWorld; varying vec3 vColor; varying vec3 vNormal; varying vec3 vPetal;
       varying float vDeep; varying float vMelt; varying float vLift; varying vec2 vUv; varying float vPetalMix;
@@ -989,6 +1012,20 @@ function createGrassMaterial(grassTex, shadowUniforms, { alpha = true, far = fal
         world.x += wdir.x * bend - wdir.y * flutter;
         world.z += wdir.y * bend + wdir.x * flutter;
         world.y -= bend * bend * 0.55 / max(H, 0.12);
+        #ifdef FW_MEADOW
+          float meadowD=distance(base,cameraPosition);
+          float scale=1.-smoothstep(meadowLimit*.73,meadowLimit,meadowD);
+          if(part>2.5)scale*=smoothstep(7.,14.,meadowD);
+          world.y=mix(base.y-.08,world.y,scale);
+        #endif
+        #ifdef FW_ORIGINAL_CARDS
+          if(withPasture>.5){
+            float path=abs(base.x-34.-(base.z-37.)*.32-1.3*sin((base.z-37.)*.26));
+            float cover=smoothstep(7.,15.,distance(cameraPosition,base));
+            if(base.z>37.&&path<1.62)cover=0.;
+            world.y=mix(base.y-.18,world.y,cover);
+          }
+        #endif
         // camera-facing ribbon expansion (grass.js)
         vec3 toCam = cameraPosition - world;
         float camDist = max(length(toCam), 0.05);
@@ -1237,7 +1274,7 @@ function buildGrass(noiseTex, shadowUniforms) {
   const rng = mulberry32(777);
   const group = new THREE.Group();
   const mats = [];
-  function scatterClumps(geoFn, { discs, H0, H1, kind = 0, type = 0, alpha = true, far = false }) {
+  function scatterClumps(geoFn, { discs, H0, H1, kind = 0, type = 0, alpha = true, far = false, meadow = null }) {
     const made = geoFn();
     // grassNear returns { stems, heads }: two clump geometries sharing one
     // instance set in the original (drawn as two instanced meshes).
@@ -1249,7 +1286,15 @@ function buildGrass(noiseTex, shadowUniforms) {
         const x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
         const bed = shoreBed(x, z);
         if (bed < 0.12 || bed > 3.2 || bedSlope(x, z) > 0.4) continue;
-        inst.push({ x, z, y: bed - 0.02 });
+        if(meadow){
+          const gap=Math.abs(x-34-(z-37)*.32-1.3*Math.sin((z-37)*.26));
+          if((x>19&&z>37&&gap<(far?1.76:1.07))||Math.hypot(x-43.45,z-37.6)<1.05)continue;
+          const patch=sampleNoise(x*.127,z*.127);
+          const taper=1-sstepGL(.72,1,rr/radius);
+          if(rng()>taper*(.61+.7*patch[1]))continue;
+          const short=x>19&&z>37?sstepGL(1.04,2.06,gap):1;
+          inst.push({x,z,y:bed-.022,vigour:(.58+patch[0]*.75)*(.38+.62*short)});
+        }else inst.push({ x, z, y: bed - 0.02 });
       }
     }
     if (!inst.length) return 0;
@@ -1266,7 +1311,7 @@ function buildGrass(noiseTex, shadowUniforms) {
       const n32 = sampleNoise(p.x / 32, p.z / 32);
       const drifts = ((n256[0] - 0.5) * 0.42 + 1) * ((n32[1] - 0.5) * 0.36 + 1);
       const patchA = sampleNoise(p.x / 64 + 0.81, p.z / 64 + 0.27)[1];
-      iD1.set([rng(), H0 + rng() * (H1 - H0), broad[0] * 7], i * 3);
+      iD1.set([rng(), (H0 + rng() * (H1 - H0))*(p.vigour??1), broad[0] * 7], i * 3);
       iD2.set([drifts, patchA, 0.5], i * 3);
       iG.set(groundColorAt(p.y), i * 3);
       iK[i] = type === 2 ? Math.floor(rng() * 5) : kind;
@@ -1280,6 +1325,15 @@ function buildGrass(noiseTex, shadowUniforms) {
     };
     const mat = createGrassMaterial(atlas, shadowUniforms, { alpha, far }, noiseTex);
     mat.uniforms.u_type.value = type;
+    if(far&&!meadow){
+      mat.defines.FW_ORIGINAL_CARDS=1;
+      mat.uniforms.withPasture={value:0};
+    }
+    if(meadow){
+      // Fade the stems into the turf before dropping the whole clump.
+      mat.defines.FW_MEADOW=1;
+      mat.uniforms.meadowLimit={value:meadow.range};
+    }
     mats.push(mat);
     // [GLUE G30] Conservative world-space bounds covering every scattered
     // instance of this call, so frustum culling can stay ON: instance
@@ -1305,6 +1359,7 @@ function buildGrass(noiseTex, shadowUniforms) {
       geo.instanceCount = n;
       geo.boundingSphere = boundSphere;
       const mesh = new THREE.Mesh(geo, mat);
+      if(meadow)mesh.userData.meadow=meadow;
       mesh.frustumCulled = true;
       group.add(mesh);
     }
@@ -1322,6 +1377,15 @@ function buildGrass(noiseTex, shadowUniforms) {
   total += scatterClumps(() => grassMid(47), { discs: [[A.mid[0], A.mid[1], 30, 2400]], H0: 0.38, H1: 0.8 });
   total += scatterClumps(() => grassFar(), { discs: [[A.far[0], A.far[1], 85, 3000]], H0: 0.38, H1: 0.82, alpha: true, far: true });
   total += scatterClumps(() => flowers(53, { count: 7, radius: 0.5, head: 0.055, leaves: 5 }), { discs: [[A.near[0] + 4, A.near[1] + 3, 9, 220]], H0: 0.32, H1: 0.58, type: 2 });
+  // Additional pasture uses Golden Line seed stalks, curved ribbons, atlas and
+  // backlighting. Keep the original placements and random sequence intact.
+  const patches=[[36,46,15],[45,51,12],[-29,44,16],[8,26,8]];
+  for(const [geo,density,range,far] of [
+    [()=>grassNear(41),4.8,7,false],[()=>grassMid(47),1.65,18,false],[grassFar,.85,70,true]
+  ]){
+    const discs=patches.map(([x,z,r])=>[x,z,r,Math.round(Math.PI*r*r*density)]);
+    total+=scatterClumps(geo,{discs,H0:.29,H1:.59,kind:1,far,meadow:{range}});
+  }
   return { group, mats, total };
 }
 
@@ -2351,8 +2415,9 @@ const FW = {
   view: 'panorama', stats: { fps: 0, calls: 0, tris: 0 },
 };
 
-const LIFE_VIEWS=['mill','pasture','chapel','gulls',...Object.keys(HABITATS)];
+const LIFE_VIEWS=['flight','mill','pasture','chapel','gulls',...Object.keys(HABITATS)];
 const VIEWS = {
+  flight: {},
   ...Object.fromEntries(Object.entries(HABITATS).map(([name,site])=>[name,animalView(site)])),
   mill: {pos:[49,5.5,60],tgt:[34,5.8,37]},
   pasture: {pos:[40.6,2.56,49.7],tgt:[38.4,1.99,46.2]},
@@ -2405,6 +2470,13 @@ function makeOrbit(camera, canvas) {
   }
   function setView(name) {
     const v = VIEWS[name]; if (!v) return;
+    if(name==='flight'){
+      FW.view=name;
+      state.flight.start();
+      document.querySelectorAll('[data-view],[data-visit]').forEach(b=>b.classList.toggle('on',b.dataset.view===name));
+      return;
+    }
+    state.flight?.stop(name);
     state.target.set(...v.tgt);
     const dx = v.pos[0] - v.tgt[0], dy = v.pos[1] - v.tgt[1], dz = v.pos[2] - v.tgt[2];
     const r = Math.hypot(dx, dy, dz);
@@ -2539,7 +2611,7 @@ window.__fusedBoot = async (stage, tick) => {
   const envBake = createEnvBake(renderer, noiseTextures.noise);
   envBake.bake();
 
-  stage('装配 NSO 海洋 (FFT 谱波 + 水深场 + 涌浪 PDE)…'); await tick();
+  stage('装配海岸与水深场…'); await tick();
   ocean = createOffshore(THREE, { size: 350, segments: 320 });
   scene.add(ocean.mesh);
   ocean.uniforms.amplitude.value = 0.64;
@@ -2580,6 +2652,7 @@ window.__fusedBoot = async (stage, tick) => {
   oceanRing.mesh.material.uniforms.bathymetryMap = ocean.uniforms.bathymetryMap;
   oceanRing.mesh.material.uniforms.swashStateMap = ocean.uniforms.swashStateMap;
   oceanRing.mesh.material.uniforms.chopWave = ocean.uniforms.chopWave;
+  oceanRing.mesh.material.uniforms.longWave = ocean.uniforms.longWave;
   oceanRing.mesh.material.uniforms.longPrevious = ocean.uniforms.longPrevious;
   oceanRing.mesh.material.uniforms.longMix = ocean.uniforms.longMix;
   oceanRing.mesh.material.uniforms.uOceanQuality = ocean.uniforms.uOceanQuality;
@@ -2674,21 +2747,48 @@ window.__fusedBoot = async (stage, tick) => {
   seabedGroup.add(coastPanel);
   scene.add(seabedGroup);
 
-  stage('预热波浪与涌浪 (原版 seek 流程)…'); await tick();
-  foamTexture.bake(); splashFlipbook.bake();
-  phase = 24.0; sampleTime = 24.0;
-  long.update(24.0); uploadLongPrevious(); previousGradient = long.maxGradient;
-  short.update(24.0); chop.update(24.0);
-  lastShortWavePhase = 24.0; lastChopWavePhase = 24.0 - 1 / 120;
-  ocean.uniforms.longMix.value = 0;
-  ocean.uniforms.time.value = phase;
-  syncBound();
-  foamField.reset(); foamPrevX.fill(0); foamPrevZ.fill(0); foamFlowReady = false;
-  foamSliceIdx = 0; foamSliceAccumDt = 0; foamClock = 0;
-  for (let i = 0; i < 16; i++) updateOffshoreFoam(0.1);
-  foamField.syncMaterialHistory();
-  swashRig.warmup(24.0, ocean.uniforms.amplitude.value, ocean.uniforms.foamBoost.value, null);
-  ocean.uniforms.swashStateMap.value = swashRig.texture;
+  stage('装配海面频谱与泡沫…'); await tick();
+  const params=new URLSearchParams(location.search);
+  let water=null,nsoReady=false,bottleTime=24;
+  const sea={
+    get name(){return ocean.mesh.visible?'nso':'bottle'},
+    get fft(){return water?.fft},
+    set(name){
+      if(name!=='nso')name='bottle';
+      const classic=name==='nso';
+      if(classic&&!nsoReady)warmCoast();
+      if(!classic&&!water)water=createBottleWater({renderer,scene,island,shadowUniforms:trees.shadowUniforms,
+        noise:noiseTextures.noise,env:envBake.texture,detail,ocean});
+      if(water)water.mesh.visible=!classic;
+      ocean.mesh.visible=oceanRing.mesh.visible=foamLayer.mesh.visible=classic;
+      seabedMaterial.uniforms.bsWater.value=classic?0:1;
+      for(const b of document.querySelectorAll('[data-sea]')){
+        b.classList.toggle('on',b.dataset.sea===name);
+        b.setAttribute('aria-pressed',String(b.dataset.sea===name));
+      }
+    }
+  };
+  seabedMaterial.uniforms.bsWater={value:0};
+  for(const b of document.querySelectorAll('[data-sea]'))b.onclick=()=>sea.set(b.dataset.sea);
+  phase=24;
+  sea.set(params.get('sea')||(params.get('life')==='0'?'nso':'bottle'));
+  function warmCoast(){
+    nsoReady=true;
+    foamTexture.bake(); splashFlipbook.bake();
+    phase = 24.0; sampleTime = 24.0;
+    long.update(24.0); uploadLongPrevious(); previousGradient = long.maxGradient;
+    short.update(24.0); chop.update(24.0);
+    lastShortWavePhase = 24.0; lastChopWavePhase = 24.0 - 1 / 120;
+    ocean.uniforms.longMix.value = 0;
+    ocean.uniforms.time.value = phase;
+    syncBound();
+    foamField.reset(); foamPrevX.fill(0); foamPrevZ.fill(0); foamFlowReady = false;
+    foamSliceIdx = 0; foamSliceAccumDt = 0; foamClock = 0;
+    for (let i = 0; i < 16; i++) updateOffshoreFoam(0.1);
+    foamField.syncMaterialHistory();
+    swashRig.warmup(24.0, ocean.uniforms.amplitude.value, ocean.uniforms.foamBoost.value, null);
+    ocean.uniforms.swashStateMap.value = swashRig.texture;
+  }
   applySunToOcean();
   rockShadow.setResolution(4096); // [GLUE G29+G38] 2048 (v1) -> 3072 (G27 full-field, 0.16 m/texel) -> 4096 (G38 island-extended frustum 580 m wide, 0.142 m/texel). Rebaked every 2nd frame since G37.
   syncShadowEnabled();
@@ -2708,8 +2808,8 @@ window.__fusedBoot = async (stage, tick) => {
   $('slots').innerHTML = [
     ['天空/云', 'Golden Line atmosphere + 原版噪声纹理'],
     ['时间/光', 'Golden Line timeofday 轨道 + TOD 曝光'],
-    ['水面', 'NSO Offshore + 三频带 FFT 谱波 + 水深场'],
-    ['涌浪/泡沫', 'NSO SwashRig PDE + FoamField + 泡沫层'],
+    ['飞行', '双浮筒水上飞机 · 15 航点环岛巡航与手动驾驶'],
+    ['海面', 'Bottle Sea 三层 GPU FFT、岸线反射、累积白沫 / 原版 NSO'],
     ['海岸', 'NSO Beach 几何与海床材质、牧场草坡和小径'],
     ['阴影', 'NSO RockShadowPass (喂树冠 caster)'],
     ['树木', 'Golden Line treegen 生长器（远景）+ tree.js 烘焙混植（近景）'],
@@ -2748,10 +2848,13 @@ window.__fusedBoot = async (stage, tick) => {
   const life=createCoastLife({scene,orbit,shadowScene:rockShadow.getCompileSpecs()[0].scene,
     shadowUniforms:trees.shadowUniforms,noiseTex:noiseTextures.noise,weather,
     rebake(){rockShadow.bake();syncShadowEnabled()}});
+  const flight=createFlight({scene,depth:rockShadow.getCompileSpecs()[0].scene,env:envBake.texture,
+    shadows:trees.shadowUniforms,orbit,camera,expansion,canvas});
+  orbit.state.flight=flight;
   seabedMaterial.uniforms.fwLife=life.enabled;
+  for(const m of grass.mats)if(m.uniforms.withPasture)m.uniforms.withPasture=life.enabled;
   $('withLife').onchange=e=>life.enable(e.target.checked);
-  $('restoreV5').addEventListener('click',()=>{life.enable(false);weather.set('clear')});
-  const params=new URLSearchParams(location.search);
+  $('restoreV5').addEventListener('click',()=>{life.enable(false);sea.set('nso');weather.set('clear')});
   const place=params.get('view');
   life.enable(params.get('life')!=='0'||LIFE_VIEWS.includes(place));
   if(place&&Object.hasOwn(VIEWS,place)){
@@ -2761,7 +2864,7 @@ window.__fusedBoot = async (stage, tick) => {
     if(window.innerWidth>640)$('panelhide').click();
   }
   weather.set(params.get('weather'));
-  window.__fw = { life,weather,expansion,setTod, setView: (n) => orbit.setView(n), tod, renderer, scene, camera, stats: FW.stats,
+  window.__fw = { sea,flight,life,weather,expansion,setTod, setView: (n) => orbit.setView(n), tod, renderer, scene, camera, stats: FW.stats,
     baked: { placements: baked.placements, mats: baked.mats, count: baked.count, setWindT: (t) => { FW.bakedWindT = t; } },
     island: { tris: island.tris, verts: island.verts, sectors: island.sectors },
     // [GLUE G37] probe hooks: rebake the shadow depth map at a given wind
@@ -2781,10 +2884,11 @@ window.__fusedBoot = async (stage, tick) => {
 
   // ---- main loop -------------------------------------------------------------
   const filterSurfaces=makeSurfaceVisibility(ocean.mesh,oceanRing.mesh,foamLayer.mesh,coastPanel);
-  const updateVegetationVisibility = makeVegetationCull(grass.group, trees.group, baked.group);
+  const updateVegetationVisibility = makeVegetationCull(grass.group, trees.group, baked.group,life);
   const clock = new THREE.Clock();
   let statTimer = 0, frames = 0;
   const waveStep = 1 / 45;
+  let priorTime=24-waveStep;
   let govLast = performance.now();
   function frame() {
     requestAnimationFrame(frame);
@@ -2810,6 +2914,7 @@ window.__fusedBoot = async (stage, tick) => {
     }
     ATMO.u.cloudShift.value.x += dt * weather.wind * 0.00042;
     ATMO.u.cloudShift.value.y += dt * weather.wind * 0.00017;
+    flight.update(dt);
     life.update(camera,dt);
     ATMO.ridgesFollow(camera.position);
     sky.dome.position.copy(camera.position);
@@ -2837,30 +2942,41 @@ window.__fusedBoot = async (stage, tick) => {
       syncShadowEnabled();
     }
 
-    // waves (demo.js cadence)
-    phase += dt;
-    if (phase - sampleTime >= waveStep) {
-      if (phase - sampleTime >= waveStep * 2) sampleTime = phase - waveStep; else sampleTime += waveStep;
-      long.update(sampleTime);
-      longPrevious = long.previousTexture;
-      ocean.uniforms.longPrevious.value = longPrevious;
-      ocean.uniforms.longWave.value = long.texture;
-    }
-    ocean.uniforms.longMix.value = Math.max(0, Math.min(1, (phase - sampleTime) / waveStep));
-    if (Math.abs(phase - lastShortWavePhase) >= 1 / 60) { lastShortWavePhase = phase; short.update(phase); }
-    if (Math.abs(phase - lastChopWavePhase) >= 1 / 60) { lastChopWavePhase = phase; chop.update(phase); }
-    ocean.uniforms.time.value = phase;
-    // foam slices (demo.js FOAM_STEP cadence, verbatim logic)
-    foamClock += dt;
-    while (foamSliceIdx < 4 && foamClock >= (foamSliceIdx + 1) * (FOAM_STEP_PERIOD / 4)) {
-      if (foamSliceIdx === 0) { foamSliceAccumDt = FOAM_STEP_PERIOD; prepareFoamStepParams(foamSliceAccumDt); }
-      const done = foamField.updateSlice(foamSliceAccumDt, evalOffshoreFoamCell, foamSliceIdx, 4);
-      if (done) { foamSliceIdx = 0; foamClock = Math.max(0, Math.min(FOAM_STEP_PERIOD * 0.25, foamClock - FOAM_STEP_PERIOD)); foamFlowReady = true; break; }
-      foamSliceIdx++;
-    }
-    ocean.uniforms.foamTransportMix.value = Math.min(1, foamClock / FOAM_STEP_PERIOD);
-    swashRig.step(phase, Math.min(dt, 1 / 30), ocean.uniforms.amplitude.value, ocean.uniforms.foamBoost.value);
+    if(!ocean.mesh.visible){
+      bottleTime+=dt;
+      water.update(bottleTime);
+      ocean.uniforms.time.value=bottleTime;
+    }else{
+      phase+=dt;
+      // Rotate buffers before writing. Without this the left endpoint never
+      // moves past the initial 24 s spectrum, pulling every other wave back.
 
+      const ticks=Math.floor((phase-sampleTime+1e-9)/waveStep);
+      if (ticks>0) {
+        priorTime=sampleTime;
+        long.advanceBracket();
+        sampleTime += waveStep*ticks;
+        long.update(sampleTime);
+        longPrevious = long.previousTexture;
+        ocean.uniforms.longPrevious.value = longPrevious;
+        ocean.uniforms.longWave.value = long.texture;
+      }
+      // The interpolation window can span multiple spectral ticks on slow phones.
+      ocean.uniforms.longMix.value=clamp((phase-waveStep-priorTime)/Math.max(waveStep,sampleTime-priorTime),0,1);
+      if (Math.abs(phase - lastShortWavePhase) >= 1 / 60 - 1e-9) { lastShortWavePhase = phase; short.update(phase); }
+      if (Math.abs(phase - lastChopWavePhase) >= 1 / 60 - 1e-9) { lastChopWavePhase = phase; chop.update(phase); }
+      ocean.uniforms.time.value = phase;
+      // foam slices (demo.js FOAM_STEP cadence, verbatim logic)
+      foamClock += dt;
+      while (foamSliceIdx < 4 && foamClock >= (foamSliceIdx + 1) * (FOAM_STEP_PERIOD / 4)) {
+        if (foamSliceIdx === 0) { foamSliceAccumDt = FOAM_STEP_PERIOD; prepareFoamStepParams(foamSliceAccumDt); }
+        const done = foamField.updateSlice(foamSliceAccumDt, evalOffshoreFoamCell, foamSliceIdx, 4);
+        if (done) { foamSliceIdx = 0; foamClock = Math.max(0, Math.min(FOAM_STEP_PERIOD * 0.25, foamClock - FOAM_STEP_PERIOD)); foamFlowReady = true; break; }
+        foamSliceIdx++;
+      }
+      ocean.uniforms.foamTransportMix.value = Math.min(1, foamClock / FOAM_STEP_PERIOD);
+      swashRig.step(phase, Math.min(dt, 1 / 30), ocean.uniforms.amplitude.value, ocean.uniforms.foamBoost.value);
+    }
     updateVegetationVisibility(camera);
     filterSurfaces(camera);
     renderer.render(scene, camera);

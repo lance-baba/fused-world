@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
-<title>融合世界 v5.2.1 · 海岸小动物</title>
+<title>融合世界 v5.2.2 · 环岛飞行</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
@@ -66,15 +66,24 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 </head>
 <body>
 <main>
-<header><h1>融合世界 <small>v5.2.1</small></h1><nav aria-label="站点导航"><a href="roadmap.html">发展路线</a><a href="#downloads">下载文件 ↓</a></nav></header>
+<header><h1>融合世界 <small>v5.2.2</small></h1><nav aria-label="站点导航"><a href="roadmap.html">发展路线</a><a href="#downloads">下载文件 ↓</a></nav></header>
 <section>
-<a id="hero" href="scene.html?view=kittens"><img src="kittens.webp" width="1024" height="576" style="height:auto" alt="橘猫和灰猫坐在农舍的木箱上，身后海鸥飞过沙滩"><strong>去农舍看小猫　↗</strong></a>
+<a id="hero" href="scene.html?view=flight"><img src="flight.webp" width="1024" height="576" style="height:auto" alt="橙白色双浮筒飞机正飞过海蚀拱门，前方是村港和外岛"><strong>乘水上飞机环岛　↗</strong></a>
 <div class="links">
-<a class="primary" href="scene.html?v=521">海岸全景</a>
-<a href="test.html?view=kittens">小猫 · 测试 15 秒</a>
-<a href="scene.html#bottle-sea">Bottle Sea · WebGPU</a>
+<a class="primary" href="scene.html?view=island">看海岛浪涌</a>
+<a href="test.html?view=flight">飞行 · 测试 15 秒</a>
+<a href="scene.html#bottle-sea">Bottle Sea 原版 · WebGPU</a>
 </div>
-<p>用 Safari 打开，轻点「信息」切换天气、视角和时间。单指旋转，双指缩放。<a href="scene.html?life=0">查看原版布局 ↗</a></p>
+<p>轻点大图，从空中出发。飞机会沿村港、灯塔和外岛自动绕飞。按住左右箭头转弯，上下箭头升降。拖动画面环视，点「观景」看无遮挡的海面，点「自动巡航」交还驾驶。</p>
+</section>
+<section>
+<h2>从浪尖到草坡</h2>
+<p>主场景已接入 Bottle Sea 的三层海浪。在「信息」里可以切换到<a href="scene.html?view=island&amp;sea=nso">原海洋 NSO</a>，也可查看<a href="mobile-island-clear.webp">新版海面竖屏截图</a>。牧场换回 Golden Line 的细长草叶和草穗。<a href="scene.html?life=0">查看原版布局 ↗</a></p>
+<div class="gallery wildlife">
+<figure><a href="scene.html?view=shore"><img src="mobile-shore-clear.webp" alt="浪花涌上钟楼村前的沙滩"><figcaption>岸边浪花 ↗<small>浅滩与泡沫</small></figcaption></a></figure>
+<figure><a href="scene.html?view=flight"><img src="mobile-flight-clear.webp" alt="飞机正飞向悬崖后的村港"><figcaption>空中环岛 ↗<small>跟飞与观景</small></figcaption></a></figure>
+<figure><a href="scene.html?view=grass"><img src="mobile-grass-clear.webp" alt="树荫下的草穗"><figcaption>草地近景 ↗<small>树荫与草穗</small></figcaption></a></figure>
+</div>
 </section>
 <section>
 <h2>海岸小动物</h2>
@@ -96,28 +105,32 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 <figure><a href="scene.html?view=mill&amp;weather=rain"><img loading="lazy" src="mobile-mill-rain.webp" alt="风车湾 · 阵雨"><figcaption>风车湾 <span>阵雨 ↗</span></figcaption></a></figure>
 <figure><a href="scene.html?view=chapel&amp;weather=fog"><img loading="lazy" src="mobile-chapel-fog.webp" alt="钟楼村 · 海雾"><figcaption>钟楼村 <span>海雾 ↗</span></figcaption></a></figure>
 <figure><a href="scene.html?view=panorama&amp;weather=clear"><img loading="lazy" src="mobile-panorama-clear.webp" alt="全景 · 晴天"><figcaption>全景 <span>晴天 ↗</span></figcaption></a></figure>
-<figure><a href="scene.html?view=port&amp;weather=clear"><img loading="lazy" src="mob-port.png" alt="村港 · 晴天"><figcaption>村港 <span>晴天 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=port&amp;weather=clear"><img loading="lazy" src="mobile-port-clear.webp" alt="村港 · 晴天"><figcaption>村港 <span>晴天 ↗</span></figcaption></a></figure>
 </div>
 <details id="performance"><summary>查看绘制数据与真机测试方法</summary>
 <table>
 <thead><tr><th>机位</th><th>三角形</th><th>绘制调用</th></tr></thead>
 <tbody>
-<tr><td>全景 · 晴天</td><td>853,119</td><td>35</td></tr>
-<tr><td>风车湾 · 晴天</td><td>436,940</td><td>28</td></tr>
-<tr><td>风车湾 · 阵雨</td><td>439,640</td><td>29</td></tr>
-<tr><td>牧场 · 晴天</td><td>407,658</td><td>26</td></tr>
-<tr><td>钟楼村 · 海雾</td><td>261,803</td><td>18</td></tr>
-<tr><td>农舍小猫 · 晴天</td><td>349,983</td><td>19</td></tr>
-<tr><td>花径小兔 · 晴天</td><td>470,482</td><td>27</td></tr>
-<tr><td>沙滩小鸭 · 晴天</td><td>331,116</td><td>15</td></tr>
+<tr><td>环岛飞行 · 起始</td><td>759,095</td><td>26</td></tr>
+<tr><td>海岛 · 晴天</td><td>268,768</td><td>8</td></tr>
+<tr><td>岸边 · 晴天</td><td>441,803</td><td>32</td></tr>
+<tr><td>草地 · 晴天</td><td>589,645</td><td>32</td></tr>
+<tr><td>全景 · 晴天</td><td>885,791</td><td>33</td></tr>
+<tr><td>风车湾 · 晴天</td><td>417,593</td><td>28</td></tr>
+<tr><td>风车湾 · 阵雨</td><td>420,293</td><td>29</td></tr>
+<tr><td>牧场 · 晴天</td><td>448,922</td><td>28</td></tr>
+<tr><td>钟楼村 · 海雾</td><td>278,896</td><td>20</td></tr>
+<tr><td>农舍小猫 · 晴天</td><td>395,642</td><td>21</td></tr>
+<tr><td>花径小兔 · 晴天</td><td>538,255</td><td>29</td></tr>
+<tr><td>沙滩小鸭 · 晴天</td><td>354,796</td><td>13</td></tr>
 </tbody></table>
-<p>在手机上测新机位　<a href="test.html?view=kittens">小猫</a> · <a href="test.html?view=rabbits">小兔</a> · <a href="test.html?view=ducks">小鸭</a></p>
+<p>手机计时　<a href="test.html?view=island">海面</a> · <a href="test.html?view=grass">草地</a> · <a href="test.html?view=flight">飞行</a> · <a href="test.html?view=kittens">小猫</a> · <a href="test.html?view=rabbits">小兔</a> · <a href="test.html?view=ducks">小鸭</a></p>
 <p>上表为竖屏截图帧的主画面数据，不含阴影和海浪模拟。真机帧率请分别打开<a href="test.html?view=mill">晴天</a>与<a href="test.html?view=mill&amp;weather=rain">阵雨</a>，待画面稳定后，点「信息」里的「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和渲染分辨率。</p>
 </details>
 </section>
 <section>
 <h2>同机位画面对照</h2>
-<p>下方是原版和新版在同一云端浏览器的截图。使用固定机位、相同步长和晴天，关闭全部扩展。只比较画布，未包含控制面板。</p>
+<p>下方是原版和新版在同一云端浏览器的截图。固定机位、时间步长和晴天。新版使用 Bottle Sea 海面和海岸扩展，保留原图便于对照浪形、草叶和树影。下方显示画布实际差异。</p>
 <div class="tags" role="tablist">
 <button data-mode="panorama" role="tab" aria-selected="true">全景</button>
 <button data-mode="island" role="tab" aria-selected="false">海岛</button>
@@ -125,16 +138,17 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 </div>
 <div class="compare">
 <figure><a id="left" href="ref-panorama.png"><img id="a" width="448" style="aspect-ratio:1.6" src="ref-panorama.png" alt="原版"></a><figcaption>v5 原版</figcaption></figure>
-<figure><a id="right" href="release-panorama.png"><img id="b" width="448" style="aspect-ratio:1.6" src="release-panorama.png" alt="保真版"></a><figcaption>v5.2.1 关闭扩展</figcaption></figure>
+<figure><a id="right" href="release-panorama.png?v=522"><img id="b" width="448" style="aspect-ratio:1.6" src="release-panorama.png?v=522" alt="新版海岸"></a><figcaption>v5.2.2 新海面与牧场</figcaption></figure>
 </div>
 <div id="count" aria-live="polite"></div>
 </section>
 <section id="downloads">
 <h2>下载文件</h2>
-<a href="fused-world-v5.2.1.zip" download>交付版和计时版 ZIP <span>2.55 MB ↓</span></a>
-<a href="scene.html" download="fused-world-v5.2.1.html">单文件 HTML <span>1.70 MB ↓</span></a>
-<a href="test.html" download="fused-world-v5.2.1-test.html">计时版 HTML <span>1.71 MB ↓</span></a>
-<a href="v5.2.1-source.zip" download>场景源码和构建工具 <span>1.29 MB ↓</span></a>
+<a href="fused-world-v5.2.2.zip" download>交付版和计时版 ZIP <span>2.58 MB ↓</span></a>
+<a href="scene.html?v=522" download="fused-world-v5.2.2.html">单文件 HTML <span>1.73 MB ↓</span></a>
+<a href="test.html?v=522" download="fused-world-v5.2.2-test.html">计时版 HTML <span>1.73 MB ↓</span></a>
+<a href="v5.2.2-source.zip" download>场景源码和构建工具 <span>1.31 MB ↓</span></a>
+<a href="fused-world-v5.2.1.zip" download>v5.2.1 海岸小动物 <span>2.55 MB ↓</span></a>
 <a href="fused-world-v5.2.zip" download>v5.2 风车湾 <span>2.52 MB ↓</span></a>
 <a href="fused-world-v5.1.zip" download>v5.1 历史版本 <span>2.50 MB ↓</span></a>
 <a href="v5.1-proof.zip" download>v5.1 历史对照图 <span>5.73 MB ↓</span></a>
@@ -152,7 +166,7 @@ async function pair(mode){
  for(let m of modeButtons)m.setAttribute('aria-selected',String(m.dataset.mode===mode));
  const a=el('a'),b=el('b');
  a.src=el('left').href='ref-'+mode+'.png';
- b.src=el('right').href='release-'+mode+'.png';
+ b.src=el('right').href='release-'+mode+'.png?v=522';
  try{
    await Promise.all([a.decode(),b.decode()]);
    if(stamp!==generation)return;
