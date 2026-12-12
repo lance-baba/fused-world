@@ -452,7 +452,15 @@ function makeDiveScene(player,floor,noise){
           col+=vec3(.035,.1,.083)*smoothstep(-.06,.45,d.y)*gleam;
           if(lakeMode<.5){
             float ocean=smoothstep(.51,.78,d.y+.24*(ripple-.5)+.08*(gleam-.5));
-            col=seaLight(d,time)+vec3(.17,.72,.78)*ocean*(.13+gleam*gleam*1.82);
+            // Stretch a moving caustic field along the sun direction.
+            vec2 proj=d.xz-d.y*vec2(.385,-1.123);
+            vec2 uv=proj/max(.14,length(proj));
+            vec3 streak=texture2D(grain,uv*.36+time*.003).rgb;
+            float visible=pow(max(0.,dot(d,normalize(vec3(.25,.65,-.73)))),3.);
+            float shafts=visible*dot(streak,vec3(.68,.83,.41));
+            col=seaLight(d,time)*(.55+.48*streak.r+.25*shafts);
+            col+=vec3(.076,.32,.315)*pow(shafts,2.)*(.52+ripple);
+            col+=vec3(.17,.72,.78)*ocean*(.13+gleam*gleam*1.82);
           }
         }else{
           vec2 p=world.xz;

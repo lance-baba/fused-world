@@ -2,17 +2,17 @@
 // Share the optical depth and shaft field across rock, open water and fish.
 const REEF_LIGHT=`
   vec3 seaLight(vec3 dir, float t){
-    float up=smoothstep(-.57,.76,dir.y);
-    vec3 water=mix(vec3(.003,.016,.056),vec3(.006,.195,.49),up*up);
-    vec3 sun=normalize(vec3(.25,.77,-.64));
+    float up=smoothstep(-.42,.68,dir.y);
+    vec3 water=mix(vec3(.003,.018,.048),vec3(.003,.139,.415),up*up);
+    vec3 sun=normalize(vec3(.25,.65,-.73));
     float alignment=max(dot(dir,sun),0.);
     vec2 uv=(dir.xz-sun.xz*dir.y/sun.y);
     float k=atan(uv.x,uv.y+.0001);
     float rays=sin(39.*k+t*.39+sin(k*11.+t*.28)*1.9)
               +.62*sin(81.*k-t*.69)+.28*sin(153.*k+t*.4);
     float glow=pow(alignment,4.);rays*=smoothstep(.0,.17,length(uv));
-    return (water+vec3(.021,.165,.235)*glow*(.8+.25*rays)
-             +vec3(.36,.69,.59)*pow(alignment,21.))*exp(.072*cameraPosition.y);
+    return (water+vec3(.033,.224,.28)*glow*(.79+.22*rays)
+             +vec3(.42,.79,.72)*pow(alignment,18.))*exp(.072*cameraPosition.y);
   }
   vec3 throughWater(vec3 light,vec3 world,float t){
     vec3 path=world-cameraPosition;
@@ -24,7 +24,8 @@ const REEF_LIGHT=`
     vec2 u=p.xz-p.y*vec2(.32,-.83);
     vec2 a=u*14.+1.8*sin(u.yx*4.9+t*.83)+t*.65;
     float crest=sin(a.x)+sin(a.y)+.56*cos(dot(u,vec2(18.,10.))-t);
-    return .83+.11*sin(u.x*9.+u.y*6.+t)+.52*exp(-8.*abs(crest));
+    float mesh=sin(17.*u.y+cos(24.*u.x+t*.53))+cos(21.*u.x-1.4*sin(u.y*16.+t*.44));
+    return .87+.13*sin(u.x*9.+u.y*6.+t)+.49*exp(-7.*abs(crest))+.36*exp(-8.*abs(mesh));
   }
 `;
 
@@ -57,55 +58,66 @@ function anemonefish(scene,clock,grain){
   const body=reefGeometry(),fins=reefGeometry(),tau=Math.PI*2;
   // Sections from caudal peduncle to lips: station, back, belly, half-width.
   const rings=[
-    [-.386,.019,-.012,.006],[-.33,.044,-.033,.018],[-.27,.05,-.041,.022],
-    [-.2,.083,-.08,.039],[-.13,.127,-.126,.059],[-.034,.164,-.167,.078],
-    [.068,.177,-.183,.089],[.158,.169,-.178,.09],[.24,.147,-.146,.083],
-    [.299,.109,-.105,.067],[.345,.058,-.063,.043],[.376,.014,-.035,.025],
-    [.39,-.007,-.012,.007]
+    [-.356,.037,-.029,.014],[-.322,.043,-.034,.019],[-.27,.052,-.041,.022],
+    [-.19,.095,-.078,.038],[-.118,.133,-.123,.059],[-.035,.161,-.155,.075],
+    [.058,.172,-.176,.089],[.157,.17,-.168,.09],[.235,.145,-.141,.082],
+    [.295,.102,-.1,.069],[.342,.051,-.063,.045],[.368,.025,-.036,.028],
+    [.381,.007,-.022,.018],[.385,-.005,-.011,.005]
   ];
   function section(u,k){
     const d=u*(rings.length-1),i=Math.min(rings.length-2,Math.floor(d)),f=d-i;
     const a=rings[Math.max(0,i-1)][k],b=rings[i][k],c=rings[i+1][k],e=rings[Math.min(i+2,rings.length-1)][k];
     return b+.5*f*(c-a+f*(2*a-5*b+4*c-e+f*(3*(b-c)+e-a)));
   }
-  body.patch(72,40,true,(u,v)=>{
+  body.patch(78,44,true,(u,v)=>{
     const y=Math.sin(tau*v),z=Math.cos(tau*v),x=section(u,0);
     const height=section(u,2)+(section(u,1)-section(u,2))*(.5+.5*y);
-    const gill=.006*Math.exp(-Math.pow((x-.215+.36*height)/.019,2));
+    const lip=x-.183+.25*height-1.7*height*height;
+    const gill=.007*Math.exp(-((lip-.016)**2)/.00029)-.002*Math.exp(-(lip**2)/.00009);
     return [x,height,z*(section(u,3)+gill),0,u,v,0];
   });
-  function oval(x,y,z,w,h,d,type,side){
-    body.patch(14,28,true,(u,v)=>{
+  // Eye and socket follow the oblique plane of the cheek.
+  function oval(x,y,z,w,h,d,type,side,slant=0){
+    body.patch(12,26,true,(u,v)=>{
       const a=Math.PI*(u-.5),b=tau*v;
       const X=Math.sin(a),Y=Math.cos(a)*Math.sin(b),Z=Math.cos(a)*Math.cos(b);
-      return [x+w*X,y+h*Y,z+d*Z,type,X,Y,side];
+      return [x+w*X+d*Z*slant*side,y+h*Y,z+d*Z-slant*side*w*X,type,X,Y,side];
     });
   }
+  // Membranes between rays end below the spines. Separate ventral blades
+  // tuck behind the pectoral fans when the fish coasts.
   for(const s of [-1,1]){
-    oval(.278,.052,.066*s,.037,.038,.017,1,s);
-    oval(.282,.054,.078*s,.029,.03,.014,2,s);
-    oval(.329,.018,.047*s,.004,.003,.002,3,s);
-    // Paired fins use curved, cupped fans. u runs from root to edge.
-    fins.patch(13,36,false,(u,v)=>{
-      const a=-1.01+1.67*v,h=.174*u*(.95-.16*Math.cos(tau*v));
-      return [.141-h*Math.cos(a),-.018+h*.74*Math.sin(a)+.025*(v-.5),
-        s*(.083+.046*u+.017*Math.sin(v*Math.PI)*u),6,u,v,s];
+    oval(.276,.047,.061*s,.036,.038,.013,1,s,.38);
+    oval(.278,.048,.069*s,.028,.03,.012,2,s,.38);
+    oval(.329,.017,.052*s,.004,.0025,.0018,3,s,.37);
+    fins.patch(12,48,false,(u,v)=>{
+      const a=-.76+1.21*v;
+      const h=u*(.151+.029*Math.sin(Math.PI*v)+.003*Math.cos(15*tau*v));
+      return [.143-h*Math.cos(a),-.023+h*.77*Math.sin(a)+.055*(v-.5),
+        s*(.077+.05*u+.018*Math.sin(v*Math.PI)*u),6,u,v,s];
     });
-    fins.patch(8,18,false,(u,v)=>[.142-.153*u-.06*v,-.154-.06*u+.024*v,
-      s*(.028+u*(.026+.027*v)),7,u,v,s]);
+    fins.patch(7,20,false,(u,v)=>[.133-.157*u-.05*v,-.132-.096*u+.047*v,
+      s*(.025+u*(.022+.019*v)),7,u,v,s]);
   }
-  for(const s of [-1,1])oval(.378,-.009+.008*s,0,.017,.007,.029,s>0?4:5,s);
-  fins.patch(16,48,false,(u,v)=>{
-    const a=(v-.5)*1.62,r=u*(.256-.019*Math.cos(2*a));
-    return [-.337-r*Math.cos(a),.005+(v-.5)*.051+.64*r*Math.sin(a),.007*Math.sin(tau*v)*u,8,u,v,0];
+  oval(.367,-.009,0,.023,.006,.028,3,0);
+  oval(.374,-.003,0,.018,.006,.025,4,1);
+  oval(.373,-.016,0,.017,.006,.024,5,-1);
+  fins.patch(16,72,false,(u,v)=>{
+    const a=(v-.5)*1.64,r=u*(.239-.052*Math.pow(2*v-1,6)+.0018*Math.cos(17*tau*v));
+    return [-.326-r*Math.cos(a),.005+(v-.5)*.065+.624*r*Math.sin(a),.006*Math.sin(tau*v)*u,8,u,v,0];
   });
+  // Use the same section spline as the trunk. The previous straight fin
+  // bases could open a slit of blue water along the underside in a turn.
   for(const s of [-1,1]){
-    fins.patch(9,72,false,(u,v)=>{
-      const x=s===1?.206-.51*v:-.027-.25*v;
-      const base=s===1?.152-.126*v*v+.018*Math.sin(v*5):.147-.13*v;
-      const crest=s===1?.107-.043*Math.exp(-Math.pow((v-.59)*11,2))+.028*Math.sin(8*v):.104;
-      return [x-u*.055, s*(base+u*crest*Math.pow(Math.sin(Math.PI*v),.51)),
-        .005*u*Math.sin(12*v),s===1?9:10,u,v,0];
+    fins.patch(10,84,false,(u,v)=>{
+      const dorsal=s===1;
+      const station=(dorsal?7.93-6.98*v:5.43-4.19*v)/13;
+      const x=section(station,0),base=section(station,dorsal?1:2);
+      const crest=dorsal?.077-.029*Math.exp(-((v-.53)**2)/.006)+.017*Math.cos(9*v):.067;
+      const spines=.0026*Math.cos(tau*(dorsal?23:14)*v);
+      const edge=(crest+spines)*Math.pow(Math.sin(Math.PI*v),.49);
+      return [x-u*(.026+.034*v),base+s*(u*edge-.012*(1-u)),
+        .004*u*Math.sin(12*v),dorsal?9:10,u,v,0];
     });
   }
   const beat={value:new THREE.Vector4()},root=new THREE.Group();
@@ -129,17 +141,22 @@ function anemonefish(scene,clock,grain){
           if(kind<.5)p.z*=1.+.044*breath*exp(-350.*(p.x-.2)*(p.x-.2));
           if(kind>4.5&&kind<5.5)p.y-=.006*breath;
           if(kind>5.5&&kind<6.5){
-            float paddle=pulse.w+.4*side-u*.62;
-            p.z+=side*u*(.037+.04*sin(paddle));
-            p.x+=u*.034*cos(paddle);
-            p.y+=u*.028*sin(paddle+.8);
+            float paddle=pulse.w+.39*side-u*.98+.19*sin(detail.z*5.);
+            p.z+=side*u*(.024+.041*sin(paddle));
+            p.x+=u*.028*cos(paddle);
+            p.y+=u*.023*sin(paddle+.8);
           }
-          float w=max(.0,.21-p.x),phase=pulse.x-6.3*w;
+          if(kind>7.5&&kind<8.5){
+            float bend=sin(pulse.x-4.7-.86*u);
+            p.y*=1.-u*(.079+.064*bend);
+            p.z+=.016*u*u*bend;
+          }
+          float w=max(.0,.21-p.x),phase=pulse.x-5.3*w;
           float kick=pulse.y*sin(phase)+pulse.z;
           p.z+=w*w*kick;
           p.x+=w*w*abs(kick)*.108;
           vec3 n=normal;
-          n.x+=n.z*w*(2.*kick-6.3*w*pulse.y*cos(phase));
+          n.x+=n.z*w*(2.*kick-5.3*w*pulse.y*cos(phase));
           N=normalize(mat3(modelMatrix)*n);
           world=(modelMatrix*vec4(p,1.)).xyz;
           gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
@@ -154,99 +171,149 @@ function anemonefish(scene,clock,grain){
           float x=localP.x,y=localP.y,k=region.x;
           vec3 V=normalize(cameraPosition-world),n=normalize(N);
           if(dot(V,n)<0.)n=-n;
-          vec3 L=normalize(vec3(.46,.83,.34));
-          float gloss=0.,alpha=1.;
-          vec3 pigment=vec3(.96,.137,.008);
+          vec3 L=normalize(vec3(.36,.86,-.28));
+          vec3 H=normalize(V+L);
+          float grazing=1.-clamp(dot(n,V),0.,1.);
+          float diffuse=clamp(dot(n,L)*.63+.39,0.,1.);
+          float gloss=0.,alpha=1.,coat=.078;
+          vec3 scatter=vec3(0.),pigment=vec3(.79,.145,.036);
           if(k<.5){
-            float h=x-.205+.36*y-.63*y*y;
-            float m=x+.042-.27*y+.026*sin(18.*y);
-            float a=min(abs(h)-.029,abs(m)-.041-.029*exp(-210.*y*y));
-            a=min(a,abs(x+.292+.14*y)-.027);
-            a+=.0016*sin(121.*y+43.*x)+.0013*sin(69.*y-88.*x);
-            float aa=max(.0013,.65*fwidth(a));
+            vec2 skin=localP.xy+vec2(.02,.3)*abs(localP.z);
+            vec3 mottling=texture2D(grain,skin*.46).rgb;
+            vec3 speck=texture2D(grain,skin*2.3).rgb;
+            float h=x-.201+.29*y-1.06*y*y;
+            float m=x+.043-.34*y+.019*sin(18.*y);
+            float collar=abs(h)-.031-.006*sin(26.*y+.4);
+            float saddle=abs(m)-.039-.036*exp(-285.*(y-.016)*(y-.016));
+            float a=min(min(collar,saddle),abs(x+.282+.094*y)-.022);
+            a+=.014*(mottling.g-.5)+.0045*(speck.b-.5)+.003*sin(58.*y+21.*x);
+            float aa=clamp(.72*fwidth(a),.0011,.006);
             float white=1.-smoothstep(-aa,aa,a);
-            vec3 mottling=texture2D(grain,localP.xy*.23).rgb;
-            vec3 scales=texture2D(grain,localP.xy*1.56).rgb;
-            pigment=mix(vec3(1.51,.235,.008),vec3(.79,.052,.002),smoothstep(-.09,.17,y));
-            pigment=mix(pigment,vec3(.009,.006,.007),1.-smoothstep(.008-aa,.008+aa,a));
-            pigment=mix(pigment,vec3(.9,.99,1.08),white);
-            // Offset rows of overlapping scales. Fade microcontrast at subpixel size.
-            vec2 st=vec2(x*109.+y*12.+3.*y*y,y*123.+12.*x*x);
-            float fade=(1.-smoothstep(.46,1.23,fwidth(st.x)))*(1.-smoothstep(.2,.32,x));
+            float border=.0052+.007*(mottling.r-.54)+.004*smoothstep(.0,.15,y);
+            float ink=1.-smoothstep(border-aa,border+aa,a);
+            float belly=1.-smoothstep(-.16,-.018,y);
+            pigment=mix(vec3(1.41,.188,.003),vec3(.65,.06,.003),smoothstep(-.02,.184,y));
+            pigment+=belly*vec3(.38,.19,.036);
+            pigment.g*=.81+.58*mottling.r;
+            // Broken charcoal margins, mother-of-pearl bars and a fine
+            // vermilion transition replace the uniformly black outlines.
+            pigment=mix(pigment,vec3(.029,.012,.004)*(.45+1.37*mottling.b),ink);
+            vec3 pearl=mix(vec3(.42,.65,.82),vec3(.96,1.04,1.02),smoothstep(-.14,.09,y));
+            pigment=mix(pigment,pearl,white);
+            // Scales overlap like shallow cups. Their highlights travel
+            // with the view vector. Filter out a row before it aliases.
+            vec2 st=vec2(75.*x+7.*y+14.*y*y,88.*y+7.*x*x-3.*x);
+            vec2 foot=fwidth(st);
+            float fade=(1.-smoothstep(.43,1.08,max(foot.x,foot.y)))*(1.-smoothstep(.164,.252,x));
             st.x+=.5*mod(floor(st.y),2.);
             vec2 b=fract(st)-.5;
-            float fleck=fract(52.98*fract(dot(floor(st),vec2(.06711,.00584))));
-            float rim=smoothstep(.27,.55,length(b*vec2(.87,1.)));
-            pigment*=1.+fade*(.12*(fleck-.5)-rim*.099);
-            pigment*=.8+.25*mottling.r+.15*scales.b;
-            pigment.g+=.052*(mottling.b-.5);
-            n=normalize(n+.104*(mottling-.5));
-            n=normalize(n+vec3(b*fade*.12,0.));
-            gloss=fade*(.09+.21*rim)*pow(fleck,6.)*smoothstep(.054,.153,y);
-            float shade=length(vec2((x-.075)*11.,(y+.036)*17.));
-            pigment*=.72+.28*smoothstep(.42,1.23,shade);
-            pigment*=.86+.14*smoothstep(-.16,.07,y);
-
-            pigment*=1.-.88*(1.-smoothstep(.001,.003,abs(y+.011+.16*(x-.38))))*smoothstep(.332,.367,x);
-            pigment*=1.-.33*exp(-abs(h+.029)*330.)*(1.-smoothstep(.05,.1,abs(y)));
+            float seed=fract(52.98*fract(dot(floor(st),vec2(.06711,.00584))));
+            float arc=b.x-.91*b.y*b.y;
+            float seam=smoothstep(.19,.34,arc)*(1.-smoothstep(.34,.5,arc));
+            float scale=fade*(.5+.5*cos(6.28*b.y));
+            pigment*=1.+scale*((seed-.5)*.22-.23*seam);
+            pigment*=.67+.42*mottling.g+.23*speck.b;
+            pigment+=vec3(.18,.048,.017)*belly*(1.-white);
+            pigment*=1.-.16*exp(-abs(y-.026+.048*x+.005*sin(28.*x))*340.)*fade;
+            n=normalize(n+.12*(mottling-.5)+scale*vec3(-.14*arc,.23*(seed-.5)+.14*b.y,0.));
+            float sheen=pow(clamp(dot(n,H),0.,1.),26.);
+            gloss=scale*(.12+1.4*seam)*pow(seed,4.)*(.073+1.5*sheen);
+            float gill=x-.183+.25*y-1.7*y*y;
+            float fold=exp(-abs(gill)*395.)*(1.-smoothstep(.06,.115,abs(y)));
+            pigment*=1.-.56*fold;
+            pigment*=.71+.29*smoothstep(.36,1.23,length(vec2((x-.077)*10.,(y+.038)*15.)));
+            pigment*=1.-.76*exp(-abs(y+.01+.1*(x-.38))*433.)*smoothstep(.329,.365,x);
+            pigment*=1.-.43*exp(-abs(length(vec2(x-.276,y-.047))-.034)*181.);
+            // Thin tissue passes a warm rim, strongest on the dorsal ridge.
+            scatter=vec3(.78,.27,.05)*pow(grazing,2.)*smoothstep(.03,.177,y)*(1.-ink);
+            scatter+=vec3(.085,.132,.17)*white*pow(grazing,1.6);
+            coat=.19+.12*white;
           }else if(k<3.5){
             float r=length(region.yz);
-            pigment=vec3(.017,.006,.003);
+            pigment=vec3(.024,.008,.003);
+            if(k<1.5)pigment+=smoothstep(.67,1.,r)*vec3(.41,.105,.016);
             if(k>1.5&&k<2.5){
-              float ridge=sin(atan(region.y,region.z+.0001)*39.);
-              pigment=mix(vec3(.001,.002,.004),vec3(.55,.184,.022)*(.82+.16*ridge),
-                smoothstep(.58,.66,r)*(1.-smoothstep(.84,.97,r)));
-              gloss=.16*smoothstep(.16,.62,region.z)+2.3*exp(-196.*dot(region.yz-vec2(.22,.34),region.yz-vec2(.22,.34)));
+              float angle=atan(region.y,region.z+.00001);
+              float ridge=.75+.19*sin(angle*38.+sin(angle*47.))+.12*sin(77.*angle+9.*r);
+              float iris=smoothstep(.54,.63,r)*(1.-smoothstep(.8,.95,r));
+              pigment=mix(vec3(.002,.003,.006),vec3(.78,.27,.035)*ridge,iris);
+              vec3 sky=reflect(-V,n);
+              scatter+=vec3(.083,.137,.175)*smoothstep(.46,.89,sky.y);
+              gloss=2.9*pow(max(0.,dot(sky,normalize(vec3(.38,.9,.18)))),73.);
+              vec2 spot=region.yz-vec2(.237,.37)+vec2(.16*V.x,.2*V.y);
+              gloss+=1.65*exp(-176.*dot(spot,spot));
+              coat=.88;
             }
           }else if(k>5.5){
             float u=region.y,v=region.z;
-            float ray=pow(.5+.5*cos(6.283*v*(k<8.5?19.:30.)+sin(26.*v)),4.);
-            float trim=smoothstep(.859,.903,u)*(1.-smoothstep(.943,.978,u));
-            float g=texture2D(grain,vec2(u*.14,v*.18)).r;
-            pigment=mix(vec3(.94,.1,.004),vec3(1.35,.39,.029),u*.58+.42*ray);
-            pigment=mix(pigment,vec3(.016,.01,.01),trim*(k<7.5?.53:.82));
-            pigment*=.78+.41*g;
-            pigment+=vec3(.89,.72,.43)*smoothstep(.962,1.,u);
-            alpha=clamp(.77+.26*ray+.34*trim-.23*u,0.,1.);
+            float count=k<6.5?15.:k<7.5?8.:k<8.5?17.:k<9.5?23.:14.;
+            float across=v*count+.085*sin(19.*v+3.*u)+.046*cos(44.*v+u*3.);
+            float aa=clamp(fwidth(across),.025,.7);
+            float ray=1.-smoothstep(.019,.119+aa*.37,abs(fract(across+.5)-.5));
+            float fork=1.-smoothstep(.032,.105+aa*.24,abs(fract(across*2.+.5)-.5));
+            ray=mix(ray,.71*ray+.37*fork,smoothstep(.51,.82,u));
+            ray=mix(ray,.26,smoothstep(.36,.72,aa));
+            vec3 vein=texture2D(grain,vec2(u*.21,v*.52)).rgb;
+            float dist=u+.039*(vein.r-.5)+.016*sin(v*35.);
+            float trim=smoothstep(.82,.9,dist)*(1.-smoothstep(.949,.99,dist));
+            float ink=trim*(k<7.5?.59:.96);
+            pigment=mix(vec3(.96,.126,.004),vec3(1.4,.43,.06),.27*u+.54*ray);
+            pigment=mix(pigment,vec3(.019,.009,.003),ink);
+            pigment*=.62+.62*vein.g;
+            pigment+=vec3(.75,.69,.43)*smoothstep(.966,.999,dist);
+            float trans=smoothstep(.11,.91,u)*(1.-ink);
+            scatter=vec3(1.,.383,.048)*trans*(.115+.32*ray+.24*max(0.,n.y));
+            alpha=clamp(.78+.22*ray+.44*trim-.38*u+.21*(vein.b-.5),0.,1.);
+            coat=.05;
           }
-          float light=max(0.,dot(n,L));
-          float edge=pow(1.-clamp(dot(V,n),0.,1.),3.);
-          float highlight=pow(clamp(dot(n,normalize(V+L)),0.,1.),k<.5?39.:94.);
-          vec3 c=pigment*(vec3(.42,.35,.3)+light*.86+.26*n.y)*refracted(world,time);
-          c+=vec3(1.,.89,.72)*(gloss+highlight*(k>1.5&&k<2.5?.8:.078));
-          c+=vec3(.22,.36,.4)*edge*(.45+.55*n.y);
-          float backlit=smoothstep(.03,.19,y);
-          c+=vec3(.37,.28,.16)*backlit*edge;
-          c+=vec3(.12,.14,.18)*smoothstep(.65,1.,n.y)*(.47+gloss);
+          float light=max(0.,n.y);
+          float highlight=pow(clamp(dot(n,H),0.,1.),k<.5?53.:97.);
+          vec3 c=pigment*(vec3(.315,.27,.22)+.91*diffuse+.26*n.y);
+          c+=vec3(1.,.91,.78)*(gloss+highlight*coat)+scatter;
+          c+=vec3(.1,.2,.28)*grazing*grazing*(.27+.73*light);
+          c+=vec3(.25,.27,.31)*pow(light,5.)*(.59+gloss);
+          c*=refracted(world,time);
           gl_FragColor=vec4(throughWater(c,world,time),alpha);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`});
     root.add(new THREE.Mesh(part.finish(),skin));
   }
+  return clownPatrol(root,beat);
+}
+
+function clownPatrol(root,beat){
   let prev,alarm=0,phase=0,paddle=0;
+  // Vary propulsion, with brief station keeping at the host. The tangent
+  // of the patrol determines heading, with a small lead before each turn.
+  const path=t=>{
+    const a=.81*t+.284*Math.sin(1.09*t)+.104*Math.sin(1.78*t)+.222*Math.sin(.54*t);
+    const dive=Math.pow(.5-.5*Math.cos(t*.618),6);
+    return [.061*Math.sin(a)+.008*Math.sin(.33*t),
+      .016*Math.sin(a*2.+.41)+.012*Math.sin(t*.73)-.06*dive,
+      .079*Math.cos(a)+.011*Math.sin(t*.45)];
+  };
   return (t,visitor,distance)=>{
     const dt=prev===undefined?0:clamp(t-prev,0,.1);
     if(prev===undefined||t<prev)alarm=phase=paddle=0;
     prev=t;
     root.visible=distance<5;
     if(!root.visible)return;
-    // Short patrols along the lip of the host. The inside fin brakes
-    // during turns. A passing swimmer sends the fish behind the crown.
-    const a=.85*t+.29*Math.sin(1.44*t)-.125*Math.sin(2.58*t)+.23*Math.sin(.7*t);
-    const forage=Math.pow(.5-.5*Math.cos(t*.64),7);
-    const x=.071*Math.sin(a)+.007*Math.sin(.54*t),z=.085*Math.cos(a)+.012*Math.sin(t*1.76);
-    const r=Math.hypot(visitor.x-12-x,visitor.z+62.49-z,visitor.y+2.6);
-    const threat=1-sstepGL(.19,.36,r);
-    alarm+=(threat-alarm)*(1-Math.exp(-dt*(threat>alarm?9:1.55)));
-    const drive=.54+.27*Math.cos(t*1.44)+.18*Math.sin(t*3.7)+alarm;
-    phase+=dt*(8.+drive*9.);paddle+=dt*(14.-3.*drive);
-    const turn=Math.sin(a);
-    beat.value.set(phase,.053+.083*drive,.069*turn,paddle);
-    root.position.set(12+x,-2.604+.024*Math.sin(a*1.9)+.009*Math.sin(t*.73)-.069*alarm-.058*forage,
-                      -62.49+z-.183*alarm);
-    root.rotation.set(-.097*turn,Math.atan2(.77*turn,Math.cos(a))+.039*Math.sin(phase),
-      .115*Math.cos(a*1.9)+.044*Math.sin(2.9*t)-.15*alarm-.31*forage,'YXZ');
+    const [x,y,z]=path(t),[fx,fy,fz]=path(t+.158),[bx,by,bz]=path(t-.084);
+    const dx=fx-bx,dz=fz-bz,travel=Math.hypot(dx,dz);
+    const r=Math.hypot(visitor.x-12-x,visitor.z+62.5-z,visitor.y+2.604-y);
+    const threat=1-sstepGL(.14,.35,r);
+    alarm+=(threat-alarm)*(1-Math.exp(-dt*(threat>alarm?7:1.9)));
+    const speed=clamp(travel/.023,0,1.22);
+    const thrust=(.81+.19*Math.sin(3.42*t))*speed+alarm*1.23;
+    phase+=dt*(6.4+8.3*thrust);
+    paddle+=dt*(14.-3.8*speed+1.22*Math.cos(1.6*t)+3.*alarm);
+    const yaw=Math.atan2(-dz,dx),pitch=Math.atan2(fy-by,.019+travel);
+    const banking=.055+.058*speed+.037*Math.sin(1.93*t);
+    beat.value.set(phase,.028+.119*thrust,-.049*speed,paddle);
+    root.position.set(12+x,-2.604+y-.046*alarm,-62.5+z-.155*alarm);
+    root.rotation.set(-banking,yaw+.025*Math.sin(phase)+.085*Math.sin(t*2.31)*(1.-speed),
+      pitch+.028*Math.sin(2.9*t)-.16*alarm,'YXZ');
   };
 }
 
@@ -343,24 +410,82 @@ function coralGarden(scene,clock,grain,floor){
     }
     clusters.push(stone.finish());
   }
-  // Bulb tips and translucent stems lean together with the surge.
-  for(let i=0;i<189;i++){
-    const a=i*2.39996,r=Math.sqrt(i/189),l=.073+.07*rng()+.027*(1-r);
-    const x=12+r*.246*Math.cos(a),z=-62.645+r*.218*Math.sin(a),phase=tau*rng();
-    const bulb=.008+.008*rng(),rose=rng(),size=.79+.53*rng(),arc=tau*rng();
-    host.patch(13,8,true,(s,v)=>{
-      const u=1-(1-s)**1.68;
-      const w=bulb*(.59-.14*u+.49*Math.exp(-((u-.923)**2)/.011))
-        *Math.sqrt(1-clamp((u-.91)/.09,0,1)**2);
-      const lean=.036*Math.min(u,.86)*Math.sin(phase+Math.min(u,.86)*2.8),tip=u**5;
-      return [x+w*Math.cos(tau*v)+lean+.025*u*Math.cos(a),
-        -2.893-.064*r*r+l*u+.039*u,
-        z+w*Math.sin(tau*v)+.032*u*Math.sin(arc+Math.min(u,.89)*3.3),
-        (.016+.079*u+tip*(.35+rose*.55))*size,(.023+.27*u+tip*.21)*size,
-        (.034+.107*u+tip*.14)*size,u];
+  // Anchor the tentacles in the oral disc. Sample stable, bent centre lines
+  // and sweep a ring perpendicular to each one. A vertical ring on a leaning
+  // tentacle causes the old pinched, chisel-like silhouette.
+  const strands=[],count=208;
+  for(let i=0;i<count;i++){
+    const a=i*2.39996,r=Math.sqrt(i/count);
+    const x=r*.241*Math.cos(a),z=r*.196*Math.sin(a);
+    const seed=rng(),thick=.004+.0045*rng(),bulb=.16+.63*rng();
+    const l=.101+.075*rng()+.037*(1-r)-.15*z;
+    const phase=tau*rng(),arc=tau*rng(),tone=rng();
+    strands.push({x,z,l,a,r,thick,bulb,phase,arc,tone,seed,
+      dx:.026*Math.sin(phase+3.06)+.026*Math.cos(a),
+      dz:.031*Math.sin(arc+2.7)+.026*Math.sin(a)});
+  }
+  // Relax the bulb positions before sweeping the stems. Keep neighbours
+  // apart in XZ so that a short tentacle cannot sprout out of a tall one.
+  for(let k=0;k<5;k++)for(let i=0;i<count;i++){
+    const p=strands[i];
+    for(let j=0;j<i;j++){
+      const q=strands[j];
+      const x=p.x+p.dx-q.x-q.dx,z=p.z+p.dz-q.z-q.dz,d=x*x+z*z;
+      const gap=.004+p.thick*(.84+p.bulb)+q.thick*(.84+q.bulb);
+      if(d>=gap*gap)continue;
+      const f=.47*(gap/Math.sqrt(d+1e-12)-1);
+      p.dx+=x*f;p.dz+=z*f;q.dx-=x*f;q.dz-=z*f;
+    }
+  }
+  for(const p of strands){
+    const {x,z,r,l,a,phase,arc,dx,dz,thick,bulb}=p,line=p.line=[];
+    for(let j=0;j<=10;j++){
+      const u=j*.09,bend=Math.sin(Math.PI*j/10);
+      const X=12+x+.016*bend*Math.sin(phase+u*3.4)+dx*j/10;
+      const Z=-62.645+z+.019*bend*Math.sin(arc+u*3.)+dz*j/10;
+      const Y=-2.886-.033*r*r+l*u+.013*Math.sin(5*a)*r;
+      const w=thick*(1.-.23*u+bulb*Math.exp(-((u-.9)**2)/.018));
+      line.push([X,Y,Z,w,u]);
+    }
+    const [ox,oy,oz,radius]=line[10],[px,py,pz]=line[9];
+    for(let j=1;j<=4;j++){
+      const angle=j*Math.PI/8;
+      const f=radius*Math.sin(angle)/Math.hypot(ox-px,oy-py,oz-pz);
+      line.push([ox+(ox-px)*f,oy+(oy-py)*f,oz+(oz-pz)*f,
+        radius*Math.cos(angle),.9+.1*Math.sin(angle)]);
+    }
+  }
+  for(const {line,tone,seed} of strands){
+    const rings=line.map(([x,y,z,w,u],j)=>{
+      const [ax,ay,az]=line[Math.max(0,j-1)],[bx,by,bz]=line[Math.min(j+1,14)];
+      const dir=new THREE.Vector3(bx-ax,by-ay,bz-az).normalize();
+      const a=new THREE.Vector3(dir.y,-dir.x,0).normalize();
+      const b=new THREE.Vector3().crossVectors(a,dir).normalize();
+      // Approximate canopy occlusion once, independent of camera movement.
+      // Stem centres below neighbouring tips intercept less skylight.
+      let shade=0;
+      for(const other of strands){
+        if(line===other.line)continue;
+        const [px,py,pz,radius]=other.line[10],height=py-y;
+        if(height<-.01||height>.132)continue;
+        const d=(px-x-height*.29)**2+(pz-z+height*.31)**2;
+        if(d<.0029)shade+=radius*radius/(d+.00039);
+      }
+      const gain=(.79+.37*seed)*Math.exp(-.64*shade);
+      const tip=sstepGL(.72,1.,u),band=Math.exp(-((u-.771)**2)/.004);
+      const red=.029+.139*u+.035*band+(.63+.55*tone)*tip;
+      const green=.026+.28*u+.06*band+(.26-.31*tone)*tip;
+      const blue=.031+.205*u+.022*band+(.12-.067*tone)*tip;
+      return {x,y,z,w,u,a,b,rgb:[gain*red,gain*green,gain*blue]};
+    });
+    host.patch(14,9,true,(s,v)=>{
+      const {x,y,z,w,u,a,b,rgb}=rings[Math.round(14*s)];
+      const l=w*Math.cos(tau*v),m=w*Math.sin(tau*v);
+      return [x+l*a.x+m*b.x,y+l*a.y+m*b.y,z+l*a.z+m*b.z,...rgb,u];
     });
   }
-  const mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{time:clock,grain:{value:grain}},
+  const fishCenter={value:new THREE.Vector3()};
+  const mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{time:clock,grain:{value:grain},fishCenter},
     vertexShader:`
       attribute vec4 detail;
       uniform float time;
@@ -370,14 +495,15 @@ function coralGarden(scene,clock,grain,floor){
         world=position;albedo=detail.rgb;N=normal;
         stem=detail.w;
         if(stem>0.){
-          float a=1.8*time+world.x*13.+world.z*5.;
-          world.xz+=stem*stem*vec2(.016*sin(a)+.007*sin(2.4*a),.01*cos(a));
+          float a=1.42*time+world.x*13.+world.z*5.-stem*.92;
+          world.xz+=stem*stem*vec2(.011*sin(a)+.002*sin(2.4*a),.007*cos(a));
         }
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
     fragmentShader:`
       uniform sampler2D grain;
       uniform float time;
+      uniform vec3 fishCenter;
       varying vec3 world,N,albedo;
       varying float stem;
       ${REEF_LIGHT}
@@ -387,19 +513,34 @@ function coralGarden(scene,clock,grain,floor){
         vec2 st=world.xy+world.z*vec2(.77,.51);
         vec3 rough=texture2D(grain,st*.49).rgb;
         vec3 pores=texture2D(grain,st*3.8).rgb;
-        float hard=1.-smoothstep(0.,.22,stem);
-        n=normalize(n+(pores-.5)*hard*.68);
-        float lit=max(0.,dot(n,normalize(vec3(.43,.86,-.24))));
-        float fres=pow(max(0.,1.-abs(dot(n,v))),3.);
-        float ao=mix(.31,1.,smoothstep(-4.22,-2.58,world.y));
-        vec3 color=albedo*mix(1.,.39+rough.g*.7+pores.b*.51,hard);
-        color*=vec3(.19,.26,.33)+lit*.97+max(n.y,0.)*.18;
-        color+=vec3(.15,.19,.13)*fres*stem*stem;
-        float soft=pow(max(0.,dot(n,normalize(v+vec3(.32,.9,.26)))),18.);
-        color+=vec3(.46,.39,.34)*soft*stem*stem;
-        color+=vec3(.16,.087,.059)*stem*stem*stem;
-        color+=hard*vec3(.075,.044,.027)*smoothstep(.41,.84,rough.r)*lit;
-        color*=ao*refracted(world,time)*(mix(.32,1.,smoothstep(.02,.91,stem))+hard*.66);
+        float hard=1.-smoothstep(0.,.17,stem);
+        n=normalize(n+(pores-.5)*(.129+.57*hard));
+        vec3 key=normalize(vec3(.29,.89,-.31));
+        float lit=clamp(dot(n,key),0.,1.);
+        float fres=pow(1.-clamp(dot(n,v),0.,1.),2.4);
+        float ao=mix(.26,1.,smoothstep(-4.22,-2.58,world.y));
+        vec3 color=albedo*mix(.95+.11*pores.b,.26+rough.g*.86+pores.b*.62,hard);
+        color*=vec3(.14,.19,.23)+lit*.79+max(n.y,0.)*.26;
+        color+=hard*vec3(.082,.054,.023)*smoothstep(.38,.8,rough.r)*lit;
+        if(stem>0.){
+          // Back scattering, clear mucus and an iridescent subterminal ring.
+          float film=pow(max(0.,dot(n,normalize(v+key))),39.);
+          float ring=exp(-abs(stem-.81)*54.);
+          float crown=smoothstep(.7,.99,stem);
+          float speckle=smoothstep(.69,.78,pores.b);
+          color+=albedo*vec3(.24,.39,.2)*(.43+fres+.41*crown);
+          color+=vec3(.039,.079,.04)*ring*(.6+rough.b);
+          color+=vec3(.83,.94,1.)*(.73*film+.072*fres+.019*speckle)*stem*stem;
+          color+=vec3(.32,.17,.065)*crown*fres;
+          float ribs=sin(atan(n.x,n.z+.0001)*13.+stem*4.);
+          color*=.97+.04*ribs*(1.-crown);
+          color+=albedo*vec3(.079,.35,.29)*(1.-crown)*(.31+.69*rough.r);
+          color*=.46+.54*smoothstep(.15,.98,stem);
+          vec2 q=world.xz-fishCenter.xz-vec2(-.29,.31)*(fishCenter.y-world.y);
+          float shade=exp(-105.*dot(q,q))*smoothstep(0.,.09,fishCenter.y-world.y);
+          color*=1.-.53*shade;
+        }
+        color*=ao*refracted(world,time);
         gl_FragColor=vec4(throughWater(color,world,time),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -412,6 +553,7 @@ function coralGarden(scene,clock,grain,floor){
   anemone.name='Anemone';
   scene.add(anemone);
   const swim=anemonefish(scene,clock,grain);
+  fishCenter.value=scene.getObjectByName('Amphiprion').position;
   const plankton=reefPlankton(scene,clock);
   return (time,camera,player,distance)=>{
     for(let i=0;i<crags.length;i++){
@@ -442,12 +584,13 @@ function reefLens(){
       varying vec2 coord;
       void main(){
         vec4 center=texture2D(frameImage,coord);
-        vec2 stepUV=vec2(stretch,1.)*.0048*strength;
+        vec2 stepUV=vec2(stretch,1.)*.0055*strength;
         float coc=1.-center.a;
         vec3 light=center.rgb*center.rgb;
         float total=1.;
         if(coc>.05){
-          vec2 q=vec2(.98,.19);
+          float jitter=6.28*fract(52.982*fract(dot(floor(coord*vec2(textureSize(frameImage,0))),vec2(.06711,.00584))));
+          vec2 q=vec2(cos(jitter),sin(jitter));
           for(int i=0;i<13;i++){
             q=mat2(-.737,.676,-.676,-.737)*q;
             vec4 tap=texture2D(frameImage,coord+q*sqrt((float(i)+.5)/13.)*stepUV*coc);
@@ -465,6 +608,7 @@ function reefLens(){
         }
         vec2 v=coord-.5;
         light*=1.65/total*(1.-.68*strength*dot(v,v));
+        light*=mix(vec3(1.),vec3(1.053,1.02,1.02),strength);
         gl_FragColor=vec4(light,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -477,8 +621,9 @@ function reefLens(){
     let variant=variants.get(m);
     if(variant)return variant;
     const focus=m.transparent?'':`
-      float delta=abs(length(world-cameraPosition)-focalRange);
-      gl_FragColor.a=1.-smoothstep(.033,.43,delta);`;
+      float lensRange=max(.01,length(world-cameraPosition));
+      float delta=abs(1.-focalRange/lensRange);
+      gl_FragColor.a=1.-smoothstep(.043,.62,delta);`;
     const frag=m.fragmentShader.replace(/#include <tonemapping_fragment>\s*#include <colorspace_fragment>/,
       `gl_FragColor.rgb=sqrt(max(gl_FragColor.rgb,vec3(0.))/1.65);${focus}`);
     variant=new THREE.ShaderMaterial({
@@ -531,7 +676,7 @@ function reefPlankton(scene,clock){
   const group=reefGeometry(),rand=mulberry32(617);
   for(let i=0;i<840;i++){
     const x=12+rand()*4-2,y=-3.84+3.7*rand(),z=-62-4.3*rand();
-    const size=.0007+.0042*rand(),phase=rand()*6.28;
+    const size=.001+.0058*rand(),phase=rand()*6.28;
     group.patch(1,1,false,(u,v)=>[x,y,z,u*2-1,v*2-1,size,phase]);
   }
   const material=new THREE.ShaderMaterial({
@@ -546,7 +691,7 @@ function reefPlankton(scene,clock){
         vec4 mv=viewMatrix*vec4(p,1.);
         radial=detail.xy;
         float r=-mv.z;
-        opacity=smoothstep(.32,.81,r)*(1.-smoothstep(2.4,4.5,r))*(.15+.112*sin(a*4.));
+        opacity=smoothstep(.32,.81,r)*(1.-smoothstep(2.4,4.5,r))*(.235+.153*sin(a*4.));
         mv.xy+=detail.xy*detail.z;
         gl_Position=projectionMatrix*mv;
       }`,

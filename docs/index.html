@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
-<title>融合世界 v5.4.0 · 海岛旅人</title>
+<title>融合世界 v5.4.1 · 海岛旅人</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
@@ -66,42 +66,51 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 </head>
 <body>
 <main>
-<header><h1>融合世界 <small>v5.4.0</small></h1><nav aria-label="站点导航"><a href="roadmap.html">发展路线</a><a href="#downloads">下载文件 ↓</a></nav></header>
+<header><h1>融合世界 <small>v5.4.1</small></h1><nav aria-label="站点导航"><a href="roadmap.html">发展路线</a><a href="#downloads">下载文件 ↓</a></nav></header>
 <section>
-<a id="hero" href="scene.html?view=island&amp;v=540"><img src="gpu-sea.webp" width="700" height="410" style="height:auto" alt="WebGPU 海面与海岛石崖"><strong>进入海岛 · WebGPU　↗</strong></a>
+<a id="hero" href="scene.html?view=island&amp;v=541"><img src="gpu-sea.webp" width="700" height="410" style="height:auto" alt="WebGPU 海面与海岛石崖"><strong>进入海岛 · WebGPU　↗</strong></a>
 <div class="links">
-<a class="primary" href="scene.html?view=walk&amp;v=540">徒步游览</a>
-<a href="scene.html?view=swim&amp;v=540">下海游泳</a>
-<a href="scene.html?view=flight&amp;v=540">环岛飞行</a>
+<a class="primary" href="scene.html?view=walk&amp;v=541">徒步游览</a>
+<a href="scene.html?view=swim&amp;v=541">下海游泳</a>
+<a href="scene.html?view=flight&amp;v=541">环岛飞行</a>
 </div>
 <h2>潜水观鱼</h2><p>停在海葵前看小丑鱼巡游，再用摇杆向后游，看看整片珊瑚礁。</p>
 <div class="gallery" style="grid-template-columns:repeat(2,1fr)">
-<figure><a href="scene.html?view=reef&amp;v=540"><img style="aspect-ratio:460/800" src="fish-reef.png?v=540" alt="小丑鱼在海葵旁摆尾"><figcaption>海葵与小丑鱼 ↗</figcaption></a></figure>
-<figure><a href="scene.html?view=lotus&amp;v=540"><img style="aspect-ratio:440/720" src="fish-lotus.png" alt="湖底 · 4 类淡水鱼"><figcaption>湖底 · 4 类淡水鱼 ↗</figcaption></a></figure>
+<figure><a href="scene.html?view=reef&amp;v=541"><img style="aspect-ratio:540/960" src="fish-reef.png?v=541" alt="小丑鱼在海葵旁摆尾"><figcaption>海葵与小丑鱼 ↗</figcaption></a></figure>
+<figure><a href="scene.html?view=lotus&amp;v=541"><img style="aspect-ratio:440/720" src="fish-lotus.png" alt="湖底 · 4 类淡水鱼"><figcaption>湖底 · 4 类淡水鱼 ↗</figcaption></a></figure>
 </div>
-<p><a href="reef-540.mp4">小丑鱼动作预览 · 8 秒 ↗</a>　<a href="test.html?view=reef&amp;v=540">珊瑚礁测速 ↗</a></p>
+<p><a href="reef-541.mp4">小丑鱼动作预览 · 8 秒 ↗</a>　<a href="test.html?view=reef&amp;v=541">珊瑚礁测速 ↗</a></p>
 <p>视频从 WebGPU 场景逐帧导出。要看手机实际帧率，请打开测速页，在设置里点「测试 15 秒」。</p>
-<p>从水面看　<a href="scene.html?view=koi&amp;v=540">湖中锦鲤</a> · <a href="scene.html?view=shoal&amp;v=540">浅湾鱼群</a></p>
+<details id="reef-reference"><summary>近景质量基准 · 三张原图与上版视频</summary>
+<p>点图放大，留意鳞片反光、转身时的尾鳍和迎面游来时的胸鳍。</p>
+<div class="gallery" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+<figure><a href="fish-reef.png?v=541"><img loading="lazy" style="aspect-ratio:9/16" src="fish-reef.png?v=541" alt="侧面鳞列和鳃盖"><figcaption>侧面 ↗</figcaption></a></figure>
+<figure><a href="reef-541-turn.png"><img loading="lazy" style="aspect-ratio:9/16" src="reef-541-turn.png" alt="转身摆尾"><figcaption>转向 ↗</figcaption></a></figure>
+<figure><a href="reef-541-face.png"><img loading="lazy" style="aspect-ratio:9/16" src="reef-541-face.png" alt="鱼从海葵上方迎面游来"><figcaption>迎面 ↗</figcaption></a></figure>
+</div>
+<p><a href="reef-540.mp4">上版动作 · v5.4.0 ↗</a>　<a href="reef-541.mp4">本版动作 · v5.4.1 ↗</a></p>
+</details>
+<p>从水面看　<a href="scene.html?view=koi&amp;v=541">湖中锦鲤</a> · <a href="scene.html?view=shoal&amp;v=541">浅湾鱼群</a></p>
 <p>靠近小动物，点「打招呼」看它们回应。到栈桥尽头点「坐看海湾」，移动即可起身。电脑按 F 互动。</p>
 <div class="gallery wildlife">
-<figure><a href="scene.html?view=catwalk&amp;v=540"><img style="aspect-ratio:328/568" src="travel-catwalk.png" alt="探望小猫"><figcaption>探望小猫 ↗</figcaption></a></figure>
-<figure><a href="scene.html?view=burrow&amp;v=540"><img style="aspect-ratio:328/568" src="travel-burrow.png" alt="花径寻兔"><figcaption>花径寻兔 ↗</figcaption></a></figure>
-<figure><a href="scene.html?view=pier&amp;v=540"><img style="aspect-ratio:328/568" src="travel-pier.png" alt="栈桥小坐"><figcaption>栈桥小坐 ↗</figcaption></a></figure>
+<figure><a href="scene.html?view=catwalk&amp;v=541"><img style="aspect-ratio:328/568" src="travel-catwalk.png" alt="探望小猫"><figcaption>探望小猫 ↗</figcaption></a></figure>
+<figure><a href="scene.html?view=burrow&amp;v=541"><img style="aspect-ratio:328/568" src="travel-burrow.png" alt="花径寻兔"><figcaption>花径寻兔 ↗</figcaption></a></figure>
+<figure><a href="scene.html?view=pier&amp;v=541"><img style="aspect-ratio:328/568" src="travel-pier.png" alt="栈桥小坐"><figcaption>栈桥小坐 ↗</figcaption></a></figure>
 </div>
-<p><a href="scene.html?view=duckling&amp;v=540">浅滩看鸭 ↗</a>　<a href="scene.html?view=shrine&amp;v=540">山寺看鹿 ↗</a></p>
+<p><a href="scene.html?view=duckling&amp;v=541">浅滩看鸭 ↗</a>　<a href="scene.html?view=shrine&amp;v=541">山寺看鹿 ↗</a></p>
 <p>用摇杆移动，拖动画面转向。走进深水后按住「下潜」。在「设置」开启音乐和音效。</p>
 <div class="gallery wildlife" style="margin-bottom:16px">
-<figure><a href="scene.html?view=trail&amp;v=540"><img style="aspect-ratio:328/568" src="travel-trail.png" alt="石桥漫步"><figcaption>石桥漫步 ↗</figcaption></a></figure><figure><a href="scene.html?view=lakeside&amp;v=540"><img style="aspect-ratio:328/568" src="travel-lakeside.png" alt="湖边散步"><figcaption>湖边散步 ↗</figcaption></a></figure><figure><a href="scene.html?view=swim&amp;v=540"><img style="aspect-ratio:328/568" src="travel-dive.png" alt="潜水看鱼"><figcaption>潜水看鱼 ↗</figcaption></a></figure></div>
+<figure><a href="scene.html?view=trail&amp;v=541"><img style="aspect-ratio:328/568" src="travel-trail.png" alt="石桥漫步"><figcaption>石桥漫步 ↗</figcaption></a></figure><figure><a href="scene.html?view=lakeside&amp;v=541"><img style="aspect-ratio:328/568" src="travel-lakeside.png" alt="湖边散步"><figcaption>湖边散步 ↗</figcaption></a></figure><figure><a href="scene.html?view=swim&amp;v=541"><img style="aspect-ratio:328/568" src="travel-dive.png" alt="潜水看鱼"><figcaption>潜水看鱼 ↗</figcaption></a></figure></div>
 <p>点「第一人称」从旅人的视角看风景，点「跟随」切回。电脑按 V 切换。</p>
 <div class="gallery wildlife">
-<figure><a href="scene.html?view=meadow&amp;v=540"><img loading="lazy" style="aspect-ratio:328/568" src="travel-meadow.png" alt="风车花径"><figcaption>风车花径 ↗</figcaption></a></figure>
-<figure><a href="scene.html?view=shrine&amp;v=540"><img loading="lazy" style="aspect-ratio:328/568" src="travel-shrine.png" alt="山寺参道"><figcaption>山寺参道 ↗</figcaption></a></figure>
-<figure><a href="scene.html?view=waterfront&amp;v=540"><img loading="lazy" style="aspect-ratio:328/568" src="travel-waterfront.png" alt="码头街"><figcaption>码头街 ↗</figcaption></a></figure>
+<figure><a href="scene.html?view=meadow&amp;v=541"><img loading="lazy" style="aspect-ratio:328/568" src="travel-meadow.png" alt="风车花径"><figcaption>风车花径 ↗</figcaption></a></figure>
+<figure><a href="scene.html?view=shrine&amp;v=541"><img loading="lazy" style="aspect-ratio:328/568" src="travel-shrine.png" alt="山寺参道"><figcaption>山寺参道 ↗</figcaption></a></figure>
+<figure><a href="scene.html?view=waterfront&amp;v=541"><img loading="lazy" style="aspect-ratio:328/568" src="travel-waterfront.png" alt="码头街"><figcaption>码头街 ↗</figcaption></a></figure>
 </div>
-<p>更多徒步起点　<a href="scene.html?view=vineyard&amp;v=540">葡萄园</a> · <a href="scene.html?view=rampart&amp;v=540">古堡南门</a></p>
-<p>海岸与湖泊　<a href="scene.html?view=flight&amp;v=540">飞越海岸</a> · <a href="scene.html?view=bridge&amp;v=540">桥下潮水</a> · <a href="scene.html?view=koi&amp;v=540">湖面细波</a> · <a href="test.html?view=flight&amp;v=540">飞行测速</a></p>
+<p>更多徒步起点　<a href="scene.html?view=vineyard&amp;v=541">葡萄园</a> · <a href="scene.html?view=rampart&amp;v=541">古堡南门</a></p>
+<p>海岸与湖泊　<a href="scene.html?view=flight&amp;v=541">飞越海岸</a> · <a href="scene.html?view=bridge&amp;v=541">桥下潮水</a> · <a href="scene.html?view=koi&amp;v=541">湖面细波</a> · <a href="test.html?view=flight&amp;v=541">飞行测速</a></p>
 <details><summary>渲染设置与兼容模式</summary><p>主世界默认使用 WebGPU 和 Bottle Sea。动态分辨率降到底后，若帧率持续 8 秒低于 24 FPS，页面会询问是否切换到 WebGL2。只有确认后才会重新加载。设备不支持 WebGPU 或设备中断时也可选择重试或使用兼容模式。</p></details>
-<p style="margin-top:12px"><a href="test.html?view=island&amp;v=540">海面测速 · 15 秒 ↗</a>　<a href="gpu-island.webp">海岛竖屏实拍 ↗</a></p>
+<p style="margin-top:12px"><a href="test.html?view=island&amp;v=541">海面测速 · 15 秒 ↗</a>　<a href="gpu-island.webp">海岛竖屏实拍 ↗</a></p>
 </section>
 <section id="shore">
 <details><summary>查看历史版本海岸对比</summary>
@@ -112,26 +121,26 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 <figure><a href="lake-525.png"><img src="lake-525.png" loading="lazy" width="384" height="320" style="height:auto" alt="湖畔 v5.2.5"></a><figcaption>湖畔 · v5.2.5</figcaption></figure>
 <figure><a href="lake-526.png"><img src="lake-526.png" loading="lazy" width="384" height="320" style="height:auto" alt="湖畔 v5.2.6"></a><figcaption>湖畔 · v5.2.6</figcaption></figure>
 </div>
-<p>另用 5 帧俯拍检查岸线稳定性。固定浪形，每帧横移 0.8 米，对齐后，西岸取样区的平均绝对色差由 0.46 降至 0.18（每通道 0 至 255）。<a href="west-526.png">西礁 65 米回望海岸截图</a> · 手机实际观感请进入<a href="scene.html?view=flight&amp;v=540">环岛飞行</a>查看。</p>
+<p>另用 5 帧俯拍检查岸线稳定性。固定浪形，每帧横移 0.8 米，对齐后，西岸取样区的平均绝对色差由 0.46 降至 0.18（每通道 0 至 255）。<a href="west-526.png">西礁 65 米回望海岸截图</a> · 手机实际观感请进入<a href="scene.html?view=flight&amp;v=541">环岛飞行</a>查看。</p>
 </details></section>
 <section>
 <h2>竖屏游览</h2>
-<div class="gallery wildlife"><figure><a href="scene.html?view=panorama&amp;v=540"><img src="gpu-panorama.webp" alt="全景"><figcaption>全景 ↗</figcaption></a></figure><figure><a href="scene.html?view=grass&amp;v=540"><img src="gpu-grass.webp" alt="草地"><figcaption>草地 ↗</figcaption></a></figure><figure><a href="scene.html?view=flight&amp;v=540"><img src="gpu-flight.webp" alt="雨中飞行"><figcaption>雨中飞行 ↗</figcaption></a></figure><figure><a href="scene.html?view=deer&amp;v=540"><img src="gpu-deer.webp" alt="鹿群"><figcaption>鹿群 ↗</figcaption></a></figure><figure><a href="scene.html?view=koi&amp;v=540"><img src="gpu-koi.webp" alt="锦鲤"><figcaption>锦鲤 ↗</figcaption></a></figure><figure><a href="scene.html?view=shoal&amp;v=540"><img src="gpu-shoal.webp" alt="海鱼"><figcaption>海鱼 ↗</figcaption></a></figure></div>
+<div class="gallery wildlife"><figure><a href="scene.html?view=panorama&amp;v=541"><img src="gpu-panorama.webp" alt="全景"><figcaption>全景 ↗</figcaption></a></figure><figure><a href="scene.html?view=grass&amp;v=541"><img src="gpu-grass.webp" alt="草地"><figcaption>草地 ↗</figcaption></a></figure><figure><a href="scene.html?view=flight&amp;v=541"><img src="gpu-flight.webp" alt="雨中飞行"><figcaption>雨中飞行 ↗</figcaption></a></figure><figure><a href="scene.html?view=deer&amp;v=541"><img src="gpu-deer.webp" alt="鹿群"><figcaption>鹿群 ↗</figcaption></a></figure><figure><a href="scene.html?view=koi&amp;v=541"><img src="gpu-koi.webp" alt="锦鲤"><figcaption>锦鲤 ↗</figcaption></a></figure><figure><a href="scene.html?view=shoal&amp;v=541"><img src="gpu-shoal.webp" alt="海鱼"><figcaption>海鱼 ↗</figcaption></a></figure></div>
 <p style="margin-top:14px">轻点图片进入场景。在「设置 → 各地风物」切换机位，拖动环视，双指缩放。轻点动物，看它们转头回应。点一下鱼群附近的水面，等它们随波纹散开，再慢慢聚拢。</p>
 </section>
 <section id="regions">
 <h2>从湖边到海湾</h2>
 <p>沿江南的荷塘看白鹭，在奈良风格的山寺前遇见梅花鹿，去荷兰风车旁的牧场找小牛。三处风景都在同一座虚构海岛上。</p>
 <div class="gallery wildlife">
-<figure><a href="scene.html?view=jiangnan&amp;v=540"><img src="mobile-jiangnan.webp" alt="白墙黛瓦的水乡，湖边有翘角亭和垂柳"><figcaption>江南水乡 ↗<small>水亭与垂柳</small></figcaption></a></figure>
-<figure><a href="scene.html?view=pagoda&amp;v=540"><img src="mobile-pagoda.webp" alt="樱花树环绕的三重塔与参道"><figcaption>奈良山寺 ↗<small>樱花与三重塔</small></figcaption></a></figure>
-<figure><a href="scene.html?view=polder&amp;v=540"><img src="mobile-polder.webp" alt="花田后方的风车与阶梯山墙"><figcaption>荷兰风车 ↗<small>砖屋与木风车</small></figcaption></a></figure>
-<figure><a href="scene.html?view=egret&amp;v=540"><img src="mobile-egret.webp" alt="两只白鹭停在荷花丛旁"><figcaption>荷塘白鹭 ↗<small>临水觅食</small></figcaption></a></figure>
-<figure><a href="scene.html?view=deer&amp;v=540"><img src="mobile-deer.webp" alt="参道旁的梅花鹿母子"><figcaption>梅花鹿 ↗<small>母鹿和幼鹿</small></figcaption></a></figure>
-<figure><a href="scene.html?view=cows&amp;v=540"><img src="mobile-cows.webp" alt="风车脚下的奶牛和小牛犊"><figcaption>奶牛牧场 ↗<small>黑白花奶牛</small></figcaption></a></figure>
-<figure><a href="scene.html?view=koi&amp;v=540"><img src="mobile-koi.webp" alt="锦鲤在荷叶下游动"><figcaption>湖中锦鲤 ↗<small>红白、三色、黄金</small></figcaption></a></figure>
-<figure><a href="scene.html?view=shoal&amp;v=540"><img src="mobile-shoal.webp" alt="银色和金色的鱼群游过浅湾"><figcaption>海湾鱼群 ↗<small>沙丁鱼与金纹海鲷</small></figcaption></a></figure>
-<figure><a href="scene.html?view=tulips&amp;v=540"><img src="mobile-tulips.webp" alt="近看风车下的花垄"><figcaption>郁金香 ↗<small>八色花田</small></figcaption></a></figure>
+<figure><a href="scene.html?view=jiangnan&amp;v=541"><img src="mobile-jiangnan.webp" alt="白墙黛瓦的水乡，湖边有翘角亭和垂柳"><figcaption>江南水乡 ↗<small>水亭与垂柳</small></figcaption></a></figure>
+<figure><a href="scene.html?view=pagoda&amp;v=541"><img src="mobile-pagoda.webp" alt="樱花树环绕的三重塔与参道"><figcaption>奈良山寺 ↗<small>樱花与三重塔</small></figcaption></a></figure>
+<figure><a href="scene.html?view=polder&amp;v=541"><img src="mobile-polder.webp" alt="花田后方的风车与阶梯山墙"><figcaption>荷兰风车 ↗<small>砖屋与木风车</small></figcaption></a></figure>
+<figure><a href="scene.html?view=egret&amp;v=541"><img src="mobile-egret.webp" alt="两只白鹭停在荷花丛旁"><figcaption>荷塘白鹭 ↗<small>临水觅食</small></figcaption></a></figure>
+<figure><a href="scene.html?view=deer&amp;v=541"><img src="mobile-deer.webp" alt="参道旁的梅花鹿母子"><figcaption>梅花鹿 ↗<small>母鹿和幼鹿</small></figcaption></a></figure>
+<figure><a href="scene.html?view=cows&amp;v=541"><img src="mobile-cows.webp" alt="风车脚下的奶牛和小牛犊"><figcaption>奶牛牧场 ↗<small>黑白花奶牛</small></figcaption></a></figure>
+<figure><a href="scene.html?view=koi&amp;v=541"><img src="mobile-koi.webp" alt="锦鲤在荷叶下游动"><figcaption>湖中锦鲤 ↗<small>红白、三色、黄金</small></figcaption></a></figure>
+<figure><a href="scene.html?view=shoal&amp;v=541"><img src="mobile-shoal.webp" alt="银色和金色的鱼群游过浅湾"><figcaption>海湾鱼群 ↗<small>沙丁鱼与金纹海鲷</small></figcaption></a></figure>
+<figure><a href="scene.html?view=tulips&amp;v=541"><img src="mobile-tulips.webp" alt="近看风车下的花垄"><figcaption>郁金香 ↗<small>八色花田</small></figcaption></a></figure>
 </div>
 <p style="margin-top:16px">横屏实拍　<a href="jiangnan.webp">水乡</a> · <a href="pagoda.webp">山寺</a> · <a href="polder.webp">花田</a> · <a href="koi.webp">锦鲤</a> · <a href="shoal.webp">海鱼</a></p>
 </section>
@@ -139,45 +148,45 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 <h2>沿着山路进内陆</h2>
 <p>风车湾后方的连片陆地从约 7.8 公顷扩至 52.3 公顷。拖动环视，双指缩放或平移。也可以在「设置」里切换机位、天气和时段。</p>
 <div class="gallery wildlife">
-<figure><a href="scene.html?view=manor&amp;v=540"><img src="mobile-manor.webp" alt="柏树夹道的葡萄园和庄园塔楼"><figcaption>葡萄庄园 ↗<small>藤架与柏树</small></figcaption></a></figure>
-<figure><a href="scene.html?view=bridge&amp;v=540"><img src="mobile-bridge.webp" alt="石拱横跨碧色水道"><figcaption>七孔石桥 ↗<small>潮水穿过桥洞</small></figcaption></a></figure>
-<figure><a href="scene.html?view=fort&amp;v=540"><img src="mobile-fort.webp" alt="丘陵上的石砌古堡"><figcaption>山顶古堡 ↗<small>远眺海岸</small></figcaption></a></figure>
-<figure><a href="scene.html?view=quay&amp;v=540"><img src="mobile-quay.webp" alt="木码头、帆船和石砌街巷"><figcaption>帆船小镇 ↗<small>码头与街市</small></figcaption></a></figure>
-<figure><a href="scene.html?view=valley&amp;v=540"><img src="mobile-valley.webp" alt="从东边俯瞰海湾和丘陵"><figcaption>山谷全景 ↗<small>田野与松岭</small></figcaption></a></figure>
-<figure><a href="scene.html?view=overland&amp;v=540"><img src="mobile-overland.webp" alt="跟飞镜头中的古堡和石桥"><figcaption>飞越山谷 ↗<small>自动巡航</small></figcaption></a></figure>
+<figure><a href="scene.html?view=manor&amp;v=541"><img src="mobile-manor.webp" alt="柏树夹道的葡萄园和庄园塔楼"><figcaption>葡萄庄园 ↗<small>藤架与柏树</small></figcaption></a></figure>
+<figure><a href="scene.html?view=bridge&amp;v=541"><img src="mobile-bridge.webp" alt="石拱横跨碧色水道"><figcaption>七孔石桥 ↗<small>潮水穿过桥洞</small></figcaption></a></figure>
+<figure><a href="scene.html?view=fort&amp;v=541"><img src="mobile-fort.webp" alt="丘陵上的石砌古堡"><figcaption>山顶古堡 ↗<small>远眺海岸</small></figcaption></a></figure>
+<figure><a href="scene.html?view=quay&amp;v=541"><img src="mobile-quay.webp" alt="木码头、帆船和石砌街巷"><figcaption>帆船小镇 ↗<small>码头与街市</small></figcaption></a></figure>
+<figure><a href="scene.html?view=valley&amp;v=541"><img src="mobile-valley.webp" alt="从东边俯瞰海湾和丘陵"><figcaption>山谷全景 ↗<small>田野与松岭</small></figcaption></a></figure>
+<figure><a href="scene.html?view=overland&amp;v=541"><img src="mobile-overland.webp" alt="跟飞镜头中的古堡和石桥"><figcaption>飞越山谷 ↗<small>自动巡航</small></figcaption></a></figure>
 </div>
 <p style="margin-top:16px"><a href="valley.webp">查看横屏全景</a>　·　<a href="scene.html?land=0">关闭内陆看原海岸</a></p>
 </section>
 <section>
 <h2>从浪尖到草坡</h2>
-<p>主场景使用 <a href="scene.html?view=island&amp;v=540">Bottle Sea 三层海浪</a>。在「设置」里可以切换到<a href="scene.html?view=island&amp;sea=nso&amp;v=540">原海洋 NSO</a>，也可查看<a href="gpu-island.webp">新版海面竖屏截图</a>。牧场换回 Golden Line 的细长草叶和草穗。<a href="scene.html?life=0">查看原版布局 ↗</a>　<a href="gpu-nso.webp">NSO 实拍 ↗</a></p>
+<p>主场景使用 <a href="scene.html?view=island&amp;v=541">Bottle Sea 三层海浪</a>。在「设置」里可以切换到<a href="scene.html?view=island&amp;sea=nso&amp;v=541">原海洋 NSO</a>，也可查看<a href="gpu-island.webp">新版海面竖屏截图</a>。牧场换回 Golden Line 的细长草叶和草穗。<a href="scene.html?life=0">查看原版布局 ↗</a>　<a href="gpu-nso.webp">NSO 实拍 ↗</a></p>
 <div class="gallery wildlife">
-<figure><a href="scene.html?view=shore&amp;v=540"><img src="mobile-shore-clear.webp" alt="浪花涌上钟楼村前的沙滩"><figcaption>岸边浪花 ↗<small>浅滩与泡沫</small></figcaption></a></figure>
-<figure><a href="scene.html?view=flight&amp;v=540"><img src="mobile-flight-clear.webp" alt="飞机正飞向悬崖后的村港"><figcaption>空中环岛 ↗<small>跟飞与观景</small></figcaption></a></figure>
-<figure><a href="scene.html?view=grass&amp;v=540"><img src="mobile-grass-clear.webp" alt="树荫下的草穗"><figcaption>草地近景 ↗<small>树荫与草穗</small></figcaption></a></figure>
+<figure><a href="scene.html?view=shore&amp;v=541"><img src="mobile-shore-clear.webp" alt="浪花涌上钟楼村前的沙滩"><figcaption>岸边浪花 ↗<small>浅滩与泡沫</small></figcaption></a></figure>
+<figure><a href="scene.html?view=flight&amp;v=541"><img src="mobile-flight-clear.webp" alt="飞机正飞向悬崖后的村港"><figcaption>空中环岛 ↗<small>跟飞与观景</small></figcaption></a></figure>
+<figure><a href="scene.html?view=grass&amp;v=541"><img src="mobile-grass-clear.webp" alt="树荫下的草穗"><figcaption>草地近景 ↗<small>树荫与草穗</small></figcaption></a></figure>
 </div>
 </section>
 <section>
 <h2>海岸小动物</h2>
 <p>选一张图进入场景，再轻点你想打招呼的那一只。试试靠近看，能发现小兔的鼻尖一动一动。</p>
 <div class="gallery wildlife">
-<figure><a href="scene.html?view=kittens&amp;v=540"><img src="mobile-kittens.webp" alt="一橘一灰两只幼猫"><figcaption>农舍小猫 ↗<small>歪头看你</small></figcaption></a></figure>
-<figure><a href="scene.html?view=rabbits&amp;v=540"><img src="mobile-rabbits.webp" alt="雏菊之间的三只兔子"><figcaption>花径小兔 ↗<small>竖耳跳一跳</small></figcaption></a></figure>
-<figure><a href="scene.html?view=ducks&amp;v=540"><img src="mobile-ducks.webp" alt="鸭妈妈和四只小鸭站在浅滩"><figcaption>沙滩小鸭 ↗<small>拍打小翅膀</small></figcaption></a></figure>
+<figure><a href="scene.html?view=kittens&amp;v=541"><img src="mobile-kittens.webp" alt="一橘一灰两只幼猫"><figcaption>农舍小猫 ↗<small>歪头看你</small></figcaption></a></figure>
+<figure><a href="scene.html?view=rabbits&amp;v=541"><img src="mobile-rabbits.webp" alt="雏菊之间的三只兔子"><figcaption>花径小兔 ↗<small>竖耳跳一跳</small></figcaption></a></figure>
+<figure><a href="scene.html?view=ducks&amp;v=541"><img src="mobile-ducks.webp" alt="鸭妈妈和四只小鸭站在浅滩"><figcaption>沙滩小鸭 ↗<small>拍打小翅膀</small></figcaption></a></figure>
 </div>
 </section>
 <section>
 <h2>沿海漫游</h2>
 <p>轻点画面进入对应机位。竖屏截图来自云端浏览器，原始尺寸为 402 × 874。</p>
 <div class="gallery">
-<figure><a href="scene.html?view=mill&amp;weather=clear&amp;v=540"><img loading="lazy" src="mobile-mill-clear.webp" alt="风车湾 · 晴天"><figcaption>风车湾 <span>晴天 ↗</span></figcaption></a></figure>
-<figure><a href="scene.html?view=pasture&amp;weather=clear&amp;v=540"><img loading="lazy" src="mobile-pasture-clear.webp" alt="牧场 · 晴天"><figcaption>牧场 <span>晴天 ↗</span></figcaption></a></figure>
-<figure><a href="scene.html?view=chapel&amp;weather=cloud&amp;v=540"><img loading="lazy" src="mobile-chapel-cloud.webp" alt="钟楼村 · 多云"><figcaption>钟楼村 <span>多云 ↗</span></figcaption></a></figure>
-<figure><a href="scene.html?view=gulls&amp;weather=clear&amp;v=540"><img loading="lazy" src="mobile-gulls-clear.webp" alt="追鸥 · 晴天"><figcaption>追鸥 <span>晴天 ↗</span></figcaption></a></figure>
-<figure><a href="scene.html?view=mill&amp;weather=rain&amp;v=540"><img loading="lazy" src="mobile-mill-rain.webp" alt="风车湾 · 阵雨"><figcaption>风车湾 <span>阵雨 ↗</span></figcaption></a></figure>
-<figure><a href="scene.html?view=chapel&amp;weather=fog&amp;v=540"><img loading="lazy" src="mobile-chapel-fog.webp" alt="钟楼村 · 海雾"><figcaption>钟楼村 <span>海雾 ↗</span></figcaption></a></figure>
-<figure><a href="scene.html?view=panorama&amp;weather=clear&amp;v=540"><img loading="lazy" src="mobile-panorama-clear.webp" alt="全景 · 晴天"><figcaption>全景 <span>晴天 ↗</span></figcaption></a></figure>
-<figure><a href="scene.html?view=port&amp;weather=clear&amp;v=540"><img loading="lazy" src="mobile-port-clear.webp" alt="村港 · 晴天"><figcaption>村港 <span>晴天 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=mill&amp;weather=clear&amp;v=541"><img loading="lazy" src="mobile-mill-clear.webp" alt="风车湾 · 晴天"><figcaption>风车湾 <span>晴天 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=pasture&amp;weather=clear&amp;v=541"><img loading="lazy" src="mobile-pasture-clear.webp" alt="牧场 · 晴天"><figcaption>牧场 <span>晴天 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=chapel&amp;weather=cloud&amp;v=541"><img loading="lazy" src="mobile-chapel-cloud.webp" alt="钟楼村 · 多云"><figcaption>钟楼村 <span>多云 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=gulls&amp;weather=clear&amp;v=541"><img loading="lazy" src="mobile-gulls-clear.webp" alt="追鸥 · 晴天"><figcaption>追鸥 <span>晴天 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=mill&amp;weather=rain&amp;v=541"><img loading="lazy" src="mobile-mill-rain.webp" alt="风车湾 · 阵雨"><figcaption>风车湾 <span>阵雨 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=chapel&amp;weather=fog&amp;v=541"><img loading="lazy" src="mobile-chapel-fog.webp" alt="钟楼村 · 海雾"><figcaption>钟楼村 <span>海雾 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=panorama&amp;weather=clear&amp;v=541"><img loading="lazy" src="mobile-panorama-clear.webp" alt="全景 · 晴天"><figcaption>全景 <span>晴天 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=port&amp;weather=clear&amp;v=541"><img loading="lazy" src="mobile-port-clear.webp" alt="村港 · 晴天"><figcaption>村港 <span>晴天 ↗</span></figcaption></a></figure>
 </div>
 <details id="performance"><summary>查看绘制数据与真机测试方法</summary>
 <table>
@@ -211,8 +220,8 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 <tr><td>花径小兔 · 晴天</td><td>538,255</td><td>29</td></tr>
 <tr><td>沙滩小鸭 · 晴天</td><td>354,796</td><td>13</td></tr>
 </tbody></table>
-<p>手机计时　<a href="test.html?view=jiangnan&amp;v=540">水乡</a> · <a href="test.html?view=deer&amp;v=540">鹿群</a> · <a href="test.html?view=koi&amp;v=540">锦鲤</a> · <a href="test.html?view=shoal&amp;v=540">海鱼</a> · <a href="test.html?view=valley&amp;v=540">山谷</a> · <a href="test.html?view=overland&amp;v=540">内陆飞行</a> · <a href="test.html?view=island&amp;v=540">海面</a> · <a href="test.html?view=grass&amp;v=540">草地</a> · <a href="test.html?view=flight&amp;v=540">飞行</a> · <a href="test.html?view=kittens&amp;v=540">小猫</a> · <a href="test.html?view=rabbits&amp;v=540">小兔</a> · <a href="test.html?view=ducks&amp;v=540">小鸭</a></p>
-<p>上表为 v5.2.4 WebGL2 竖屏截图帧的主画面数据，统计不含阴影、海浪模拟和鱼群贴图。靠近鱼群时会多绘制一次 512 × 512 的局部贴图。真机帧率请分别打开<a href="test.html?view=mill&amp;v=540">晴天</a>与<a href="test.html?view=mill&amp;weather=rain&amp;v=540">阵雨</a>，待画面稳定后，点「设置」里的「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和渲染分辨率。</p>
+<p>手机计时　<a href="test.html?view=jiangnan&amp;v=541">水乡</a> · <a href="test.html?view=deer&amp;v=541">鹿群</a> · <a href="test.html?view=koi&amp;v=541">锦鲤</a> · <a href="test.html?view=shoal&amp;v=541">海鱼</a> · <a href="test.html?view=valley&amp;v=541">山谷</a> · <a href="test.html?view=overland&amp;v=541">内陆飞行</a> · <a href="test.html?view=island&amp;v=541">海面</a> · <a href="test.html?view=grass&amp;v=541">草地</a> · <a href="test.html?view=flight&amp;v=541">飞行</a> · <a href="test.html?view=kittens&amp;v=541">小猫</a> · <a href="test.html?view=rabbits&amp;v=541">小兔</a> · <a href="test.html?view=ducks&amp;v=541">小鸭</a></p>
+<p>上表为 v5.2.4 WebGL2 竖屏截图帧的主画面数据，统计不含阴影、海浪模拟和鱼群贴图。靠近鱼群时会多绘制一次 512 × 512 的局部贴图。真机帧率请分别打开<a href="test.html?view=mill&amp;v=541">晴天</a>与<a href="test.html?view=mill&amp;weather=rain&amp;v=541">阵雨</a>，待画面稳定后，点「设置」里的「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和渲染分辨率。</p>
 </details>
 </section>
 <section>
@@ -225,16 +234,16 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 </div>
 <div class="compare">
 <figure><a id="left" href="ref-panorama.png"><img id="a" width="448" style="aspect-ratio:1.6" src="ref-panorama.png" alt="原版"></a><figcaption>v5 原版</figcaption></figure>
-<figure><a id="right" href="release-panorama.png?v=540"><img id="b" width="448" style="aspect-ratio:1.6" src="release-panorama.png?v=540" alt="新版海岸"></a><figcaption>WebGL2 兼容模式</figcaption></figure>
+<figure><a id="right" href="release-panorama.png?v=541"><img id="b" width="448" style="aspect-ratio:1.6" src="release-panorama.png?v=541" alt="新版海岸"></a><figcaption>WebGL2 兼容模式</figcaption></figure>
 </div>
 <div id="count" aria-live="polite"></div>
 </section>
 <section id="downloads">
 <h2>下载文件</h2>
-<a href="fused-world-v5.4.0.zip" download>交付版和计时版 ZIP <span>2.44 MB ↓</span></a>
-<a href="scene.html?v=540" download="fused-world-v5.4.0.html">单文件 HTML <span>1.64 MB ↓</span></a>
-<a href="test.html?v=540" download="fused-world-v5.4.0-test.html">计时版 HTML <span>1.64 MB ↓</span></a>
-<a href="v5.4.0-source.zip" download>场景源码和构建工具 <span>1.72 MB ↓</span></a>
+<a href="fused-world-v5.4.1.zip" download>交付版和计时版 ZIP <span>2.46 MB ↓</span></a>
+<a href="scene.html?v=541" download="fused-world-v5.4.1.html">单文件 HTML <span>1.65 MB ↓</span></a>
+<a href="test.html?v=541" download="fused-world-v5.4.1-test.html">计时版 HTML <span>1.66 MB ↓</span></a>
+<a href="v5.4.1-source.zip" download>场景源码和构建工具 <span>1.74 MB ↓</span></a>
 <a href="fused-world-v5.3.2.zip" download>v5.3.2 动物互动 ↓</a>
 <a href="fused-world-v5.3.1.zip" download>v5.3.1 徒步与视角 ↓</a>
 <a href="fused-world-v5.3.0.zip" download>v5.3.0 海岛旅人 ↓</a>
@@ -261,7 +270,7 @@ async function pair(mode){
  for(let m of modeButtons)m.setAttribute('aria-selected',String(m.dataset.mode===mode));
  const a=el('a'),b=el('b');
  a.src=el('left').href='ref-'+mode+'.png';
- b.src=el('right').href='release-'+mode+'.png?v=540';
+ b.src=el('right').href='release-'+mode+'.png?v=541';
  try{
    await Promise.all([a.decode(),b.decode()]);
    if(stamp!==generation)return;

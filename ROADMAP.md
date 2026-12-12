@@ -28,6 +28,7 @@
 | v5.2.4 · 已发布 | 江南水乡、奈良风格山寺、荷兰花田，以及白鹭、鹿群、奶牛、锦鲤与海鱼 | 竖屏可直达九个机位。轻点动物和水面有反馈，离开水域后停绘鱼群 |
 | v5.2.5 · 已发布 | 默认 WebGPU，融合 Bottle Sea 与原海洋 NSO | 用户确认后才启用 WebGL2，支持原场景机位和天气 |
 | v5.2.6 · 已发布 | 飞行岸线与湖湾波浪 | 远近地形共用水线，按水域开阔度调整波幅与泡沫 |
+| v5.4.1 · 近景质量基准 | 贴合鱼体的鳍、鳞片反光、游速驱动的推进和海葵遮光 | 保留三个角度、8 秒动作短片、一小时路径检查及双后端回归 |
 | v5.4.0 · 珊瑚礁 | 小丑鱼与海葵 | 独立鱼体、巡游避让、微距对焦。手机帧率待实测 |
 | v5.3.3 · 已发布 | 水下观鱼 | 海湖分群、11 类鱼体、连续转向和尾鳍波动 |
 | v5.3.2 · 已发布 | 动物回应与栈桥小坐 | 接近和挥手反应、水中鱼群避让、临水垂足休息 |
@@ -90,10 +91,11 @@ v5.3 的后续工作是同机位比较两个后端的帧时、热稳定性、内
 | 可比性 | 同一设备、系统、朝向、时段、电量模式与内部像素数。每个机位预热 20 秒，测 3 次各 15 秒，分别取平均 FPS 和 P95 的三轮中位数。内部像素变化时单列自适应结果 |
 | 持续性能 | 连续漫游 10 分钟，开始和结束在同一机位各测 15 秒，末轮平均 FPS 下降目标 ≤ 10%。发生黑屏、页面重载或丢失控制时须记录与复现 |
 | 画面 | 保留全景、草地、海岛三组 448 × 280 原景截图，同环境逐字节回归。扩展另查风车湾晴雨、牧场、钟楼村雾天、追鸥与村港。跨设备检查动态闪烁、穿插与光影，不套用逐字节标准 |
+| 水下近景 | 后续近景鱼种须对照 [v5.4.1 样片与验收方法](README.md)，分别审阅轮廓、鳍根、材质、推进、悬停、转向和环境接触。保留旧参考，通过双后端检查后再更新基准 |
 | 加载与体积 | 首轮预算为主运行 HTML ≤ 2,000,000 字节。分别记录首次地形重建和缓存命中到可操作首帧的时间。大资源优先按需加载，并保留可独立运行的核心版本 |
 | 回归处理 | 相同设置下任一常用机位 P95 恶化超过 10% 时暂停默认启用该功能，排查或改为可选。若旧版已低于目标，先报告真实差距 |
 
-**固定测试矩阵**　[原景](https://lance-baba.github.io/fused-world/test.html?life=0) · [海岸全景](https://lance-baba.github.io/fused-world/test.html?view=panorama) · [草地](https://lance-baba.github.io/fused-world/test.html?view=grass) · [风车晴天](https://lance-baba.github.io/fused-world/test.html?view=mill) · [风车阵雨](https://lance-baba.github.io/fused-world/test.html?view=mill&weather=rain) · [村港](https://lance-baba.github.io/fused-world/test.html?view=port) · [群岛](https://lance-baba.github.io/fused-world/test.html?view=over)。追鸥作为移动镜头加测。当前计时器反映浏览器动画帧间隔，三角形和绘制调用仅用于解释负载。
+**固定测试矩阵**　[珊瑚礁](https://lance-baba.github.io/fused-world/test.html?view=reef) · [原景](https://lance-baba.github.io/fused-world/test.html?life=0) · [海岸全景](https://lance-baba.github.io/fused-world/test.html?view=panorama) · [草地](https://lance-baba.github.io/fused-world/test.html?view=grass) · [风车晴天](https://lance-baba.github.io/fused-world/test.html?view=mill) · [风车阵雨](https://lance-baba.github.io/fused-world/test.html?view=mill&weather=rain) · [村港](https://lance-baba.github.io/fused-world/test.html?view=port) · [群岛](https://lance-baba.github.io/fused-world/test.html?view=over)。追鸥作为移动镜头加测。当前计时器反映浏览器动画帧间隔，三角形和绘制调用仅用于解释负载。
 
 ## 06　持续交付
 

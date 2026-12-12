@@ -34,9 +34,17 @@ def artifacts():
     for path in DOCS.glob('*.zip'):
         with ZipFile(path) as archive:
             assert archive.testzip() is None, path
-    with ZipFile(DOCS / 'fused-world-v5.4.0.zip') as archive:
+    with ZipFile(DOCS / 'fused-world-v5.4.1.zip') as archive:
         for name, suffix in [('scene', ''), ('test', '-test')]:
-            assert archive.read(f'fused-world-v5.4.0{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
+            assert archive.read(f'fused-world-v5.4.1{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
+    # Keep the approved reef shots pinned even if someone runs --record locally.
+    reef = {
+        'fish-reef.png': 'f6531fe8d8994b725d1d36a33e677a45300ea8822dfe1b99aed51de35d9f42e7',
+        'reef-541-turn.png': '199e59c5657d9a2bb27225aa7a78f8aae3a6e7c930f246b3776aa539be526efb',
+        'reef-541-face.png': '3ae9b974b3d27dd4fd377c1d139b98dfb3f0c66eb45725ac4e3ee4fc18258354',
+    }
+    for name, digest in reef.items():
+        assert hashlib.sha256((DOCS / name).read_bytes()).hexdigest() == digest, name
     # The originals stay immutable across intentional changes to the sea and terrain.
     originals = {
         'panorama': '8a906c4f17dd178d9b4025d519dbc1ec688eaafb59f05cad1b49f884e479822e',
