@@ -1,6 +1,6 @@
 // The coast uses the same world coordinates, linear colour and sunlight as the grass.
 // Bake geometry once per patch. Only animal joints, wind and the rotor move on the GPU.
-function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather, rebake, orbit}) {
+function createCoastLife({navigation,scene, shadowScene, shadowUniforms, noiseTex, weather, rebake, orbit}) {
   const rnd = mulberry32(51826), tau = Math.PI * 2, V = THREE.Vector3;
   const root = new THREE.Group(), casters = new THREE.Group();
   const patches = [], colours = new Map(), masonry = [[],[]];
@@ -133,7 +133,7 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
   }
 
   // Coordinates in each construction patch are local, with +Z at the front door.
-  function batch(x,y,z,yaw=0) {
+  function batch(x,y,z,yaw=0,solid=null) {
     const xyz=[], normals=[], paint=[], joints=[], idx=[];
     const joint=[0,0,0,0];
     function point(p,n,c,kind,shade) {
@@ -153,6 +153,9 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
       if(points.length===4)idx.push(j,j+2,j+3);
     }
     function box(a,b,d,w,h,l,c,k=0,shade=1) {
+      // Only load-bearing volumes, not trim, roof tiles or moving parts.
+      if(solid&&h>.75&&Math.max(w,l)>1.8&&Math.min(w,l)>.32)
+        navigation.box(solid.x+a,solid.z+d,solid.y+b-h*.5,h,w,l);
       const u=w*.5,v=h*.5,t=l*.5;
       const p=[[-u,-v,-t],[u,-v,-t],[u,v,-t],[-u,v,-t],[-u,-v,t],[u,-v,t],[u,v,t],[-u,v,t]]
         .map(([i,j,m])=>[a+i,b+j,d+m]);
@@ -160,6 +163,8 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
         face(q.map(i=>p[i]),c,k,shade);
     }
     function pole(a,b,r,r2,c,k=0,sides=7) {
+      if(solid&&r>=.135&&b[1]-a[1]>1.35&&Math.hypot(b[0]-a[0],b[2]-a[2])<.7)
+        navigation.trunk(solid.x+a[0],solid.z+a[2],solid.y+a[1],b[1]-a[1],r);
       const axis=new V(...b).sub(new V(...a)).normalize();
       const right=new V(0,1,0);
       if(Math.abs(axis.y)>.95)right.set(1,0,0);
@@ -252,6 +257,7 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
   function house(x,z,yaw,w,d,levels,wall,shutters,chapel=false,altitude=null) {
     const y=altitude??shoreBed(x,z),{face,box,pole,oval,finish}=batch(x,y,z,yaw);
     const h=levels*2.64+.32,half=w/2,front=d/2,peak=h+half*.45;
+    navigation.box(x,z,y-.45,peak+.45,w+.29,d+.44,yaw,altitude===null?enabled:null);
     box(0,h/2,0,w,h,d,wall);
     box(0,.09,0,w+.13,.82,d+.13,rock,1);
     box(0,.49,0,w+.22,.10,d+.22,trim);
@@ -314,6 +320,7 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
   function mill(x,z,yaw) {
     const y=shoreBed(x,z),h=8.3;
     const {box,pole,finish}=batch(x,y,z,yaw);
+    navigation.trunk(x,z,y-.45,h+.45,2.86,enabled);
     pole([0,-.45,0],[0,h,0],2.83,2.04,0xe0d0b0,0,40);
     pole([0,-.5,0],[0,.95,0],2.91,2.77,rock,1,32);
     pole([0,.94,0],[0,1.04,0],2.81,2.81,trim,0,32);
@@ -369,6 +376,7 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
     const {face,pole,finish}=batch(0,0,0);
     for(const [x,z,h] of stands){
       const y=shoreBed(x,z);
+      navigation.trunk(x,z,y-.12,h,.21,enabled);
       pole([x,y-.12,z],[x,y+h*.73,z],.14,.05,0x534231);
       const radius=t=>h*.103*Math.pow(Math.sin(Math.PI*Math.pow(t,.72)),.67);
       const at=(t,a,r)=>[x+Math.cos(a)*r+.15*t,y+(.09+.91*t)*h,z+Math.sin(a)*r];
@@ -544,5 +552,5 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
       mesh.visible=camera.position.distanceToSquared(mesh.position)<limit;
     }
   }
-  return {enable,enabled,update,wildlife,builders:{batch,house,mergeStone,material}};
+  return {enable,enabled,update,wildlife,builders:{navigation,batch,house,mergeStone,material}};
 }

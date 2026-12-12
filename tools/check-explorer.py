@@ -104,6 +104,27 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     assert not page.is_visible('#cockpit') and advance(1)['y']>9
     page.evaluate("__fw.setView('lakeside');__fw.step()")
     assert advance(1)['y']>0
+    for name in ['shrine','meadow','vineyard','rampart','waterfront']:
+        page.evaluate('view=>__fw.setView(view)',name)
+        a=advance(1)
+        page.keyboard.down('w')
+        b=advance(12)
+        page.keyboard.up('w')
+        assert (a['x']-b['x'])**2+(a['z']-b['z'])**2>.25,(name,a,b)
+    page.locator('#perspective').tap()
+    assert advance(1)['cameraDistance']==0
+    page.keyboard.press('v')
+    assert advance(5)['cameraDistance']>.86
+    page.evaluate("__fw.setView('trail')")
+    page.keyboard.down('d')
+    s=advance(80)
+    assert 78<s['x']<78.5,s
+    assert abs(advance(20)['phase']-s['phase'])<.001
+    page.keyboard.up('d')
+    page.evaluate('__fw.hero.state.yaw=-Math.PI/2')
+    assert advance(1)['cameraDistance']<1
+    page.evaluate('__fw.hero.state.yaw=0')
+    assert advance(30)['cameraDistance']>3
     page.locator('#paneltab').tap()
     page.locator('#effects').tap()
     page.wait_for_function("__fw.sound.context.state==='suspended'")

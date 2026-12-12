@@ -117,7 +117,7 @@ function makeTraveller(scene,depth,env,shadows){
       node.rotation.y+=(y-node.rotation.y)*follow;
       node.rotation.z+=(z-node.rotation.z)*follow;
     }
-    const height=swim?-.12+.043*Math.sin(t*3):.94-dip-.052*Math.abs(swing)+.006*Math.sin(t*2);
+    const height=swim?-.19+.043*Math.sin(t*3):.94-dip-.052*Math.abs(swing)+.006*Math.sin(t*2);
     rig.position.y+=(height-rig.position.y)*follow;
     rot(rig,swim?(s.diving?-1.48:-.58-.46*m):rest?1.52:0);
     rot(body,swim?0:pick?-1.05:squat?-.55:a==='鞠躬'?-.98:-.09*m+.013*Math.sin(t*2),swing*.15,dance?.21*bob:0);
@@ -128,7 +128,7 @@ function makeTraveller(scene,depth,env,shadows){
       let shoulder=-f*.59*pace-.16,curl=.29+.82*m*(pace-.5),spread=.11,hand=0;
       if(swim){
         leg=.32*Math.sin(cycle*1.5+t*1.65);bend=.28+.19*Math.cos(cycle*1.5+t*1.65);
-        const stroke=t*(m>0?4.1:1.9);
+        const stroke=t*1.9+phase*.255;
         shoulder=.68+.76*m+.39*Math.cos(stroke);spread=1.07+.46*Math.sin(stroke);
         curl=.36+.31*Math.cos(stroke);hand=-.27;
       }else if(air){
@@ -156,12 +156,18 @@ function makeTraveller(scene,depth,env,shadows){
       o.position.set(s.x,s.y,s.z);o.rotation.y=-s.face;
     }
   }
-  return {mesh,pose,show(on){mesh.visible=caster.visible=on}};
+  return {mesh,pose,shift(dy){rig.position.y+=dy},show(on){mesh.visible=caster.visible=on}};
 }
 
-function createExplorer({scene,depth,env,shadows,camera,orbit,land,canvas,sound,noise,coast}){
+const TRAILHEADS={
+  walk:[12,23,0],swim:[12,-62,0],trail:[76,376,0],lakeside:[-270,418.2,2.45],
+  vineyard:[-114,265,0],shrine:[280,541,0],rampart:[-108,503,Math.PI],
+  waterfront:[148,395,-1.46],meadow:[38,48,-.32]
+};
+function createExplorer({navigation,scene,depth,env,shadows,camera,orbit,land,canvas,sound,noise,coast}){
   const $=id=>document.getElementById(id),keys=new Set(),look=new Map();
   const s={active:false},pad=$('pad'),menu=$('poses');
+  let boom=0,focus=0,first=false;
   let dive,hero,stick=null,dx=0,dz=0,sprint=false,hold='',zoom=1,elevation=.21;
   function floor(x,z){
     const u=Math.abs(x+8*Math.sin(.055*z)+7*Math.sin(.09*z))-163;
@@ -173,6 +179,15 @@ function createExplorer({scene,depth,env,shadows,camera,orbit,land,canvas,sound,
     if(Math.abs(x+270)<3.5&&z>=416.6&&z<419.5)
       h=Math.max(h,2.38-.285*Math.round((z-416.5)/.44));
     if(Math.abs(x+254)<3.5&&z>419.55&&z<426.45)h=Math.max(h,1.65);
+    // Landings and steps use the same centres and treads as the visible mesh.
+    if(Math.abs(x+254)<1.4&&z>=416.45&&z<419.55)
+      h=Math.max(h,2.26-.16*clamp(Math.round((z-416.51)/.4),0,4));
+    if(Math.abs(x-159)<39.5&&Math.abs(z-395)<2.66)h=Math.max(h,2.27);
+    if(z>=397.16&&z<402.34&&x>126&&x<190&&Math.abs((x-118)%20-10)<1.55)
+      h=Math.max(h,2.35+.183*clamp(Math.round((z-397.48)*2),0,9));
+    if(z>375.48&&z<393.25&&(Math.abs(x-138)<1.68||Math.abs(x-176)<1.68))h=Math.max(h,1.395);
+    const shrine=Math.max(Math.abs(x-280),Math.abs(z-522));
+    if(shrine<5.9)h=Math.max(h,25.155+.224*Math.min(4,Math.floor((5.9-shrine)/.345)));
     if(z<0&&z> -307&&Math.abs(x)<185){
       const k=Math.floor((z+320)/.75)*512+Math.floor((x+192)/.75);
       h=Math.max(h,(coast()[k*4]-80)*.25);
@@ -196,7 +211,8 @@ function createExplorer({scene,depth,env,shadows,camera,orbit,land,canvas,sound,
       hero=makeTraveller(scene,depth,env,shadows);
       dive=makeDiveScene(hero.mesh,floor,noise);
     }
-    const [x,z,yaw]={walk:[12,23,0],swim:[12,-62,0],trail:[76,376,0],lakeside:[-270,418.2,2.45]}[name];
+    const [x,z,yaw]=TRAILHEADS[name];
+    perspective(false);
     Object.assign(s,{active:true,x,z,y:10,face:yaw,yaw,vy:0,time:0,phase:0,motion:0,
       air:false,swimming:false,diving:false,depth:0,running:false,pose:''});
     const bed=floor(x,z);
@@ -209,6 +225,14 @@ function createExplorer({scene,depth,env,shadows,camera,orbit,land,canvas,sound,
     reset();s.active=s.diving=s.swimming=false;s.depth=0;
     hero.show(false);$('travel').hidden=true;$('surface').style.opacity=0;
   }
+  function perspective(on){
+    first=on;
+    $('perspective').textContent=on?'跟随':'第一人称';
+    $('perspective').setAttribute('aria-pressed',String(on));
+    elevation=on?.053:.21;
+    boom=0;
+  }
+  $('perspective').onclick=()=>perspective(!first);
   function jump(){
     if(!s.active||s.swimming||s.air)return;
     s.pose='';s.air=true;s.vy=4.45;menu.hidden=true;
@@ -216,7 +240,7 @@ function createExplorer({scene,depth,env,shadows,camera,orbit,land,canvas,sound,
   }
   for(const name of ['挥手','敬礼','鼓掌','张望','仰望','伸展','鞠躬','蹲下','拾取','坐下','跪坐','躺下','舞蹈','站立']){
     const b=document.createElement('button');b.textContent=name;
-    b.onclick=()=>{s.pose=name==='站立'?'':name;menu.hidden=true};
+    b.onclick=()=>{if(first)perspective(false);s.pose=name==='站立'?'':name;menu.hidden=true};
     menu.appendChild(b);
   }
   $('act').onclick=()=>{if(s.swimming)orbit.setView('walk');else menu.hidden=!menu.hidden};
@@ -243,6 +267,7 @@ function createExplorer({scene,depth,env,shadows,camera,orbit,land,canvas,sound,
   window.addEventListener('keydown',e=>{
     if(!s.active||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;
     if(e.code==='Escape')return $('leave').click();
+    if(e.code==='KeyV'&&!e.repeat)perspective(!first);
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump()}
     keys.add(e.code);
   });
@@ -264,7 +289,7 @@ function createExplorer({scene,depth,env,shadows,camera,orbit,land,canvas,sound,
         const pinch=look.size===2?distance():0;
         look.set(k,p);
         if(pinch)zoom=clamp(zoom*pinch/Math.max(1,distance()),.65,2);
-        else{s.yaw-=(p.x-prev.x)*.006;elevation=clamp(elevation+(p.y-prev.y)*.004,-.17,1.05)}
+        else{s.yaw-=(p.x-prev.x)*.006;elevation=clamp(elevation+(p.y-prev.y)*.004,first?-1.18:-.17,1.05)}
       }else look.delete(k);
     },{capture:true,passive:false});
   }
@@ -276,19 +301,20 @@ function createExplorer({scene,depth,env,shadows,camera,orbit,land,canvas,sound,
     const moving=len>.12;
     s.running=!s.swimming&&(sprint||keys.has('ShiftLeft')||keys.has('ShiftRight'));
     const speed=(s.swimming?2.35:s.running?5.7:1.82)*(moving?Math.min(1,len):0);
-    s.motion+=(+moving-s.motion)*(1-Math.exp(-dt*12));
+    const ox=s.x,oz=s.z,oy=s.y;
     if(moving){
       s.pose='';menu.hidden=true;
       const dir=s.yaw+Math.atan2(x,z),diff=dir-s.face;
       s.face+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*14));
       const nx=clamp(s.x+Math.sin(dir)*speed*dt,-585,585),nz=clamp(s.z-Math.cos(dir)*speed*dt,-285,784);
-      const house=Math.abs(nx+265)<29&&nz<414.1&&nz>404.3;
-      const wall=s.y>7&&Math.abs(s.x-76)<2.65&&Math.abs(nx-76)>=2.65&&Math.abs(nz-350)<43;
-      if(!house&&!wall&&floor(nx,nz)<s.y+.36){s.x=nx;s.z=nz}
+      navigation.move(s,nx,nz,floor);
     }
+    const travel=Math.hypot(s.x-ox,s.z-oz);
+    const stride=dt?Math.min(1,travel/(dt*(s.running?4.2:1.5))):0;
+    s.motion+=(stride-s.motion)*(1-Math.exp(-dt*12));
     const bed=floor(s.x,s.z),was=s.swimming;
     s.swimming=bed<(was?-1.05:-1.25)&&s.y<.15;
-    if(was!==s.swimming){labels();s.pose='';sound.cue('splash')}
+    if(was!==s.swimming){hold='';labels();s.pose='';sound.cue('splash')}
     if(s.swimming){
       const delta=+(hold==='pace'||!!key('Q'))-+(hold==='rise'||!!key('E'));
       s.depth=clamp(s.depth+delta*dt*1.75,0,Math.min(9,-bed-.73));
@@ -302,17 +328,40 @@ function createExplorer({scene,depth,env,shadows,camera,orbit,land,canvas,sound,
     }
     s.diving=s.depth>.48;
     const step=Math.floor(s.phase/Math.PI);
-    s.phase+=dt*speed*(s.running?2.25:3.69);
-    if(!s.air&&Math.floor(s.phase/Math.PI)!==step)sound.cue(s.swimming||bed<0?'water':'step');
+    // Advance from real travel, so pushing a wall cannot trigger footsteps.
+    s.phase+=travel*(s.running?2.25:3.69);
+    const stone=(Math.abs(s.x-76)<3.3&&bed>8&&Math.abs(s.z-350)<43)||
+      (s.z>392&&s.z<402&&s.x>119&&s.x<199)||(s.z>404&&s.z<420&&Math.abs(s.x+265)<29);
+    const footfall=s.swimming||bed<0?'water':stone?'stone':bed>.6?'grass':'sand';
+    if(!s.air&&Math.floor(s.phase/Math.PI)!==step)sound.cue(footfall);
+    // Keep the pelvis continuous when the origin changes from feet to waterline.
+    if(was!==s.swimming)hero.shift(oy-s.y);
     hero.pose(s,dt);
-    const target=s.y+(s.swimming?0:['躺下','跪坐','坐下'].includes(s.pose)?.58:1.04);
-    const dist=(s.swimming?3.8:4.1)*zoom;
-    const cx=s.x-Math.sin(s.yaw)*dist*Math.cos(elevation),cz=s.z+Math.cos(s.yaw)*dist*Math.cos(elevation);
-    let cy=target+dist*Math.sin(elevation);
-    if(s.diving)cy=Math.min(-.35,cy+.35);
-    else if(s.swimming)cy=Math.max(.58,cy);
-    camera.position.set(cx,s.diving?Math.min(-.3,Math.max(cy,floor(cx,cz)+.25)):Math.max(cy,floor(cx,cz)+.25,.32),cz);
-    camera.lookAt(s.x,target,s.z);
+    const low=['躺下','跪坐','坐下'].includes(s.pose);
+    const target=s.y+(s.swimming?(first&&!s.diving?.35:0):low?.58:first?1.65:1.04);
+    if(!dt||s.diving!==s.submerged||s.air||!boom)focus=target;
+    else focus+=(target-focus)*(1-Math.exp(-dt*14));
+    s.submerged=s.diving;
+    const sin=Math.sin(s.yaw),cos=Math.cos(s.yaw),tilt=Math.cos(elevation);
+    if(first){
+      camera.position.set(s.x,s.diving?Math.min(-.32,focus):Math.max(.36,focus),s.z);
+      camera.lookAt(s.x+sin*tilt,camera.position.y-Math.sin(elevation),s.z-cos*tilt);
+    }else{
+      const dist=(s.swimming?3.8:4.1)*zoom;
+      const vx=-sin*dist*tilt,vz=cos*dist*tilt;
+      let cy=focus+dist*Math.sin(elevation);
+      if(s.diving)cy=Math.min(-.35,cy+.35);
+      else cy=Math.max(s.swimming?.61:.32,cy);
+      const free=navigation.clearance(s.x,focus,s.z,vx,cy-focus,vz,dist,floor);
+      // Retract immediately, ease back once the obstruction clears.
+      boom=!dt||!boom||free<boom?free:boom+(free-boom)*(1-Math.exp(-dt*5));
+      const k=Math.max(.025,boom/dist);
+      const y=focus+(cy-focus)*k;
+      camera.position.set(s.x+vx*k,s.diving?Math.min(-.31,y):Math.max(.27,y),s.z+vz*k);
+      camera.lookAt(s.x,focus,s.z);
+    }
+    s.cameraDistance=first?0:boom;
+    hero.mesh.visible=!first&&boom>.86;
     $('surface').style.opacity=camera.position.y<0?'1':'0';
   }
   return {state:s,start,stop,update,view:()=>s.active&&s.diving?dive(camera,s.time):scene,get active(){return s.active}};
@@ -390,6 +439,7 @@ function makeDiveScene(player,floor,noise){
   }
   return function(camera,t){
     clock.value=t;dome.position.copy(camera.position);
+    swimmer.visible=player.visible;
     swimmer.position.copy(player.position);swimmer.rotation.copy(player.rotation);
     const x=Math.round(camera.position.x),z=Math.round(camera.position.z);
     if(bottom.position.x!==x||bottom.position.z!==z||!p.version){

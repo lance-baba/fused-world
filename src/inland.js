@@ -305,7 +305,7 @@ function inlandBuildings({house,batch,mergeStone},bed,put){
   const estate=[cottage(-114,224,.015,14,10,2,ochre,green),
     cottage(-132,229,.21,9,13,1,cream,brown),cottage(-97,231,-.22,8,10,1,cream,green),
     cottage(-103,218,-.1,7,8,2,0xdebb8d,green),cottage(-150,217,.68,8,12,1,ochre,green)];
-  const farm=batch(0,0,0);
+  const farm=batch(0,0,0,0,{x:0,y:0,z:0});
   function tower(b,x,y,z,r,h){
     b.box(x,y+h/2,z,r,h,r,cream);
     b.box(x,y+h-.22,z,r+.6,.37,r+.6,trim);
@@ -334,7 +334,7 @@ function inlandBuildings({house,batch,mergeStone},bed,put){
   join([...estate,farm.finish('PATCH')]);
 
   // Seven real openings, including the stone vaults, wedge stones and piers.
-  const b=batch(0,0,0);
+  const b=batch(0,0,0,0,{x:0,y:0,z:0});
   for(let i=-3;i<=3;i++){
     const z=350+i*12,r=4.82,y=2.22;
     for(let j=0;j<19;j++){
@@ -368,7 +368,7 @@ function inlandBuildings({house,batch,mergeStone},bed,put){
   put(b.finish('PATCH'));
 
   // Fishing village, two timber piers and moored lateen boats.
-  const village=[],quay=batch(0,0,0);
+  const village=[],quay=batch(0,0,0,0,{x:0,y:0,z:0});
   for(let i=0;i<7;i++){
     const x=126+10*i;
     village.push(cottage(x,407+1.2*Math.cos(i),turn+.07*Math.sin(i),7.4,7.2,i===2||i===6?1:2,
@@ -454,7 +454,7 @@ function inlandBuildings({house,batch,mergeStone},bed,put){
   put(paths.finish('PATCH'));
 
   // A weathered hill fort. The south gate opens through the curtain wall.
-  const fort=batch(0,0,0),rock=0xab9275;
+  const fort=batch(0,0,0,0,{x:0,y:0,z:0}),rock=0xab9275;
   const X=-108,Z=530;
   function wall(x,z,w,d,h){
     fort.box(x,46+h*.5,z,w,h,d,rock,1);
@@ -677,6 +677,9 @@ function createInland({scene,renderer,builders,noiseTex,foliage,detail}){
       }
       root.add(m);
       if(!near){
+        if(id!==3)for(const [x,y,z,w,h] of group){
+          if(h>2.6)builders.navigation.trunk(x,z,y,h,Math.min(.41,w*.103));
+        }
         total[id]=count;
         const shadow=new THREE.InstancedMesh(g,cast,count);
         shadow.instanceMatrix.array.set(source);depth.add(shadow);

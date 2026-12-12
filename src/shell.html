@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>融合世界 v5.3.0 · SDF 海岛</title><link rel="icon" href="data:,">
+<title>融合世界 v5.3.1 · SDF 海岛</title><link rel="icon" href="data:,">
 <style>
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0b0e12; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
   #gl { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
@@ -100,6 +100,7 @@
   #poses:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
   #poses button{touch-action:pan-y}
   #travel button{cursor:pointer}
+  body:has(#travel:not([hidden])) #fpsbadge{top:64px}
   #travel[hidden],#poses[hidden]{display:none}
 </style>
 <script>
@@ -132,10 +133,15 @@ window.addEventListener('unhandledrejection', function (e) {
   <div id="panelhead"><h1>游览设置</h1><button id="panelhide" type="button" title="收起设置">收起 ›</button></div>
   <div class="row scenic" style="grid-template-columns:1fr 1fr"><button data-view="walk">徒步游览</button><button data-view="flight" id="flyStart">环岛飞行</button></div>
   <div class="row scenic" style="grid-template-columns:repeat(3,1fr)"><button data-view="swim">下海游泳</button><button data-view="trail">石桥漫步</button><button data-view="lakeside">湖边散步</button></div>
+  <details><summary>更多徒步起点</summary>
+  <div class="row scenic" style="grid-template-columns:repeat(3,1fr)">
+    <button data-view="meadow">风车花径</button><button data-view="vineyard">葡萄园</button><button data-view="shrine">山寺参道</button>
+    <button data-view="rampart">古堡南门</button><button data-view="waterfront">码头街</button>
+  </div></details>
   <div class="row scenic" style="grid-template-columns:1fr 1fr"><button id="music" aria-pressed="false">音乐 · 关</button><button id="effects" aria-pressed="false">音效 · 关</button></div>
   <label>音量<input type="range" id="volume" min="0" max="100" value="55" style="width:72%"></label>
   <details><summary>操作指南</summary><p>拖动环视，双指或滚轮缩放。轻点动物或鱼群互动。</p>
-  <p>徒步时拖左侧摇杆移动，拖画面转向。电脑用 WASD、Shift 奔跑、空格跳跃。点动作后移动可取消，Esc 退出。</p>
+  <p>徒步时拖左侧摇杆移动，拖画面转向。电脑用 WASD、Shift 奔跑、空格跳跃。按 V 切换第一人称和跟随。点动作后移动可取消，Esc 退出。</p>
   <p>走入深水自动游泳，按住下潜或上浮（Q / E）。回到浅水自动站立。石桥、湖边和海滩可直接切换。</p></details>
   <h2>各地风物</h2>
   <div class="row scenic" style="grid-template-columns:repeat(3,1fr)">
@@ -199,7 +205,7 @@ window.addEventListener('unhandledrejection', function (e) {
     <button data-tod="0.50">🌇 黄昏</button>
     <button data-tod="0.85">🌌 入夜</button>
   </div>
-  <details><summary>关于场景与技术来源</summary><p>融合世界 v5.3.0 · 原创旅人、配乐及实时合成音效</p>  <div class="sub">默认使用 Bottle Sea。需要对比旧版浪形时可选 NSO，会暂时隐藏内陆与鱼群。</div>
+  <details><summary>关于场景与技术来源</summary><p>融合世界 v5.3.1 · 原创旅人、配乐及实时合成音效</p>  <div class="sub">默认使用 Bottle Sea。需要对比旧版浪形时可选 NSO，会暂时隐藏内陆与鱼群。</div>
   <div id="extraNote" class="sub">点选新增机位会载入相应扩展。村港含完整建筑模型，手机首次开启需稍候。</div><div id="slots"></div></details>
   <details><summary>性能与渲染</summary>
   <div class="row"><button id="b-fps" type="button">FPS 显示：关</button></div>
@@ -215,6 +221,7 @@ window.addEventListener('unhandledrejection', function (e) {
 </dialog>
 <div id="surface"></div>
 <div id="travel" hidden>
+ <button id="perspective" type="button" style="position:absolute;top:10px;right:76px;padding:0 12px">第一人称</button>
  <div id="pad" aria-label="移动摇杆"><div id="knob"></div></div>
  <div id="moves"><button id="pace">奔跑</button><button id="rise">跳跃</button><button id="act">动作</button><button id="leave">退出</button></div>
  <div id="poses" hidden></div>

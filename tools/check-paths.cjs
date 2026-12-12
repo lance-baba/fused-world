@@ -1,0 +1,28 @@
+// Movement and camera use the same spatial index, including layer visibility.
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const code=fs.readFileSync(__dirname+'/../src/paths.js','utf8');
+const paths=new Function('clamp',code+';return createPaths()')((x,a,b)=>Math.max(a,Math.min(x,b)));
+const ground=()=>0,layer={value:1};
+paths.box(-5,0,0,3,.12,12,0,layer);
+const person={x:-6,y:0,z:0};
+paths.move(person,-3,2,ground);
+assert(Math.abs(person.x+5.35)<1e-6 && Math.abs(person.z-2)<1e-6);
+assert(paths.clearance(-6,1,0,4,0,0,4,ground)<.8);
+layer.value=0;
+assert.equal(paths.clearance(-6,1,0,4,0,0,4,ground),4);
+Object.assign(person,{x:-5,z:0});
+layer.value=1;
+paths.move(person,-4.95,0,ground);
+assert(Math.abs(person.x+4.65)<1e-6);
+paths.box(0,0,0,3,6,1,Math.PI/4);
+assert(paths.contact(1.5,-1.5,0,1,.2));
+assert(!paths.contact(1.5,1.5,0,1,.2));
+paths.trunk(5,-5,0,7,.3);
+Object.assign(person,{x:4,z:-5});
+paths.move(person,6,-5,ground);
+assert(Math.abs(person.x-4.41)<1e-6);
+paths.box(15,10,9.3,1,.5,10);
+assert(!paths.contact(15,10,0,2,.29));
+assert(paths.contact(15,10,9.35,11,.29));
+assert(paths.clearance(0,2,10,0,0,4,4,(x,z)=>z>12?3:0)<=2.01);
+console.log('OK rotated buildings, sliding, trunks, bridge height, camera and disabled layers');

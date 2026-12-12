@@ -1,20 +1,20 @@
-# 融合世界 v5.3.0 · WebGPU 海岛
+# 融合世界 v5.3.1 · WebGPU 海岛
 
 主世界默认使用 WebGPU 和 Bottle Sea。动态分辨率降到底后，若帧率持续 8 秒低于 24 FPS，页面会询问是否切换到 WebGL2。只有确认后才会重新加载。设备不支持 WebGPU 或设备中断时也可选择重试或使用兼容模式。
 
-[打开主世界](https://lance-baba.github.io/fused-world/scene.html?view=island&v=530) · [海洋计时](https://lance-baba.github.io/fused-world/test.html?view=island&v=530)
+[打开主世界](https://lance-baba.github.io/fused-world/scene.html?view=island&v=531) · [海洋计时](https://lance-baba.github.io/fused-world/test.html?view=island&v=531)
 
 ![WebGPU 海岛](docs/gpu-sea.webp)
 
-[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.3.0.zip)
+[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.3.1.zip)
 
 ## 海岛旅人
 
-[徒步](https://lance-baba.github.io/fused-world/scene.html?view=walk&v=530) · [游泳](https://lance-baba.github.io/fused-world/scene.html?view=swim&v=530) · [石桥](https://lance-baba.github.io/fused-world/scene.html?view=trail&v=530) · [湖畔](https://lance-baba.github.io/fused-world/scene.html?view=lakeside&v=530)
+[徒步](https://lance-baba.github.io/fused-world/scene.html?view=walk&v=531) · [游泳](https://lance-baba.github.io/fused-world/scene.html?view=swim&v=531) · [石桥](https://lance-baba.github.io/fused-world/scene.html?view=trail&v=531) · [湖畔](https://lance-baba.github.io/fused-world/scene.html?view=lakeside&v=531)
 
-从「设置」进入徒步、下海、石桥或湖边。左侧摇杆移动，拖动画面转向，双指缩放。电脑按 WASD 移动、Shift 跑步、空格跳跃、Q 下潜、E 上浮、Esc 退出。陆地上点「动作」可切换姿势，移动后恢复。进入深水自动游泳，按住下潜或上浮。可在「设置」分别开启音乐和音效，调整总音量。
+从「设置 → 更多徒步起点」前往风车花径、葡萄园、山寺参道、古堡南门或码头街。点「第一人称」切换到旅人视角，点「跟随」切回，键盘可按 V。左侧摇杆移动，拖动画面转向，双指缩放。电脑按 WASD 移动、Shift 跑步、空格跳跃、Q 下潜、E 上浮、Esc 退出。陆地上点「动作」可切换姿势，移动后恢复。进入深水自动游泳，按住下潜或上浮。可在「设置」分别开启音乐和音效，调整总音量。
 
-主角使用合并的关节网格与投影。地形采样覆盖主海岸、内陆与部分桥面、水乡台阶。树木、建筑和外岛未全部配置碰撞体。潜水使用局部海床、鱼群和水下光照，拾取为姿态演示。音乐和音效由 Web Audio 实时合成，初始关闭。运行 `python3 tools/check-explorer.py` 测试移动、动作、声音和入水流程，加 `--compat` 验证 WebGL2。
+主角使用合并的关节网格与投影。地形采样覆盖主海岸、内陆与部分桥面、水乡台阶。主要房屋、树干和桥栏共用空间索引，镜头遇阻缩短距离。小型陈设与外岛的碰撞尚未全覆盖。运行 `node tools/check-paths.cjs` 检查碰撞和镜头。潜水使用局部海床、鱼群和水下光照，拾取为姿态演示。音乐和音效由 Web Audio 实时合成，初始关闭。运行 `python3 tools/check-explorer.py` 测试移动、动作、声音和入水流程，加 `--compat` 验证 WebGL2。
 
 ## 海岸与湖泊
 
@@ -101,9 +101,9 @@ Bottle Sea 的近岸几何起伏随网格间距衰减，远景按像素覆盖范
 
 v5.2.4 的云端 Chromium 竖屏截图帧为 402 × 874，DPR 1。飞行起始帧 759,095 个三角形、26 次主画面调用，海岛 268,768 个、8 次，草地 687,918 个、40 次。内陆飞行起始帧为 325,979 个、13 次，七孔石桥 317,149 个、12 次。几何统计不包含离屏阴影、波浪模拟、内存与像素着色成本。新海面每帧另有 19 次离屏绘制。鱼群进入视野且相距不足 18 米时，另绘制一张 512 × 512 局部贴图。尚无 iPhone 16 Pro 真机帧率结论。
 
-验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归保留 v5 原图哈希，并校验 WebGL2 兼容模式开启和关闭内陆时的 v5.3.0 画面。
+验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归保留 v5 原图哈希，并校验 WebGL2 兼容模式开启和关闭内陆时的 v5.3.1 画面。
 
-主 HTML 从 v5.2.4 的 1.76 MB 缩减到 1.58 MB。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.2.6.zip)
+主 HTML 从 v5.2.4 的 1.76 MB 缩减到 1.58 MB。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.3.0.zip)
 
 ## 开发
 

@@ -425,7 +425,7 @@ function createRegions({root,depth,builders,renderer,ground,put,stone,leaf,noise
     function register(mesh,max,min=0){
       parts.push({mesh,max:max*max,min:min*min});
     }
-    const b=blank(),d=blank(),fronds=blank(),uv=[],spin=blank();
+    const b=batch(0,0,0,0,{x,y,z}),d=blank(),fronds=blank(),uv=[],spin=blank();
     build(b,d,spin);
     if(build===dutchFarm){
       tulipStrips({root,stone,batch,register,rand});

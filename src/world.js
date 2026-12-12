@@ -1266,7 +1266,7 @@ function buildTrees(noiseTex, count) {
   casterGeo.setAttribute('aCastN', new THREE.Float32BufferAttribute(casterWN, 3));
   casterGeo.setIndex(casterIdx);
   const casterMesh = new THREE.Mesh(casterGeo, new THREE.MeshBasicMaterial());
-  return { group, casterMesh, shadowUniforms, foliageTex, count: placements.length, protos };
+  return { group, casterMesh, shadowUniforms, foliageTex, count: placements.length, placements, protos };
 }
 
 function buildGrass(noiseTex, shadowUniforms) {
@@ -2416,10 +2416,10 @@ const FW = {
   view: 'panorama', stats: { fps: 0, calls: 0, tris: 0 },
 };
 
-const LIFE_VIEWS=['flight','mill','pasture','chapel','gulls',...Object.keys(HABITATS)];
+const LIFE_VIEWS=['meadow','flight','mill','pasture','chapel','gulls',...Object.keys(HABITATS)];
 const VIEWS = {
   ...LAND_VIEWS,
-  flight: {},overland: {}, walk:{},swim:{},trail:{},lakeside:{},
+  flight: {},overland: {}, ...TRAILHEADS,
   ...Object.fromEntries(Object.entries(HABITATS).map(([name,site])=>[name,animalView(site)])),
   mill: {pos:[49,5.5,60],tgt:[34,5.8,37]},
   pasture: {pos:[40.6,2.56,49.7],tgt:[38.4,1.99,46.2]},
@@ -2478,7 +2478,7 @@ function makeOrbit(camera, canvas) {
     if(Object.hasOwn(LAND_VIEWS,name))state.inland(true);
     const v = VIEWS[name]; if (!v) return;
     state.hero?.stop();
-    if(['walk','swim','trail','lakeside'].includes(name)){
+    if(Object.hasOwn(TRAILHEADS,name)){
       state.flight.stop(name);
       state.inland(true);
       FW.view=name;
@@ -2906,7 +2906,10 @@ window.__fusedBoot = async (stage, tick) => {
   const expansion=setupExpansion({scene,island,trees,rockShadow,syncShadowEnabled,orbit});
   const weather=coastalWeather({scene,ocean,ground:seabedMaterial,tod,refresh:setTod,
     surfaces:[ocean.mesh.material,oceanRing.mesh.material,foamLayer.mesh.material]});
-  const life=createCoastLife({scene,orbit,shadowScene:rockShadow.getCompileSpecs()[0].scene,
+  const navigation=createPaths();
+  for(const p of trees.placements)navigation.trunk(p.x,p.z,p.y,7*p.scale,.23*p.scale);
+  for(const p of baked.placements)navigation.trunk(p.x,p.z,p.y,p.h,.25*p.scale);
+  const life=createCoastLife({navigation,scene,orbit,shadowScene:rockShadow.getCompileSpecs()[0].scene,
     shadowUniforms:trees.shadowUniforms,noiseTex:noiseTextures.noise,weather,
     rebake(){rockShadow.bake();syncShadowEnabled()}});
   land=createInland({scene,renderer,builders:life.builders,foliage:trees.foliageTex,detail,noiseTex:noiseTextures.noise});
@@ -2923,7 +2926,7 @@ window.__fusedBoot = async (stage, tick) => {
     shadows:trees.shadowUniforms,orbit,camera,expansion,canvas});
   orbit.state.flight=flight;
   const sound=createSoundscape();
-  const hero=orbit.state.hero=createExplorer({scene,land,orbit,camera,canvas,sound,noise:noiseTextures.noise,coast:()=>water.mesh.material.uniforms.coast.value.image.data,
+  const hero=orbit.state.hero=createExplorer({navigation,scene,land,orbit,camera,canvas,sound,noise:noiseTextures.noise,coast:()=>water.mesh.material.uniforms.coast.value.image.data,
     depth:rockShadow.getCompileSpecs()[0].scene,env:envBake.texture,shadows:trees.shadowUniforms});
 
   seabedMaterial.uniforms.fwLife=life.enabled;

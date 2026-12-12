@@ -83,9 +83,17 @@ function createSoundscape(){
   function cue(kind){
     if(!enabled.effects||ctx.state!=='running')return;
     const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=gain(fx);
-    const t=ctx.currentTime,wet=kind==='splash'||kind==='water',span=kind==='splash'?.67:wet?.27:.14;
+    const t=ctx.currentTime,wet=kind==='splash'||kind==='water',span=kind==='splash'?.67:wet?.27:kind==='grass'?.23:kind==='sand'?.19:.14;
     src.buffer=noise;f.type='lowpass';
-    f.frequency.setValueAtTime((wet?3700:kind==='jump'?1200:710)*(.84+.32*Math.random()),t);
+    const cutoff=wet?3700:kind==='stone'?1750:kind==='sand'?540:kind==='grass'?1050:710;
+    f.frequency.setValueAtTime(cutoff*(.84+.32*Math.random()),t);
+    if(kind==='stone'){
+      const tick=ctx.createOscillator(),level=gain(fx);
+      tick.frequency.setValueAtTime(194+Math.random()*24,t);
+      tick.frequency.exponentialRampToValueAtTime(76,t+.06);
+      level.gain.setValueAtTime(.084,t);level.gain.exponentialRampToValueAtTime(.001,t+.095);
+      tick.connect(level);tick.start(t);tick.stop(t+.1);
+    }
     f.frequency.exponentialRampToValueAtTime(145,t+span);
     g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(wet?.36:.5,t+.012);
     g.gain.exponentialRampToValueAtTime(.001,t+span);
