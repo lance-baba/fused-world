@@ -44,6 +44,14 @@ def play(browser, base, gl):
     tap('chart')
     assert page.locator('#pins button').count() == 4
     tap('home')
+    # In the narrow lane, a wall used to cover the whole view behind the player.
+    js("wv.place({x:-17,z:10.5});wv.orbit(.3,.07);wv.s.energy=.21;wv.frame(.02)")
+    assert page.locator('#action').text_content() == '歇到清晨'
+    tap('action')
+    assert js('wv.s.energy===1')
+    assert page.locator('#dusk').text_content() == '切换黄昏'
+    tap('chart')
+    tap('home')
     # Simulate holding the joystick during the first steps.
     pad = page.locator('#pad').bounding_box()
     page.mouse.move(pad['x'] + pad['width']/2, pad['y'] + 10)
@@ -75,6 +83,9 @@ def play(browser, base, gl):
             tap('action')
         else:
             page.keyboard.press('e')
+        if goal < 3:
+            js('wv.frame(.08)')
+            assert page.locator('#action').text_content() == '乘风起飞'
         assert js('wv.save.mask') == min(7, 2**(goal+1)-1)
     assert js('wv.save.done && wv.s.y===53')
     js('wv.frame(.025)')

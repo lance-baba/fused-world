@@ -7,11 +7,11 @@ try{
 }catch{}
 const write=()=>{try{localStorage.setItem(storeKey,JSON.stringify(save))}catch{}};
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,1,.065,840);
-const s={active:true,x:0,y:24,z:54,vy:0,face:0,time:0,phase:0,motion:0,air:false,running:false,swimming:false,glide:false,climb:false,energy:1};
-let renderer,world,traveller,wing,sound,aim=firstGoal(),paused=false,yaw=0,pitch=.091,zoom=6.4;
+const s={bank:0,land:0,ring:0,active:true,x:0,y:24,z:54,vy:0,face:0,time:0,phase:0,motion:0,air:false,running:false,swimming:false,glide:false,climb:false,energy:1};
+let renderer,castHero,world,traveller,wing,sound,aim=firstGoal(),paused=false,yaw=0,pitch=.091,zoom=6.4;
 let auto=true,scale=1,fps=0,low=0,notice=0,elapsed=0,steps=0,last=0,dusk=false,exhausted=false;
 const keys=new Set(),touch={x:0,y:0},look=new Map();
-let flightZoom=0,padID=null,sprint=false,near=-1,legs=0;
+let flightZoom=0,padID=null,sprint=false,near=-1,porch=-1,legs=0;
 function firstGoal(){const i=sites.findIndex((v,j)=>!(save.mask&1<<j));return i<0?3:i}
 function lit(i){return i===3?save.done:!!(save.mask&1<<i)}
 function message(t){label('notice',t);notice=3;el('notice').hidden=false}
@@ -23,11 +23,18 @@ function resize(){
 }
 function place(p){
   const z=p.z+(p===spawn?0:3.6);
-  Object.assign(s,{x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,swimming:false,glide:false,climb:false,motion:0});
-  flightZoom=0;yaw=0;pitch=.091;exhausted=false;legs=0;near=-1;
+  Object.assign(s,{bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,swimming:false,glide:false,climb:false,motion:0});
+  flightZoom=0;yaw=0;pitch=.091;exhausted=false;legs=0;near=porch=-1;
 }
 function action(){
-  if(near<0||s.air||paused)return;
+  if(s.air||paused)return;
+  if(near<0){
+    if(porch<0)return;
+    dusk=!dusk;s.energy=1;exhausted=false;
+    label('dusk',dusk?'切换白昼':'切换黄昏');
+    message(dusk?'在屋檐下歇到黄昏':'晨光照进山谷');
+    sound.cue('stone');return;
+  }
   if(lit(near)){
     if(near===3){skyLanding();return}
     // The lift launches from the open, south-facing apron, clear of the bell.
@@ -44,7 +51,7 @@ function action(){
     message(sites[near].title+' · 风铃已醒');
     aim=firstGoal();
   }
-  ringBell(near);write();hud();
+  world.chime.strike(goals[near],s.time);s.ring=1;ringBell(near);write();hud();
   if(near===3)skyLanding();
 }
 function skyLanding(){
@@ -68,13 +75,15 @@ function move(dt){
   let dx=touch.x+k('KeyD')-k('KeyA')+k('ArrowRight')-k('ArrowLeft');
   let dz=touch.y+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown');
   const push=clamp(hypot(dx,dz),0,1);
-  s.time+=dt;
+  s.time+=dt;s.land=max(0,s.land-3.84*dt);s.ring=max(0,s.ring-1.43*dt);
   if(s.energy<.001){exhausted=true;s.glide=false}
   if(s.energy>.25)exhausted=false;
   const boost=(sprint||k('ShiftLeft')||k('ShiftRight'))&&!exhausted;
   s.running=!!(boost&&push&&!s.air&&!s.swimming);
   const dir=push>.04?yaw+Math.atan2(dx,dz):s.glide?yaw:s.face;
-  s.face+=Math.atan2(sin(dir-s.face),cos(dir-s.face))*(1-exp(-dt*(s.glide?5:17)));
+  const turn=Math.atan2(sin(dir-s.face),cos(dir-s.face));
+  s.bank+=(clamp(turn*1.58,-1,1)-s.bank)*(1-exp(-dt*6));
+  s.face+=turn*(1-exp(-dt*(s.glide?5:17)));
   const x=s.x,z=s.z;
   const speed=s.glide?10.6:s.swimming?3.35:s.running?8.5:4.55;
   const travel=dt*speed*(s.glide?1:push);
@@ -89,6 +98,15 @@ function move(dt){
   let nx=clamp(x+vx,-172,172),nz=clamp(z+vz,-172,172);
   for(const p of barriers){
     if(s.y<(p.bottom??-Infinity)||abs(nx-p.x)>p.r+.26||abs(nz-p.z)>p.r+.26||s.y>p.top+.25)continue;
+    if(p.hx){
+      const ax=nx-p.x,az=nz-p.z;
+      const ox=p.hx+.245-abs(ax),oz=p.hz+.245-abs(az);
+      if(ox>0&&oz>0){
+        if(ox<oz)nx+=ax>=0?ox:-ox;
+        else nz+=az>=0?oz:-oz;
+      }
+      continue;
+    }
     const ax=nx-p.x,az=nz-p.z,d=hypot(ax,az),r=p.r+.235;
     if(d<r&&d>.0001){nx=p.x+ax*r/d;nz=p.z+az*r/d}
   }
@@ -98,7 +116,11 @@ function move(dt){
   if(!was&&!s.air&&s.y-ground>.13){s.air=true;s.climb=false}
   if(s.air){
     s.vy=max(s.glide?-1.64:-28,s.vy-dt*(s.glide?7:17.2));s.y+=dt*s.vy;
-    if(s.y<=max(ground,0)){s.air=s.glide=false;s.vy=0}
+    if(s.y<=max(ground,0)){
+      s.land=clamp((-s.vy-1.4)*.092,0,1);
+      if(s.land>.4&&ground>.01)sound.cue('sand');
+      s.air=s.glide=false;s.vy=0;
+    }
   }
   s.swimming=!s.air&&ground<-.89;
   if(!s.air)s.y=s.swimming?0:ground;
@@ -113,24 +135,37 @@ function move(dt){
   const drain=s.glide?.085:s.climb&&!exhausted?.125:s.running?.071:0;
   s.energy=clamp(s.energy+(drain?-drain:s.air?0:.226)*dt,0,1);
   s.motion+=(min(1,distance/(dt*speed)) -s.motion)*(1-exp(-dt*14));
+  porch=s.air||s.swimming?-1:cottages.findIndex(([x,z,y,k])=>
+    abs(s.x-x)<1.46*k&&abs(s.y-y)<1.32&&abs(s.z-z-3.52*k)<1.44);
   near=goals.findIndex(a=>hypot(s.x-a.x,s.z-a.z)<4.65&&abs(s.y-bed(a.x,a.z))<2.2);
 }
 function view(){
   const d=mix(zoom,max(zoom+2.15,6.47/camera.aspect),flightZoom),tx=s.x,ty=s.y+(s.swimming?.48:1.18),tz=s.z;
   const dx=-sin(yaw)*cos(pitch),dz=cos(yaw)*cos(pitch),dy=sin(pitch);
   let radius=d;
-  for(let h=.55;h<d;h+=.21){
+  for(let h=.17;h<d;h+=.15){
     const x=tx+h*dx,z=tz+h*dz;
-    if(ty+h*dy<max(.23,surface(x,z,ty)+.29)){radius=max(1.18,h-.23);break}
+    if(ty+h*dy<max(.23,surface(x,z,ty)+.29)){radius=max(.14,h-.18);break}
+    // Window boxes and eaves extend beyond the walk collision shape.
+    let blocked=false;
+    for(const [cx,cz,y,k] of cottages){
+      const level=(ty+h*dy-y)/k;
+      if(level>6.93||abs(cx-x)>3.63*k+.18)continue;
+      const depth=(level>2.68?3.28:2.86)*k+.13;
+      if(abs(cz-z)<depth){blocked=true;break}
+    }
+    if(blocked){radius=max(.14,h-.19);break}
   }
   for(const p of barriers){
     const rx=p.x-tx,rz=p.z-tz;
-    if(ty<(p.bottom??-Infinity)||abs(rx)>d+p.r||abs(rz)>d+p.r)continue;
+    if(p.hx||ty<(p.bottom??-Infinity)||abs(rx)>d+p.r||abs(rz)>d+p.r)continue;
     const h=(rx*dx+rz*dz)/max(.01,dx*dx+dz*dz);
     if(h<=0||h>radius+p.r||ty+dy*h>p.top)continue;
     const side2=(rx-h*dx)**2+(rz-h*dz)**2;
-    if(side2<(p.r+.16)**2)radius=min(radius,max(1.2,h-Math.sqrt((p.r+.16)**2-side2)));
+    if(side2<(p.r+.16)**2)radius=min(radius,max(.16,h-Math.sqrt((p.r+.16)**2-side2)));
   }
+  traveller.mesh.visible=radius>.74;
+  if(s.glide)wing.mesh.visible=radius>1.2;
   const cx=tx+dx*radius,cz=tz+dz*radius;
   camera.position.set(cx,max(.34,surface(cx,cz,ty)+.32,ty+dy*radius),cz);
   camera.lookAt(tx,ty,tz);
@@ -144,8 +179,8 @@ function hud(){
   el('bearing').style.transform='rotate('+(Math.atan2(a.x-s.x,s.z-a.z)-yaw)+'rad)';
   el('heading').hidden=save.done&&aim===3;
   label('jumpLabel',s.glide?'收翼':s.air?'滑翔':s.climb?'攀爬':s.swimming?'游泳':'跳跃');
-  el('action').hidden=near<0||s.air;
-  label('action',near===3?(save.done?'登上浮岛':'鸣响云冠'):lit(near)?'乘风起飞':'敲响风铃');
+  el('action').hidden=(near<0&&porch<0)||s.air;
+  label('action',near<0?(dusk?'歇到清晨':'歇到黄昏'):near===3?(save.done?'登上浮岛':'鸣响云冠'):lit(near)?'乘风起飞':'敲响风铃');
   el('energy').hidden=s.energy>.998;
   el('stamina').style.transform='scaleX('+s.energy+')';
   el('stamina').style.background=exhausted?'#ffad56':'#aeffbb';
@@ -158,6 +193,7 @@ function frame(dt){
   flightZoom+=(Number(s.glide)-flightZoom)*(1-exp(-dt*7));
   traveller.pose(s,dt);wing(s);view();world.update(s.time,s);
   uniforms.evening.value+=(Number(dusk)-uniforms.evening.value)*(1-exp(-2*dt));
+  castHero(s);world.reflect(camera,s.time,scale);
   renderer.render(scene,camera);hud();
   sound.update(camera.position,'clear',false,s);
 }
@@ -184,6 +220,7 @@ async function start(){
   resize();window.addEventListener('resize',resize);
   world=makeWorld(renderer,scene,save);
   traveller=makeTraveller(scene,bed);wing=makeWing(scene);sound=createSoundscape();
+  castHero=movingShadow(renderer,traveller.mesh,wing.mesh);
   place(spawn);controls();traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
   if(args.has('inspect'))window.wv={s,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,

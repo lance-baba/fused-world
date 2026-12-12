@@ -1,8 +1,15 @@
-# 风铃群岛 Windvale · v0.1
+# 风铃群岛 Windvale · v0.1.1
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/) · [滑翔实测画面](https://lance-baba.github.io/fused-world/windvale/glide.webp) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/) · [五组画面对比](https://lance-baba.github.io/fused-world/windvale/compare.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.1.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.1.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.1 旅途见闻
+
+- 在风车村和赤陶岭的屋门前歇脚，可恢复体力，在清晨与黄昏之间切换。栅栏可以跳过。
+- 靠近花丛时蝴蝶会飞散。站在晴岬的塔下敲铃，可以看见环形余波。
+- 湖面投映山坡、树木、村屋和瀑布，游泳会带起尾流。旅人与风筝翼会随动作投下影子。
+- 沿用 v0.1 的风铃存档。[旧版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.zip)仍然可用。
 
 ## 游玩
 
@@ -33,7 +40,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.1.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -41,6 +48,8 @@ python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 npm install --prefix windvale --no-save --no-package-lock @webgpu/glslang@0.0.15 naga-wasi-cli@0.1.0
 python3 windvale/build.py --gpu
 ```
+
+details.js 负责建筑细节、枝叶、近地植被、投影与反射。倒影使用独立低分辨率相机，随视点变化更新，水面波纹逐帧计算。水中不会映出所有动态物件。画面对比页及 WebP 截图为独立验收资料，游戏不加载它们。
 
 自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证交互、攀爬、游泳、滑翔、存档、传送与重置。帧率请以设备实测为准。
 

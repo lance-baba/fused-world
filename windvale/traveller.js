@@ -94,10 +94,30 @@ function makeTraveller(scene,floor){
   sew(body,0xffb24c,0,0,[[.342,.213,.154],[.363,.223,.158]],.86,16);
   form(body,0xfec359,0,.437,.166,.051,.058,.014);
   form(body,0x1d6767,0,.437,.173,.031,.037,.016);
-  const scarf=joint(body,-.061,.532,.126),tail=joint(scarf,0,-.243,.068);
+  const scarf=joint(body,-.113,.54,.165),tail=joint(scarf,0,-.243,.068);
   sew(scarf,0xe43c26,0,0,[[-.25,.07,.015,.068],[-.12,.074,.021,.06],[.01,.061,.036]],.55,8);
   sew(tail,0xf2522d,0,0,[[-.34,.011,.006,.108],[-.248,.074,.012,.064],[0,.066,.019]],.61,8);
 
+  // Stitch a roll-top satchel, a folded chart and a brass compass to the spine.
+  const satchel=joint(body,.026,.155,.156);
+  sew(satchel,0x492e25,0,0,[[-.046,.081,.034],[0,.139,.074],[.21,.144,.071],[.251,.11,.035]],.54);
+  sew(satchel,0xa1502c,0,.014,[[-.028,.126,.071],[.034,.144,.074],[.167,.139,.068],
+    [.19,.124,.06],[.205,.102,.04]],.55);
+  sew(satchel,0x367670,0,.03,[[.103,.128,.062],[.131,.143,.075],[.221,.138,.07],[.234,.08,.042]],.55);
+  sew(satchel,0xf3b34c,0,.03,[[.111,.134,.068],[.12,.144,.072]],.56);
+  for(const side of [-1,1]){
+    const u=.091*side;
+    sew(satchel,0x6e3b22,u,.103,[[-.012,.011,.006],[.112,.014,.008],[.227,.012,.007]],.47);
+    form(satchel,0xffbc50,u,.081,.115,.015,.023,.007);
+    sew(body,0x713323,.159*side,.017,[[.141,.014,.12],[.415,.015,.129],[.529,.016,.105]],.54);
+    for(const h of [.484,.513])sew(body,gold,.163*side,.022,[[h,.016,.101],[h+.009,.017,.103]],.53);
+  }
+  form(satchel,gold,0,.142,.119,.049,.049,.013);
+  form(satchel,0x194045,0,.142,.131,.037,.037,.007);
+  form(satchel,ivory,0,.142,.14,.009,.031,.004);
+  sew(satchel,0xffd788,.15,.024,[[.019,.027,.027],[.298,.031,.031],[.301,.006,.006]]);
+  for(const h of [.092,.164,.231])sew(satchel,leather,.15,.024,[[h,.037,.037],[h+.015,.037,.037]]);
+  for(const h of [-.232,-.208])sew(tail,0xffba44,0,.066,[[h,.055,.014,.02],[h+.012,.057,.014,.02]],.55,8);
   sew(body,0xd69e61,0,0,[[.026,.005,.004,-.133],[.074,.005,.004,-.14],[.16,.005,.004,-.125],
     [.296,.005,.004,-.138],[.42,.005,.004,-.137],[.53,.005,.005,-.105]],.7,6);
   const limbs=[];
@@ -185,9 +205,9 @@ function makeTraveller(scene,floor){
       node.rotation.y+=(y-node.rotation.y)*follow;
       node.rotation.z+=(z-node.rotation.z)*follow;
     }
-    const height=swim?-.19+.043*Math.sin(t*3):.936-.065*swing*swing;
+    const height=swim?-.19+.043*Math.sin(t*3):.936-.058*swing*swing-.125*s.land;
     rig.position.y+=(height-rig.position.y)*follow;
-    rot(rig,swim?-.69-.4*m:s.glide?.23:s.climb?-.21:0);
+    rot(rig,swim?-.69-.4*m:s.glide?.23:s.climb?-.21:-s.land*.15,0,-s.bank*(s.glide?.269:.104));
     body.position.y=.004*Math.sin(t*2);
     const ease=!swim&&!air&&!a?1-m:0;
     const weight=ease*(.022*Math.sin(.77*t+.78)+.008*Math.sin(1.57*t));
@@ -195,8 +215,9 @@ function makeTraveller(scene,floor){
     body.position.z=.004*ease*Math.sin(t*1.45);
     rot(body,swim?0:-.145*m+.018*sin(t*2),swing*.15+ease*.067*sin(.76*t+.74),-weight);
     rot(head,swim?.68:s.climb?.27:.05,.09*sin(t)+ease*.15*sin(.88*t+1.1),weight);
-    rot(scarf,-.3-m*.46-.088*sin(t*5),0,-.48+.18*cos(t*3));
-    rot(tail,.22*sin(t*6),.4*sin(t*4),-.52+.35*cos(t*5));
+    rot(satchel,-.024+.054*swing,.032*sin(phase)*m,-.041*swing);
+    rot(scarf,-.5-m*.61-.094*sin(t*5)-(s.glide?.48:0),.27*s.bank,-.7+.18*cos(t*3));
+    rot(tail,.32*sin(t*6)+.24*s.land,.4*sin(t*4)-.49*s.bank,-.37+.33*cos(t*5));
     for(const {side,arm,elbow,hip,knee,foot} of limbs){
       const f=side*swing,cycle=phase+(side<0?Math.PI:0);
       let leg=f*.54*pace,bend=.06+.18*m+Math.max(0,-Math.cos(cycle))*m*(s.running?1.1:.62);
@@ -213,6 +234,14 @@ function makeTraveller(scene,floor){
         leg=.83+.59*u;bend=.99+.6*u;shoulder=2.28-.45*u;spread=.31;curl=.49;
       }else if(air){
         leg=side>0?.84:-.14;bend=.89;spread=.94;shoulder=.21;
+      }
+      if(!swim&&!air&&!s.climb){
+        const crouch=s.land*.83;
+        bend+=crouch;leg+=.22*crouch;spread+=.47*crouch;
+        if(side===1){
+          const reach=sin(PI*s.ring);
+          shoulder+=reach*1.913;curl+=reach*.54;
+        }
       }
       shoulder+=side*.118*ease;
       curl+=.095*ease*(1.+side);
@@ -237,16 +266,23 @@ function makeWing(scene){
       const a=i/12,c=(i+1)/12;
       for(let j=0;j<5;j++){
         const y=j/5,f=(j+1)/5;
-        b.face(pt(a,y),pt(c,y),pt(c,f),pt(a,f),j===0||j===4?gold:[0xd9472c,0xe86432,0xffe69c,0x278e87][floor(i/3)],3);
+        b.face(pt(a,y),pt(c,y),pt(c,f),pt(a,f),j===0||j===4?gold:[0xd9472c,0xe86432,0xffe69c,0x278e87][floor(i/3)],12);
       }
       b.rod(pt(a,0),pt(c,0),.041,bronze);
       if(i%3===0)b.rod(pt(a,0),pt(a,1),.022,bronze);
     }
-    const hand=[s*.37,-.4,0];
+    for(let j=0;j<12;j++)b.rod(pt(j/12,1),pt((j+1)/12,1),.023,0x773319);
+    const hand=[s*.43,-.4,0];
     b.rod(hand,pt(.57,0),.018,bronze);b.rod(hand,pt(.74,1),.018,bronze);
     b.rod(hand,[s*.28,-.71,-.3],.046,bronze);
     b.face(pt(.86,.78),pt(1,.78),[s*2.82,-.28,2.33],[s*2.68,-.37,1.9],0xed5527);
   }
   const m=b.mesh(scene);
-  return s=>{m.visible=s.glide;m.position.set(s.x,s.y+2.15,s.z);m.rotation.set(-.04,-s.face,.04*sin(3*s.time),'YXZ')};
+  function turn(s){
+    m.visible=s.glide;
+    m.position.set(s.x,s.y+2.15+.027*sin(s.time*3.6),s.z);
+    m.rotation.set(-.04+.017*sin(2*s.time),-s.face,.036*sin(3*s.time)-s.bank*.26,'YXZ');
+  }
+  turn.mesh=m;
+  return turn;
 }
