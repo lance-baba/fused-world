@@ -538,7 +538,7 @@ function createCoastLife({navigation,scene, shadowScene, shadowUniforms, noiseTe
     document.getElementById('withLife').checked=on;
     rebake();
   }
-  function update(camera,dt) {
+  function update(camera,dt,visitor) {
     if(!enabled.value)return;
     motion.value+=dt;wind.value+=dt*weather.wind;
     // Follow the lead bird on its analytic orbit, retaining the user's orbit and zoom.
@@ -547,7 +547,7 @@ function createCoastLife({navigation,scene, shadowScene, shadowUniforms, noiseTe
       orbit.state.target.set(1+r*Math.cos(a),3.3+i*1.22+1.14*Math.sin(a*2+i),-9+r*Math.sin(a));
       orbit.apply();
     }
-    wildlife.update(camera,dt);
+    wildlife.update(camera,dt,visitor);
     for(const {mesh,limit} of patches){
       mesh.visible=camera.position.distanceToSquared(mesh.position)<limit;
     }

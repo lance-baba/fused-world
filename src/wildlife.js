@@ -182,11 +182,35 @@ function createFamily(site,name,close,{root,depth,noiseTex,shadowUniforms,ground
     patches.push({b,w,l,z,y});
   }
   // The joints live in one small array. One update drives both render passes.
-  function update(time,wind){
+  function update(time,wind,visitor){
+    // Reuse the previous pose centres. Each family member notices the walker
+    // at a different distance. Hysteresis prevents retriggers at the boundary.
+    const dt=Math.min(.1,time-(animals[0]?.lastTime??time));
+    const radius=name==='cows'||name==='deer'?5.6:name==='egret'?4.6:3.6;
     for(const a of animals){
+      let aim=0;
+      if(visitor?.active&&!visitor.diving&&a.lastTime!==undefined){
+        const x=visitor.x-a.center.x,z=visitor.z-a.center.z;
+        const d=Math.hypot(x,z,visitor.y+.55-a.center.y);
+        const near=radius-.24*(a.phase%4)+(visitor.running&&visitor.motion>.25?.8:0);
+        if(d<near&&!a.close){
+          a.close=true;
+          if(time-a.tapped>2.6)a.tapped=time;
+        }else if(d>radius+1.2)a.close=false;
+        if(d<radius+1.1){
+          const bearing=Math.atan2(x,z)-site.yaw;
+          aim=clamp(Math.atan2(Math.sin(bearing),Math.cos(bearing)),-.82,.82);
+          if(visitor.greeting>0&&visitor.greeting!==a.greeting){
+            a.greeting=visitor.greeting;
+            a.tapped=time;
+          }
+        }
+      }else a.close=false;
+      a.lastTime=time;
+      a.turn=(a.turn||0)+(aim-(a.turn||0))*(1-Math.exp(-dt*6));
       const t=time-a.tapped;
       const watch=t>=0&&t<2.3 ? Math.min(1,t*7, (2.3-t)*1.65) : 0;
-      a.animate(time+a.phase,t,watch,wind);
+      a.animate(time+a.phase,t,watch,wind,a.turn*watch);
     }
     for(const b of bones){
       scratch.makeRotationY(b.yaw).multiply(q.makeRotationX(b.pitch)).multiply(q.makeRotationZ(b.roll));
@@ -242,20 +266,20 @@ function createWildlife({root,depth,noiseTex,shadowUniforms,canvas,weather}) {
   }));
   let timer=0,eye,enabled=false,press;
   const projected=new THREE.Vector3(),vp=new THREE.Matrix4(),frustum=new Frustum();
-  function update(camera,dt){
+  function update(camera,dt,visitor){
     eye=camera;timer+=dt;
     let checked=false;
     for(const zone of groups){
       const distance=camera.position.distanceToSquared(zone.point);
       let tier=null;
-      if(distance<12*12){
+      if(distance<12*12||(visitor?.active&&distance<14*14)){
         if(!checked){
           camera.updateMatrixWorld();
           frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
           checked=true;
         }
         if(frustum.intersectsSphere(zone.bound)){
-          const radius=zone.active&&zone.active===zone.near?8:6;
+          const radius=visitor?.active?10:zone.active&&zone.active===zone.near?8:6;
           tier=distance<radius*radius?'near':'far';
         }
       }
@@ -266,7 +290,7 @@ function createWildlife({root,depth,noiseTex,shadowUniforms,canvas,weather}) {
         zone.active=next;
         next?.visible(true);
       }
-      if(next)next.update(timer,weather.wind);
+      if(next)next.update(timer,weather.wind,visitor);
     }
   }
   function set(on){
@@ -409,10 +433,10 @@ function farmCats(ctx){
       g.ell([0,.037,.01],[.029,.045,.023],(u,v)=>v<-.38?0xffd5b5:0xd48478,4,13,tip);
       return ear;
     });
-    animal(cat,.219,.22,i?3.04:.32,(t,age,watch,wind)=>{
+    animal(cat,.219,.22,i?3.04:.32,(t,age,watch,wind,look)=>{
       body.stretch=1+Math.sin(3.3*t)*.012;
       tail.yaw=side*(.04+.12*Math.sin(t*2.05)+watch*.2*Math.sin(7*t));
-      head.yaw=(1-watch)*(.32*Math.sin(t*.94)-.016)+watch*(i?.31:.02);
+      head.yaw=(1-watch)*(.32*Math.sin(t*.94)-.016)+watch*(i?.31:.02)+look;
       head.roll=-side*.091+.059*Math.sin(t*2.2)-side*watch*.29;
       head.pitch=-.092+.1*Math.sin(1.9*t)-.13*watch;
       lids.stretch=.85*eyeOpen(t)*(1-.94*Math.max(0,1-7*Math.abs(age-.41)));
@@ -497,7 +521,7 @@ function meadowRabbits(ctx){
       g.ell([0,.098,.006],[.023,.094,.018],(u,v)=>v>.72?0xad6358:0xe49a8b,4,13,shape);
       return ear;
     });
-    animal(root,.166,.202*size,.75+i*2.29,(t,age,watch,wind)=>{
+    animal(root,.166,.202*size,.75+i*2.29,(t,age,watch,wind,look)=>{
       const step=Math.min(1,Math.max(0,age-.085)/.34);
       const jump=4*step*(1-step);
       const crouch=Math.max(0,1-Math.abs(age-.081)*12)+Math.max(0,1-Math.abs(age-.46)*10);
@@ -506,7 +530,7 @@ function meadowRabbits(ctx){
       torso.stretch=1+.018*Math.sin(3.9*t);
       const sniff=Math.max(0,Math.sin(2.43*t));
       nose.y=-.022+.0023*Math.sin(32*t)*sniff;
-      head.yaw=(1-watch)*(.22*Math.sin(t*1.13)) - watch*yaw;
+      head.yaw=(1-watch)*(.22*Math.sin(t*1.13)) - watch*yaw+look;
       head.pitch=.03+.21*sniff-.18*watch;
       head.roll=.06*Math.sin(1.6*t)+.11*watch;
       lids.stretch=eyeOpen(t*.8);
@@ -590,14 +614,14 @@ function beachDucks(ctx){
       }
       return wing;
     });
-    animal(root,adult?.207:.19,size*.214,1.61*i+.48,(t,age,watch,wind)=>{
+    animal(root,adult?.207:.19,size*.214,1.61*i+.48,(t,age,watch,wind,look)=>{
       const shuffle=Math.max(0,Math.sin(.98*t))**3;
       const turn=watch*.36;
       const flap=age<1?Math.sin(age*Math.PI)*(.55+.45*Math.sin(age*21)):0;
       const step=12*t;
       body.roll=.082*Math.sin(step)*shuffle;
       body.y=.148+.005*Math.sin(5*t)+.01*shuffle*Math.abs(Math.sin(step));
-      head.yaw=.32*Math.sin(t*1.52)-yaw*(turn+.17);
+      head.yaw=.32*Math.sin(t*1.52)-yaw*(turn+.17)+look;
       head.pitch=.08+.24*Math.sin(t*2.7)-watch*.34;
       snout.pitch=watch*.2*Math.sin(age*18);
       lids.stretch=eyeOpen(t);

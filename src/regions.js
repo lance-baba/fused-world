@@ -359,11 +359,11 @@ function grazers(ctx,cattle){
       return ear;
     });
     const eyes=animalEyes(ctx,head,.106,.044,.168,.029,0x56341c);
-    animal(root,h,.57*size,2*i,(t,age,watch)=>{
+    animal(root,h,.57*size,2*i,(t,age,watch,wind,turn)=>{
       const nibble=(1-watch)*sstepGL(.22,.94,Math.sin(t*.56+i*1.61-1.9));
       neck.pitch=.085+nibble*(cattle?1.42:1.32)+.036*Math.sin(t*2);
       head.pitch=.065+.29*nibble+.052*Math.cos(t*2.86)-.17*watch;
-      head.yaw=(-yaw*.53+.23*Math.sin(t*.95))*(1-nibble)-.37*yaw*watch;
+      head.yaw=(-yaw*.53+.23*Math.sin(t*.95))*(1-nibble)-.37*yaw*watch+turn;
       head.roll=.069*Math.cos(t*1.3)+.119*watch;
       eyes.stretch=eyeOpen(t);
       ears.forEach((e,j)=>e.roll=(j?-1:1)*((cattle?1.39:.91)-.31*watch+.145*Math.sin(t*3+j*2)));
@@ -401,9 +401,9 @@ function herons({g,bone,base,animal}){
       g.ell([.058*j,.004,.045],[.012,.011,.012],0x151817,2,10);
       g.tube([[0,.043,0],[j*.012,.03,-.119],[j*.017,-.042,-.243]],[.009,.007,.001],white);
     }
-    animal(root,.502,.305,s*3.29,(t,age,watch)=>{
+    animal(root,.502,.305,s*3.29,(t,age,watch,wind,turn)=>{
       neck.pitch=(1-watch)*(.145+.49*Math.sin(t*1.46))-.15*watch;
-      head.yaw=.48*Math.sin(t*.97)-root.yaw*(.32+.57*watch);
+      head.yaw=.48*Math.sin(t*.97)-root.yaw*(.32+.57*watch)+turn;
       head.pitch=.163-.29*watch+.195*Math.cos(t*1.1);
     });
   }
@@ -466,7 +466,7 @@ function createRegions({root,depth,builders,renderer,ground,put,stone,leaf,noise
     eye=press=null;fish.hide();
     for(const site of sites){site.active=false;site.family?.visible(false)}
   }
-  function update(camera,dt,planes){
+  function update(camera,dt,planes,visitor){
     eye=camera;time+=dt;
     for(const {center,parts,bounds} of districts){
       const d=planes.intersectsSphere(bounds)?camera.position.distanceToSquared(center):Infinity;
@@ -487,10 +487,10 @@ function createRegions({root,depth,builders,renderer,ground,put,stone,leaf,noise
       }
       if(s.family){
         s.family.visible(s.active);
-        if(s.active)s.family.update(time,0);
+        if(s.active)s.family.update(time,0,visitor);
       }
     }
-    fish.update(camera,time,planes);
+    fish.update(camera,time,planes,visitor);
   }
   canvas.addEventListener('pointerdown',e=>{
     press=eye&&e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;

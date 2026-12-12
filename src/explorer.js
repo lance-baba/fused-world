@@ -108,9 +108,9 @@ function makeTraveller(scene,depth,env,shadows){
   function pose(s,dt){
     const t=s.time,phase=s.phase,pace=s.running?1.37:1,m=s.motion;
     const swing=Math.sin(phase)*m,air=s.air?1:0,swim=s.swimming;
-    const a=s.pose,wave=a==='挥手',sit=a==='坐下',squat=a==='蹲下',dance=a==='舞蹈',reach=a==='伸展';
+    const a=s.pose,seat=a==='垂足',wave=a==='挥手',sit=a==='坐下',squat=a==='蹲下',dance=a==='舞蹈',reach=a==='伸展';
     const kneel=a==='跪坐',rest=a==='躺下',clap=a==='鼓掌',pick=a==='拾取';
-    const bob=Math.sin(t*5),dip=rest?.67:kneel?.64:sit?.73:squat||pick?.445:dance?.065*(1+bob):0;
+    const bob=Math.sin(t*5),dip=seat?.805:rest?.67:kneel?.64:sit?.73:squat||pick?.445:dance?.065*(1+bob):0;
     const follow=1-Math.exp(-dt*13);
     function rot(node,x=0,y=0,z=0){
       node.rotation.x+=(x-node.rotation.x)*follow;
@@ -141,6 +141,8 @@ function makeTraveller(scene,depth,env,shadows){
         leg=1.34;bend=2.36;shoulder=1.38;curl=.15;
       }else if(clap){
         shoulder=1.13;curl=.82;spread=.32;hand=-.98-.28*Math.sin(t*8);
+      }else if(seat){
+        leg=1.54;bend=1.48+.16*side*Math.sin(t*1.9);shoulder=-.21;curl=.16;spread=.26;
       }else if(sit||squat){
         leg=sit?1.45:1.32;bend=sit?.15:2.36;shoulder=sit?.45:1.02;curl=.68;
       }else if(wave&&side===1){spread=1.78;hand=.95+.45*Math.sin(t*7);curl=.16}
@@ -161,12 +163,45 @@ function makeTraveller(scene,depth,env,shadows){
 
 const TRAILHEADS={
   walk:[12,23,0],swim:[12,-62,0],trail:[76,376,0],lakeside:[-270,418.2,2.45],
+  pier:[138,376.6,0],catwalk:[42.6,39.4,-.07],burrow:[37.62,55.1,-.1],duckling:[75.95,26.25,-.04],
   vineyard:[-114,265,0],shrine:[280,541,0],rampart:[-108,503,Math.PI],
   waterfront:[148,395,-1.46],meadow:[38,48,-.32]
 };
-function createExplorer({navigation,scene,depth,env,shadows,camera,orbit,land,canvas,sound,noise,coast}){
+function createExplorer({navigation,life,scene,depth,env,shadows,camera,orbit,land,canvas,sound,noise,coast}){
   const $=id=>document.getElementById(id),keys=new Set(),look=new Map();
   const s={active:false},pad=$('pad'),menu=$('poses');
+  let sequence=0,until=0,shoulder=0;
+  const action=$('nearby');
+  function nearby(){
+    if(s.swimming||s.air)return '';
+    if(s.pose==='垂足')return '起身';
+    if(s.y>1.3&&s.z>375.48&&s.z<377.15&&Math.min(Math.abs(s.x-138),Math.abs(s.x-176))<1.15)return '坐看海湾';
+    return companion()?'打招呼':'';
+  }
+  function companion(){
+    const sites=s.z<100?life.wildlife.groups:land.regions?.sites;
+    if(!sites)return;
+    for(const group of sites){
+      const site=group.site||group;
+      if(Math.hypot(s.x-site.x,s.z-site.z)<(group.site?4.1:5.6)&&
+         (s.z>=100||life.enabled.value))return site;
+    }
+  }
+  function interact(){
+    const choice=nearby();
+    if(!choice)return;
+    menu.hidden=true;
+    if(choice==='起身'){s.pose='';return}
+    if(choice==='坐看海湾'){
+      s.pose='垂足';s.face=0;
+    }else{
+      const site=companion();
+      s.face=Math.atan2(site.x-s.x,s.z-site.z);
+      if(Math.cos(s.face-s.yaw)<.7)s.yaw=s.face;
+      s.pose='挥手';s.greeting=++sequence;until=s.time+2.1;
+    }
+  }
+  action.onclick=interact;
   let boom=0,focus=0,first=false;
   let dive,hero,stick=null,dx=0,dz=0,sprint=false,hold='',zoom=1,elevation=.21;
   function floor(x,z){
@@ -213,8 +248,12 @@ function createExplorer({navigation,scene,depth,env,shadows,camera,orbit,land,ca
     }
     const [x,z,yaw]=TRAILHEADS[name];
     perspective(false);
-    Object.assign(s,{active:true,x,z,y:10,face:yaw,yaw,vy:0,time:0,phase:0,motion:0,
+    Object.assign(s,{active:true,greeting:0,x,z,y:10,face:yaw,yaw,vy:0,time:0,phase:0,motion:0,
       air:false,swimming:false,diving:false,depth:0,running:false,pose:''});
+    if(['catwalk','burrow','duckling'].includes(name)){
+      elevation=.34;zoom=.8;
+    }
+    if(name==='pier')s.yaw=-.86;
     const bed=floor(x,z);
     s.swimming=bed< -1.25;s.y=s.swimming?0:bed;
     hero.show(true);hero.pose(s,1);
@@ -229,7 +268,7 @@ function createExplorer({navigation,scene,depth,env,shadows,camera,orbit,land,ca
     first=on;
     $('perspective').textContent=on?'跟随':'第一人称';
     $('perspective').setAttribute('aria-pressed',String(on));
-    elevation=on?.053:.21;
+    elevation=on?(companion()?.48:.053):.21;
     boom=0;
   }
   $('perspective').onclick=()=>perspective(!first);
@@ -267,6 +306,7 @@ function createExplorer({navigation,scene,depth,env,shadows,camera,orbit,land,ca
   window.addEventListener('keydown',e=>{
     if(!s.active||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;
     if(e.code==='Escape')return $('leave').click();
+    if(e.code==='KeyF'&&!e.repeat)interact();
     if(e.code==='KeyV'&&!e.repeat)perspective(!first);
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump()}
     keys.add(e.code);
@@ -296,6 +336,10 @@ function createExplorer({navigation,scene,depth,env,shadows,camera,orbit,land,ca
   function update(dt){
     if(!s.active)return;
     s.time+=dt;
+    if(s.greeting&&(s.time>=until||s.pose!=='挥手')){
+      if(s.pose==='挥手')s.pose='';
+      s.greeting=0;
+    }
     const key=k=>+keys.has('Key'+k);
     const x=dx+key('D')-key('A'),z=dz+key('W')-key('S'),len=Math.hypot(x,z);
     const moving=len>.12;
@@ -309,7 +353,8 @@ function createExplorer({navigation,scene,depth,env,shadows,camera,orbit,land,ca
       const nx=clamp(s.x+Math.sin(dir)*speed*dt,-585,585),nz=clamp(s.z-Math.cos(dir)*speed*dt,-285,784);
       navigation.move(s,nx,nz,floor);
     }
-    const travel=Math.hypot(s.x-ox,s.z-oz);
+    if(s.pose==='垂足')s.z+=(375.69-s.z)*(1-Math.exp(-dt*7));
+    const travel=s.pose==='垂足'?0:Math.hypot(s.x-ox,s.z-oz);
     const stride=dt?Math.min(1,travel/(dt*(s.running?4.2:1.5))):0;
     s.motion+=(stride-s.motion)*(1-Math.exp(-dt*12));
     const bed=floor(s.x,s.z),was=s.swimming;
@@ -337,8 +382,10 @@ function createExplorer({navigation,scene,depth,env,shadows,camera,orbit,land,ca
     // Keep the pelvis continuous when the origin changes from feet to waterline.
     if(was!==s.swimming)hero.shift(oy-s.y);
     hero.pose(s,dt);
-    const low=['躺下','跪坐','坐下'].includes(s.pose);
-    const target=s.y+(s.swimming?(first&&!s.diving?.35:0):low?.58:first?1.65:1.04);
+    const label=nearby();
+    if(action.textContent!==label){action.textContent=label;action.hidden=!label}
+    const low=['垂足','躺下','跪坐','坐下'].includes(s.pose);
+    const target=s.y+(s.swimming?(first&&!s.diving?.35:0):low?(first?.84:.58):first?1.65:1.04);
     if(!dt||s.diving!==s.submerged||s.air||!boom)focus=target;
     else focus+=(target-focus)*(1-Math.exp(-dt*14));
     s.submerged=s.diving;
@@ -358,7 +405,12 @@ function createExplorer({navigation,scene,depth,env,shadows,camera,orbit,land,ca
       const k=Math.max(.025,boom/dist);
       const y=focus+(cy-focus)*k;
       camera.position.set(s.x+vx*k,s.diving?Math.min(-.31,y):Math.max(.27,y),s.z+vz*k);
-      camera.lookAt(s.x,focus,s.z);
+      // Frame a nearby animal beside the backpack instead of behind it.
+      const pet=companion();
+      const off=pet&&s.z<100?.35:0;
+      shoulder+=(off-shoulder)*(!dt?1:1-Math.exp(-dt*6));
+      const slide=shoulder*Math.min(1,boom/3);
+      camera.lookAt(s.x+cos*slide,focus,s.z+sin*slide);
     }
     s.cameraDistance=first?0:boom;
     hero.mesh.visible=!first&&boom>.86;

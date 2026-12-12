@@ -2416,7 +2416,7 @@ const FW = {
   view: 'panorama', stats: { fps: 0, calls: 0, tris: 0 },
 };
 
-const LIFE_VIEWS=['meadow','flight','mill','pasture','chapel','gulls',...Object.keys(HABITATS)];
+const LIFE_VIEWS=['catwalk','burrow','duckling','meadow','flight','mill','pasture','chapel','gulls',...Object.keys(HABITATS)];
 const VIEWS = {
   ...LAND_VIEWS,
   flight: {},overland: {}, ...TRAILHEADS,
@@ -2926,7 +2926,7 @@ window.__fusedBoot = async (stage, tick) => {
     shadows:trees.shadowUniforms,orbit,camera,expansion,canvas});
   orbit.state.flight=flight;
   const sound=createSoundscape();
-  const hero=orbit.state.hero=createExplorer({navigation,scene,land,orbit,camera,canvas,sound,noise:noiseTextures.noise,coast:()=>water.mesh.material.uniforms.coast.value.image.data,
+  const hero=orbit.state.hero=createExplorer({navigation,life,scene,land,orbit,camera,canvas,sound,noise:noiseTextures.noise,coast:()=>water.mesh.material.uniforms.coast.value.image.data,
     depth:rockShadow.getCompileSpecs()[0].scene,env:envBake.texture,shadows:trees.shadowUniforms});
 
   seabedMaterial.uniforms.fwLife=life.enabled;
@@ -3005,8 +3005,8 @@ window.__fusedBoot = async (stage, tick) => {
     flight.update(dt);
     hero.update(dt);
     sound.update(camera.position,weather.name,flight.active,hero.state);
-    life.update(camera,dt);
-    land.update(camera,dt);
+    life.update(camera,dt,hero.state);
+    land.update(camera,dt,hero.state);
     ATMO.ridgesFollow(camera.position);
     sky.dome.position.copy(camera.position);
     sky.mat.uniforms.u_pixel.value = (Math.tan((camera.fov * Math.PI) / 360) * 2) / Math.max(1, renderer.domElement.height);

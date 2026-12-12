@@ -696,7 +696,7 @@ function createInland({scene,renderer,builders,noiseTex,foliage,detail}){
     INLAND_MAP.withLand.value=Number(on);
     document.getElementById('withLand').checked=on;
   }
-  function update(camera,dt){
+  function update(camera,dt,visitor){
     if(!active)return;
     camera.updateMatrixWorld();
     const m=camera.matrixWorld.elements;
@@ -705,7 +705,7 @@ function createInland({scene,renderer,builders,noiseTex,foliage,detail}){
     if(!root.visible){regions.hide();return}
     view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     if(!last.equals(view))planes.setFromProjectionMatrix(view);
-    regions.update(camera,dt,planes);
+    regions.update(camera,dt,planes,visitor);
     // Separate, cached shadow projection. The original moving tree shadow camera
     // remains centred on the beach and never redraws the whole countryside.
     const sun=ATMO.u.lightDir.value;

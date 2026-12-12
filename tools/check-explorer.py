@@ -125,6 +125,62 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     assert advance(1)['cameraDistance']<1
     page.evaluate('__fw.hero.state.yaw=0')
     assert advance(30)['cameraDistance']>3
+    for name,kind in [('catwalk','kittens'),('burrow','rabbits'),('duckling','ducks'),('shrine','deer')]:
+        page.evaluate('name=>{__fw.setView(name);__fw.step();__fw.step()}',name)
+        def reaction():
+            return page.evaluate("""kind=>{
+              const f=__fw;
+              const group=f.life.wildlife.groups.find(g=>g.name===kind)?.active ||
+                f.land.regions.sites.find(g=>g.name===kind)?.family;
+              return group.animals.map(a=>[a.close,a.greeting,a.tapped])
+            }""",kind)
+        assert any(a[0] for a in reaction()),(kind,reaction())
+        page.locator('#nearby').tap()
+        s=advance(4)
+        assert s['pose']=='挥手' and s['greeting']
+        page.evaluate('__fw.step()')
+        assert any(a[1]==s['greeting'] for a in reaction()),(kind,reaction())
+        assert not advance(70)['pose']
+    page.evaluate("__fw.setView('pier')")
+    page.locator('#nearby').tap()
+    s=advance(36)
+    assert s['pose']=='垂足' and 375.6<s['z']<375.72 and s['y']>1.3,s
+    page.keyboard.press('f')
+    assert not advance(1)['pose']
+    page.keyboard.press('f')
+    page.keyboard.down('s')
+    assert not advance(16)['pose']
+    page.keyboard.up('s')
+    page.evaluate("__fw.setView('trail')")
+    assert not page.is_visible('#nearby')
+    for name in ['egret','cows']:
+        assert page.evaluate("""name=>{
+            const f=__fw;
+            f.setView(name);
+            const site=f.land.regions.sites.find(s=>s.name===name);
+            const walker={active:true,x:site.x,y:name==='egret'?0:14,z:site.z+2};
+            f.land.update(f.camera,.03,walker);
+            f.land.update(f.camera,.03,walker);
+            if(!site.family.animals.some(a=>a.close))return false;
+            walker.greeting=71;
+            f.land.update(f.camera,.03,walker);
+            return site.family.animals.some(a=>a.greeting===71);
+        }""",name),name
+    for name in ['koi','shoal']:
+        assert page.evaluate("""name=>{
+            const f=__fw,fish=f.land.regions.fish;
+            f.setView(name);
+            const swimmer={active:true,x:name==='koi'?-266:-20,z:name==='koi'?429:299,
+                           y:0,swimming:true,motion:0};
+            f.land.update(f.camera,.03,swimmer);
+            if(fish.active!==name||fish.tapped>=0)return false;
+            swimmer.motion=1;
+            f.land.update(f.camera,.03,swimmer);
+            const first=fish.tapped;
+            f.land.update(f.camera,.03,swimmer);
+            return first>=0&&first===fish.tapped;
+        }""",name),name
+    page.evaluate("__fw.setView('trail')")
     page.locator('#paneltab').tap()
     page.locator('#effects').tap()
     page.wait_for_function("__fw.sound.context.state==='suspended'")

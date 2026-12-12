@@ -86,7 +86,7 @@ function createShoals(renderer){
     if(Math.hypot(ray.x-active.x,ray.z-active.z)>3.55)return;
     tapWave.value.set(ray.x,ray.z,0);tapped=time;
   }
-  function update(camera,time,planes){
+  function update(camera,time,planes,visitor){
     const p=camera.position;
     const site=sites.find(s=>(p.x-s.x)**2+p.y*p.y+(p.z-s.z)**2<18*18);
     if(site)bounds.center.set(site.x,0,site.z);
@@ -105,6 +105,12 @@ function createShoals(renderer){
       uniforms.marine.value=!pond;
       active=site;tapped=-100;
       shoalSite.value.set(site.x,site.z,site.depth);
+    }
+    // Reuse the existing disturbance. Let one wake fade before the next.
+    if(visitor?.active&&visitor.motion>.25&&!visitor.air&&!visitor.diving&&
+       (visitor.swimming||visitor.y<0)&&time-tapped>3&&
+       Math.hypot(visitor.x-site.x,visitor.z-site.z)<3.25){
+      tapWave.value.set(visitor.x,visitor.z,0);tapped=time;
     }
     const age=time-tapped,wake=tapWave.value;
     wake.z=age;
