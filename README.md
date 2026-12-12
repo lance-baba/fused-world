@@ -1,6 +1,6 @@
 # 融合世界 v5.2 · 风车湾
 
-[手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?v=52) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.2.zip)
+[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?v=52) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.2.zip)
 
 [![风车、牧场与海湾](docs/windmill.webp)](https://lance-baba.github.io/fused-world/scene.html?view=mill)
 

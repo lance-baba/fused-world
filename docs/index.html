@@ -14,6 +14,10 @@ h1,h2,p,figure{margin:0}
 h1{font-size:24px;font-weight:680;letter-spacing:1px}
 small{font:600 13px ui-monospace,monospace;color:#0d6b70;letter-spacing:0}
 header a{font-weight:600}
+header nav{display:flex;gap:16px;font-size:14px}
+header nav a{padding:9px 0}
+@media(max-width:410px){header nav{font-size:13px;gap:10px}h1{font-size:20px}}
+@media(max-width:345px){header{flex-wrap:wrap}header nav{width:100%;justify-content:space-between}}
 a{text-decoration:none;color:#10656c}
 section{padding:26px 0;border-bottom:1px solid #ccd8d4}
 section:first-of-type{padding-top:0}
@@ -57,7 +61,7 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 </head>
 <body>
 <main>
-<header><h1>融合世界 <small>v5.2</small></h1><a href="#downloads">下载文件 ↓</a></header>
+<header><h1>融合世界 <small>v5.2</small></h1><nav aria-label="站点导航"><a href="roadmap.html">发展路线</a><a href="#downloads">下载文件 ↓</a></nav></header>
 <section>
 <a id="hero" href="scene.html?view=mill"><img src="windmill.webp" width="1024" style="height:auto" alt="风车、羊群和花田，远处是海湾"><strong>进入风车湾　↗</strong></a>
 <div class="links">

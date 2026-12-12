@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f5ef">
+<title>从风车湾到灯塔 · 融合世界发展路线</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#183d3a;--muted:#526965;--sea:#036968;--line:#cbd5cd;--paper:#f6f5ef;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+main{width:min(1100px,100%);margin:auto;padding:0 max(20px,env(safe-area-inset-left)) max(30px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-right))}
+h1,h2,h3,p{margin:0}
+a{color:var(--sea);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+a:focus-visible,summary:focus-visible{outline:3px solid #d7844c;outline-offset:4px}
+nav,.brand,footer,.head,.metric,.jump,.steps summary{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav{padding:20px 0}
+.brand{font-size:19px;color:var(--ink);font-weight:680;gap:10px}
+.brand svg{width:34px;height:34px}
+nav>a:last-child{font-size:14px;font-weight:600;padding:9px 0}
+header{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:flex-end;min-height:356px;border-radius:19px;overflow:hidden;background:#164845;color:#fff;padding:clamp(24px,4.5vw,55px)}
+header img,header:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+header img{object-position:50% 41%}
+header:after{content:"";z-index:-1;background:linear-gradient(90deg,rgba(6,35,36,.91),rgba(6,35,36,.55) 39%,rgba(6,35,36,.08) 75%),linear-gradient(0deg,#001d224d,transparent)}
+header small{font:600 14px/1.4 system-ui;letter-spacing:.14em;color:#ffdda2}
+h1{font:600 clamp(30px,4.6vw,54px)/1.3 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.025em;margin:13px 0}
+header p{max-width:25em;color:#f5f6ef;font-size:17px;text-wrap:pretty}
+.current{padding:21px 0;display:flex;align-items:baseline;gap:16px;font-size:15px;border-bottom:1px solid var(--line)}
+.current strong{white-space:nowrap;color:var(--sea)}
+.current strong:before{display:inline-block;content:"";width:8px;height:8px;border-radius:50%;margin:0 8px 2px 0;background:var(--sea)}
+.current a{font-weight:600;white-space:nowrap;margin-left:auto}
+.grid{display:grid;grid-template-columns:1.72fr 1fr;gap:clamp(30px,5vw,70px);margin:34px 0}
+h2{font-size:23px;letter-spacing:.03em}
+.head{margin-bottom:10px}
+.head span,.note{font-size:13px;color:var(--muted)}
+.steps details{position:relative;margin-left:5px;padding-left:23px}
+.steps details:before{content:"";position:absolute;width:1px;background:var(--line);top:0;bottom:0;left:0}
+.steps details:first-of-type:before{top:37px}
+.steps details:last-of-type:before{height:37px}
+.steps details:after{content:"";position:absolute;width:9px;height:9px;left:-5px;top:32px;border:1px solid #75948b;border-radius:50%;background:var(--paper)}
+.steps details[open]:after{background:var(--sea);border-color:var(--sea);box-shadow:0 0 0 4px #d8eae0}
+.steps details+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.steps summary{font-size:18px;font-weight:650;min-height:74px;justify-content:flex-start;line-height:1.4}
+.steps summary span{font:600 15px var(--mono);min-width:48px;color:var(--sea)}
+.steps summary em{font:600 12px/1.6 system-ui;color:#855122;background:#f4e6cd;padding:2px 8px;border-radius:6px;white-space:nowrap}
+summary:after{margin-left:auto;content:"+";font:400 22px system-ui;color:var(--sea)}
+details[open]>summary:after{content:"−"}
+.steps details p{font-size:15px;color:var(--muted);margin:0 15px 14px 60px}
+.steps details p:last-child{margin-bottom:24px;color:#224b46}
+.steps details p b{color:#825029;font-weight:600;margin-right:.6em}
+aside{align-self:start;border-radius:18px;background:#e6ede6;padding:24px}
+aside h2{font-size:20px;line-height:1.4}
+aside .note{margin-top:6px}
+.metric{font-size:14px;border-bottom:1px solid #c6d3ca;padding:14px 0;gap:6px}
+.metric strong{font:600 19px var(--mono);white-space:nowrap}
+aside h3{font-size:15px;margin-top:22px}
+aside p{font-size:14px;margin:5px 0 14px;color:#435f58}
+.jump{border-radius:9px;padding:11px 13px;background:var(--sea);color:#fff;font-weight:600;font-size:14px;margin-top:9px}
+.jump+ .jump{background:transparent;border:1px solid #9ab3a7;color:var(--ink)}
+.trial{margin-top:17px}
+.trial summary{font-size:14px;color:var(--sea);font-weight:600;display:flex;align-items:center;min-height:44px}
+.trial a{font-size:14px;display:inline-block;padding:9px 9px 9px 0;text-decoration:underline;text-underline-offset:4px}
+.gpu{border-top:1px solid var(--line);padding:24px 0 0;margin-top:10px}
+.gpu h3{font-size:18px}
+.gpu p{margin-top:8px;color:var(--muted);font-size:15px}
+footer{border-top:1px solid var(--line);font-size:14px;flex-wrap:wrap;font-weight:600}
+footer a{padding:14px 0}
+@media(max-width:840px){.grid{grid-template-columns:1fr;gap:26px}.current{flex-wrap:wrap;gap:7px 14px}.current p{order:3;width:100%}}
+@media(max-width:580px){
+  nav{padding:12px 0}.brand{font-size:17px}.brand svg{width:30px;height:30px}
+  header{min-height:370px;padding:20px}header img{object-position:49% 40%}
+  header:after{background:linear-gradient(0deg,#092d30fa,#102d2cd1 22%,#122d2b9e 40%,transparent 68%)}
+  header small{font-size:12px}header p{font-size:15px;max-width:21em}
+  h1{font-size:clamp(26px,7.6vw,37px);margin:9px 0}
+  .current{font-size:14px;padding:17px 0}.grid{margin:24px 0}h2{font-size:21px}
+  .steps summary{font-size:16px;gap:8px}.steps summary span{font-size:14px;min-width:41px}
+  .steps details{padding-left:19px}.steps details p{margin-left:0;margin-right:3px}
+  .steps summary em{font-size:11px;padding:2px 5px}
+  .head span{font-size:12px}aside{padding:19px}footer{gap:5px 12px}
+}
+@media(max-width:360px){.steps summary em{display:none}.head span{display:none}}
+@media print{.grid{display:block}details>p{display:block}header{min-height:auto;color:#000;background:none}header small,header p{color:#333}header img,header:after{display:none}aside{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="项目导航">
+<a class="brand" href="./"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="18" fill="#075f5d"/><path d="M6 22q6-4 12 0t12 0M8 26q5-3 10 0t10 0" stroke="#e9f5e9" stroke-linecap="round" stroke-width="1.5"/><path d="M11 18a7 7 0 0 1 14 0Z" fill="#efc48b"/></svg>融合世界</a>
+<a href="scene.html?view=mill">进入风车湾 ↗</a>
+</nav>
+<header>
+<img src="windmill.webp" fetchpriority="high" alt="风车湾实景渲染，花田里的羊群和海边的风车">
+<small>发展路线　/　v6.0 愿景</small>
+<h1>从风车湾到灯塔</h1>
+<p>沿花径走到码头，乘船穿过海雾，在灯塔下等一场日落。这是我们想让你亲自走完的十分钟。</p>
+</header>
+<div class="current"><strong>已上线　v5.2</strong><p>现在可以切换海岸机位、跟随海鸥、体验四种天气。</p><a href="./">查看当前版本 ↗</a></div>
+<div class="grid">
+<section class="steps">
+<div class="head"><h2>接下来的六个版本</h2><span>点开查看验收条件</span></div>
+<details open><summary><span>v5.3</span>先让手机跑稳<em>下一版</em></summary>
+<p>在 iPhone 16 Pro 上测全景、草地、村港和雨天。分开测加载、波浪、阴影与内存占用，优先处理耗时最高的两项。</p>
+<p><b>验收</b>同分辨率对比新旧版本，保留原景对照图。连续漫游十分钟，切回前台能恢复画面和机位。</p></details>
+<details><summary><span>v5.4</span>沿着花径走到码头</summary>
+<p>保留现在的自由观察，加上步行。牧场、风车、钟楼村和新渡口由一条连续的路连接。</p>
+<p><b>验收</b>不用切换机位就能走完全程。横竖屏都能操作，碰到墙和水边可以安全退回。</p></details>
+<details><summary><span>v5.5</span>等一场雨过去</summary>
+<p>太阳、风场、云层、雨声与动物共用同一套时间和天气。进屋能听出雨声变化，风车和草叶跟着同一阵风转动。</p>
+<p><b>验收</b>同一场雨可重放。檐下能避雨，羊群会寻找遮蔽，天气仍可手动切换。</p></details>
+<details><summary><span>v5.6</span>开通第一条航线</summary>
+<p>从主岸登船，经海峡抵达村港。先把西礁做成有独立浅滩、波浪和投影的目的地，再逐步改造其他外岛。</p>
+<p><b>验收</b>连续往返三次，不穿岸、不丢船，离开远岛后能释放独占资源。</p></details>
+<details><summary><span>v5.7</span>带走一张海岛照片</summary>
+<p>取景时隐藏界面，照片保存在自己的设备上。用链接分享机位、时间和天气，随时回到上次停留的地方。</p>
+<p><b>验收</b>另一台手机能打开同一处风景。关闭存储权限也能继续游览。</p></details>
+<details><summary><span>v6.0</span>完成十分钟海岛之旅</summary>
+<p>清晨离开牧场，在钟楼村躲雨，放晴后从码头出发，拍下日落再返航。</p>
+<p><b>验收</b>全程无需打开技术面板。操作、画质、持续帧率、恢复与免登录分享均通过真机检查。</p></details>
+<div class="gpu"><h3>WebGPU 如何进入主世界？</h3>
+<p>现在主世界使用 WebGL2，<a href="scene.html#bottle-sea">Bottle Sea</a> 独立使用 WebGPU。先在相同机位和分辨率下试验海浪计算与绘制。画面通过对照、P95 帧时至少改善 15%、长测稳定后，再考虑默认启用。保留 WebGL2 回退。</p></div>
+</section>
+<aside>
+<h2>v5.3 验收目标</h2>
+<p class="note">iPhone 16 Pro · Safari · 平衡档<br>以下是规划值，真机结果待测。</p>
+<div class="metric">平均帧率<strong>≥ 30 FPS</strong></div>
+<div class="metric">P95 帧时<strong>≤ 42 ms</strong></div>
+<div class="metric">十分钟帧率降幅<strong>≤ 10%</strong></div>
+<div class="metric">主场景单文件<strong>≤ 2 MB</strong></div>
+<h3>用当前版本做一次对照</h3>
+<p>选同一机位，预热 20 秒，点「信息」中的「测试 15 秒」。每项测三次，记录帧率、P95 帧时和起止分辨率。P95 表示有 95% 的帧间隔不超过这个值。</p>
+<a class="jump" href="test.html?view=mill">风车湾 · 晴天 <span>↗</span></a>
+<a class="jump" href="test.html?view=mill&amp;weather=rain">风车湾 · 阵雨 <span>↗</span></a>
+<details class="trial"><summary>其他真机测试机位</summary>
+<a href="test.html?life=0">原景</a><a href="test.html?view=panorama">全景</a><a href="test.html?view=grass">草地</a><a href="test.html?view=port">村港</a><a href="test.html?view=over">群岛</a><a href="test.html?view=gulls">追鸥</a>
+</details>
+<a href="field-test.csv" download="fused-world-field-test.csv" class="jump">下载真机记录表 <span>↓</span></a>
+</aside>
+</div>
+<footer><a href="https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md">完整开发框架 ↗</a><a href="https://github.com/lance-baba/fused-world">GitHub 仓库 ↗</a><a href="./">回到验收页 ↑</a></footer>
+</main>
+</body>
+</html>
