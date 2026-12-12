@@ -2419,7 +2419,7 @@ const FW = {
 const LIFE_VIEWS=['flight','mill','pasture','chapel','gulls',...Object.keys(HABITATS)];
 const VIEWS = {
   ...LAND_VIEWS,
-  flight: {},overland: {},
+  flight: {},overland: {}, walk:{},swim:{},trail:{},lakeside:{},
   ...Object.fromEntries(Object.entries(HABITATS).map(([name,site])=>[name,animalView(site)])),
   mill: {pos:[49,5.5,60],tgt:[34,5.8,37]},
   pasture: {pos:[40.6,2.56,49.7],tgt:[38.4,1.99,46.2]},
@@ -2477,6 +2477,15 @@ function makeOrbit(camera, canvas) {
   function setView(name) {
     if(Object.hasOwn(LAND_VIEWS,name))state.inland(true);
     const v = VIEWS[name]; if (!v) return;
+    state.hero?.stop();
+    if(['walk','swim','trail','lakeside'].includes(name)){
+      state.flight.stop(name);
+      state.inland(true);
+      FW.view=name;
+      state.hero.start(name);
+      document.querySelectorAll('[data-view],[data-visit]').forEach(b=>b.classList.toggle('on',b.dataset.view===name));
+      return;
+    }
     if(name==='flight'||name==='overland'){
       if(name==='overland')state.inland(true);
       FW.view=name;
@@ -2809,7 +2818,7 @@ window.__fusedBoot = async (stage, tick) => {
       if(water)water.mesh.visible=!classic;
       if(land){
         land.enable(countryside&&!classic);
-        if(classic&&LAND_VIEWS[FW.view])orbit.setView('panorama');
+        if(classic&&(LAND_VIEWS[FW.view]||orbit.state.hero?.active))orbit.setView('panorama');
       }
       ocean.mesh.visible=oceanRing.mesh.visible=foamLayer.mesh.visible=classic;
       seabedMaterial.uniforms.bsWater.value=classic?0:1;
@@ -2906,13 +2915,17 @@ window.__fusedBoot = async (stage, tick) => {
     countryside=on;
     if(on&&sea.name==='nso')sea.set('bottle');
     land.enable(on);
-    if(!on&&LAND_VIEWS[FW.view])orbit.setView('panorama');
+    if(!on&&(LAND_VIEWS[FW.view]||orbit.state.hero?.active))orbit.setView('panorama');
   }
   orbit.state.inland=inland;
   $('withLand').onchange=e=>inland(e.target.checked);
   const flight=createFlight({scene,land,depth:rockShadow.getCompileSpecs()[0].scene,env:envBake.texture,
     shadows:trees.shadowUniforms,orbit,camera,expansion,canvas});
   orbit.state.flight=flight;
+  const sound=createSoundscape();
+  const hero=orbit.state.hero=createExplorer({scene,land,orbit,camera,canvas,sound,noise:noiseTextures.noise,coast:()=>water.mesh.material.uniforms.coast.value.image.data,
+    depth:rockShadow.getCompileSpecs()[0].scene,env:envBake.texture,shadows:trees.shadowUniforms});
+
   seabedMaterial.uniforms.fwLife=life.enabled;
   for(const m of grass.mats)if(m.uniforms.withPasture)m.uniforms.withPasture=life.enabled;
   $('withLife').onchange=e=>life.enable(e.target.checked);
@@ -2929,7 +2942,7 @@ window.__fusedBoot = async (stage, tick) => {
     if(window.innerWidth>640)$('panelhide').click();
   }
   weather.set(params.get('weather'));
-  window.__fw = { land,sea,flight,life,weather,expansion,setTod, setView: (n) => orbit.setView(n), tod, renderer, scene, camera, stats: FW.stats,
+  window.__fw = { hero,sound,land,sea,flight,life,weather,expansion,setTod, setView: (n) => orbit.setView(n), tod, renderer, scene, camera, stats: FW.stats,
     baked: { placements: baked.placements, mats: baked.mats, count: baked.count, setWindT: (t) => { FW.bakedWindT = t; } },
     island: { tris: island.tris, verts: island.verts, sectors: island.sectors },
     // [GLUE G37] probe hooks: rebake the shadow depth map at a given wind
@@ -2987,6 +3000,8 @@ window.__fusedBoot = async (stage, tick) => {
     ATMO.u.cloudShift.value.x += dt * weather.wind * 0.00042;
     ATMO.u.cloudShift.value.y += dt * weather.wind * 0.00017;
     flight.update(dt);
+    hero.update(dt);
+    sound.update(camera.position,weather.name,flight.active,hero.state);
     life.update(camera,dt);
     land.update(camera,dt);
     ATMO.ridgesFollow(camera.position);
@@ -3017,7 +3032,7 @@ window.__fusedBoot = async (stage, tick) => {
 
     if(!ocean.mesh.visible){
       bottleTime+=dt;
-      water.update(bottleTime);
+      if(!hero.state.diving)water.update(bottleTime,hero.state);
       ocean.uniforms.time.value=bottleTime;
     }else{
       phase+=dt;
@@ -3052,7 +3067,7 @@ window.__fusedBoot = async (stage, tick) => {
     }
     updateVegetationVisibility(camera);
     filterSurfaces(camera);
-    renderer.render(scene, camera);
+    renderer.render(hero.view(), camera);
     FW.stats.submitted=FW.frameNo;
     frames++; statTimer += dt;
     if (statTimer >= 1) {

@@ -1,12 +1,20 @@
-# 融合世界 v5.2.6 · WebGPU 海岛
+# 融合世界 v5.3.0 · WebGPU 海岛
 
 主世界默认使用 WebGPU 和 Bottle Sea。动态分辨率降到底后，若帧率持续 8 秒低于 24 FPS，页面会询问是否切换到 WebGL2。只有确认后才会重新加载。设备不支持 WebGPU 或设备中断时也可选择重试或使用兼容模式。
 
-[打开主世界](https://lance-baba.github.io/fused-world/scene.html?view=island&v=526) · [海洋计时](https://lance-baba.github.io/fused-world/test.html?view=island&v=526)
+[打开主世界](https://lance-baba.github.io/fused-world/scene.html?view=island&v=530) · [海洋计时](https://lance-baba.github.io/fused-world/test.html?view=island&v=530)
 
 ![WebGPU 海岛](docs/gpu-sea.webp)
 
-[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.2.6.zip)
+[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.3.0.zip)
+
+## 海岛旅人
+
+[徒步](https://lance-baba.github.io/fused-world/scene.html?view=walk&v=530) · [游泳](https://lance-baba.github.io/fused-world/scene.html?view=swim&v=530) · [石桥](https://lance-baba.github.io/fused-world/scene.html?view=trail&v=530) · [湖畔](https://lance-baba.github.io/fused-world/scene.html?view=lakeside&v=530)
+
+从「设置」进入徒步、下海、石桥或湖边。左侧摇杆移动，拖动画面转向，双指缩放。电脑按 WASD 移动、Shift 跑步、空格跳跃、Q 下潜、E 上浮、Esc 退出。陆地上点「动作」可切换姿势，移动后恢复。进入深水自动游泳，按住下潜或上浮。可在「设置」分别开启音乐和音效，调整总音量。
+
+主角使用合并的关节网格与投影。地形采样覆盖主海岸、内陆与部分桥面、水乡台阶。树木、建筑和外岛未全部配置碰撞体。潜水使用局部海床、鱼群和水下光照，拾取为姿态演示。音乐和音效由 Web Audio 实时合成，初始关闭。运行 `python3 tools/check-explorer.py` 测试移动、动作、声音和入水流程，加 `--compat` 验证 WebGL2。
 
 ## 海岸与湖泊
 
@@ -24,7 +32,7 @@ Bottle Sea 的近岸几何起伏随网格间距衰减，远景按像素覆盖范
 | [日本奈良风格山寺](https://lance-baba.github.io/fused-world/scene.html?view=pagoda) | 三重塔、山门、参道石灯与樱花 | [梅花鹿](https://lance-baba.github.io/fused-world/scene.html?view=deer) |
 | [荷兰花田](https://lance-baba.github.io/fused-world/scene.html?view=polder) | 八角木风车、阶梯山墙与花垄 | [奶牛](https://lance-baba.github.io/fused-world/scene.html?view=cows) · [郁金香](https://lance-baba.github.io/fused-world/scene.html?view=tulips) |
 
-三处聚落取材自各地的建筑与自然景观，坐落在同一座虚构岛屿。打开「信息 → 各地风物」切换九个机位。轻点动物，它会转头看你。轻点锦鲤池或[海湾鱼群](https://lance-baba.github.io/fused-world/scene.html?view=shoal)附近的水面，鱼群会随波纹散开，再慢慢聚拢。
+三处聚落取材自各地的建筑与自然景观，坐落在同一座虚构岛屿。打开「设置 → 各地风物」切换九个机位。轻点动物，它会转头看你。轻点锦鲤池或[海湾鱼群](https://lance-baba.github.io/fused-world/scene.html?view=shoal)附近的水面，鱼群会随波纹散开，再慢慢聚拢。
 
 [![沿着海湾飞向山顶古堡](docs/overland.webp)](https://lance-baba.github.io/fused-world/scene.html?view=overland)
 
@@ -32,7 +40,7 @@ Bottle Sea 的近岸几何起伏随网格间距衰减，远景按像素覆盖范
 
 [丘陵全景](https://lance-baba.github.io/fused-world/scene.html?view=valley) · [葡萄庄园](https://lance-baba.github.io/fused-world/scene.html?view=manor) · [七孔石桥](https://lance-baba.github.io/fused-world/scene.html?view=bridge) · [帆船小镇](https://lance-baba.github.io/fused-world/scene.html?view=quay) · [山顶古堡](https://lance-baba.github.io/fused-world/scene.html?view=fort) · [飞越山谷](https://lance-baba.github.io/fused-world/scene.html?view=overland)
 
-风车湾后方长出一片丘陵。石桥横跨东侧潮汐水道，两岸是葡萄园和小镇。沿山路往上看，可以认出带圆塔和红旗的古堡。点「信息 → 内陆漫游」切换位置，拖动画面环视，双指缩放或平移。这里以观察和飞行为主，暂未开放地面步行或室内探索。
+风车湾后方长出一片丘陵。石桥横跨东侧潮汐水道，两岸是葡萄园和小镇。沿山路往上看，可以认出带圆塔和红旗的古堡。点「设置 → 内陆漫游」切换位置，拖动画面环视，双指缩放或平移。这里以观察和飞行为主，暂未开放地面步行或室内探索。
 
 | [桥下的海湾](docs/bridge.webp) | [山顶古堡](docs/fort.webp) |
 |:---:|:---:|
@@ -54,7 +62,7 @@ Bottle Sea 的近岸几何起伏随网格间距衰减，远景按像素覆盖范
 ## 海面和草地
 
 - 主世界用 WebGPU 和 Golden Line 大气。[海岛](https://lance-baba.github.io/fused-world/scene.html?view=island) 与[水边](https://lance-baba.github.io/fused-world/scene.html?view=shore) 默认使用从后发 Bottle Sea 移植的三层频谱、GPU 逆 FFT、白沫历史与水面着色。海岸场适配本场景的 SDF 主岛与滩地，倒影、浅水与风浪随光照和天气变化。原项目的船尾流、特写飞沫未接入。Bottle Sea 和 NSO 共用主世界渲染器。
-- 在「信息 → 海洋」切换到[原海洋 NSO](https://lance-baba.github.io/fused-world/scene.html?view=island&sea=nso)。长波原先一直混入启动时的纹理，现按实际采样间隔轮换前后两帧，远海与近海共享纹理。两套海洋只更新当前显示的一套。
+- 在「设置 → 海洋」切换到[原海洋 NSO](https://lance-baba.github.io/fused-world/scene.html?view=island&sea=nso)。长波原先一直混入启动时的纹理，现按实际采样间隔轮换前后两帧，远海与近海共享纹理。两套海洋只更新当前显示的一套。
 - [牧场](https://lance-baba.github.io/fused-world/scene.html?view=pasture) 与[近景](https://lance-baba.github.io/fused-world/scene.html?view=grass) 使用 Golden Line 的草叶、草穗、图集和风场。花径留出走道，新增草丛按距离渐隐，飞行时跳过近景草叶。原有树木模型和光照轨道保留。
 
 ## 轻点一只小动物
@@ -64,7 +72,7 @@ Bottle Sea 的近岸几何起伏随网格间距衰减，远景按像素覆盖范
 | ![木箱上的两只猫](docs/mobile-kittens.webp) | ![花径上的三只兔子](docs/mobile-rabbits.webp) | ![母鸭和四只小鸭](docs/mobile-ducks.webp) |
 | 歪头、眨眼、摆尾 | 抽鼻子、蹲下、跳起 | 踏步、抬头、拍翅 |
 
-点「信息」切换机位。近处轻点某一只，看它回应。拖动环视，双指或滚轮缩放。三张截图来自云端 Chromium 的 402 × 874 竖屏画布。主画面依次为 395,642、538,255、354,796 个三角形，绘制调用依次为 21、29、13 次。[用手机测试近景](https://lance-baba.github.io/fused-world/test.html?view=rabbits)。
+点「设置」切换机位。近处轻点某一只，看它回应。拖动环视，双指或滚轮缩放。三张截图来自云端 Chromium 的 402 × 874 竖屏画布。主画面依次为 395,642、538,255、354,796 个三角形，绘制调用依次为 21、29、13 次。[用手机测试近景](https://lance-baba.github.io/fused-world/test.html?view=rabbits)。
 
 ## 漫游
 
@@ -79,7 +87,7 @@ Bottle Sea 的近岸几何起伏随网格间距衰减，远景按像素覆盖范
 
 ## iPhone 验收
 
-用 Safari 打开[内陆计时](https://lance-baba.github.io/fused-world/test.html?view=overland)、[飞行计时](https://lance-baba.github.io/fused-world/test.html?view=flight)或[海岛计时](https://lance-baba.github.io/fused-world/test.html?view=island)。也可比较[风车湾晴天](https://lance-baba.github.io/fused-world/test.html?view=mill)和[风车湾阵雨](https://lance-baba.github.io/fused-world/test.html?view=mill&weather=rain)。首次进入要重建地形。等画面稳定后，在「信息」中点「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和起止分辨率，尽量保持相同的屏幕方向与电量模式。结果只在本机显示。iOS「文件」预览可能无法执行脚本。
+用 Safari 打开[内陆计时](https://lance-baba.github.io/fused-world/test.html?view=overland)、[飞行计时](https://lance-baba.github.io/fused-world/test.html?view=flight)或[海岛计时](https://lance-baba.github.io/fused-world/test.html?view=island)。也可比较[风车湾晴天](https://lance-baba.github.io/fused-world/test.html?view=mill)和[风车湾阵雨](https://lance-baba.github.io/fused-world/test.html?view=mill&weather=rain)。首次进入要重建地形。等画面稳定后，在「设置」中点「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和起止分辨率，尽量保持相同的屏幕方向与电量模式。结果只在本机显示。iOS「文件」预览可能无法执行脚本。
 
 历史数据如下。云端 Chromium 中，同为 576 × 356、DPR 1、固定晴天机位的主画面统计。v5.2 开启了海岸建筑、花草和动物，两个版本均关闭村港与外岛。
 
@@ -93,9 +101,9 @@ Bottle Sea 的近岸几何起伏随网格间距衰减，远景按像素覆盖范
 
 v5.2.4 的云端 Chromium 竖屏截图帧为 402 × 874，DPR 1。飞行起始帧 759,095 个三角形、26 次主画面调用，海岛 268,768 个、8 次，草地 687,918 个、40 次。内陆飞行起始帧为 325,979 个、13 次，七孔石桥 317,149 个、12 次。几何统计不包含离屏阴影、波浪模拟、内存与像素着色成本。新海面每帧另有 19 次离屏绘制。鱼群进入视野且相距不足 18 米时，另绘制一张 512 × 512 局部贴图。尚无 iPhone 16 Pro 真机帧率结论。
 
-验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归保留 v5 原图哈希，并校验 WebGL2 兼容模式开启和关闭内陆时的 v5.2.6 画面。
+验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归保留 v5 原图哈希，并校验 WebGL2 兼容模式开启和关闭内陆时的 v5.3.0 画面。
 
-主 HTML 从 v5.2.4 的 1.76 MB 缩减到 1.55 MB。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.2.5.zip)
+主 HTML 从 v5.2.4 的 1.76 MB 缩减到 1.58 MB。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.2.6.zip)
 
 ## 开发
 

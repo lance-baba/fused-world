@@ -40,6 +40,8 @@ with sync_playwright() as pw:
         for(const n of ['panorama','cows','deer','egret','koi','kittens','rabbits','ducks','flight','overland','port','west']){
           f.setView(n);f.weather.set('rain');f.step();
         }
+        f.setView('swim');f.step();
+        f.hero.state.depth=2;f.step();
         f.sea.set('nso');f.step();
         return Object.values(bank)
     }""")

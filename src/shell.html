@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>融合世界 v5.2.6 · SDF 海岛</title><link rel="icon" href="data:,">
+<title>融合世界 v5.3.0 · SDF 海岛</title><link rel="icon" href="data:,">
 <style>
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0b0e12; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
   #gl { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
@@ -82,6 +82,25 @@
   .pilots.left{left:max(12px,env(safe-area-inset-left))}.pilots.right{right:max(12px,env(safe-area-inset-right))}
   .flyTools{bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap}
   @media(min-width:570px){.pilots{bottom:max(12px,env(safe-area-inset-bottom))}}
+  #hint{display:none}
+  .loadbox{background:none;border:0}
+  #spinner{width:29px;height:29px;border:2px solid #ffffff40;border-top-color:#ffe2ae;border-radius:50%;animation:turn 1s linear infinite}
+  @keyframes turn{to{transform:rotate(360deg)}}
+  #panel details{line-height:1.6;font-size:13px}
+  #panel summary{padding:5px 0}
+  #surface,#travel{position:absolute;inset:0;pointer-events:none}
+  #surface{background:linear-gradient(#008ba912,#00486447);opacity:0;transition:opacity .25s}
+  #travel{z-index:12;user-select:none;-webkit-user-select:none;touch-action:none}
+  #travel button,#pad{background:#0d212ac7;color:#fff9eb;border:1px solid #fcf3de66;backdrop-filter:blur(7px);border-radius:15px;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;font:500 14px system-ui;min-width:48px;min-height:46px}
+  #travel button:active,#travel button.on{background:#89643f}
+  #pad{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:5%;width:min(30vw,116px);aspect-ratio:1;border-radius:50%;background:#10243455;display:grid;place-items:center}
+  #knob{width:43%;aspect-ratio:1;background:#fff5de91;border:1px solid #fff9;border-radius:50%}
+  #moves{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));right:4%;display:grid;grid-template-columns:repeat(2,minmax(56px,1fr));gap:7px}
+  #poses{position:absolute;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 108px);right:4%;max-height:45vh;overflow:auto;pointer-events:auto;touch-action:pan-y}
+  #poses:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  #poses button{touch-action:pan-y}
+  #travel button{cursor:pointer}
+  #travel[hidden],#poses[hidden]{display:none}
 </style>
 <script>
 /* Boot error recorder: registered before everything else so failures inside
@@ -100,8 +119,8 @@ window.addEventListener('unhandledrejection', function (e) {
 <div id="loading">
 
   <div class="loadbox">
-    <div>融合世界 · 正在把各家原版模块装进同一个世界</div>
-    <div id="loadmsg">解码资源…</div>
+    <div id="spinner" role="status" aria-label="加载中"></div>
+    <div hidden id="loadmsg"></div>
     <div id="loadfail">
       <div id="failmsg"></div>
       <button id="retrybtn" type="button">↻ 重新加载</button>
@@ -110,8 +129,14 @@ window.addEventListener('unhandledrejection', function (e) {
   </div>
 </div>
 <div id="panel" style="display:none">
-  <div id="panelhead"><h1>融合世界 · v5.2.6</h1><button id="panelhide" type="button" title="收起信息栏">收起 ›</button></div>
-  <div class="row scenic" style="grid-template-columns:1fr"><button data-view="flight" id="flyStart">水上飞机 · 环岛飞行</button></div>
+  <div id="panelhead"><h1>游览设置</h1><button id="panelhide" type="button" title="收起设置">收起 ›</button></div>
+  <div class="row scenic" style="grid-template-columns:1fr 1fr"><button data-view="walk">徒步游览</button><button data-view="flight" id="flyStart">环岛飞行</button></div>
+  <div class="row scenic" style="grid-template-columns:repeat(3,1fr)"><button data-view="swim">下海游泳</button><button data-view="trail">石桥漫步</button><button data-view="lakeside">湖边散步</button></div>
+  <div class="row scenic" style="grid-template-columns:1fr 1fr"><button id="music" aria-pressed="false">音乐 · 关</button><button id="effects" aria-pressed="false">音效 · 关</button></div>
+  <label>音量<input type="range" id="volume" min="0" max="100" value="55" style="width:72%"></label>
+  <details><summary>操作指南</summary><p>拖动环视，双指或滚轮缩放。轻点动物或鱼群互动。</p>
+  <p>徒步时拖左侧摇杆移动，拖画面转向。电脑用 WASD、Shift 奔跑、空格跳跃。点动作后移动可取消，Esc 退出。</p>
+  <p>走入深水自动游泳，按住下潜或上浮（Q / E）。回到浅水自动站立。石桥、湖边和海滩可直接切换。</p></details>
   <h2>各地风物</h2>
   <div class="row scenic" style="grid-template-columns:repeat(3,1fr)">
     <button data-view="jiangnan">江南水乡</button><button data-view="egret">荷塘白鹭</button><button data-view="koi">湖中锦鲤</button>
@@ -124,7 +149,7 @@ window.addEventListener('unhandledrejection', function (e) {
     <button data-view="bridge">七孔石桥</button><button data-view="fort">山顶古堡</button>
     <button data-view="quay">帆船小镇</button><button data-view="overland">飞越山谷</button>
   </div>
-  <label><input type="checkbox" id="withLand">扩展陆地 · 使用 Bottle Sea</label>
+  <label><input type="checkbox" id="withLand">扩展陆地</label>
   <h2>海岸漫游</h2>
   <div class="row scenic">
     <button data-view="mill">风车湾</button><button data-view="pasture">牧场</button>
@@ -137,9 +162,9 @@ window.addEventListener('unhandledrejection', function (e) {
   <label><input type="checkbox" id="withLife">海岸建筑、花草和动物</label>
   <h2>海洋</h2>
   <div class="row scenic" style="grid-template-columns:1fr 1fr">
-    <button data-sea="bottle">Bottle Sea</button><button data-sea="nso">原海洋 · NSO</button>
+    <button data-sea="bottle">默认海洋</button><button data-sea="nso">经典海洋</button>
   </div>
-  <div class="sub">默认使用 Bottle Sea。需要对比旧版浪形时可选 NSO，会暂时隐藏内陆与鱼群。</div>
+
   <h2>天气</h2>
   <div class="row scenic">
     <button data-weather="clear" class="on" aria-pressed="true">晴天</button><button data-weather="cloud">多云</button>
@@ -156,17 +181,17 @@ window.addEventListener('unhandledrejection', function (e) {
     <button data-view="cave">海洞</button>
   </div>
   <h2>村港与群岛</h2>
-  <label><input id="withTown" type="checkbox">Bottle Sea 原版村港</label>
+  <label><input id="withTown" type="checkbox">村港</label>
   <label><input id="withSea" type="checkbox">50 倍海域 · 外岛</label>
   <div class="row">
     <button data-visit="port">村港</button><button data-visit="beacon">灯塔</button>
     <button data-visit="west">西礁</button><button data-visit="east">东屿</button>
     <button data-visit="far">远海</button><button data-visit="over">群岛</button>
   </div>
-  <div id="extraNote" class="sub">点选新增机位会载入相应扩展。村港含完整建筑模型，手机首次开启需稍候。</div>
+
   <div class="row"><button id="restoreV5">关闭扩展、恢复晴天全景</button></div>
-  <h2>时间（Golden Line 原版时间轨道）</h2>
-  <label><span>时段 t</span><span class="val" id="v-tod">0.08</span></label>
+  <h2>时间</h2>
+  <label><span>时段</span><span class="val" id="v-tod">0.08</span></label>
   <input type="range" id="r-tod" min="0" max="1" step="0.002" value="0.08">
   <div class="row">
     <button id="b-play">▶ 自动推进</button>
@@ -174,19 +199,26 @@ window.addEventListener('unhandledrejection', function (e) {
     <button data-tod="0.50">🌇 黄昏</button>
     <button data-tod="0.85">🌌 入夜</button>
   </div>
-  <details><summary>渲染模块与来源</summary><div id="slots"></div></details>
-  <h2>场景实测</h2>
-  <div class="row"><button id="b-fps" type="button">FPS 显示：开</button></div>
+  <details><summary>关于场景与技术来源</summary><p>融合世界 v5.3.0 · 原创旅人、配乐及实时合成音效</p>  <div class="sub">默认使用 Bottle Sea。需要对比旧版浪形时可选 NSO，会暂时隐藏内陆与鱼群。</div>
+  <div id="extraNote" class="sub">点选新增机位会载入相应扩展。村港含完整建筑模型，手机首次开启需稍候。</div><div id="slots"></div></details>
+  <details><summary>性能与渲染</summary>
+  <div class="row"><button id="b-fps" type="button">FPS 显示：关</button></div>
   <div id="stats">—</div>
-  <div class="sub" style="margin-top:8px"><span id="backend"></span> · 海洋可在同一场景切换。</div>
+  <div class="sub" style="margin-top:8px"><span id="backend"></span></div></details>
 </div>
-<button id="paneltab" type="button" title="展开信息栏">‹ 信息</button>
-<div id="fpsbadge" style="display:block">fps — · — ms · 渲染比例 ×1.00</div>
+<button id="paneltab" type="button" title="展开设置">设置</button>
+<div id="fpsbadge" style="display:none">fps — · — ms · 渲染比例 ×1.00</div>
 <dialog id="gpuChoice" style="background:#13262e;color:#fff;max-width:min(82vw,350px);border:1px solid #ffffff40;border-radius:16px;padding:20px;line-height:1.65">
   <strong id="gpuTitle"></strong>
   <p id="gpuReason"></p>
   <div class="row"><button id="gpuStay">继续使用 WebGPU</button><button id="gpuCompat">改用 WebGL2</button></div>
 </dialog>
+<div id="surface"></div>
+<div id="travel" hidden>
+ <div id="pad" aria-label="移动摇杆"><div id="knob"></div></div>
+ <div id="moves"><button id="pace">奔跑</button><button id="rise">跳跃</button><button id="act">动作</button><button id="leave">退出</button></div>
+ <div id="poses" hidden></div>
+</div>
 <div id="cockpit" hidden>
   <output id="flyReadout"></output>
   <div class="pilots left"><button data-pilot="left" aria-label="左转">←</button><button data-pilot="right" aria-label="右转">→</button></div>
@@ -211,7 +243,7 @@ window.addEventListener('unhandledrejection', function (e) {
   }
   hide.addEventListener('click', function () { userSet = true; setCollapsed(true); });
   tab.addEventListener('click', function () { userSet = true; setCollapsed(false); });
-  if (window.matchMedia('(max-width: 640px)').matches) setCollapsed(true);
+  setCollapsed(true);
 })();
 </script>
 <script>
@@ -231,6 +263,7 @@ const PAYLOAD_B64 = "@@PAYLOAD@@";
     const detail = errs.length ? '（脚本错误：' + errs[0] + '）' : '';
     if (msgEl) msgEl.textContent = '加载失败';
     const fm = $('failmsg'); if (fm) fm.textContent = reason + detail;
+    $("spinner").hidden=true;
     const lf = $('loadfail'); if (lf) lf.style.display = 'flex';
     notify('gl-showcase-failed', reason + detail);
     console.error('[fused-world boot]', reason, errs);

@@ -1,3 +1,26 @@
+function outdoorMaterial(env,shadows){
+  return new THREE.ShaderMaterial({side:THREE.DoubleSide,
+    uniforms:atmoUniformsGLSL({...shadows,sky:{value:env}}),
+    vertexShader:`attribute vec4 paint;varying vec4 tint;varying vec3 P,N;
+      void main(){vec4 w=modelMatrix*vec4(position,1.);P=w.xyz;N=mat3(modelMatrix)*normal;
+        tint=paint;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader:ATMO_GLSL_COMMON+PBR_SUN_SHADOW_GLSL+VEG_SHADOW_GLSL+VEG_LIGHT_GLSL+`
+      varying vec4 tint;varying vec3 P,N;uniform sampler2D sky;
+      void main(){
+        vec3 n=normalize(N+vec3(.00001)),v=normalize(cameraPosition-P),l=normalize(u_lightDir);
+        if(dot(v,n)<0.)n=-n;
+        vec3 sun=u_sunColor*u_sunIntensity*vegShadow(P+l*.24+n*.06);
+        vec3 col=tint.rgb*(hemiIrr(n)*.33+u_mid*.34+u_bounce*.21+sun*max(dot(n,l),0.)*.32);
+        vec3 r=reflect(-v,n);
+        float fresnel=pow(1.-clamp(dot(n,v),0.,1.),4.);
+        vec3 skyColor=textureLod(sky,vec2(atan(r.x,-r.z)/6.283+.5,.2+.8*pow(abs(r.y),.62)),2.).rgb;
+        col=mix(col,skyColor,.04+.08*fresnel+tint.a*(.17+.56*fresnel));
+        col+=sun*(.14+.62*tint.a)*pow(max(dot(r,l),0.),65.+tint.a*73.);
+        gl_FragColor=vec4(applyAerial(col,P),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`});
+}
 // A small high-wing floatplane. Local axes: nose -Z, starboard +X, metres.
 // Sections share vertices across the longitudinal curves. The whole airframe,
 // pontoons and rigging are one draw. Only the airscrew has a separate transform.
@@ -131,27 +154,7 @@ function makeFloatplane(scene,depth,env,shadows){
     g.setAttribute('paint',new THREE.Float32BufferAttribute(coat,4));g.setIndex(indices);
     g.computeVertexNormals();g.computeBoundingSphere();return g;
   }
-  const material=new THREE.ShaderMaterial({side:THREE.DoubleSide,
-    uniforms:atmoUniformsGLSL({...shadows,sky:{value:env}}),
-    vertexShader:`attribute vec4 paint;varying vec4 tint;varying vec3 P,N;
-      void main(){vec4 w=modelMatrix*vec4(position,1.);P=w.xyz;N=mat3(modelMatrix)*normal;
-        tint=paint;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader:ATMO_GLSL_COMMON+PBR_SUN_SHADOW_GLSL+VEG_SHADOW_GLSL+VEG_LIGHT_GLSL+`
-      varying vec4 tint;varying vec3 P,N;uniform sampler2D sky;
-      void main(){
-        vec3 n=normalize(N+vec3(.00001)),v=normalize(cameraPosition-P),l=normalize(u_lightDir);
-        if(dot(v,n)<0.)n=-n;
-        vec3 sun=u_sunColor*u_sunIntensity*vegShadow(P+l*.24+n*.06);
-        vec3 col=tint.rgb*(hemiIrr(n)*.33+u_mid*.34+u_bounce*.21+sun*max(dot(n,l),0.)*.32);
-        vec3 r=reflect(-v,n);
-        float fresnel=pow(1.-clamp(dot(n,v),0.,1.),4.);
-        vec3 skyColor=textureLod(sky,vec2(atan(r.x,-r.z)/6.283+.5,.2+.8*pow(abs(r.y),.62)),2.).rgb;
-        col=mix(col,skyColor,.04+.08*fresnel+tint.a*(.17+.56*fresnel));
-        col+=sun*(.14+.62*tint.a)*pow(max(dot(r,l),0.),65.+tint.a*73.);
-        gl_FragColor=vec4(applyAerial(col,P),1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`});
+  const material=outdoorMaterial(env,shadows);
   const plane=new THREE.Mesh(geometry(),material);
   scene.add(plane);
   const caster=new THREE.Mesh(plane.geometry,new THREE.ShaderMaterial({side:THREE.DoubleSide,colorWrite:false,

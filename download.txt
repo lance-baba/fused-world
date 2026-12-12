@@ -1,7 +1,9 @@
-融合世界 v5.2.6 · SDF 海岛
+融合世界 v5.3.0 · SDF 海岛
 
-fused-world-v5.2.6.html 是单文件交付版。
-fused-world-v5.2.6-test.html 是同一场景加上 15 秒计时工具。
+fused-world-v5.3.0.html 是单文件交付版。
+fused-world-v5.3.0-test.html 是同一场景加上 15 秒计时工具。
+
+从「设置」进入徒步、下海、石桥或湖边。左侧摇杆移动，拖动画面转向，双指缩放。电脑按 WASD 移动、Shift 跑步、空格跳跃、Q 下潜、E 上浮、Esc 退出。陆地上点「动作」可切换姿势，移动后恢复。进入深水自动游泳，按住下潜或上浮。可在「设置」分别开启音乐和音效，调整总音量。
 
 v5.2.6 调整 Bottle Sea 的远景岸线、碎浪与湖湾波纹。可在飞行、七孔石桥与锦鲤机位分别查看。
 
@@ -9,25 +11,25 @@ iPhone 建议用 Safari 打开 https://lance-baba.github.io/fused-world/
 iOS「文件」应用的预览可能不会执行网页脚本。可将此 ZIP 下载至「文件」留存。
 电脑可使用现代浏览器打开 HTML。WebGPU 需要浏览器支持和安全上下文，可用 HTTPS 或 localhost 运行。
 
-进入测试版后点「信息」中的「测试 15 秒」，保持页面在前台。测试结束会显示平均 FPS、P95 帧时及起始和结束分辨率。
+进入测试版后点「设置」中的「测试 15 秒」，保持页面在前台。测试结束会显示平均 FPS、P95 帧时及起始和结束分辨率。
 主世界默认使用 WebGPU 和 Bottle Sea。动态分辨率降到底后，若帧率持续 8 秒低于 24 FPS，页面会询问是否切换到 WebGL2。只有确认后才会重新加载。设备不支持 WebGPU 或设备中断时也可选择重试或使用兼容模式。
-点「信息 → 海洋」可切换 NSO。NSO 仅支持旧海岸，切换时暂时隐藏扩展陆地。切回 Bottle Sea 可恢复。
+点「设置 → 海洋」可切换 NSO。NSO 仅支持旧海岸，切换时暂时隐藏扩展陆地。切回 Bottle Sea 可恢复。
 
-v5.2.4 从「信息 → 各地风物」切换九个新机位。轻点白鹭、梅花鹿或奶牛，观察它们的反应。轻点鱼群附近的水面，鱼会散开再聚拢。
+v5.2.4 从「设置 → 各地风物」切换九个新机位。轻点白鹭、梅花鹿或奶牛，观察它们的反应。轻点鱼群附近的水面，鱼会散开再聚拢。
 江南水乡 https://lance-baba.github.io/fused-world/scene.html?view=jiangnan
 奈良山寺 https://lance-baba.github.io/fused-world/scene.html?view=pagoda
 荷兰风车 https://lance-baba.github.io/fused-world/scene.html?view=polder
 湖中锦鲤 https://lance-baba.github.io/fused-world/scene.html?view=koi
 海湾鱼群 https://lance-baba.github.io/fused-world/scene.html?view=shoal
 
-v5.2.3 在「信息 → 内陆漫游」可选丘陵全景、葡萄庄园、七孔石桥、山顶古堡、帆船小镇。选择「飞越山谷」直接空中游览。扩展陆地默认打开，选择原海洋 NSO 时暂停显示，返回 Bottle Sea 可恢复。
+v5.2.3 在「设置 → 内陆漫游」可选丘陵全景、葡萄庄园、七孔石桥、山顶古堡、帆船小镇。选择「飞越山谷」直接空中游览。扩展陆地默认打开，选择原海洋 NSO 时暂停显示，返回 Bottle Sea 可恢复。
 内陆飞行 https://lance-baba.github.io/fused-world/scene.html?view=overland
 关闭内陆 https://lance-baba.github.io/fused-world/scene.html?land=0
 
-v5.2.2 在「信息」点「水上飞机 · 环岛飞行」从空中自动游览。按住左右箭头转弯，上下箭头升降。电脑也支持方向键或 WASD。单指拖动环视，跟飞时双指缩放。点「观景」隐藏机身，点「自动巡航」交还驾驶。点「退出」回到海岸全景。
+v5.2.2 在「设置」点「环岛飞行」从空中自动游览。按住左右箭头转弯，上下箭头升降。电脑也支持方向键或 WASD。单指拖动环视，跟飞时双指缩放。点「观景」隐藏机身，点「自动巡航」交还驾驶。点「退出」回到海岸全景。
 直达飞行 https://lance-baba.github.io/fused-world/scene.html?view=flight
 海面与草地可选「海岛」「水边」「牧场」「草地近景」。
 
-v5.2.1 可从「信息」进入农舍小猫、花径小兔和沙滩小鸭。轻点一只小动物，看它歪头、跳起或振翅。单指拖动环视，双指缩放。
-v5.2 新增风车湾、牧场、钟楼村和追鸥四个机位。「信息」内可选晴天、多云、海雾和阵雨。追鸥模式会自动跟随一只海鸥，仍可旋转和缩放。
+v5.2.1 可从「设置」进入农舍小猫、花径小兔和沙滩小鸭。轻点一只小动物，看它歪头、跳起或振翅。单指拖动环视，双指缩放。
+v5.2 新增风车湾、牧场、钟楼村和追鸥四个机位。「设置」内可选晴天、多云、海雾和阵雨。追鸥模式会自动跟随一只海鸥，仍可旋转和缩放。
 点「关闭扩展、恢复晴天全景」回到原版布局。要对比最初的清晨光线，请同时选择「金色清晨」。

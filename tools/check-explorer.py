@@ -1,0 +1,113 @@
+"""Check the explorer, audio output and touch input in Chromium. Use --compat for WebGL2."""
+from pathlib import Path
+from functools import partial
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from threading import Thread
+from playwright.sync_api import sync_playwright
+import base64
+import sys
+
+docs = Path(__file__).resolve().parents[1] / 'docs'
+handler = partial(SimpleHTTPRequestHandler, directory=str(docs))
+flags = ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader',
+         '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--use-vulkan=swiftshader',
+         '--enable-features=Vulkan', '--disable-vulkan-surface']
+pause = """Object.defineProperty(window,'__fw',{configurable:true,set(v){
+    Object.defineProperty(this,'__fw',{value:v,configurable:true});v.pause()
+}});"""
+with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() as pw:
+    Thread(target=server.serve_forever,daemon=True).start()
+    browser = pw.chromium.launch(executable_path='/usr/bin/chromium',args=flags)
+    url = f'http://127.0.0.1:{server.server_port}/scene.html?view=walk'
+    page = browser.new_page(viewport={'width':360,'height':680},has_touch=True)
+    page.set_default_timeout(150000)
+    errors = []
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    page.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
+    page.add_init_script(pause)
+    page.add_init_script("""const connect=AudioNode.prototype.connect;
+        AudioNode.prototype.connect=function(dest,...args){
+          if(dest===this.context.destination){
+            const probe=this.context.createAnalyser();
+            connect.call(this,probe);
+            window.audible=()=>{
+              const a=new Float32Array(probe.fftSize);
+              probe.getFloatTimeDomainData(a);
+              return a.some(x=>Math.abs(x)>.001);
+            };
+          }
+          return connect.call(this,dest,...args);
+        };""")
+    page.goto(url+('&backend=webgl2' if '--compat' in sys.argv else ''))
+    page.wait_for_function("window.__fusedReady || document.querySelector('dialog').open")
+    assert page.evaluate("window.__fusedReady && __fw.hero.active"),errors
+    assert not page.is_visible('#panel') and not page.is_visible('#fpsbadge')
+    assert not page.is_visible('#hint') and not page.is_visible('#loadmsg')
+    def advance(n):
+        return page.evaluate("""n=>{
+          for(let i=0;i<n;i++)__fw.hero.update(1/30);
+          return __fw.hero.state;
+        }""",n)
+    page.locator('#paneltab').tap()
+    page.locator('#music').tap()
+    page.wait_for_function("__fw.sound.context?.state==='running'")
+    page.wait_for_function("window.audible()",timeout=20000)
+    page.locator('#music').tap()
+    page.wait_for_function("__fw.sound.context.state==='suspended'")
+    page.locator('#effects').tap()
+    page.wait_for_function("__fw.sound.context.state==='running'")
+    page.evaluate('__fw.step()')
+    page.wait_for_timeout(550)
+    page.wait_for_function("window.audible()",timeout=20000)
+    assert page.evaluate("__fw.sound.enabled.effects && !__fw.sound.enabled.music")
+    page.locator('#panelhide').tap()
+    page.locator('#act').tap()
+    page.locator('#poses button').first.tap()
+    assert advance(4)['pose']=='挥手'
+    page.locator('#rise').tap()
+    assert advance(6)['air'] and not advance(35)['air']
+    pad=page.locator('#pad').bounding_box()
+    x,y=pad['x']+pad['width']/2,pad['y']+pad['height']/2
+    page.mouse.move(x,y)
+    page.mouse.down()
+    page.mouse.move(x,y-38)
+    assert advance(20)['z']<22
+    page.mouse.up()
+    page.locator('#pace').tap()
+    page.keyboard.down('w')
+    s=advance(360)
+    print('Wade',s,flush=True)
+    assert s['swimming'] and not s['air']
+    page.keyboard.up('w')
+    page.locator('#paneltab').tap()
+    page.locator('[data-view="swim"]').tap()
+    page.locator('#pace').hover()
+    page.mouse.down()
+    assert advance(45)['depth']>2
+    page.mouse.up()
+    assert page.evaluate("""()=>{
+       __fw.step();return __fw.camera.position.y<0 && __fw.renderer.domElement.toDataURL().length>14000
+    }""")
+    page.keyboard.down('e')
+    assert advance(58)['depth']==0
+    page.keyboard.up('e')
+    page.keyboard.down('s')
+    s=advance(1100)
+    page.keyboard.up('s')
+    print('Return',s,flush=True)
+    assert not s['swimming'] and s['z']>15
+    page.locator('#leave').tap()
+    assert not page.is_visible('#travel')
+    page.evaluate("__fw.setView('flight')")
+    assert page.is_visible('#cockpit')
+    page.evaluate("__fw.setView('trail')")
+    assert not page.is_visible('#cockpit') and advance(1)['y']>9
+    page.evaluate("__fw.setView('lakeside');__fw.step()")
+    assert advance(1)['y']>0
+    page.locator('#paneltab').tap()
+    page.locator('#effects').tap()
+    page.wait_for_function("__fw.sound.context.state==='suspended'")
+    assert not errors and not page.is_visible('dialog'),errors
+    browser.close()
+    server.shutdown()
+    print('OK explorer, input, diving, audio and camera transitions')

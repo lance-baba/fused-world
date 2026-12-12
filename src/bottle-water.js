@@ -223,7 +223,7 @@ const BS_COAST=BS_BEACH+`
   uniform sampler2D coast,upland;
   uniform float withLand;
   uniform float t;
-  uniform vec3 amp;
+  uniform vec3 amp,bather;
   const vec3 L=vec3(283.,61.,13.7);
   vec4 coastAt(vec2 p){
     vec2 uv=(p+vec2(192.,320.))/384.;
@@ -294,6 +294,11 @@ const BS_VERTEX=BS_COAST+`
     float wash=.032+.084*sin(beachPhase(base,c.y));
     p.y+=wash*(1.-smoothstep(.5,9.,c.y))*c.a;
     p*=smoothstep(-4.,0.,c.y)*mix(detail,1.,smoothstep(1.,32.,c.y));
+    if(bather.z>0.){
+      float r=length(base-bather.xy);
+      p*=smoothstep(.36,2.65,r);
+      p.y+=.026*sin(12.*r-6.*t)*exp(-r*1.4);
+    }
     p.xz+=base;
     vWorld=p;
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -339,6 +344,11 @@ function bottleWaterShader(){
       vec2 delta=wp.xz-tapWave.xy;
       float radius=length(delta),wave=radius-tapWave.z*1.68;
       sl+=delta/max(radius,.02)*sin(wave*27.)*exp(-wave*wave*10.)*.12*(1.-tapWave.z/2.4);
+    }
+    if(bather.z>0.){
+      vec2 offset=wp.xz-bather.xy;
+      float r=length(offset);
+      sl+=offset/max(.1,r)*cos(12.*r-6.*t)*.16*exp(-r*1.4);
     }
     vec3 N=normalize(vec3(-sl.x,1.,-sl.y));
     float NoV=dot(N,V);
@@ -466,12 +476,13 @@ function createBottleWater({renderer,scene,island,shadowUniforms,noise,detail,en
   const {d0,d1,d2,s0,s1,s2,t}=fft.uniforms;
   const uniforms=atmoUniformsGLSL({...shadowUniforms,...INLAND_MAP,...SHOAL_UNIFORMS,d0,d1,d2,s0,s1,s2,t,foamT:fft.foamT,
     u_noiseTex:{value:noise},coast:{value:bottleCoast(island)},sky:{value:env},froth:{value:detail},
-    amp:{value:new THREE.Vector3()}});
+    bather:{value:new THREE.Vector3()},amp:{value:new THREE.Vector3()}});
   const mat=new THREE.ShaderMaterial({uniforms,side:THREE.DoubleSide,
     vertexShader:BS_VERTEX,fragmentShader:bottleWaterShader()});
   const mesh=new THREE.Mesh(bottleGrid(),mat);
   mesh.name='Bottle Sea';mesh.frustumCulled=false;scene.add(mesh);
-  function update(time){
+  function update(time,actor){
+    uniforms.bather.value.set(actor.x||0,actor.z||0,actor.swimming?1:0);
     uniforms.amp.value.set(.74,.85,1).multiplyScalar(ocean.uniforms.amplitude.value/.64);
     fft.step(time);
   }
