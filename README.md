@@ -2,9 +2,17 @@
 
 [手机验收页](https://lance-baba.github.io/fused-world/) · [运行海岛](https://lance-baba.github.io/fused-world/scene.html) · [测 15 秒帧率](https://lance-baba.github.io/fused-world/test.html) · [Bottle Sea · WebGPU](https://lance-baba.github.io/fused-world/scene.html#bottle-sea) · [下载两个单文件 HTML](https://github.com/lance-baba/fused-world/raw/refs/heads/main/docs/fused-world-v5.1.zip)
 
-![可选的村港机位](docs/release-port.png)
-
 默认进入 v5 全景。主场景使用 WebGL2，保留原版的 NeuralSpecOcean 海洋、Golden Line 大气、草地、树木和动态阴影。Bottle Sea 的原生 WebGPU 入口独立运行，切换时会重新载入页面。
+
+## 竖屏截图
+
+下图来自云端浏览器的 402 × 874 竖屏布局。轻点图片查看原图。
+
+| 默认海岸 | 可选村港 |
+|:---:|:---:|
+| [![海岸、林地和海面](docs/mob-panorama.png)](https://raw.githubusercontent.com/lance-baba/fused-world/refs/heads/main/docs/mob-panorama.png) | [![村港、帆船和防波堤](docs/mob-port.png)](https://raw.githubusercontent.com/lance-baba/fused-world/refs/heads/main/docs/mob-port.png) |
+
+[西礁](docs/mob-west.png) · [群岛俯瞰](docs/mob-over.png) · [村港横屏](docs/release-port.png) · [下载全部对照截图](https://github.com/lance-baba/fused-world/raw/refs/heads/main/docs/v5.1-proof.zip)
 
 ## iPhone 验收
 
