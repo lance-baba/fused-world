@@ -33,7 +33,7 @@ payload=base64.b64encode(gzip.compress(code.encode(),compresslevel=9,mtime=0))
 html=(here/'shell.html').read_bytes().replace(b'@@PAYLOAD@@',payload)
 files=engine+local+[here/p for p in ('build.py','bank.json','shell.html','README.md','check.py')]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 out.mkdir(parents=True,exist_ok=True)
-for name,data in [('index.html',html),('windvale-0.1.2.zip',archive([('windvale-0.1.2.html',html),('README.md',(here/'README.md').read_bytes())])),('source-0.1.2.zip',archive((str(p.relative_to(base)),p.read_bytes()) for p in files))]:
+for name,data in [('index.html',html),('windvale-0.1.3.zip',archive([('windvale-0.1.3.html',html),('README.md',(here/'README.md').read_bytes())])),('source-0.1.3.zip',archive((str(p.relative_to(base)),p.read_bytes()) for p in files))]:
     if '--check' in sys.argv:assert (out/name).read_bytes()==data,name
     else:(out/name).write_bytes(data)
     print(name,len(data))

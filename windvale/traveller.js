@@ -53,6 +53,27 @@ function makeTraveller(scene,floor,role=0){
     coat=[0x205875,0xffe9bd,0x986146][role],trim=[0xe24524,0x26826c,0x223f51][role],denim=[0x293651,0x4d5344,0x453431][role],
     leather=0x623c33,canvas=0x465e57,sole=0x292522,binding=0x273e39,webbing=0x46332b;
   const body=joint(rig,0,0,0),head=joint(body,0,.612,0);
+  // Hand-cut panels anchored to the joint. The cross section follows the
+  // taper and the seam without introducing another mesh or material.
+  function braid(node,col,path,depth=.54){
+    const start=paint.length/4,p=[],n=[],dye=inkRGB(col),steps=6;
+    for(let j=0;j<path.length;j++){
+      const [x,y,z,w]=path[j],a=path[max(0,j-1)],b=path[min(j+1,path.length-1)];
+      const dir=new V(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
+      const u=new V(dir.y,-dir.x,0).normalize(),v=new V().crossVectors(dir,u);
+      for(let i=0;i<steps;i++){
+        const t=TAU*i/steps,c=cos(t),r=sin(t);
+        const f=u.clone().multiplyScalar(c).addScaledVector(v,r*depth);
+        const h=u.clone().multiplyScalar(c*depth).addScaledVector(v,r).normalize();
+        p.push(x+w*f.x,y+w*f.y,z+w*f.z);n.push(h.x,h.y,h.z);
+        paint.push(...tint(dye,.89+.17*abs(c)),3);
+        const k=start+j*steps+i,l=start+j*steps+(i+1)%steps;
+        if(j)indices.push(k-steps,k,l,l,l-steps,k-steps);
+      }
+    }
+    parts.push({node,p,n,offset:3*start});
+  }
+  const plume=joint(head,.072,.236,.061);
   form(rig,denim,0,-.006,0,.175,.11,.115);
   sew(body,coat,0,0,[
     [.006,.156,.106,0,.56],[.021,.192,.132,0,.7],[.047,.195,.134],
@@ -97,12 +118,39 @@ function makeTraveller(scene,floor,role=0){
     sew(body,0x324f56,0,-.069,[[-.236,.205,.115],[-.212,.206,.121],[.317,.185,.094],[.364,.154,.088]],.52);
     sew(body,0xc48b52,0,-.069,[[-.223,.212,.116],[-.203,.211,.129]],.52);
   }else{
-    form(head,0x22233a,.009,.27,.071,.076,.073,.078);
-    form(head,0xffb937,.009,.236,.077,.079,.023,.083);
+    // A loose knot with two kingfisher plumes, framing the cheekbones.
+    form(head,hair,0,.273,.082,.075,.076,.086,.32,.13);
+    sew(head,0xc43a24,0,.072,[[.212,.084,.099],[.232,.089,.105],[.25,.082,.096]],.93);
+    for(const h of [.22,.246])sew(head,gold,0,.072,[[h,.089,.106],[h+.008,.089,.106]]);
+    for(let j=-3;j<=3;j++){
+      const x=j*.024,z=.156-j*j*.003;
+      braid(head,j%2?0x34354f:0x24223d,[[x*.57,.253,.092,.019],[x,.19,z-.02,.042],
+        [x+.009,.106,z,.032],[x+.019,.054,z-.013,.026],[x+.028,.017+.015*cos(j*5),z-.028,.002]]);
+    }
+    for(const side of [-1,1]){
+      braid(head,0x252540,[[side*.061,.256,-.039,.043],[side*.093,.17,-.062,.041],
+        [side*.097,.116,-.073,.026],[side*.093,.056,-.072,.017],[side*.082,.021,-.1,.001]]);
+      braid(head,0x3a3956,[[side*.026,.281,.086,.024],[side*.084,.232,.076,.024],
+        [side*.122,.152,.045,.018],[side*.108,.086,.026,.001]]);
+    }
+    for(let j=-2;j<=2;j++){
+      const u=j*.034;
+      braid(head,j%2?0x393754:hair,[[u*.66-.034,.256,-.064,.03],[u-.013,.217,-.11,.038],
+        [u+.004,.188,-.122+u*u*5,.026],[u+.024,.148-.019*cos(2*j),-.129+u*u*5,.001]]);
+    }
+    for(let j=0;j<2;j++){
+      const w=j?.155:.096,h=j?.08:.144;
+      braid(plume,j?0xed672c:0x24aca6,[[0,0,0,.009],[w*.45,h*.48,.012,.032],
+        [w*.82,h*.77,.02,.022],[w,h,.028,.001]],.32);
+      braid(plume,0xffdd77,[[0,0,.008,.005],[w*.59,h*.59,.028,.004],[w,h,.031,.001]]);
+    }
+    form(plume,gold,0,0,.017,.023,.023,.018);
   }
-  for(let i=-3;i<=3;i++)form(head,hair,i*.023,.131,.097,.036,.108,.054,-.22+i*.09);
-  form(head,hair,-.089,.145,-.077,.045,.104,.043,.22);
-  form(head,hair,.089,.154,-.073,.032,.079,.052,.21);
+  if(role){
+    for(let i=-3;i<=3;i++)form(head,hair,i*.023,.131,.097,.036,.108,.054,-.22+i*.09);
+    form(head,hair,-.089,.145,-.077,.045,.104,.043,.22);
+    form(head,hair,.089,.154,-.073,.032,.079,.052,.21);
+  }
   for(const s of [-1,1])form(head,0xffd360,s*.105,.079,.0,.012,.024,.015);
   sew(body,0x163658,0,0,[[-.116,.234,.156],[-.087,.231,.153],[.107,.18,.125]],.88,16);
   sew(body,0xf5ad42,0,0,[[-.113,.235,.157],[-.09,.233,.156]],.88,16);
@@ -114,8 +162,28 @@ function makeTraveller(scene,floor,role=0){
   sew(body,0xffb24c,0,0,[[.342,.213,.154],[.363,.223,.158]],.86,16);
   form(body,0xfec359,0,.437,.166,.051,.058,.014);
   form(body,0x1d6767,0,.437,.173,.031,.037,.016);
+  if(!role){
+    // Folded ochre lining and scalloped embroidery on the vermilion mantle.
+    for(const side of [-1,1]){
+      for(let i=0;i<3;i++){
+        const x=side*(.029+.056*i),z=-.164+.009*i*i;
+        braid(body,0xffcc64,[[x-.027,.411,z-side*.006*i,.003],[x,.378,z,.008],[x+.027,.411,z+side*.006*i,.003]]);
+      }
+      braid(body,0xb32d24,[[side*.169,.515,-.111,.013],[side*.106,.505,-.154,.031],[0,.476,-.165,.008]]);
+      braid(body,leather,[[side*.179,.365,-.103,.018],[side*.138,.256,-.116,.023],[side*.069,.121,-.142,.017]]);
+    }
+    form(body,gold,0,.469,-.175,.046,.048,.012);
+    form(body,0x167878,0,.469,-.185,.032,.034,.012);
+    form(body,0xb6ffdc,.008,.48,-.198,.009,.012,.003);
+    form(body,gold,0,.086,-.148,.046,.041,.012);
+    form(body,0x683427,0,.086,-.158,.028,.026,.009);
+    for(let j=-1;j<=1;j++)for(const side of [-1,1]){
+      const x=j*.073,z=side*(.16-.006*j*j);
+      braid(body,0x65b5aa,[[x-.031,-.024,z-.004*x*side,.003],[x,-.068,z,.009],[x+.031,-.024,z-.004*x*side,.003]]);
+    }
+  }
   const scarf=joint(body,-.113,.54,.165),tail=joint(scarf,0,-.243,.068);
-  const satchel=joint(body,.026,.155,.156);
+  const satchel=joint(body,.026,.155,.156),needle=joint(satchel,0,.142,.141);
   if(!role){
     sew(scarf,0xe43c26,0,0,[[-.25,.07,.015,.068],[-.12,.074,.021,.06],[.01,.061,.036]],.55,8);
     sew(tail,0xf2522d,0,0,[[-.34,.011,.006,.108],[-.248,.074,.012,.064],[0,.066,.019]],.61,8);
@@ -135,7 +203,20 @@ function makeTraveller(scene,floor,role=0){
     }
     form(satchel,gold,0,.142,.119,.049,.049,.013);
     form(satchel,0x194045,0,.142,.131,.037,.037,.007);
-    form(satchel,ivory,0,.142,.14,.009,.031,.004);
+    for(let i=0;i<8;i++){
+      const a=i*PI/4;
+      braid(satchel,ivory,[[.025*sin(a),.142+.025*cos(a),.139,.002],[.034*sin(a),.142+.034*cos(a),.139,.004]]);
+    }
+    for(const d of [-1,1])braid(needle,d===1?0xff6740:ivory,[[0,0,0,.011],[0,d*.032,0,.0001]]);
+    // Blanket bound above the map case with two leather loops.
+    const roll=joint(satchel,-.022,.268,.04);roll.rotation.z=PI/2;
+    sew(roll,0x5b9784,0,0,[[-.178,.008,.008],[-.176,.052,.054],[-.151,.055,.058],[0,.048,.05],[.15,.056,.058],[.176,.05,.05],[.178,.001,.001]],1,10);
+    for(const side of [-1,1]){
+      const u=.096*side;
+      sew(roll,0x693520,0,0,[[u-.014,.055,.058],[u+.014,.055,.058]],1,10);
+      form(roll,0xffbf68,0,u,.055,.009,.012,.005);
+      sew(roll,0xeac47d,0,0,[[side*.151,.057,.059],[side*.161,.056,.058]],1,10);
+    }
     sew(satchel,0xffd788,.15,.024,[[.019,.027,.027],[.298,.031,.031],[.301,.006,.006]]);
     for(const h of [.092,.164,.231])sew(satchel,leather,.15,.024,[[h,.037,.037],[h+.015,.037,.037]]);
     for(const h of [-.232,-.208])sew(tail,0xffba44,0,.066,[[h,.055,.014,.02],[h+.012,.057,.014,.02]],.55,8);
@@ -146,9 +227,10 @@ function makeTraveller(scene,floor,role=0){
   for(const side of [-1,1]){
     const x=side*.106;
     const eye=joint(head,0,.123,0);eyes.push(eye);
-    form(eye,0x522f21,side*.042,0,-.112,.015,.009,.007);
-    form(eye,0x251a17,side*.042,0,-.118,.006,.007,.003);
-    form(eye,0xffe9be,side*.04,.003,-.121,.002,.002,.001);
+    form(eye,0xffebcb,side*.042,0,-.113,.019,.011,.005);
+    form(eye,0x633628,side*.041,0,-.116,.011,.011,.004);
+    form(eye,0x251a17,side*.041,0,-.119,.007,.008,.003);
+    form(eye,0xffe9be,side*.038,.004,-.122,.003,.003,.001);
     form(head,hair,side*.042,.142,-.111,.022,.0047,.005);
     form(head,skin,side*.101,.099,.002,.017,.031,.019);
 
@@ -176,6 +258,19 @@ function makeTraveller(scene,floor,role=0){
     sew(foot,sole,0,-.047,[[-.094,.002,.003],[-.091,.072,.139],[-.082,.08,.147],[-.057,.08,.147],
       [-.052,.077,.144,0,1.5]],.68);
     for(let i=0;i<3;i++)form(foot,0x926639,0,.021+i*.009,-.113+i*.017,.049,.005,.006);
+    if(!role){
+      // Split gloves, brass cuff clasps and layered gaiters.
+      sew(arm,0x164261,0,0,[[-.195,.075,.078],[-.13,.073,.077],[-.091,.083,.086]],1,10);
+      for(const h of [-.192,-.165])sew(arm,gold,0,0,[[h,.076,.079],[h+.009,.076,.079]],1,10);
+      sew(elbow,leather,0,0,[[-.235,.053,.056],[-.174,.061,.066],[-.094,.067,.075]],1,10);
+      for(const h of [-.198,-.132])sew(elbow,0xd8893f,0,0,[[h,.067,.074],[h+.013,.067,.074]],1,10);
+      form(elbow,0x492c29,0,-.274,0,.042,.061,.053);
+      for(let f=-1;f<=1;f++)form(elbow,skin,0,-.333,-.024*f,.027,.031,.016);
+      sew(knee,0x703d29,0,0,[[-.359,.071,.081],[-.292,.073,.079],[-.146,.086,.092],[-.104,.084,.089]],.92,10);
+      sew(knee,0x98562d,0,0,[[-.139,.092,.098],[-.088,.087,.096]],1,10);
+      for(const h of [-.139,-.31])sew(knee,0xe59d4e,0,0,[[h,.089,.096],[h+.014,.089,.096]],1,10);
+      for(const d of [-1,1])braid(knee,0xbe7546,[[d*.041,-.144,.084,.01],[0,-.205,.09,.012],[-d*.044,-.274,.073,.01]]);
+    }
     limbs.push({side,arm,elbow,hip,knee,foot});
   }
   const g=new THREE.BufferGeometry(),size=paint.length/4*3;
@@ -240,9 +335,11 @@ function makeTraveller(scene,floor,role=0){
     body.position.z=.004*ease*Math.sin(t*1.45);
     rot(body,swim?0:-.145*m+.018*sin(t*2),swing*.15+ease*.067*sin(.76*t+.74),-weight);
     rot(head,swim?.68:s.climb?.27:.05+.043*sin(t*2.7)*ease,.09*sin(t)+ease*.15*sin(.88*t+1.1)-(s.glance||0),weight);
+    needle.rotation.z=-s.face;
+    rot(plume,.14*sin(t*3.7)+m*.38,0,.06*cos(t*4.43)-.2*m);
     rot(satchel,-.024+.054*swing,.032*sin(phase)*m,-.041*swing);
-    rot(scarf,-.5-m*.61-.094*sin(t*5)-(s.glide?.48:0),.27*s.bank,-.7+.18*cos(t*3));
-    rot(tail,.32*sin(t*6)+.24*s.land,.4*sin(t*4)-.49*s.bank,-.37+.33*cos(t*5));
+    rot(scarf,-.5-m*.61-.094*sin(t*5)-(s.glide?.48:0),.27*s.bank,-.63+.15*cos(t*3));
+    rot(tail,.32*sin(t*6)+.24*s.land,.4*sin(t*4)-.49*s.bank,-.13+.29*cos(t*5));
     for(const {side,arm,elbow,hip,knee,foot} of limbs){
       const f=side*swing,cycle=phase+(side<0?Math.PI:0);
       let leg=f*.54*pace,bend=.06+.18*m+Math.max(0,-Math.cos(cycle))*m*(s.running?1.1:.62);

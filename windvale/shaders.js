@@ -6,15 +6,18 @@ const common=`
 uniform float uTime,evening;
 uniform vec3 heroPos;
 uniform sampler2D grain,shadowTex,fieldMap;
-uniform mat4 sunMatrix;
+uniform mat4 sunMatrix,duskVP;
+uniform sampler2D duskDepth;
 uniform sampler2D bodyShadow;
 uniform mat4 bodyVP;
+uniform vec3 sun;
 float travellerLight(vec3 p){
-  vec2 uv=(bodyVP*vec4(p,1.)).xy*.5+.5;
-  if(max(abs(uv.x-.5),abs(uv.y-.5))>.498||p.y>heroPos.y+.46)return 1.;
-  return textureLod(bodyShadow,uv,0.).r;
+  vec3 q=(bodyVP*vec4(p,1.)).xyz*.5+.5;
+  float edge=max(abs(q.x-.5),abs(q.y-.5));
+  if(edge>.498)return 1.;
+  vec2 z=textureLod(bodyShadow,q.xy,0.).rg;
+  return 1.-.93*smoothstep(.00025,.0016,q.z-dot(z,vec2(1.,1./255.)))*(1.-smoothstep(.39,.499,edge));
 }
-const vec3 sun=vec3(-.616,.675,-.403);
 vec3 haze(vec3 color, vec3 p){
   vec3 d=p-cameraPosition;
   float r=length(d);
@@ -30,12 +33,29 @@ vec3 haze(vec3 color, vec3 p){
   air=mix(air,mist,layer*.36);
   return mix(color,air,min(.944,.86*k+.21*low+.068*layer));
 }
-float shadowAt(vec3 p){
-  vec3 q=(sunMatrix*vec4(p,1.)).xyz*.5+.5;
+float exposure(vec3 p,vec3 q,vec3 data){
   if(max(abs(q.x-.5),abs(q.y-.5))>.499)return 1.;
-  vec4 v=textureLod(shadowTex,q.xy,0.);
-  float z=dot(v.rg,vec2(1.,1./255.));
-  return 1.-smoothstep(.0003,.0018,q.z-z);
+  float blocked=smoothstep(.00034,.00166,q.z-dot(data.rg,vec2(1.,1./255.)));
+  // Blue stores whether the first occluder is a tree canopy.
+  if(blocked*data.b>.01){
+    vec2 leaf=(p.xz-p.y*sun.xz/sun.y)*.097;
+    leaf+=.013*vec2(sin(p.z*.74+1.43*uTime),cos(.79*p.x+.96*uTime));
+    vec2 gaps=textureLod(grain,leaf,0.).rg;
+    blocked*=1.-data.b*(.045+.7*smoothstep(.584,.755,.38*gaps.x+.62*gaps.y));
+  }
+  return 1.-blocked;
+}
+float shadowAt(vec3 p){
+  float a=1.,b=1.;
+  if(evening<.999){
+    vec3 q=(sunMatrix*vec4(p,1.)).xyz*.5+.5;
+    a=exposure(p,q,textureLod(shadowTex,q.xy,0.).rgb);
+  }
+  if(evening>.001){
+    vec3 q=(duskVP*vec4(p,1.)).xyz*.5+.5;
+    b=exposure(p,q,textureLod(duskDepth,q.xy,0.).rgb);
+  }
+  return mix(a,b,evening);
 }
 float cloud(vec2 p){
   return smoothstep(.24,.65,textureLod(grain,p*.0037+vec2(.004*uTime,.0),1.).r);
@@ -49,8 +69,11 @@ vec3 light(vec3 pigment, vec3 n,vec3 p,float visibility){
   return lit*mix(vec3(1.),vec3(1.06,.69,.64),evening)+vec3(.038,.058,.104)*(1.-side);
 }
 `;
-shader('cast',`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-`void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*255.),0.,1.);}`,true);
+shader('cast',`attribute vec4 paint;
+varying float leaves;
+void main(){leaves=1.-step(.49,abs(paint.a-2.));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+`varying float leaves;
+void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*255.),leaves,1.);}`,true);
 shader('sky',`varying vec3 ray;
 void main(){ray=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=p.xyww;}`,common+`
 varying vec3 ray;
@@ -61,7 +84,7 @@ void main(){
   sky=mix(sky,vec3(.074,.302,.651),smoothstep(.19,.79,elev));
   vec3 dusk=mix(vec3(1.,.742,.427),vec3(.368,.294,.569),smoothstep(-.04,.49,elev));
   sky=mix(sky,dusk,evening);
-  vec3 star=normalize(vec3(-.55,.38-.261*evening,-.82));
+  vec3 star=sun;
   float glow=max(dot(d,star),0.);
   sky+=vec3(.44,.254,.139)*pow(glow,9.)+vec3(.46,.4,.22)*pow(glow,150.);
   vec2 p=d.xz/(max(d.y,.015)+.155)*.205+vec2(.0032*uTime,.38);
@@ -82,7 +105,17 @@ void main(){
   sky+=vec3(1.,.888,.628)*smoothstep(.99868,.9992,glow);
   gl_FragColor=vec4(sky,1.);
 }`);
-const surfaceV=`
+const pressure=`
+uniform sampler2D pressureMap;
+uniform vec2 patchOrigin;
+vec3 windTrail(vec2 point){
+  vec2 delta=point-patchOrigin;
+  if(max(abs(delta.x),abs(delta.y))>9.94)return vec3(0.);
+  vec3 mark=textureLod(pressureMap,delta*.05+.5,0.).rgb;
+  return vec3((mark.rg*2.-1.)*mark.b,mark.b);
+}
+`;
+const surfaceV=pressure+`
 uniform float uTime;
 attribute vec4 paint;
 varying vec3 P,N;
@@ -96,8 +129,11 @@ void main(){
   }
   if(paint.w>10.5&&paint.w<11.5){
     float wind=sin(p.x*.52+p.z*.32-uTime*2.7);
-    p.x+=.039*wind;
-    p.z+=.024*sin(p.x*1.31+2.11*uTime);
+    vec3 trail=windTrail(p.xz);
+    float tip=clamp((paint.w-10.6)*2.5,0.,1.);
+    p.x+=tip*(.067*wind+.273*trail.x);
+    p.z+=tip*(.024*sin(p.x*1.31+2.11*uTime)+.273*trail.y);
+    p.y-=tip*.165*trail.z;
   }
   cloth=p.xz;
   hue=paint;
@@ -118,7 +154,7 @@ void main(){
   vec2 uv=P.xz+P.y*vec2(.46,.28);
   vec4 marks=texture2D(grain,uv*.082);
   float fine=texture2D(grain,uv*.452).g;
-  float shade=shadowAt(P+n*.2+sun*.13);
+  float shade=shadowAt(P+n*.19+sun*.18);
   shade*=.64+.36*cloud(P.xz);
   if(kind<.5){
     // Worn stone. Broad strata get broken edges, lichen catches on ledges.
@@ -148,7 +184,9 @@ void main(){
     float along=clamp(dot(P-cameraPosition,toHero)/max(.001,dot(toHero,toHero)),0.,1.);
     if(distance(P,cameraPosition+along*toHero)<mix(.73,1.06,along))discard;
     float leaf=texture2D(grain,uv*.268).r;
-    base*=.79+.16*marks.g+.207*smoothstep(.49,.52,leaf);
+    float fleck=smoothstep(.463,.551,leaf*.73+.27*fine);
+    base*=.747+.18*marks.g+.265*fleck;
+    base+=vec3(.14,.114,.016)*fleck*max(.0,n.y);
     n=normalize(n+vec3(.5-leaf,.45,.5-marks.g)*.67);
     shade=.39+.61*shade;
   }
@@ -176,9 +214,16 @@ void main(){
     base*=.71+.38*texture2D(grain,floor(tile)/19.).r+.21*fine-.266*edge;
   }
   vec3 result=light(base,n,P,shade);
+  if(kind>1.5&&kind<2.5){
+    float through=pow(max(.0,dot(-v,sun)),3.);
+    result+=base*vec3(.79,.64,.15)*through*(.55+.45*fine);
+  }
   if(kind>2.5&&kind<3.5){
     float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
-    result+=vec3(.17,.26,.25)*rim;
+    float edge=smoothstep(-.38,.48,dot(n,sun));
+    result+=mix(vec3(.12,.204,.264),vec3(.57,.415,.164),edge)*rim;
+    result+=base*vec3(.119,.141,.124)*max(0.,-n.y);
+    result=mix(result,result*vec3(.83,.87,1.04),.37*(1.-edge));
   }
   if(kind>3.5&&kind<4.5)result=base*(1.+.09*sin(3.5*uTime+P.y));
   if(kind>11.5&&kind<12.5){
@@ -206,35 +251,41 @@ void main(){
   }
   gl_FragColor=vec4(haze(result,P),1.);
 }`);
-shader('grass',common+`
+shader('grass',common+pressure+`
 attribute vec4 sprig;
 uniform sampler2D landMap;
 varying vec3 rgb;
 void main(){
-  vec2 tile=floor((heroPos.xz-sprig.xy)/38.+.5)*38.+sprig.xy;
+  float span=sprig.w<0.?16.:38.;
+  vec2 tile=floor((heroPos.xz-sprig.xy)/span+.5)*span+sprig.xy;
   vec4 root=textureLod(landMap,(tile+vec2(192.5))/385.,0.);
   float y=dot(root.rg,vec2(128.,128./255.))-32.;
   float r=sprig.z,t=position.y;
-  float farK=smoothstep(10.5,18.9,length(heroPos.xz-tile));
+  float gap=distance(heroPos.xz,tile);
+  float farK=smoothstep(span*.289,span*.494,gap);
   vec2 field=textureLod(fieldMap,tile/384.+.5,0.).rg;
   float h=(.092+.43*r)*root.b*(1.-farK)*(1.-field.y);
   if(h<.032||root.b<.12||y<.32||farK>=.999){gl_Position=vec4(3.,3.,3.,1.);rgb=vec3(0.);return;}
   vec3 p=vec3(tile.x,y-.044,tile.y);
   vec3 v=normalize(cameraPosition-p);
+  float bladeSeed=abs(sprig.w);
   float gust=sin(tile.x*.52+tile.y*.32-uTime*2.7)+.43*sin(tile.x*1.2-uTime*4.);
-  vec2 wind=vec2(.21+.22*gust,.07*gust)+vec2(cos(31.*r),sin(r*31.))*.38;
-  vec2 away=tile-heroPos.xz;
-  wind+=away*(1.-smoothstep(.07,.9,length(away)))*2.2;
+  float ripple=smoothstep(.22,.85,sin(dot(tile,vec2(.84,.51))-uTime*2.31));
+  vec2 wind=vec2(.13+.22*gust+.18*ripple,.07*gust)+vec2(cos(31.*bladeSeed),sin(bladeSeed*31.))*.327;
+  vec3 trail=windTrail(tile);
+  wind=wind*(1.-.76*trail.z)+1.42*trail.xy;
+  float lean=min(.84,dot(wind,wind)*.27+.61*trail.z);
   p.xz+=wind*t*t*h;
-  p.xz+=normalize(vec2(v.z,-v.x)+.00001)*position.x*(.009+.016*r);
-  p.y+=t*h*(1.-dot(wind,wind)*.24);
+  p.xz+=normalize(vec2(v.z,-v.x)+.00001)*position.x*(.006+.013*r);
+  p.y+=t*h*(1.-lean);
   vec3 base=mix(vec3(.108,.377,.22),vec3(.584,.767,.212),root.a);
   base=mix(base,vec3(.94,.699,.325),.54*smoothstep(31.,56.,tile.x)*(1.-smoothstep(-6.,39.,tile.y)));
   base=mix(base,vec3(.795,.863,.37),.42*r);
   float vis=shadowAt(vec3(tile.x,y+.27,tile.y))*(.64+.36*cloud(tile));
   vis*=travellerLight(vec3(tile.x,y+.12,tile.y));
   rgb=light(base*(.57+.64*t),vec3(.0,1.,.0),p,vis);
-  rgb+=vec3(.12,.096,.024)*t*t*vis*r;
+  rgb+=vec3(.174,.149,.046)*t*t*vis*(r+.57*ripple);
+  rgb=mix(rgb,rgb*vec3(.69,.83,.87),.81*trail.z);
   rgb=haze(rgb*(1.-field.r*.63),p);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`,`varying vec3 rgb;void main(){gl_FragColor=vec4(rgb,1.);}`);
@@ -291,7 +342,7 @@ void main(){
   c*=.62+.38*shadowAt(P)*travellerLight(P);
   c=mix(c,reflected,(.29+.52*fresnel)*smoothstep(.03,1.,depth));
   c+=vec3(.073,.104,.102)*smoothstep(.495,.643,wave.g*.51+ripple.r*.49);
-  float shine=max(0.,dot(R,normalize(vec3(-.55,.38-.261*evening,-.82))));
+  float shine=max(0.,dot(R,sun));
   c+=vec3(1.,.812,.531)*(.68*pow(shine,52.)+.89*pow(shine,470.));
   float foam=depth+.105*sin(2.*uTime+p.x*.61+wave.r*2.)-.11*chop.y;
   float aa=min(.16,fwidth(foam));
@@ -325,7 +376,9 @@ void main(){
   eye.xy+=corner+vec2(.134*gust,.062*sin(uTime*2.1+p.x*.84));
   atlas=vec2(.25+.5*frond.w+.246*sign(s.x),.5+.493*sign(s.y));
   float shadow=shadowAt(p+sun*.41);
-  float value=(.78+.22*shadow)*(.82+.16*cloud(p.xz));
+  float back=pow(max(0.,dot(sun,normalize(p-cameraPosition))),3.);
+  float value=(.71+.31*shadow)*(.8+.23*cloud(p.xz))+.35*back;
+  value*=1.+.08*sign(s.y);
   ink=haze(dye*value*mix(vec3(1.19,1.121,.961),vec3(1.22,.761,.54),evening),p);
   gl_Position=projectionMatrix*eye;
 }`,`uniform sampler2D foliage;
@@ -334,10 +387,10 @@ varying vec2 atlas;
 void main(){
   vec4 leaf=texture2D(foliage,atlas);
   if(leaf.a<.41)discard;
-  gl_FragColor=vec4(ink*(.732+.359*leaf.r),1.);
+  gl_FragColor=vec4(ink*(.753+.399*leaf.r),1.);
 }`);
 shader('silhouette',`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-`void main(){gl_FragColor=vec4(0.,0.,0.,1.);}`,true);
+`void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*255.),0.,1.);}`,true);
 shader('wings',common+`
 attribute vec4 paint;
 varying vec3 pigment;

@@ -27,12 +27,40 @@ def play(browser, base, gl):
         assert js('!!wv.renderer.isWebGPU') == (not gl)
 
     ready()
+    # A footprint survives takeoff and decays in world space. No new
+    # pressure under the airborne courier, even while moving horizontally.
+    assert js("""()=>{
+      const {uniforms:u,s,frame}=wv;
+      const at=(x,z)=>{
+        const a=u.patchOrigin.value;
+        const i=Math.floor((x-a.x)*6.4+64),j=Math.floor((z-a.y)*6.4+64);
+        return u.pressureMap.value.image.data[4*(i+j*128)+2];
+      };
+      const {x,z}=s;
+      if(at(x,z)<140)return false;
+      Object.assign(s,{x:x+2,y:s.y+54,air:true});
+      frame(.17);
+      if(at(x,z)<140||at(x+2,z)>0)return false;
+      frame(2.2);
+      return s.air&&at(x,z)===0&&at(x+2,z)===0;
+    }""")
+    tap('chart')
+    tap('home')
     tap('settings')
     tap('effects')
     tap('music')
     tap('dusk')
     tap('quality')
     tap('close')
+    assert js("""()=>{
+      const u=wv.uniforms;
+      const day=u.sun.value.y;
+      wv.frame(.31);
+      const target=u.duskDepth.value;
+      wv.frame(.02);
+      return u.sun.value.y<day && u.duskDepth.value===target && target!==u.shadowTex.value;
+    }""")
+    print('Grass recovery and dusk shadows OK', flush=True)
     tap('jump')
     assert js('wv.s.air && !wv.s.glide')
     tap('jump')

@@ -1,8 +1,15 @@
-# 风铃群岛 Windvale · v0.1.2
+# 风铃群岛 Windvale · v0.1.3
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=012) · [五组画面对比](https://lance-baba.github.io/fused-world/windvale/compare-012.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.2.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.2.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=013) · [六组画面对比](https://lance-baba.github.io/fused-world/windvale/compare-013.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.3.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.3.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.3 林间暮光
+
+- 在启程坡用双指拉近镜头，绕到旅人正面看绣边、青石胸针与护腕，背后能看到毯卷、罗盘和羽饰。向左走进树荫，抬头可以看见枝梢和随风晃动的叶簇。
+- 在草坡奔跑后停步，花草会沿来路弯下，再慢慢回弹。鹿和村民走过草丛也会留下短暂的痕迹。
+- 在设置中切换黄昏，观察斜阳、云影和树下的光斑。走到风车附近，叶片的影子会扫过草地。
+- 本版沿用风铃和送信存档。[下载 v0.1.2](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.2.zip) · [v0.1.1 与 v0.1.2 对比](https://lance-baba.github.io/fused-world/windvale/compare-012.html)
 
 ## v0.1.2 麦穗来信
 
@@ -48,7 +55,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.2.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.3.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -59,7 +66,9 @@ python3 windvale/build.py --gpu
 
 ranges.js 生成远山与近景岩壁，wildlife.js 负责鹿的骨架和避让，village-life.js 负责居民、摊位及上升气流。details.js 负责建筑细节、枝叶、近地植被、投影与反射。倒影使用独立低分辨率相机，随视点变化更新，水面波纹逐帧计算。水中不会映出所有动态物件。画面对比页及 WebP 截图为独立验收资料，游戏不加载它们。
 
-自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证交互、攀爬、游泳、滑翔、气流、鹿群反应、送信、存档、传送与重置。帧率请以设备实测为准。
+草叶总数为 36,000，其中 9,000 株用于补充近景。花草在旅人周围 20 米见方的区域内读取 128 × 128 的足迹纹理，按世界坐标记录约 2.26 秒。白昼和黄昏各有一张静态阴影贴图，黄昏贴图首次切换时生成，此后复用。移动物体的阴影贴图每帧更新，范围为旅人附近 18 米见方的光源投影平面。
+
+自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证草地恢复、黄昏投影复用、交互、攀爬、游泳、滑翔、气流、鹿群反应、送信、存档、传送与重置。帧率请以设备实测为准。
 
 ```sh
 python3 windvale/check.py

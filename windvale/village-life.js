@@ -7,7 +7,7 @@ function residents(scene){
   ];
   return paths.map((route,i)=>{
     const rig=makeTraveller(scene,bed,i+1);
-    const person={...route,y:bed(route.x,route.z),time:0,phase:0,face:PI,land:0,ring:0,bank:0,
+    const person={...route,mesh:rig.mesh,y:bed(route.x,route.z),time:0,phase:0,face:PI,land:0,ring:0,bank:0,
       motion:0,wave:0,glance:0};
     const g=batch();
     g.lathe(0,0,0,[[-.137,0],[0,.087],[.138,0]],6,0xffdb76,4);

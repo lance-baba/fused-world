@@ -176,7 +176,10 @@ function leafAtlas(){
     a.save();a.translate(x,y);a.rotate(angle);
     const light=floor(132+122*r());
     a.fillStyle='rgb('+light+',190,72)';
-    a.beginPath();a.moveTo(0,0);a.quadraticCurveTo(.32*len,w,len,0);a.quadraticCurveTo(.52*len,-w,0,0);a.fill();a.restore();
+    a.beginPath();a.moveTo(0,0);a.quadraticCurveTo(.32*len,w,len,0);a.quadraticCurveTo(.52*len,-w,0,0);a.fill();
+    a.fillStyle='rgb('+floor(light*.65)+',153,57)';
+    a.beginPath();a.moveTo(0,0);a.quadraticCurveTo(.32*len,w,len,0);a.fill();
+    a.restore();
   }
   for(let i=0;i<44;i++){
     const t=i*2.399,d=75*Math.sqrt(r()),x=63+cos(t)*d*.58,y=126+sin(t)*d;
@@ -206,17 +209,35 @@ function leafLayer(){
     }
     indices.push(k,k+1,k+2,k,k+2,k+3);
   }
-  function oak(x,y,z,h,c){
-    for(let j=0;j<11;j++){
-      const a=j*2.399,b=r()*1.65-.72,s=h*(.084+.071*r());
-      cluster(x+.22*h*cos(a)*cos(b),y+.163*h*sin(b),z+.204*h*sin(a)*cos(b),s,s*.78,
-        tint(c,.857+.34*sin(b)+r()*.36),false,a);
+  // Uneven layered crowns. The lobes, transparent leaf sprays and branch
+  // tips grow from the same points, so the outline survives close inspection.
+  function oak(b,x,y,z,h,height,c){
+    const phase=r()*TAU,slope=r()*.54-.27,span=.18+r()*.075;
+    const tip=b.point(x,y+height*.79,z,tint(c,1.17),2);
+    const base=b.point(x,y-height*.73,z,tint(c,.55),2);
+    for(let i=0;i<9;i++){
+      const a=phase+TAU*i/9,dx=cos(a),dz=sin(a);
+      const width=h*span*(.7+.38*r()),u=dx*width,v=dz*width;
+      const dy=slope*u+height*(r()*.46-.25);
+      const k=.89+.24*r()-.097*dx;
+      const edge=b.point(x+u*.79,y+dy-.44*height,z+v*.78,tint(c,.61*k),2);
+      b.point(x+u,y+dy,z+v,tint(c,.89*k),2);
+      b.point(x+u*.61,y+.48*height+.84*dy,z+v*.61,tint(c,1.09*k),2);
+      const next=i===8?edge-24:edge+3;
+      b.tri(base,edge,next);b.quad(edge,edge+1,next+1,next);
+      b.quad(edge+1,edge+2,next+2,next+1);b.tri(edge+2,tip,next+2);
+      const w=h*(.106+.057*r());
+      cluster(x+u,y+dy+height*.03,z+v,w,w*(.64+.21*r()),tint(c,k*(.82+.23*r())),false,a);
+      if(i%3===1&&abs(z)<78&&abs(x)<78){
+        cluster(x+.81*u,y+dy-height*.424,z+.79*v,w*.886,w*.74,tint(c,k*.72),false,a+.3);
+      }
+      if(i%3===0)cluster(x+u*.61,y+height*.51+dy,z+v*.61,w,w*.64,tint(c,1.11*k),false,a+.7);
     }
   }
   function pine(x,y,z,w,c){
     for(let i=0;i<11;i++){
       const a=i*TAU/11,q=sin(a);
-      cluster(x+cos(a)*w*.81,y+(.11+.23*r())*w,z+q*w*.81,.33*w,.5*w,
+      cluster(x+cos(a)*w*.89,y+(.08+.21*r())*w,z+q*w*.89,.41*w,.56*w,
         tint(c,.72+r()*.4),true,cos(a)*.93);
     }
   }
@@ -274,33 +295,55 @@ function pilgrimTrail(b){
       const a=2.4*i+x,c=cos(a),s=sin(a),h=w*(.44+r());
       const point=(d,u,k)=>[x+w*d*c-u*s,y+h*k,z+w*d*s+u*c];
       const ink=blend(0x217346,0xa6bf42,r());
-      b.face(point(0,0,-.12),point(.45,.043,.76),point(1,0,.51),point(.45,-.043,.76),ink,11);
+      const base=b.point(...point(0,0,-.12),tint(ink,.45),10.6);
+      const mid=b.point(...point(.56,0,.79),tint(ink,1.05),10.85);
+      const tip=b.point(...point(1,0,.49),tint(ink,1.3),11);
+      for(const d of [-1,1]){
+        const side=b.point(...point(.53,d*.037,.67),tint(ink,d===1?.71:.87),10.85);
+        b.tri(base,side,mid);b.tri(mid,side,tip);
+      }
     }
     if(j%3)continue;
-    b.face([x,y,z],[x+.016,y,z],[x+.21,y+.81,z],[x+.198,y+.82,z],0xddb964,11);
+    const stalk=b.point(x,y,z,0xb89541,10.6);
+    b.point(x+.016,y,z,0xb89541,10.6);
+    b.point(x+.21,y+.81,z,0xddb964,11);
+    b.point(x+.198,y+.82,z,0xddb964,11);
+    b.quad(stalk,stalk+1,stalk+2,stalk+3);
     b.face([x+.2,y+.69,z],[x+.256,y+.84,z],[x+.259,y+.986,z],[x+.19,y+.797,z],0xffdf85,11);
   }
 }
 
-// Only the traveller and the kite are dynamic casters. Keep a tiny separate
-// light camera instead of redrawing the archipelago into the shadow map.
-function movingShadow(renderer,body,kite){
+// Local depth for moving silhouettes. Position the light in texel increments
+// to keep the stationary edges from crawling as the traveller walks.
+function movingShadow(renderer,body,kite,world){
   const stage=new THREE.Scene(),mat=material('silhouette');
-  const actor=object(stage,body.geometry,mat),sail=object(stage,kite.geometry,mat);
-  actor.frustumCulled=sail.frustumCulled=false;
-  const rt=new THREE.WebGLRenderTarget(160,160,{depthBuffer:true});
-  const sun=new THREE.OrthographicCamera(-3.46,3.46,3.46,-3.46,.1,160);
-  const vp=new THREE.Matrix4();
-  uniforms.bodyShadow={value:rt.texture};
-  uniforms.bodyVP={value:vp};
-  function sync(from,to){
-    to.position.copy(from.position);to.quaternion.copy(from.quaternion);to.visible=from.visible;
-  }
+  const models=[body,kite,...world.mills,...world.deer.map(a=>a.mesh),...world.people.map(a=>a.mesh)];
+  const proxies=models.map(m=>{
+    const proxy=object(stage,m.geometry,mat);
+    proxy.frustumCulled=false;
+    return proxy;
+  });
+  const res=320,width=18,texel=width/res;
+  const rt=new THREE.WebGLRenderTarget(res,res,{depthBuffer:true});
+  const sun=new THREE.OrthographicCamera(-9,9,9,-9,.1,160);
+  const vp=new THREE.Matrix4(),target=new V(),right=new V(),up=new V();
+  uniforms.bodyShadow={value:rt.texture};uniforms.bodyVP={value:vp};
   return s=>{
-    sync(body,actor);sync(kite,sail);
-    sun.position.set(s.x-30.8,s.y+34.75,s.z-20.15);
-    sun.lookAt(s.x,s.y+1,s.z);sun.updateMatrixWorld();
+    const dir=uniforms.sun.value;
+    target.set(s.x,s.y+1,s.z);
+    right.crossVectors(sun.up,dir).normalize();up.crossVectors(dir,right);
+    for(const axis of [right,up]){
+      const d=target.dot(axis);
+      target.addScaledVector(axis,Math.round(d/texel)*texel-d);
+    }
+    sun.position.copy(target).addScaledVector(dir,54);sun.lookAt(target);sun.updateMatrixWorld();
     vp.multiplyMatrices(sun.projectionMatrix,sun.matrixWorldInverse);
+    for(let i=0;i<models.length;i++){
+      const from=models[i],to=proxies[i];
+      to.visible=(i===0||from.visible)&&(i<2||from.position.distanceToSquared(target)<(i<5?78*78:14*14));
+      if(!to.visible)continue;
+      to.position.copy(from.position);to.quaternion.copy(from.quaternion);to.scale.copy(from.scale);
+    }
     renderer.setRenderTarget(rt);renderer.setClearColor(0xffffff,1);
     renderer.render(stage,sun);renderer.setRenderTarget(null);
   };
@@ -391,4 +434,62 @@ function partition(scene,mesh,size){
     const m=object(scene,part,mesh.material);m.renderOrder=mesh.renderOrder;
   }
   scene.remove(mesh);
+}
+
+// Repaint a small, world-aligned patch from recent ground contacts. Cells
+// encode horizontal lean (RG) and pressure (B), never screen coordinates.
+function footfalls(){
+  const n=128,scale=n/20,data=new Uint8Array(n*n*4),map=texture(data,n);
+  const origin=new THREE.Vector2(),tracks=[],previous=new Map();
+  uniforms.pressureMap={value:map};uniforms.patchOrigin={value:origin};
+  let last=-1;
+  function step(actor,t,weight){
+    const {x,z}=actor,prior=previous.get(actor);
+    if(prior&&t-prior.t<.3&&hypot(prior.x-x,prior.z-z)<.105){
+      prior.weight=mix(prior.weight,weight,.12);prior.t=t;
+      return;
+    }
+    const mark={x,z,t,weight,dx:sin(actor.face||0),dz:-cos(actor.face||0)};
+    if(prior&&t-prior.t<.3){
+      const d=hypot(x-prior.x,z-prior.z);
+      if(d<1.3){mark.dx=(x-prior.x)/d;mark.dz=(z-prior.z)/d}
+    }
+    previous.set(actor,mark);tracks.push(mark);
+  }
+  function stamp(mark,t){
+    const {x,z,dx,dz,weight}=mark;
+    const a=(x-origin.x)*scale+63.5,b=(z-origin.y)*scale+63.5;
+    const radius=scale*(.39+.34*weight),strength=weight*(1-sstepGL(.09,2.26,t-mark.t));
+    if(a<-radius||b<-radius||a>n+radius||b>n+radius)return;
+    for(let j=max(0,floor(b-radius));j<=min(n-1,b+radius);j++){
+      for(let i=max(0,floor(a-radius));i<=min(n-1,a+radius);i++){
+        const u=(i-a)/radius,v=(j-b)/radius,k=4*(j*n+i);
+        const q=clamp(1-u*u-v*v,0,1),pressure=255*strength*q*q;
+        if(pressure<=data[k+2])continue;
+        const side=u*dz-v*dx;
+        data[k]=clamp(128+99*(dx*.48+side*dz*1.27),0,255);
+        data[k+1]=clamp(128+99*(dz*.48-side*dx*1.27),0,255);
+        data[k+2]=pressure;
+      }
+    }
+  }
+  return (s,deer,people)=>{
+    const t=s.time;
+    if(t-last<.039&&abs(origin.x-s.x)<1&&abs(origin.y-s.z)<1)return;
+    last=t;
+    origin.set(Math.round(s.x*scale)/scale,Math.round(s.z*scale)/scale);
+    data.fill(0);
+    if(!s.air&&!s.swimming&&s.y>.21)step(s,t,s.running||s.land>.3?1:.79);
+    else previous.delete(s);
+    for(const group of [deer,people])for(const p of group){
+      if(abs(p.x-s.x)<10&&abs(p.z-s.z)<10)step(p,t,p.mode==='flee'?.81:.49);
+      else previous.delete(p);
+    }
+    for(let i=tracks.length-1;i>=0;i--){
+      const m=tracks[i];
+      if(t-m.t>2.26)tracks.splice(i,1);
+      else stamp(m,t);
+    }
+    map.needsUpdate=true;
+  };
 }

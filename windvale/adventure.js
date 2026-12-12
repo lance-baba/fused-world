@@ -203,7 +203,7 @@ function frame(dt){
   s.glance=!(s.air||s.swimming||s.climb)&&cos(gaze)>-.13?clamp(Math.atan2(sin(gaze),cos(gaze)),-.71,.71):0;
   traveller.pose(s,dt);wing(s);view();
   uniforms.evening.value+=(Number(dusk)-uniforms.evening.value)*(1-exp(-2*dt));
-  castHero(s);world.reflect(camera,s.time,scale);
+  world.sunlight(uniforms.evening.value);castHero(s);world.reflect(camera,s.time,scale);
   renderer.render(scene,camera);hud();
   sound.update(camera.position,'clear',false,s);
 }
@@ -230,10 +230,10 @@ async function start(){
   resize();window.addEventListener('resize',resize);
   world=makeWorld(renderer,scene,save);
   traveller=makeTraveller(scene,bed);wing=makeWing(scene);sound=createSoundscape();
-  castHero=movingShadow(renderer,traveller.mesh,wing.mesh);
+  castHero=movingShadow(renderer,traveller.mesh,wing.mesh,world);
   place(spawn);controls();traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
-  if(args.has('inspect'))window.wv={s,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  if(args.has('inspect'))window.wv={s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();requestAnimationFrame(loop)}

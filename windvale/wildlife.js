@@ -18,7 +18,10 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     for(const side of [-1,1])for(let i=0;i<(stag?8:18);i++){
       const u=r()*.69-.324,v=.018+r()*.135;
       const w=.241*Math.sqrt(max(.24,1-(u/.63)**2-(v/.32)**2));
-      b.orb((w-.007)*side,v,u,.0165,.018,.027,stag?0xf0b273:ivory,3,5);
+      // Conform each marking to the coarse hide, without a bulging bead.
+      const fur=stag?0xf0b273:ivory;
+      b.face([(w+.002)*side,v-.016,u],[(w+.001)*side,v,u+.024],
+        [(w-.012)*side,v+.017,u],[(w+.002)*side,v,u-.024],fur,3);
     }
   });
   const tail=part(body,0,.168,.508,b=>{
@@ -93,7 +96,7 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     }
     positions.needsUpdate=normals.needsUpdate=true;
   }
-  const home={x,z},deer={x,z,mode:'graze'},offset=r()*TAU;
+  const home={x,z},deer={x,z,mesh,mode:'graze'},offset=r()*TAU;
   let speed=0,cycle=0,alarm=0,grazing=0,lastPose=-1,lastTurn=0,escape=face;
   function clear(u,v){
     const y=bed(u,v);
