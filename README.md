@@ -1,18 +1,24 @@
-# 融合世界 v5.3.3 · WebGPU 海岛
+# 融合世界 v5.4.0 · WebGPU 海岛
 
 主世界默认使用 WebGPU 和 Bottle Sea。动态分辨率降到底后，若帧率持续 8 秒低于 24 FPS，页面会询问是否切换到 WebGL2。只有确认后才会重新加载。设备不支持 WebGPU 或设备中断时也可选择重试或使用兼容模式。
 
-[打开主世界](https://lance-baba.github.io/fused-world/scene.html?view=island&v=533) · [海洋计时](https://lance-baba.github.io/fused-world/test.html?view=island&v=533)
+[打开主世界](https://lance-baba.github.io/fused-world/scene.html?view=island&v=540) · [海洋计时](https://lance-baba.github.io/fused-world/test.html?view=island&v=540)
 
 ![WebGPU 海岛](docs/gpu-sea.webp)
 
-[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.3.3.zip)
+[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.4.0.zip)
+
+## 小丑鱼与海葵
+
+[潜入珊瑚礁](https://lance-baba.github.io/fused-world/scene.html?view=reef&v=540) · [8 秒动作预览](https://lance-baba.github.io/fused-world/reef-540.mp4) · [手机计时](https://lance-baba.github.io/fused-world/test.html?view=reef&v=540)
+
+从「下海游泳」起点向下潜也能到这片礁区。第一人称靠近小丑鱼时自动对焦。想看整片珊瑚，向后游或切换到跟随视角。预览使用 Chromium 软件 WebGPU 按固定时间步长导出，24 帧每秒是播放速度。手机实测请在计时版「设置」里选择「测试 15 秒」。
 
 ## 海岛旅人
 
-[徒步](https://lance-baba.github.io/fused-world/scene.html?view=walk&v=533) · [游泳](https://lance-baba.github.io/fused-world/scene.html?view=swim&v=533) · [石桥](https://lance-baba.github.io/fused-world/scene.html?view=trail&v=533) · [湖畔](https://lance-baba.github.io/fused-world/scene.html?view=lakeside&v=533)
+[徒步](https://lance-baba.github.io/fused-world/scene.html?view=walk&v=540) · [游泳](https://lance-baba.github.io/fused-world/scene.html?view=swim&v=540) · [石桥](https://lance-baba.github.io/fused-world/scene.html?view=trail&v=540) · [湖畔](https://lance-baba.github.io/fused-world/scene.html?view=lakeside&v=540)
 
-在「设置 → 更多徒步起点」选择「海中观鱼」或「湖底观鱼」，以第一人称从水下约 2.6 米开始，拖动环视。海里有沙丁鱼、金纹海鲷、白海鲷、鲭鱼、海鲈、隆头鱼和石斑鱼，湖里有锦鲤、鲫鱼、草鱼和河鲈。
+在「设置 → 更多徒步起点」选择「海中观鱼」或「湖底观鱼」，以第一人称从水下约 2.6 米开始，拖动环视。海湾的海葵旁住着一条小丑鱼。先停在原地观察，慢慢靠近它会向海葵躲避。海里还有沙丁鱼、金纹海鲷、白海鲷、鲭鱼、海鲈、隆头鱼和石斑鱼，湖里有锦鲤、鲫鱼、草鱼和河鲈。
 
 从「设置 → 更多徒步起点」选择探望小猫、花径寻兔、浅滩看鸭或山寺参道。靠近时动物会留意你，点「打招呼」挥手。选择「栈桥小坐」，点「坐看海湾」垂足休息，点「起身」或移动即可离开。电脑按 F 互动。经过锦鲤或海湾鱼群时，游动和涉水会惊动附近的鱼。
 
@@ -105,7 +111,7 @@ Bottle Sea 的近岸几何起伏随网格间距衰减，远景按像素覆盖范
 
 v5.2.4 的云端 Chromium 竖屏截图帧为 402 × 874，DPR 1。飞行起始帧 759,095 个三角形、26 次主画面调用，海岛 268,768 个、8 次，草地 687,918 个、40 次。内陆飞行起始帧为 325,979 个、13 次，七孔石桥 317,149 个、12 次。几何统计不包含离屏阴影、波浪模拟、内存与像素着色成本。新海面每帧另有 19 次离屏绘制。鱼群进入视野且相距不足 18 米时，另绘制一张 512 × 512 局部贴图。尚无 iPhone 16 Pro 真机帧率结论。
 
-验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归保留 v5 原图哈希，并校验 WebGL2 兼容模式开启和关闭内陆时的 v5.3.3 画面。
+验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归保留 v5 原图哈希，并校验 WebGL2 兼容模式开启和关闭内陆时的 v5.4.0 画面。
 
 主 HTML 从 v5.2.4 的 1.76 MB 缩减到 1.58 MB。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.3.2.zip)
 
@@ -124,6 +130,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory docs
 - `src/shell.html` 控制面板、解压与渲染入口。五段 JavaScript 按 `build.py` 中的顺序拼接。
 - `src/world.js` 场景、岛体、相机、植被、可见性和扩展。树木数据在 `src/trees.bin`。
 - `src/regions.js` 包含三个地区的建筑、植被和动物。窗格和枝叶按距离隐藏，郁金香按花垄实例化，动物靠近后才建立关节模型。
+- `src/reef.js` 生成一条独立的小丑鱼、海葵和固定礁群。鱼鳞和鳍条由着色器生成，胸鳍与尾部独立驱动。近景通过一个可复用的 RGBA8 目标按距离柔化背景。潜水时暂停水面与岸上植被等更新，离开礁区后跳过绘制。
 - `src/fish.js` 驱动淡水与海湾两组鱼，根据速度、邻鱼和惊扰方向调整转弯、滑行和尾摆。鱼的颜色和轮廓在俯视相机下合批绘制，水面沿折射方向采样，叠加吸收、焦散、反射和泡沫。水下按水域加载鱼群，使用相同的鱼体和游姿逻辑，水面与潜水视角分别模拟个体。
 - `src/inland.js` 用同一套地形采样生成岸距、道路、地表、植被与建筑基座。`tools/check-inland.js` 校验大陆连通面积、水道和桥头高程。
 - `src/bottle-water.js` 负责海浪频谱、GPU 逆变换、主岛岸距与海面材质。`src/flight.js` 包含飞机模型、驾驶、航点和镜头。

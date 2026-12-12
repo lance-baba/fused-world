@@ -42,7 +42,9 @@ with sync_playwright() as pw:
         }
         f.setView('swim');f.step();
         f.hero.state.depth=2;f.step();
-        f.sea.set('nso');f.step();
+        f.setView('reef');f.step();
+        f.setView('lotus');f.step();
+        f.setView('panorama');f.sea.set('nso');f.step();
         return Object.values(bank)
     }""")
     browser.close()

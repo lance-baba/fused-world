@@ -180,11 +180,48 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
             f.land.update(f.camera,.03,swimmer);
             return first>=0&&first===fish.tapped;
         }""",name),name
+    # Track the resident clownfish, its two fin drives and macro pass. Also
+    # exercise the direct path when looking away, surfacing and visiting a lake.
+    reef=page.evaluate("""()=>{
+      const f=__fw,h=f.hero;f.setView('reef');f.step();
+      const scene=h.view(),fish=scene.getObjectByName('Amphiprion');
+      const clock=fish.children[0].material.uniforms.pulse.value;
+      const start=fish.position.clone(),pos=start.clone();
+      const report={...f.renderer.info.render,step:0,turn:0};
+      let heading=fish.rotation.y,wave=clock.x,fin=clock.w;
+      for(let i=0;i<600;i++){
+        h.update(1/30);h.view();
+        const a=fish.rotation.y-heading;
+        report.turn=Math.max(report.turn,Math.abs(Math.atan2(Math.sin(a),Math.cos(a))));
+        report.step=Math.max(report.step,fish.position.distanceTo(pos));
+        pos.copy(fish.position);heading=fish.rotation.y;
+        if(!(clock.x>wave&&clock.w>fin&&fish.visible&&pos.distanceTo(start)<.32))
+          throw Error('Lost host or stalled fin at '+i);
+        wave=clock.x;fin=clock.w;
+      }
+      h.state.yaw=Math.PI;f.step();
+      if(!scene.lens||!scene.getObjectByName('Anemone').visible)throw Error('Missing host');
+      h.state.z=-62.49;h.state.yaw=0;
+      for(let i=0;i<12;i++){h.update(1/30);h.view()}
+      f.step();
+      if(!(h.state.y>-2.6))throw Error('Diver passed into rock');
+      h.state.z=-83;f.step();
+      if(fish.visible||scene.lens||scene.children.some(m=>m.name==='Coral'&&m.visible))
+        throw Error('Reef followed swimmer');
+      f.setView('lotus');f.step();
+      if(fish.visible||h.view().lens)throw Error('Saltwater habitat visible in lake');
+      f.setView('reef');f.step();
+      if(h.view().getObjectByName('Amphiprion')!==fish)throw Error('Recreated reef');
+      return report;
+    }""")
+    print('Macro reef',reef,flush=True)
+    assert 0<reef['turn']<.1 and 0<reef['step']<.009,reef
+    assert 0<reef['calls']<=20 and 0<reef['triangles']<175000,reef
     # Track real fish transforms over eight seconds without GPU readbacks.
     for view,count,species in [('reef',24,7),('lotus',14,4)]:
         report=page.evaluate("""([view,count])=>{
           const f=__fw; f.setView(view); f.step();
-          const school=f.hero.view().children.find(m=>m.visible&&m.material.uniforms?.swim);
+          const school=f.hero.view().children.find(m=>m.visible&&m.material?.uniforms?.swim);
           const {pose,swim}=school.material.uniforms;
           const types=new Set();
           school.geometry.attributes.coat.array.forEach((x,i)=>{

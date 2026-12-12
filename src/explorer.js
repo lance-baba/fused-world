@@ -246,7 +246,9 @@ function createExplorer({navigation,life,scene,depth,env,shadows,camera,orbit,la
       hero=makeTraveller(scene,depth,env,shadows);
       dive=makeDiveScene(hero.mesh,floor,noise);
     }
-    const [x,z,yaw]=TRAILHEADS[name];
+    const [x,startZ,yaw]=TRAILHEADS[name];
+    // Leave enough room for the caudal fin on tall phones during a turn.
+    const z=startZ+(name==='reef'?clamp((.50-camera.aspect)*1.72,0,.18):0);
     perspective(false);
     Object.assign(s,{active:true,greeting:0,x,z,y:10,face:yaw,yaw,vy:0,time:0,phase:0,motion:0,
       air:false,swimming:false,diving:false,depth:0,running:false,pose:''});
@@ -358,7 +360,7 @@ function createExplorer({navigation,life,scene,depth,env,shadows,camera,orbit,la
     const travel=s.pose==='垂足'?0:Math.hypot(s.x-ox,s.z-oz);
     const stride=dt?Math.min(1,travel/(dt*(s.running?4.2:1.5))):0;
     s.motion+=(stride-s.motion)*(1-Math.exp(-dt*12));
-    const bed=floor(s.x,s.z),was=s.swimming;
+    const bed=reefBed(s.x,s.z,floor(s.x,s.z)),was=s.swimming;
     s.swimming=bed<(was?-1.05:-1.25)&&s.y<.15;
     if(was!==s.swimming){hold='';labels();s.pose='';sound.cue('splash')}
     if(s.swimming){
@@ -424,20 +426,22 @@ function createExplorer({navigation,life,scene,depth,env,shadows,camera,orbit,la
 // patch avoids drawing the above-water sky and every building through the sea.
 function makeDiveScene(player,floor,noise){
   const scene=new THREE.Scene(),clock={value:0};
-  const mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{time:clock,grain:{value:noise}},
+  const lakeMode={value:0};
+  const mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{time:clock,grain:{value:noise},lakeMode},
     vertexShader:`varying vec3 world;
       void main(){
         vec4 p=modelMatrix*vec4(position,1.);
         world=p.xyz;
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
-    fragmentShader:`uniform float time;uniform sampler2D grain;varying vec3 world;
+    fragmentShader:`uniform float time;uniform sampler2D grain;uniform float lakeMode;varying vec3 world;
+      ${REEF_LIGHT}
       void main(){
         vec3 ray=world-cameraPosition;
         float r=length(ray);
         vec3 d=ray/r;
         vec3 haze=vec3(.012,.175,.214)*exp(.07*cameraPosition.y);
-        vec3 col=haze;
+        vec3 col=lakeMode>.5?haze:seaLight(d,time);
         if(r>19.){
           vec2 p=cameraPosition.xz+d.xz*(-cameraPosition.y)/max(.06,d.y);
           float ripple=texture2D(grain,p*.049+time*.014).r;
@@ -446,6 +450,10 @@ function makeDiveScene(player,floor,noise){
           float shaft=pow(max(0.,dot(d,normalize(vec3(.4,1.,-.33)))),12.);
           col+=vec3(.26,.68,.68)*windowLight*(.28+gleam*.78)+vec3(.51,.79,.69)*shaft*ripple;
           col+=vec3(.035,.1,.083)*smoothstep(-.06,.45,d.y)*gleam;
+          if(lakeMode<.5){
+            float ocean=smoothstep(.51,.78,d.y+.24*(ripple-.5)+.08*(gleam-.5));
+            col=seaLight(d,time)+vec3(.17,.72,.78)*ocean*(.13+gleam*gleam*1.82);
+          }
         }else{
           vec2 p=world.xz;
           vec4 n=texture2D(grain,p*.031);
@@ -456,6 +464,7 @@ function makeDiveScene(player,floor,noise){
           float a=texture2D(grain,uv).b,b=texture2D(grain,uv.yx*1.24-time*.012).b;
           float caustic=1.-smoothstep(0.,.135,abs(a+b-1.));
           col=mix(sand*(.44+.67*grit.g+caustic*.65)*vec3(.51,.97,1.),haze,smoothstep(2.,15.,r));
+          if(lakeMode<.5)col=throughWater(sand*vec3(.35,.83,.98)*(.49+grit.g*.47+caustic*.88),world,time);
         }
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>
@@ -470,7 +479,7 @@ function makeDiveScene(player,floor,noise){
   swimmer.frustumCulled=false;
   scene.add(dome,bottom,swimmer);
   const schools=new Map();
-  let current;
+  let current,garden,lens;
   const colors=[],idx=[],sphere=new THREE.SphereGeometry(1,8,5);
   const verts=sphere.attributes.position.array;
   function piece(tint){
@@ -490,6 +499,7 @@ function makeDiveScene(player,floor,noise){
       xyz.array[k+i]=x+w*verts[i];xyz.array[k+i+1]=y+h*verts[i+1];xyz.array[k+i+2]=z+d*verts[i+2];
     }
   }
+  const fishBed=(x,z)=>reefBed(x,z,floor(x,z));
   return function(camera,t){
     clock.value=t;dome.position.copy(camera.position);
     swimmer.visible=player.visible;
@@ -500,9 +510,15 @@ function makeDiveScene(player,floor,noise){
       for(let i=0;i<p.count;i++)p.setY(i,floor(x+p.getX(i),z+p.getZ(i)));
       p.needsUpdate=true;
     }
+    const distance=Math.hypot(camera.position.x-12,camera.position.z+62.55);
+    if(!garden&&distance<17)garden=coralGarden(scene,clock,noise,floor);
+    if(garden)garden(t,camera,player,distance);
+    if(distance<1.25&&!lens)lens=reefLens();
+    scene.lens=!player.visible&&distance<1.25?lens:null;
     const head=player.rotation.y;
     const lake=Math.hypot(.6*(player.position.x+265),player.position.z-467)<47||
       Math.hypot(.83*(player.position.x-273),player.position.z-678)<58;
+    lakeMode.value=lake?1:0;
     if(!schools.has(lake)){
       const types=lake?LAKE_FISH:SEA_FISH.slice(0,24);
       const motion=fishMotion(types,true);
@@ -512,7 +528,7 @@ function makeDiveScene(player,floor,noise){
     }
     if(current)current.mesh.visible=false;
     current=schools.get(lake);current.mesh.visible=true;
-    current.motion.update(t,null,player,floor);
+    current.motion.update(t,null,player,fishBed);
     foam.visible=player.visible;
     if(!foam.visible)return scene;
     for(let i=0;i<bubbles.length;i++){

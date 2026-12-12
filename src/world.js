@@ -3005,6 +3005,14 @@ window.__fusedBoot = async (stage, tick) => {
     flight.update(dt);
     hero.update(dt);
     sound.update(camera.position,weather.name,flight.active,hero.state);
+    FW.frameNo = (FW.frameNo || 0) + 1;
+    if(hero.state.diving){
+      // No surface draw during a dive. Leave shadow, wave and foliage work
+      // until the next above-water frame, including on the compatibility path.
+      bottleTime+=dt;
+      drawView(dt);
+      return;
+    }
     life.update(camera,dt,hero.state);
     land.update(camera,dt,hero.state);
     ATMO.ridgesFollow(camera.position);
@@ -3026,7 +3034,6 @@ window.__fusedBoot = async (stage, tick) => {
     // rebake would double the depth-pass cost for no visible gain; 0.3-0.5 s
     // cadence would step the edge ~1 texel at a time (visible popping).
     // Governor (G31) logic untouched; TOD-change bakes above still apply.
-    FW.frameNo = (FW.frameNo || 0) + 1;
     if (FW.frameNo % 2 === 0) {
       castWindUniforms.uCastTime.value = bakedWindT;
       rockShadow.bake();
@@ -3035,7 +3042,7 @@ window.__fusedBoot = async (stage, tick) => {
 
     if(!ocean.mesh.visible){
       bottleTime+=dt;
-      if(!hero.state.diving)water.update(bottleTime,hero.state);
+      water.update(bottleTime,hero.state);
       ocean.uniforms.time.value=bottleTime;
     }else{
       phase+=dt;
@@ -3070,7 +3077,11 @@ window.__fusedBoot = async (stage, tick) => {
     }
     updateVegetationVisibility(camera);
     filterSurfaces(camera);
-    renderer.render(hero.view(), camera);
+    drawView(dt);
+  }
+  function drawView(dt){
+    const view=hero.view();
+    if(!view.lens?.(renderer,view,camera))renderer.render(view,camera);
     FW.stats.submitted=FW.frameNo;
     frames++; statTimer += dt;
     if (statTimer >= 1) {

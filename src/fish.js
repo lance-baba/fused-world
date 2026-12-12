@@ -28,7 +28,7 @@ function fishGeometry(types,detail){
     g.bind(i);
     const [w,h,span,fork,,flank,fin]=FISH_TYPES[id];
     // +Z is the nose. A steep forehead gives way to a narrow caudal peduncle.
-    g.ell([0,0,0],[w,h,.32],flank,id+10,detail?32:18,
+    g.ell([0,0,0],[w,h,.32],flank,id+10,detail?(types===LAKE_FISH?32:19):18,
       (x,y,z)=>[x*(1+.29*z-.24*z*z),y*(1+.27*z-.19*z*z)-.067*z*z,z]);
     g.ell([0,-h*.033,-.281],[w*.37,h*.245,.091],flank,id+10,10);
     const fast=id===4||id===7;
@@ -59,7 +59,7 @@ function fishGeometry(types,detail){
   return g.make();
 }
 
-function fishSkin(underwater){
+function fishSkin(underwater,marine){
   const pose=Array.from({length:28},()=>new THREE.Matrix4());
   const swim=Array.from({length:28},()=>new THREE.Vector4());
   const uniforms={pose:{value:pose},swim:{value:swim},beat:{value:0}};
@@ -88,6 +88,7 @@ function fishSkin(underwater){
       }`,
     fragmentShader:`
       uniform float beat;
+      ${marine?REEF_LIGHT:''}
       varying vec4 pigment;varying vec3 localPos,world,N;varying float seed;
       void main(){
         vec3 n=normalize(N),c=pigment.rgb;
@@ -126,7 +127,9 @@ function fishSkin(underwater){
         ${underwater?`
         float beam=sin(world.x*7.+world.z*3.+beat)+cos(world.z*9.-beat*.72);
         c*=vec3(.72,.96,1.)*(.85+.47*exp(-abs(beam)*6.));
-        c=mix(c,vec3(.012,.175,.214)*exp(.07*cameraPosition.y),1.-exp(-.13*length(cameraPosition-world)));
+        ${marine?`c=throughWater(c*vec3(.41,.61,.73)*refracted(world,beat),world,beat);
+        c=mix(c,seaLight(normalize(world-cameraPosition),beat),smoothstep(.94,5.7,distance(world,cameraPosition))*.62);`:
+        'c=mix(c,vec3(.012,.175,.214)*exp(.07*cameraPosition.y),1.-exp(-.13*length(cameraPosition-world)));'}
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>`:`gl_FragColor=vec4(c,1.);`}
@@ -137,12 +140,13 @@ function fishSkin(underwater){
 // Steering in metres, radians and seconds. Keep the heading and tail phase
 // continuous through a startle, a glide and the subsequent return.
 function fishMotion(types,diving=false){
-  const {skin,pose,swim,uniforms}=fishSkin(diving);
+  const marine=diving&&types!==LAKE_FISH;
+  const {skin,pose,swim,uniforms}=fishSkin(diving,marine);
   const rng=mulberry32(9031),actors=types.map((id,i)=>{
     const spec=FISH_TYPES[id],a=2.4*i,r=.48+1.79*rng();
     return {id,x:r*Math.cos(a),z:r*Math.sin(a),y:0,angle:-a,
       homeX:r*Math.cos(a),homeZ:r*Math.sin(a),phase:6.28*rng(),speed:spec[7],cruise:spec[7]*(.84+.31*rng()),
-      scale:spec[4]*(.81+.32*rng()),bend:0,bank:0,offset:rng()*6.28};
+      scale:spec[4]*(.81+.32*rng())*(marine?.54:1),bend:0,bank:0,offset:rng()*6.28};
   });
   let last,ox=0,oz=0;
   const rotation=new THREE.Group().rotation;
@@ -152,7 +156,7 @@ function fishMotion(types,diving=false){
     if(diving){
       const x=player.position.x,z=player.position.z;
       if(last===undefined||t<last||Math.hypot(ox-x,oz-z)>14){
-        ox=x;oz=z-3.45;
+        ox=x;oz=z-(marine?4.35:3.45);
         for(const a of actors){
           a.x=ox+a.homeX*.94;a.z=oz+a.homeZ*.61;
           a.y=Math.min(-.39,player.position.y+.15+.49*Math.sin(a.offset));
@@ -160,7 +164,7 @@ function fishMotion(types,diving=false){
         }
       }
       ox+=(x-ox)*(1-Math.exp(-dt*.52));
-      oz+=(z-oz)*(1-Math.exp(-dt*.52));
+      oz+=(z-oz-(marine?1.8:0))*(1-Math.exp(-dt*.52));
     }
     last=t;
     for(let i=0;i<actors.length;i++){
