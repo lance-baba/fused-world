@@ -237,23 +237,18 @@ const BS_COAST=BS_BEACH+`
     float depth=s*.04+max(s-46.,0.)*.225;
     vec4 water=vec4(max(-depth,q.x),min(s,q.y),q.z,q.a);
     if(withLand>.5 && p.y>67. && p.y<821. && abs(p.x)<630.){
-      vec2 h=textureLod(upland,(p+vec2(641.,-63.))/vec2(1280.,768.),0.).rg*255.;
+      vec3 h=textureLod(upland,(p+vec2(641.,-63.))/vec2(1280.,768.),0.).rga*255.;
       float blend=smoothstep(67.,114.,p.y)*(1.-smoothstep(770.,821.,p.y))*(1.-smoothstep(573.,630.,abs(p.x)));
       float d=(h.x-100.)/1.65;
       float bed=(h.y-64.)/3.;
       water.x=max(water.x,mix(-40.,bed,blend*(1.-smoothstep(49.,88.,d))));
       water.y=min(water.y,mix(water.y,d,blend*(1.-smoothstep(49.,91.,d))));
-      float sheltered=smoothstep(265.,350.,p.y)*smoothstep(-175.,-65.,p.x)*(1.-smoothstep(300.,510.,p.x));
-      // This freshwater lake has no ocean swell. Fade inside its dry rim.
-      if(p.x< -162. && p.y>398. && p.y<538.)water.a*=.068;
-      water.a*=1.-.69*sheltered*(1.-smoothstep(400.,450.,p.y));
+      water.a*=mix(1.,h.z/255.,blend);
     }
     return water;
   }
-  float runup(vec2 p,float shore){
-    float heave=sin(shore*.62+t*1.65+sin(p.x*.19)*2.+sin(p.y*.23)*2.);
-    float churn=sin(p.x*1.3+t*3.1)*sin(p.y*1.1-t*2.7);
-    return (1.-smoothstep(.5,9.,shore))*(.22+.42*heave+.16*churn);
+  float beachPhase(vec2 p,float shore){
+    return shore*.74+t*1.32+sin(p.x*.19+t*.18)*1.6+sin(p.y*.23-t*.13)*1.4;
   }
 `;
 
@@ -289,12 +284,17 @@ const BS_VERTEX=BS_COAST+`
     vec4 c=coastAt(base);
     float damp=mix(.28,1.,smoothstep(0.,55.,c.y))*c.a;
     vec3 lod=max(log2(spacing*128./L)+.3,vec3(0.));
-    vec3 p=vec3(base.x,0.,base.y);
+    vec3 p=vec3(0.);
     p+=textureLod(d0,base/L.x,lod.x).xyz*amp.x*damp;
-    p+=textureLod(d1,base/L.y,lod.y).xyz*amp.y*mix(1.,damp,.6);
+    p+=textureLod(d1,base/L.y,lod.y).xyz*amp.y*mix(c.a,damp,.6);
     p+=textureLod(d2,base/L.z,lod.z).xyz*amp.z*(1.-smoothstep(.5,2.,spacing))*c.a;
-    p.y+=runup(base,c.y)*c.a;
-    p.y=mix(p.y,-1.5,1.-smoothstep(-4.,-.3,c.y));
+    // Coarse camera-relative rings must not interpolate a deep landward
+    // skirt into visible water. Flatten unresolved geometry at the beach.
+    float detail=1.-smoothstep(.48,3.2,spacing);
+    float wash=.032+.084*sin(beachPhase(base,c.y));
+    p.y+=wash*(1.-smoothstep(.5,9.,c.y))*c.a;
+    p*=smoothstep(-4.,0.,c.y)*mix(detail,1.,smoothstep(1.,32.,c.y));
+    p.xz+=base;
     vWorld=p;
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }`;
@@ -315,14 +315,18 @@ function bottleWaterShader(){
     float golden=1.-smoothstep(.01,.42,sun.y);
     vec4 c=coastAt(wp.xz);
     float shore=c.y,damp=mix(.35,1.,smoothstep(0.,55.,shore))*c.a;
+    float metre=max(length(dFdx(wp.xz)),length(dFdy(wp.xz)));
+    float farAA=smoothstep(.12,1.15,metre);
+    float wind=.18+.82*c.a;
     vec4 g0=texture2D(s0,base/L.x)*(amp.x*damp);
-    vec4 g1=texture2D(s1,base/L.y)*(amp.y*mix(1.,damp,.6));
-    vec4 g2=texture2D(s2,base/L.z)*(amp.z*c.a);
+    vec4 g1=texture2D(s1,base/L.y)*(amp.y*mix(c.a,damp,.6));
+    vec4 g2=texture2D(s2,base/L.z)*(amp.z*wind*(1.-.9*farAA));
+    g1*=1.-.44*farAA;
     vec2 ru=base*.062+vec2(t*.021,-t*.016);
     float r0=texture2D(u_noiseTex,ru).a;
     float rx=texture2D(u_noiseTex,ru+vec2(.006,0.)).a;
     float rz=texture2D(u_noiseTex,ru+vec2(0.,.006)).a;
-    vec2 ripple=vec2(rx-r0,rz-r0)*.58*(1.-smoothstep(20.,140.,dist))*c.a;
+    vec2 ripple=vec2(rx-r0,rz-r0)*.58*(1.-smoothstep(20.,140.,dist))*wind*(1.-farAA);
     vec2 sl=(g0.xy+g1.xy+g2.xy+ripple)/max(vec2(1.)+g0.zw+g1.zw+g2.zw,vec2(.35));
     float f0=texture2D(foamT,base/L.x).r,f1=texture2D(foamT,base/L.y).g;
     vec2 drift=vec2(t*.011,-t*.008);
@@ -339,7 +343,7 @@ function bottleWaterShader(){
     vec3 N=normalize(vec3(-sl.x,1.,-sl.y));
     float NoV=dot(N,V);
     if(NoV<.02){N=normalize(N+V*(.02-NoV));NoV=max(dot(N,V),.02);}
-    float alpha=sqrt(.0016+.012*smoothstep(15.,350.,dist)+.03*smoothstep(350.,2600.,dist));
+    float alpha=sqrt(.0016+.014*farAA+.012*smoothstep(15.,350.,dist)+.03*smoothstep(350.,2600.,dist));
     float shadow=vegShadow(wp+vec3(0.,.6,0.));
     if(withLand>.5 && wp.z>160. && shore<85.)shadow*=hillLight(wp+vec3(0.,.4,0.));
     vec3 R=reflect(-V,N);
@@ -370,14 +374,16 @@ function bottleWaterShader(){
     vec2 bp = wp.xz + T.xz * path;
     vec4 cb = coastAt(bp);
     float bdepth = max(-cb.x, 0.4);
-    vec4 nb = textureLod(u_noiseTex, bp * 0.011, 0.0);
-    vec4 nb2 = textureLod(u_noiseTex, bp * 0.063, 1.0);
+    float texels=metre*float(textureSize(u_noiseTex,0).x);
+    float bedLod=log2(max(1.,texels*.011));
+    vec4 nb = textureLod(u_noiseTex, bp * 0.011, bedLod);
+    vec4 nb2 = textureLod(u_noiseTex, bp * 0.063, log2(max(2.,texels*.063)));
     float rocky = smoothstep(0.5, 0.6, nb.r * 0.75 + nb2.r * 0.25 + cb.z * 0.22);
     vec3 bed = mix(vec3(0.78, 0.66, 0.42), vec3(0.052, 0.066, 0.028), rocky);
     bed *= 0.75 + 0.5 * nb2.g;
     vec2 cu = bp * 0.021 + N.xz * 0.012;
-    float k1 = textureLod(u_noiseTex, cu + vec2(t * 0.0071, t * 0.0043), 0.0).b;
-    float k2 = textureLod(u_noiseTex, cu * 1.37 - vec2(t * 0.0052, t * 0.0067), 0.0).b;
+    float k1 = textureLod(u_noiseTex, cu + vec2(t * 0.0071, t * 0.0043), bedLod).b;
+    float k2 = textureLod(u_noiseTex, cu * 1.37 - vec2(t * 0.0052, t * 0.0067), bedLod).b;
     float caustic = (1.0 - smoothstep(0.0, 0.2, k1)) + (1.0 - smoothstep(0.0, 0.2, k2));
     bed *= 0.89 + caustic * 0.36 * exp(-bdepth * 0.16) * near * (0.55 + 0.9 * nb.g);
 
@@ -416,22 +422,28 @@ function bottleWaterShader(){
     float D = a2 / (3.14159265 * den * den);
     float Fh = 0.02 + 0.98 * pow(1.0 - clamp(dot(V, H), 0.0, 1.0), 5.0);
     float spec = D * Fh * 0.25 / max(NoV * 0.75 + 0.25, 0.1);
-    col += sunCol * min(spec, 38.0) * shadow * step(0.0, sun.y);
+    col += sunCol * min(spec, mix(38.,2.8,farAA)) * shadow * step(0.0, sun.y);
 
     // foam: whitecaps where waves fold, surf where they meet rock
     float foam = clamp((0.4 - f0) * 1.5, 0.0, 1.0) * smoothstep(30.0, 90.0, shore) + clamp((0.28 - f1) * 1.2, 0.0, 0.7) * smoothstep(0.45, 0.7, lace3);
-    float pulse = sin(shore * 0.62 + t * 1.65 + lace3 * 13.0);
-    float surfW = 3.0 + 11.0 * smoothstep(0.35, 0.75, lace3);
-    float surf = clamp(1.15 - shore / (surfW * 0.8), 0.0, 1.0) + smoothstep(0.7, 0.98, pulse) * clamp(1.0 - shore / (surfW * 2.8), 0.0, 1.0) * 0.72;
-    foam += surf * c.a * smoothstep(-6.0, -1.0, shore) * (0.72 + 0.56 * lace3);
-    foam = clamp(foam, 0.0, 1.15);
+    // A broken advancing crest and a draining film share the run-up phase.
+    float energy=smoothstep(.16,.92,c.a);
+    float advancing=sin(beachPhase(wp.xz,shore)+(lace3-.5)*2.);
+    float reachFoam=1.6+4.4*smoothstep(.29,.72,lace3);
+    float wash=exp(-max(shore,0.)/reachFoam);
+    float breaker=smoothstep(.35-.3*farAA,.98,advancing);
+    float surf=wash*(.34+.28*lace3+.52*breaker)*(.65+.55*wa.g);
+    foam=clamp((foam+surf*smoothstep(-3.,-.3,shore))*energy,0.,1.);
     // coverage grows from the lace outward, so thin foam is a net with water showing through
     float body2 = wa.g * 0.42 + wb.r * 0.4 + wa.r * 0.24 + (wb.a - 0.5) * 0.3 * near;
     float level = 1.04 - foam * 1.02;
     float cover = smoothstep(level - 0.05, level + 0.17, body2) * smoothstep(0.02, 0.12, foam);
     float thick = smoothstep(level + 0.05, level + 0.5, body2 + (wb.b - 0.4) * 0.22);
+    // Blend toward fractional coverage when the lace is subpixel.
+    cover=mix(cover,foam*.79,farAA);
+    thick=mix(thick,foam*.66,farAA);
     // lumps catch the sun on one side and shade on the other
-    vec2 bump = vec2(wx.r + wx.b * 0.4 - wb.r - wb.b * 0.4, wz.r + wz.b * 0.4 - wb.r - wb.b * 0.4) * near;
+    vec2 bump = vec2(wx.r + wx.b * 0.4 - wb.r - wb.b * 0.4, wz.r + wz.b * 0.4 - wb.r - wb.b * 0.4) * near * (1.-farAA);
     vec3 Nf = normalize(N - vec3(bump.x, 0.0, bump.y) * 1.7);
     vec3 foamLight = sunCol * (0.1 + 0.3 * max(dot(Nf, sun), 0.0)) * shadow + skyAmb * (0.52 + 0.3 * Nf.y);
     float grain = 0.8 + 0.28 * wb.b + 0.2 * (wb.a - 0.5);

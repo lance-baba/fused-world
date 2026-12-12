@@ -102,6 +102,35 @@ function inlandHeight(x,z,d){
   return h;
 }
 
+// Eight directional fetch sweeps, in metres. Reuse the terrain alpha channel
+// so both shader stages see the same shelter without extra texture reads.
+function bakeFetch(pixels,w,h){
+  const run=new Float32Array(w*h),open=new Float32Array(w*h);
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+    const step=2*Math.hypot(dx,dz);
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      const x=dx<0?w-1-i:i,z=dz<0?h-1-j:j,k=z*w+x;
+      if(pixels[4*k]<100){run[k]=0;continue}
+      const edge=(dx!==0&&i===0)||(dz!==0&&j===0);
+      run[k]=edge?260:run[k-dx-w*dz]+step;
+      open[k]+=sstepGL(100,250,run[k]);
+    }
+  }
+  // Average wet neighbours only, including just behind the run-up line.
+  for(let z=0;z<h;z++)for(let x=0;x<w;x++){
+    const k=z*w+x;
+    let sum=0,n=0;
+    if(pixels[4*k]>=80){
+      for(let j=Math.max(0,z-2);j<=Math.min(z+2,h-1);j++)
+        for(let i=Math.max(0,x-2);i<=Math.min(x+2,w-1);i++){
+          const q=j*w+i;
+          if(pixels[4*q]>=100){sum+=open[q];n++}
+        }
+    }
+    pixels[4*k+3]=Math.round(20+235*sstepGL(.5,4.2,sum/Math.max(n,1)));
+  }
+}
+
 // A 2 m field feeds the ocean, paths and tree placement. The mesh uses alternate
 // samples outside the centre. Sample its actual triangles for object foundations.
 function mapInland(){
@@ -120,8 +149,8 @@ function mapInland(){
     pixels[4*k]=clamp(Math.round(d*1.65+100),0,255);
     pixels[4*k+1]=clamp(Math.round(y*3+64),0,255);
     pixels[4*k+2]=Math.min(255,Math.round(road(x,z)*20));
-    pixels[4*k+3]=255;
   }
+  bakeFetch(pixels,w,h);
   const field=new THREE.DataTexture(pixels,w,h,THREE.RGBAFormat,THREE.UnsignedByteType);
   field.minFilter=field.magFilter=THREE.LinearFilter;field.needsUpdate=true;
   const xyz=[],idx=[];
@@ -154,10 +183,36 @@ function mapInland(){
   const far=new THREE.BufferGeometry(),low=[];
   far.setAttribute('position',g.attributes.position);
   far.setAttribute('normal',g.attributes.normal);
+  // Keep the near mesh's exact triangles across the waterline in both LODs.
+  // Stitch adjacent coarse blocks with a centre fan, splitting shared edges.
+  const rim=new Uint8Array(cols*zs.length);
   for(let j=2;j<zs.length;j+=2)for(let i=2;i<cols;i+=2){
-    const k=j*cols+i;
-    if(pixels[4*(zs[j]*w+xs[i])]<142)
-      low.push(k-2*cols-2,k-2,k-2*cols,k-2*cols,k-2,k);
+    let lo=Infinity,hi=-Infinity;
+    for(let v=j-2;v<=j;v++)for(let u=i-2;u<=i;u++){
+      const y=values[zs[v]*w+xs[u]];
+      lo=Math.min(lo,y);hi=Math.max(hi,y);
+    }
+    if(lo<.6&&hi>-.6)rim[j*cols+i]=1;
+  }
+  for(let j=2;j<zs.length;j+=2)for(let i=2;i<cols;i+=2){
+    const k=j*cols+i,a=k-2*cols-2,b=k-2,c=k-2*cols;
+    if(rim[k]){
+      for(let v=j-1;v<=j;v++)for(let u=i-1;u<=i;u++){
+        const n=v*cols+u;
+        if(pixels[4*(zs[v]*w+xs[u])]<128)
+          low.push(n-cols-1,n-1,n-cols,n-cols,n-1,n);
+      }
+    }else if(pixels[4*(zs[j]*w+xs[i])]<142){
+      const left=rim[k-2],bottom=rim[k+2*cols],right=i+2<cols&&rim[k+2],top=rim[k-2*cols];
+      if(left||bottom||right||top){
+        const centre=k-cols-1;
+        const edge=(u,v,split)=>{
+          if(split)low.push(u,(u+v)/2,centre,(u+v)/2,v,centre);
+          else low.push(u,v,centre);
+        };
+        edge(a,b,left);edge(b,k,bottom);edge(k,c,right);edge(c,a,top);
+      }else low.push(a,b,c,c,b,k);
+    }
   }
   far.setIndex(low);far.computeBoundingSphere();
   return {g,far,bed,road,field};

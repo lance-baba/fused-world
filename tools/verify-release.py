@@ -34,9 +34,9 @@ def artifacts():
     for path in DOCS.glob('*.zip'):
         with ZipFile(path) as archive:
             assert archive.testzip() is None, path
-    with ZipFile(DOCS / 'fused-world-v5.2.5.zip') as archive:
+    with ZipFile(DOCS / 'fused-world-v5.2.6.zip') as archive:
         for name, suffix in [('scene', ''), ('test', '-test')]:
-            assert archive.read(f'fused-world-v5.2.5{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
+            assert archive.read(f'fused-world-v5.2.6{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
     # The originals stay immutable across intentional changes to the sea and terrain.
     originals = {
         'panorama': '8a906c4f17dd178d9b4025d519dbc1ec688eaafb59f05cad1b49f884e479822e',
@@ -73,10 +73,10 @@ def reference_run():
         page.add_init_script("""Object.defineProperty(window,'__fw',{configurable:true,set(v){
           Object.defineProperty(this,'__fw',{value:v,configurable:true}); v.pause();
         }});""")
-        # The disabled-land path must reproduce the accepted 5.2.2 cameras.
+        # The disabled-land path must reproduce the accepted 5.2.6 cameras.
         coast = {
-            'panorama': 'a7440bb44200afc78c7a731adffd5ee4773d8d2c2211eab5a885a243578a4a55',
-            'island': 'e1514647632c87074a45c5236d2fe7e76f0768b6d0e32dae658721fcb3a5fac3',
+            'panorama': 'ef91c468c35888a5745729f449fa101b2c528c1bd4539226fa5ce4ab3f39b69d',
+            'island': 'ae9e04b4110875462a00ac84d611d71e0692212199c779ce3cb90528de5e28d6',
             'grass': '448888503b2232988de08e374e649d5012d877f19939c3ff03f47044c1dc5087',
         }
         page.goto(base + 'test.html?backend=webgl2&view=panorama&land=0', wait_until='domcontentloaded')
@@ -88,7 +88,7 @@ def reference_run():
                 return __fw.renderer.domElement.toDataURL();
             }""",view)
             assert hashlib.sha256(base64.b64decode(data.split(',')[1])).hexdigest() == expected, view
-        print('OK: coast with land disabled matches v5.2.2',flush=True)
+        print('OK: coast with land disabled matches v5.2.6',flush=True)
         page.goto(base + 'test.html?backend=webgl2&view=panorama', wait_until='domcontentloaded')
         page.wait_for_function("window.__fusedReady || document.querySelector('#failmsg').textContent")
         assert page.evaluate('!!window.__fusedReady'), errors

@@ -1,7 +1,9 @@
-融合世界 v5.2.5 · SDF 海岛
+融合世界 v5.2.6 · SDF 海岛
 
-fused-world-v5.2.5.html 是单文件交付版。
-fused-world-v5.2.5-test.html 是同一场景加上 15 秒计时工具。
+fused-world-v5.2.6.html 是单文件交付版。
+fused-world-v5.2.6-test.html 是同一场景加上 15 秒计时工具。
+
+v5.2.6 调整 Bottle Sea 的远景岸线、碎浪与湖湾波纹。可在飞行、七孔石桥与锦鲤机位分别查看。
 
 iPhone 建议用 Safari 打开 https://lance-baba.github.io/fused-world/
 iOS「文件」应用的预览可能不会执行网页脚本。可将此 ZIP 下载至「文件」留存。

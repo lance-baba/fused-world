@@ -50,17 +50,17 @@ def artifacts():
     scene, test = render()
     yield 'scene.html', scene
     yield 'test.html', test
-    yield 'fused-world-v5.2.5.zip', archive([
-        ('fused-world-v5.2.5.html', scene),
-        ('fused-world-v5.2.5-test.html', test),
+    yield 'fused-world-v5.2.6.zip', archive([
+        ('fused-world-v5.2.6.html', scene),
+        ('fused-world-v5.2.6-test.html', test),
         ('使用说明.txt', (ROOT / 'download.txt').read_bytes()),
     ])
     files = [ROOT / name for name in ('README.md', 'download.txt', 'build.py', '.gitattributes', '.gitignore')]
-    files.extend(ROOT / 'tools' / name for name in ('verify-webgpu.py', 'check-governor.cjs'))
+    files.extend(ROOT / 'tools' / name for name in ('verify-webgpu.py', 'check-governor.cjs', 'check-shore.cjs', 'check-motion.py'))
     for folder in (SRC, ROOT / 'tools' / 'import-v5', ROOT / 'tools' / 'webgpu'):
         files.extend(sorted(f for f in folder.iterdir() if f.is_file() and
                             f.suffix in ('.py', '.js', '.html', '.bin', '.md', '.json', '.cjs')))
-    yield 'v5.2.5-source.zip', archive((f.relative_to(ROOT).as_posix(), f.read_bytes()) for f in files)
+    yield 'v5.2.6-source.zip', archive((f.relative_to(ROOT).as_posix(), f.read_bytes()) for f in files)
 
 
 if __name__ == '__main__':

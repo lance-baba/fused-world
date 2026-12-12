@@ -5056,7 +5056,12 @@ function expandCoastalGround(geometry, bed) {
   const p = geometry.attributes.position;
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), z = p.getZ(i);
-    if (Math.abs(x) > 140) x = Math.sign(x) * (140 + 35 * Math.pow((Math.abs(x) - 140) / 35, 2) + 1380 * Math.pow((Math.abs(x) - 140) / 35, 4));
+    // Reserve more of the same grid for the curved side beaches (~207 m).
+    // Stretch rapidly only beyond the coast, retaining the 1555 m boundary.
+    if (Math.abs(x) > 140) {
+      const u = (Math.abs(x) - 140) / 35;
+      x = Math.sign(x) * (140 + 115 * u + 1300 * Math.pow(u, 12));
+    }
     if (z > 110) z = 110 + (z - 110) + 525 * Math.pow((z - 110) / 65, 3);
     else if (z < -140) z = -140 - 35 * Math.pow((-z - 140) / 35, 2) - 625 * Math.pow((-z - 140) / 35, 4);
     p.setXYZ(i, x, bed(x, z), z);
