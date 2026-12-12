@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>融合世界 v5.2.2 · SDF 海岛</title><link rel="icon" href="data:,">
+<title>融合世界 v5.2.3 · SDF 海岛</title><link rel="icon" href="data:,">
 <style>
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0b0e12; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
   #gl { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
@@ -105,8 +105,15 @@ window.addEventListener('unhandledrejection', function (e) {
   </div>
 </div>
 <div id="panel" style="display:none">
-  <div id="panelhead"><h1>融合世界 · v5.2.2</h1><button id="panelhide" type="button" title="收起信息栏">收起 ›</button></div>
+  <div id="panelhead"><h1>融合世界 · v5.2.3</h1><button id="panelhide" type="button" title="收起信息栏">收起 ›</button></div>
   <div class="row scenic" style="grid-template-columns:1fr"><button data-view="flight" id="flyStart">水上飞机 · 环岛飞行</button></div>
+  <h2>内陆漫游</h2>
+  <div class="row scenic" style="grid-template-columns:repeat(3,1fr)">
+    <button data-view="valley">丘陵全景</button><button data-view="manor">葡萄庄园</button>
+    <button data-view="bridge">七孔石桥</button><button data-view="fort">山顶古堡</button>
+    <button data-view="quay">帆船小镇</button><button data-view="overland">飞越山谷</button>
+  </div>
+  <label><input type="checkbox" id="withLand">扩展陆地 · 使用 Bottle Sea</label>
   <h2>海岸漫游</h2>
   <div class="row scenic">
     <button data-view="mill">风车湾</button><button data-view="pasture">牧场</button>

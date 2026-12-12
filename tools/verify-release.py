@@ -34,9 +34,9 @@ def artifacts():
     for path in DOCS.glob('*.zip'):
         with ZipFile(path) as archive:
             assert archive.testzip() is None, path
-    with ZipFile(DOCS / 'fused-world-v5.2.2.zip') as archive:
+    with ZipFile(DOCS / 'fused-world-v5.2.3.zip') as archive:
         for name, suffix in [('scene', ''), ('test', '-test')]:
-            assert archive.read(f'fused-world-v5.2.2{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
+            assert archive.read(f'fused-world-v5.2.3{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
     # The originals stay immutable across intentional changes to the sea and terrain.
     originals = {
         'panorama': '8a906c4f17dd178d9b4025d519dbc1ec688eaafb59f05cad1b49f884e479822e',
@@ -73,6 +73,22 @@ def reference_run():
         page.add_init_script("""Object.defineProperty(window,'__fw',{configurable:true,set(v){
           Object.defineProperty(this,'__fw',{value:v,configurable:true}); v.pause();
         }});""")
+        # The disabled-land path must reproduce the accepted 5.2.2 cameras.
+        coast = {
+            'panorama': 'a7440bb44200afc78c7a731adffd5ee4773d8d2c2211eab5a885a243578a4a55',
+            'island': 'e1514647632c87074a45c5236d2fe7e76f0768b6d0e32dae658721fcb3a5fac3',
+            'grass': '448888503b2232988de08e374e649d5012d877f19939c3ff03f47044c1dc5087',
+        }
+        page.goto(base + 'test.html?view=panorama&land=0', wait_until='domcontentloaded')
+        page.wait_for_function("window.__fusedReady || document.querySelector('#failmsg').textContent")
+        assert page.evaluate('!!window.__fusedReady && !__fw.land.active'), errors
+        for view, expected in coast.items():
+            data = page.evaluate("""view=>{
+                __fw.setView(view); __fw.step();
+                return __fw.renderer.domElement.toDataURL();
+            }""",view)
+            assert hashlib.sha256(base64.b64decode(data.split(',')[1])).hexdigest() == expected, view
+        print('OK: coast with land disabled matches v5.2.2',flush=True)
         page.goto(base + 'test.html?view=panorama', wait_until='domcontentloaded')
         page.wait_for_function("window.__fusedReady || document.querySelector('#failmsg').textContent")
         assert page.evaluate('!!window.__fusedReady'), errors
@@ -83,10 +99,11 @@ def reference_run():
             }""", view)
             assert base64.b64decode(data.split(',')[1]) == (DOCS / f'release-{view}.png').read_bytes(), view
         assert page.evaluate("__fw.sea.name==='bottle'")
+        print(page.evaluate((ROOT / 'tools' / 'check-inland.js').read_text()), flush=True)
         print(page.evaluate((ROOT / 'tools' / 'check-water.js').read_text()), flush=True)
         page.set_viewport_size({'width': 402, 'height': 874})
         page.wait_for_function("document.getElementById('gl').width===402")
-        for view, weather in [('mill','clear'),('mill','rain'),('chapel','fog'),('pasture','cloud'),('gulls','clear')]:
+        for view, weather in [('valley','clear'),('manor','clear'),('bridge','clear'),('quay','rain'),('fort','cloud'),('mill','clear'),('mill','rain'),('chapel','fog'),('pasture','cloud'),('gulls','clear')]:
             result = page.evaluate("""([view,weather])=>{
                 document.querySelector('[data-view="'+view+'"]').click();
                 document.querySelector('[data-weather="'+weather+'"]').click();
@@ -169,17 +186,28 @@ def reference_run():
         page.locator('#flyAuto').tap()
         assert page.evaluate("""()=>{
             const flight=__fw.flight, f=flight.state, legs=new Set();
-            for(let i=0;i<130*30;i++){
+            for(let i=0;i<200*30;i++){
                 flight.update(1/30);
                 if(!(f.y>=52 && f.y<=190))return false;
                 legs.add(f.leg);
             }
-            return f.auto && legs.size===15;
+            return f.auto && legs.size===21 && f.route.length===21;
         }""")
         page.locator('#flyExit').tap()
         assert page.evaluate("""!__fw.flight.active && FW.view==='panorama' &&
             !__fw.expansion.state.town && !__fw.expansion.state.wide""")
+        assert page.evaluate("""()=>{
+            const f=__fw;
+            document.querySelector('[data-view="overland"]').click(); f.step();
+            if(!f.flight.active || !f.land.active || f.flight.state.z<250)return false;
+            document.getElementById('withLand').click();
+            f.flight.update(.05);
+            if(f.land.active || f.flight.state.route.length!==15)return false;
+            f.setView('bridge');f.step();
+            return !f.flight.active && f.land.active && f.sea.name==='bottle';
+        }""")
         page.evaluate("document.getElementById('restoreV5').click()")
+        assert page.evaluate("!__fw.land.active && !__fw.land.root.visible")
         assert page.evaluate("""()=>{
             const scene=__fw;
             if(scene.sea.name!=='nso')return false;
@@ -198,7 +226,7 @@ def reference_run():
         browser.close()
         server.shutdown()
         assert not errors, errors
-        print('OK: release renders, Bottle Sea FFT, flight, NSO rotation, mobile layout, weather, wildlife and reset')
+        print('OK: inland, release renders, Bottle Sea FFT, flight, NSO rotation, mobile layout, weather, wildlife and reset')
 
 
 if __name__ == '__main__':

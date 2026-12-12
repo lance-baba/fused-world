@@ -220,7 +220,8 @@ const BS_BEACH=`
   }
 `;
 const BS_COAST=BS_BEACH+`
-  uniform sampler2D coast;
+  uniform sampler2D coast,upland;
+  uniform float withLand;
   uniform float t;
   uniform vec3 amp;
   const vec3 L=vec3(283.,61.,13.7);
@@ -234,7 +235,18 @@ const BS_COAST=BS_BEACH+`
     float s=15.+3.*sin(.035*p.x)+1.1*sin(.11*p.x)-2.*sin(.07*p.x)-p.y;
     s=max(s,backshore(p));
     float depth=s*.04+max(s-46.,0.)*.225;
-    return vec4(max(-depth,q.x),min(s,q.y),q.z,q.a);
+    vec4 water=vec4(max(-depth,q.x),min(s,q.y),q.z,q.a);
+    if(withLand>.5 && p.y>67. && p.y<821. && abs(p.x)<630.){
+      vec2 h=textureLod(upland,(p+vec2(641.,-63.))/vec2(1280.,768.),0.).rg*255.;
+      float blend=smoothstep(67.,114.,p.y)*(1.-smoothstep(770.,821.,p.y))*(1.-smoothstep(573.,630.,abs(p.x)));
+      float d=(h.x-100.)/1.65;
+      float bed=(h.y-64.)/3.;
+      water.x=max(water.x,mix(-40.,bed,blend*(1.-smoothstep(49.,88.,d))));
+      water.y=min(water.y,mix(water.y,d,blend*(1.-smoothstep(49.,91.,d))));
+      float sheltered=smoothstep(265.,350.,p.y)*smoothstep(-175.,-65.,p.x)*(1.-smoothstep(300.,510.,p.x));
+      water.a*=1.-.69*sheltered*(1.-smoothstep(400.,450.,p.y));
+    }
+    return water;
   }
   float runup(vec2 p,float shore){
     float heave=sin(shore*.62+t*1.65+sin(p.x*.19)*2.+sin(p.y*.23)*2.);
@@ -286,7 +298,7 @@ const BS_VERTEX=BS_COAST+`
   }`;
 
 function bottleWaterShader(){
-  return ATMO_GLSL_COMMON+PBR_SUN_SHADOW_GLSL+VEG_SHADOW_GLSL+BS_COAST+`
+  return ATMO_GLSL_COMMON+PBR_SUN_SHADOW_GLSL+VEG_SHADOW_GLSL+HILL_SHADOW+BS_COAST+`
   uniform sampler2D s0,s1,s2,foamT,froth,sky;
   varying vec2 base;
   varying vec3 vWorld;
@@ -321,6 +333,7 @@ function bottleWaterShader(){
     if(NoV<.02){N=normalize(N+V*(.02-NoV));NoV=max(dot(N,V),.02);}
     float alpha=sqrt(.0016+.012*smoothstep(15.,350.,dist)+.03*smoothstep(350.,2600.,dist));
     float shadow=vegShadow(wp+vec3(0.,.6,0.));
+    if(withLand>.5 && wp.z>160. && shore<85.)shadow*=hillLight(wp+vec3(0.,.4,0.));
     vec3 R=reflect(-V,N);
     R.y=abs(R.y)+.012;
     R=normalize(R);
@@ -421,7 +434,7 @@ function bottleWaterShader(){
 function createBottleWater({renderer,scene,island,shadowUniforms,noise,detail,env,ocean}){
   const fft=bottleFFT(renderer);
   const {d0,d1,d2,s0,s1,s2,t}=fft.uniforms;
-  const uniforms=atmoUniformsGLSL({...shadowUniforms,d0,d1,d2,s0,s1,s2,t,foamT:fft.foamT,
+  const uniforms=atmoUniformsGLSL({...shadowUniforms,...INLAND_MAP,d0,d1,d2,s0,s1,s2,t,foamT:fft.foamT,
     u_noiseTex:{value:noise},coast:{value:bottleCoast(island)},sky:{value:env},froth:{value:detail},
     amp:{value:new THREE.Vector3()}});
   const mat=new THREE.ShaderMaterial({uniforms,side:THREE.DoubleSide,

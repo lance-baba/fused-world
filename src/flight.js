@@ -179,15 +179,20 @@ const TOUR=[
   [37,9,53,'风车湾'],[249,-41,64,'东湾'],[326,-363,78,'东海岬'],
   [227,-472,82,'东礁'],[169,-283,65,'回航'],[153,-100,56,'海岛']
 ];
+const VALLEY_TOUR=[...TOUR.slice(0,9),
+  [-112,217,85,'葡萄庄园'],[-185,415,102,'山谷'],[-109,582,114,'山顶古堡'],
+  [90,537,106,'松岭'],[182,397,89,'帆船小镇'],[65,337,83,'七孔石桥'],
+  ...TOUR.slice(9)];
 function flightState(){
   return {x:91,y:57,z:-54,heading:-.994,bank:0,pitch:0,speed:22,leg:0,auto:true,paused:false,
-    yaw:0,zoom:1,look:0,prop:0,high:false};
+    yaw:0,zoom:1,look:0,prop:0,high:false,route:TOUR};
 }
 function flyStep(f,dt,roll,climb){
   if(f.paused)return;
-  const target=TOUR[f.leg],dx=target[0]-f.x,dz=target[1]-f.z;
-  const boundary=f.x< -1110||f.x>1110||f.z< -2180||f.z>113;
-  if(f.auto&&Math.hypot(dx,dz)<72)f.leg=(f.leg+1)%TOUR.length;
+  const route=f.route;
+  const target=route[f.leg],dx=target[0]-f.x,dz=target[1]-f.z;
+  const boundary=f.x< -1110||f.x>1110||f.z< -2180||f.z>(route===TOUR?113:835);
+  if(f.auto&&Math.hypot(dx,dz)<72)f.leg=(f.leg+1)%f.route.length;
   const desired=boundary?Math.atan2(-f.x,f.z+200):Math.atan2(dx,-dz);
   const diff=desired-f.heading;
   const aim=Math.atan2(Math.sin(diff),Math.cos(diff));
@@ -196,15 +201,16 @@ function flyStep(f,dt,roll,climb){
   f.bank+=(bank-f.bank)*(1-Math.exp(-dt*2.55));
   f.pitch+=(pitch-f.pitch)*(1-Math.exp(-dt*2.25));
   // Limit the descent before reaching cliffs or the tallest outer island.
-  const low=52,high=190;
-  f.pitch=clamp(f.pitch,(low-f.y)*.12,(high-f.y)*.12);
+  // Start climbing on the coastal plain, before the high keep comes into view.
+  const low=52+(route===TOUR?0:44*clamp((f.z-114)/244,0,1)),high=190;
+  f.pitch=clamp(f.pitch,Math.min(.26,(low-f.y)*.12),(high-f.y)*.12);
   f.heading+=9.81*Math.tan(f.bank)*dt/f.speed;
   const step=f.speed*dt*Math.cos(f.pitch);
   f.x+=Math.sin(f.heading)*step;f.z-=Math.cos(f.heading)*step;
   f.y+=f.speed*Math.sin(f.pitch)*dt;
   f.prop=(f.prop+dt*35)%(2*Math.PI);
 }
-function createFlight({scene,depth,env,shadows,orbit,camera,expansion,canvas}){
+function createFlight({scene,land,depth,env,shadows,orbit,camera,expansion,canvas}){
   const $=id=>document.getElementById(id);
   const f=flightState(),keys=new Set(),touches=new Map(),hands=new Map();
   let model,active=false,lastText='',priorWide=false,priorTown=false;
@@ -213,23 +219,25 @@ function createFlight({scene,depth,env,shadows,orbit,camera,expansion,canvas}){
   function mode(auto){
     if(auto&&!f.auto){
       let best=Infinity;
-      TOUR.forEach(([x,z],i)=>{
+      f.route.forEach(([x,z],i)=>{
         const dx=x-f.x,dz=z-f.z,d=Math.hypot(dx,dz);
         const score=d+(dx*Math.sin(f.heading)-dz*Math.cos(f.heading)<0?130:0);
-        if(score<best){best=score;f.leg=d<72?(i+1)%TOUR.length:i}
+        if(score<best){best=score;f.leg=d<72?(i+1)%f.route.length:i}
       });
     }
     f.auto=auto;
     $('flyAuto').textContent=auto?'手动驾驶':'自动巡航';
     $('flyAuto').setAttribute('aria-pressed',String(auto));
   }
-  function start(){
-    if(active)return;
+  function start(inland=false){
+    if(active)stop('flight');
     if(!model)model=makeFloatplane(scene,depth,env,shadows);
     priorWide=expansion.state.wide;priorTown=expansion.state.town;
     if(!priorWide)expansion.wide(true);
     if(!priorTown)expansion.town(true);
-    Object.assign(f,flightState());active=true;
+    Object.assign(f,flightState(),{route:land.active?VALLEY_TOUR:TOUR});
+    if(inland)Object.assign(f,{x:232,y:97,z:288,leg:11,heading:-2.06});
+    active=true;
     model.plane.visible=model.caster.visible=true;
     mode(true);$('flyPause').textContent='暂停';$('flyCam').textContent='观景';
     $('cockpit').hidden=false;$('hint').hidden=true;
@@ -250,6 +258,11 @@ function createFlight({scene,depth,env,shadows,orbit,camera,expansion,canvas}){
   }
   function update(dt){
     if(!active)return;
+    const route=land.active?VALLEY_TOUR:TOUR;
+    if(route!==f.route){
+      f.route=route;f.leg=0;
+      if(f.auto){f.auto=false;mode(true)}
+    }
     const turn=activeKey('right')-activeKey('left'),lift=activeKey('up')-activeKey('down');
     flyStep(f,dt,turn,lift);
     const {plane,prop,caster}=model;
@@ -267,7 +280,7 @@ function createFlight({scene,depth,env,shadows,orbit,camera,expansion,canvas}){
       camera.position.set(f.x+backX*d,f.y+d*(.447+f.look),f.z+backZ*d);
       camera.lookAt(f.x-backX*d*.77,f.y+.051*d,f.z-backZ*d*.77);
     }
-    const text=(f.auto?'巡航 · '+TOUR[f.leg][3]:'手动飞行')+'　'+Math.round(f.y)+' m　'+Math.round(f.speed*3.6)+' km/h';
+    const text=(f.auto?'巡航 · '+f.route[f.leg][3]:'手动飞行')+'　'+Math.round(f.y)+' m　'+Math.round(f.speed*3.6)+' km/h';
     if(text!==lastText){$('flyReadout').textContent=text;lastText=text}
   }
   function pilot(){

@@ -195,6 +195,7 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
       g.setAttribute('pigment',new THREE.BufferAttribute(rgba,4,true));
       if(mode==='GULL'||mode==='SHEEP'||mode==='FLOWERS')g.setAttribute('joint',new THREE.Float32BufferAttribute(joints,4));
       g.setIndex(idx);
+      if(mode==='PATCH')return g;
       if(mode==='STONE'){
         g.rotateY(yaw);g.translate(x,y,z);
         masonry[x<0?0:1].push(g);
@@ -225,7 +226,7 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
   }
 
   // Keep one opaque building draw per neighbourhood, including the fences.
-  function mergeStone(pieces){
+  function mergeStone(pieces,detached=false){
     const g=new THREE.BufferGeometry(),index=[];
     let offset=0;
     for(const geo of pieces){
@@ -242,13 +243,14 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
       g.setAttribute(name,new THREE.BufferAttribute(data,att.itemSize,att.normalized));
     }
     g.setIndex(index);g.computeBoundingSphere();
+    if(detached===true)return g;
     install(g,'STONE',280,true);
     pieces.length=0;
   }
 
   const lime=0xe2d8be, rock=0x988775, timber=0x573e2c, tile=0xb46243, trim=0xe9e3cc;
-  function house(x,z,yaw,w,d,levels,wall,shutters,chapel=false) {
-    const y=shoreBed(x,z),{face,box,pole,oval,finish}=batch(x,y,z,yaw);
+  function house(x,z,yaw,w,d,levels,wall,shutters,chapel=false,altitude=null) {
+    const y=altitude??shoreBed(x,z),{face,box,pole,oval,finish}=batch(x,y,z,yaw);
     const h=levels*2.64+.32,half=w/2,front=d/2,peak=h+half*.45;
     box(0,h/2,0,w,h,d,wall);
     box(0,.09,0,w+.13,.82,d+.13,rock,1);
@@ -300,6 +302,11 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
       box(-w*.26,peak-.32,-d*.26,.62,1.83,.69,wall,1);
       box(-w*.26,peak+.6,-d*.26,.78,.18,.84,tile);
       box(-w*.26,peak+.78,-d*.26,.53,.22,.60,0x493625);
+    }
+    if(altitude!==null){
+      const g=finish('PATCH');
+      g.rotateY(yaw);g.translate(x,y,z);
+      return g;
     }
     finish('STONE');
   }
@@ -504,7 +511,7 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
     field(-27,44,9,7,1680);
     field(-21,50,6,5,830);
     field(1,29,6,6,510);
-    masonry.forEach(mergeStone);
+    masonry.forEach(group=>mergeStone(group));
     sheep([[38.15,46.1,-.28,1.12,4.24],[39.8,44.8,2.73,.97,1.1],[36.9,46.8,-.66,.69,1.8],
       [41.1,43.65,.5,1.11,5.25],[34.6,48.9,2.54,.98,2.3]]);
     sheep([[-30,42.6,1.3,1,.51],[-32,41,-.35,.82,5.4]]);
@@ -537,5 +544,5 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
       mesh.visible=camera.position.distanceToSquared(mesh.position)<limit;
     }
   }
-  return {enable,enabled,update,wildlife};
+  return {enable,enabled,update,wildlife,builders:{batch,house,mergeStone,material}};
 }

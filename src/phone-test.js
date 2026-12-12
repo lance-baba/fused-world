@@ -65,7 +65,7 @@
     if (!window.__fusedReady || document.hidden) return;
     const conditions = [panel.querySelector('[data-sea].on')?.textContent, panel.querySelector('[data-weather].on')?.textContent,
       byId('withLife').checked ? '海岸扩展' : '原景',
-      byId('withTown').checked && '村港', byId('withSea').checked && '外岛'].filter(Boolean).join(' / ');
+      byId('withLand').checked && '内陆', byId('withTown').checked && '村港', byId('withSea').checked && '外岛'].filter(Boolean).join(' / ');
     test = {times: [], view: getView(), pixels: resolution(), conditions};
     note.textContent = '正在测量帧间隔…';
     button.textContent = '取消测试';

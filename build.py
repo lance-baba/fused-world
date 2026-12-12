@@ -24,7 +24,7 @@ def encode(data):
 
 def render():
     parts = [(SRC / name).read_bytes() for name in PARTS]
-    additions = [(SRC / name).read_bytes() for name in ('flight.js', 'bottle-water.js', 'wildlife.js', 'coastal-life.js', 'weather.js')]
+    additions = [(SRC / name).read_bytes() for name in ('inland.js', 'flight.js', 'bottle-water.js', 'wildlife.js', 'coastal-life.js', 'weather.js')]
     parts[-1] = b'\n'.join([*additions, parts[-1]])
     trees = base64.b64encode((SRC / 'trees.bin').read_bytes())
     parts[-1] = substitute(parts[-1], b'@@TREES@@', trees)
@@ -50,16 +50,16 @@ def artifacts():
     scene, test = render()
     yield 'scene.html', scene
     yield 'test.html', test
-    yield 'fused-world-v5.2.2.zip', archive([
-        ('fused-world-v5.2.2.html', scene),
-        ('fused-world-v5.2.2-test.html', test),
+    yield 'fused-world-v5.2.3.zip', archive([
+        ('fused-world-v5.2.3.html', scene),
+        ('fused-world-v5.2.3-test.html', test),
         ('使用说明.txt', (ROOT / 'download.txt').read_bytes()),
     ])
     files = [ROOT / name for name in ('README.md', 'download.txt', 'build.py', '.gitattributes', '.gitignore')]
     for folder in (SRC, ROOT / 'tools' / 'import-v5'):
         files.extend(sorted(f for f in folder.iterdir() if f.is_file() and
                             f.suffix in ('.py', '.js', '.html', '.bin', '.md')))
-    yield 'v5.2.2-source.zip', archive((f.relative_to(ROOT).as_posix(), f.read_bytes()) for f in files)
+    yield 'v5.2.3-source.zip', archive((f.relative_to(ROOT).as_posix(), f.read_bytes()) for f in files)
 
 
 if __name__ == '__main__':

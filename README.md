@@ -1,15 +1,31 @@
-# 融合世界 v5.2.2 · 环岛飞行
+# 融合世界 v5.2.3 · 山谷与海湾
 
-[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.2.2.zip)
+[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.2.3.zip)
 
-[![水上飞机飞过海蚀拱门](docs/flight.webp)](https://lance-baba.github.io/fused-world/scene.html?view=flight)
+[![沿着海湾飞向山顶古堡](docs/overland.webp)](https://lance-baba.github.io/fused-world/scene.html?view=overland)
+
+## 内陆漫游
+
+[丘陵全景](https://lance-baba.github.io/fused-world/scene.html?view=valley) · [葡萄庄园](https://lance-baba.github.io/fused-world/scene.html?view=manor) · [七孔石桥](https://lance-baba.github.io/fused-world/scene.html?view=bridge) · [帆船小镇](https://lance-baba.github.io/fused-world/scene.html?view=quay) · [山顶古堡](https://lance-baba.github.io/fused-world/scene.html?view=fort) · [飞越山谷](https://lance-baba.github.io/fused-world/scene.html?view=overland)
+
+风车湾后方长出一片丘陵。石桥横跨东侧潮汐水道，两岸是葡萄园和小镇。沿山路往上看，可以认出带圆塔和红旗的古堡。点「信息 → 内陆漫游」切换位置，拖动画面环视，双指缩放或平移。这里以观察和飞行为主，暂未开放地面步行或室内探索。
+
+| [桥下的海湾](docs/bridge.webp) | [山顶古堡](docs/fort.webp) |
+|:---:|:---:|
+| ![石桥与水道](docs/bridge.webp) | ![古堡的塔楼](docs/fort.webp) |
+
+- 按 2 米网格，在平均海平面上从风车湾向四邻连通区域采样。连片陆地投影面积从约 78,408 平方米增至 522,756 平方米，约为原来的 6.67 倍。该估算不计对面的 SDF 海岛、外岛和水面。
+- 新增的坡地种有 886 株松树、943 株橄榄树和低灌木、68 株柏树和 798 株葡萄藤。近景复用 Golden Line 的枝叶图集。远处使用简化树冠，背向陆地时跳过整片丘陵的绘制。山谷单独缓存静态阴影，日照方向变化时更新。
+- 默认开启扩展陆地，潮汐水道使用主世界的 Bottle Sea 海面。选择 NSO 时隐藏内陆，重新选内陆机位会切回 Bottle Sea。通过 [关闭内陆的入口](https://lance-baba.github.io/fused-world/scene.html?land=0) 可跳过地形生成，保留上一版的海岸和 15 航点巡航。
+
+[![山谷全景](docs/valley.webp)](https://lance-baba.github.io/fused-world/scene.html?view=valley)
 
 ## 环岛飞行
 
-[直接登机](https://lance-baba.github.io/fused-world/scene.html?view=flight) 后从村港外的空中出发，自动沿 15 个航点绕过灯塔、外岛和风车湾，一圈约两分钟。进入飞行时载入村港和 50 倍海域，退出后恢复进入前的两项开关，回到全景。
+[直接登机](https://lance-baba.github.io/fused-world/scene.html?view=flight) 后从村港外的空中出发，自动沿 21 个航点游览外岛、山谷和风车湾，一圈约三分钟。进入飞行时载入村港和 50 倍海域，退出后恢复进入前的两项开关，回到全景。
 
 - 手机长按左右箭头转弯，按上下箭头升降。电脑用方向键或 WASD。操作任一方向就接管驾驶，点「自动巡航」从附近的航点继续。
-- 拖动环视，跟飞时可双指或滚轮缩放。点「观景」看机头前方，再点「跟飞」看整架飞机。「暂停」只停飞机，海浪和天气会继续。手动高度限制在 52–190 米，接近场景边界会自动转回。当前只支持空中游览。
+- 拖动环视，跟飞时可双指或滚轮缩放。点「观景」看机头前方，再点「跟飞」看整架飞机。「暂停」只停飞机，海浪和天气会继续。手动高度最高 190 米，最低高度按区域从 52 米升至 96 米，接近场景边界会自动转回。当前只支持空中游览。
 
 ## 海面和草地
 
@@ -34,12 +50,12 @@
 
 - 沿原海岸的两片草坡增加一座帆式风车、一座带钟楼的教堂和六栋村舍。草坡上有柏树、薰衣草、虞美人和浅色野花。七只羊分成两群，三群共 33 只海鸥沿海湾飞行。追鸥时可调整距离和角度。
 - 晴天、多云、海雾和阵雨分别调整云量、日照、能见度、波幅及风速。雨丝在三维空间中循环，使用深度测试。天气手动切换，时段可以自动推进。
-- 默认开启海岸建筑、花草与动物。村港和 50 倍海域仍按需开启。50 倍按 350 × 350 米近海面积计算。20 个外岛复用主岛资源，远处降低细节，未逐岛重算近岸潮浪和投影。
+- 默认开启内陆、海岸建筑、花草与动物。村港和 50 倍海域仍按需开启。50 倍按 350 × 350 米近海面积计算。20 个外岛复用主岛资源，远处降低细节，未逐岛重算近岸潮浪和投影。
 - [进入原版布局](https://lance-baba.github.io/fused-world/scene.html?life=0) 或选择「关闭扩展、恢复晴天全景」。复位保留当前时段，原始光线可选「金色清晨」。
 
 ## iPhone 验收
 
-用 Safari 打开[飞行计时](https://lance-baba.github.io/fused-world/test.html?view=flight)或[海岛计时](https://lance-baba.github.io/fused-world/test.html?view=island)。也可比较[风车湾晴天](https://lance-baba.github.io/fused-world/test.html?view=mill)和[风车湾阵雨](https://lance-baba.github.io/fused-world/test.html?view=mill&weather=rain)。首次进入要重建地形。等画面稳定后，在「信息」中点「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和起止分辨率，尽量保持相同的屏幕方向与电量模式。结果只在本机显示。iOS「文件」预览可能无法执行脚本。
+用 Safari 打开[内陆计时](https://lance-baba.github.io/fused-world/test.html?view=overland)、[飞行计时](https://lance-baba.github.io/fused-world/test.html?view=flight)或[海岛计时](https://lance-baba.github.io/fused-world/test.html?view=island)。也可比较[风车湾晴天](https://lance-baba.github.io/fused-world/test.html?view=mill)和[风车湾阵雨](https://lance-baba.github.io/fused-world/test.html?view=mill&weather=rain)。首次进入要重建地形。等画面稳定后，在「信息」中点「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和起止分辨率，尽量保持相同的屏幕方向与电量模式。结果只在本机显示。iOS「文件」预览可能无法执行脚本。
 
 历史数据如下。云端 Chromium 中，同为 576 × 356、DPR 1、固定晴天机位的主画面统计。v5.2 开启了海岸建筑、花草和动物，两个版本均关闭村港与外岛。
 
@@ -51,11 +67,11 @@
 
 相机裁剪使用更细的索引分组。水面和泡沫层跳过埋在干燥陆地下方的网格。建筑按街区合并，羊群使用实例化，花草按距离隐藏，建筑、风车、柏树和羊共用原有阴影贴图。帧率较低时会减少雨丝。
 
-v5.2.2 的云端 Chromium 竖屏截图帧为 402 × 874，DPR 1。飞行起始帧 759,095 个三角形、26 次主画面调用，海岛 268,768 个、8 次，草地 589,645 个、32 次。几何统计不包含离屏阴影、波浪模拟、内存与像素着色成本。新海面每帧另有 19 次离屏绘制。尚无 iPhone 16 Pro 真机帧率结论。
+v5.2.3 的云端 Chromium 竖屏截图帧为 402 × 874，DPR 1。飞行起始帧 759,095 个三角形、26 次主画面调用，海岛 268,768 个、8 次，草地 679,780 个、39 次。内陆飞行起始帧为 326,057 个、13 次，七孔石桥 308,962 个、11 次。几何统计不包含离屏阴影、波浪模拟、内存与像素着色成本。新海面每帧另有 19 次离屏绘制。尚无 iPhone 16 Pro 真机帧率结论。
 
-验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归分别校验原图哈希和实时渲染与 v5.2.2 截图的一致性。
+验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归保留 v5 原图哈希，并分别校验默认画面与 v5.2.3 截图、关闭内陆与 v5.2.2 截图的一致性。
 
-单文件从 v5.2.1 的 1,702,948 字节变为约 1.73 MB。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.2.1.zip) · [v5.1 历史对照图](https://lance-baba.github.io/fused-world/v5.1-proof.zip)
+单文件从 v5.2.2 的 1,725,400 字节增至约 1.74 MB。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.2.2.zip) · [v5.1 历史对照图](https://lance-baba.github.io/fused-world/v5.1-proof.zip)
 
 ## 开发
 
@@ -71,6 +87,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory docs
 
 - `src/shell.html` 控制面板、解压与渲染入口。五段 JavaScript 按 `build.py` 中的顺序拼接。
 - `src/world.js` 场景、岛体、相机、植被、可见性和扩展。树木数据在 `src/trees.bin`。
+- `src/inland.js` 用同一套地形采样生成岸距、道路、地表、植被与建筑基座。`tools/check-inland.js` 校验大陆连通面积、水道和桥头高程。
 - `src/bottle-water.js` 负责海浪频谱、GPU 逆变换、主岛岸距与海面材质。`src/flight.js` 包含飞机模型、驾驶、航点和镜头。
 - `src/coastal-life.js` 负责新增建筑、牧场和动物的几何、光照与动画。`src/weather.js` 负责天气参数、海面散射与降雨。
 - `src/wildlife.js` 生成三组小动物，复用场景光照和阴影贴图。每组用一份关节矩阵驱动模型和投影，另画接触阴影。12 米外或离开视野时跳过绘制，6 米内启用高细节，退到 8 米外切回简化模型。各档首次使用时生成，随后复用。

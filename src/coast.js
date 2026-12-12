@@ -197,8 +197,8 @@ void main(){
     gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
   }else gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`,
-    fragmentShader: BS_BEACH+`varying vec3 w;varying vec3 n;
-uniform float fwLife,bsWater;
+    fragmentShader: BS_BEACH+ATMO_GLSL_COMMON+VERGE_GLSL+`varying vec3 w;varying vec3 n;
+uniform float fwLife,bsWater,withLand;
 uniform sampler2D detailMap, longWave, longPrevious, shortWave;
 uniform float longMix, amplitude, midScale, bedStyle, caustics, uCausticsQuality, beachMode, naturalRevision, shoreDetail, shoreDebug, foamScaleDebug, uWaveLinear, waterDepthScale, uIsDepthCapture;
 ${shoreVisualGLSL}
@@ -364,6 +364,10 @@ void main(){
     }
     float holdLand=bsWater*.73*smoothstep(.04,1.2,w.y);
     c = mix(pbrAerialPerspective(c, w, cameraPosition, sunDirection, skyTop, skyHorizon), c, max(holdLand,underwaterWeight));
+    if(withLand>.5 && w.z>84. && w.y>1.){
+      float joinBand=smoothstep(84.,158.,w.z)*(1.-smoothstep(170.,210.,abs(w.x)))*smoothstep(1.,3.,w.y);
+      c=mix(c,verge(detailMap,w,bedSunShadow),joinBand);
+    }
     if (shoreDebug > 0.5) c = shoreDebugColor(w, underwaterWeight);
   }
   if (foamScaleDebug > 0.5 && beachMode > 0.5) c = vec3(foamWorldDiagnostic(w.xz, foamScaleDebug));

@@ -279,11 +279,12 @@ function makeVegetationCull(grassGroup, treesGroup, bakedGroup, life) {
     const n = bounds.length, keep = new Uint8Array(n).fill(1);
     const closeGrass=meshes[0].geometry.attributes.aBlade&&meshes[0].material.uniforms.u_farDim?.value===1;
     jobs.push((eye, pixel) => {
-      if(closeGrass&&FW.view==='flight'){
+      // The original blades are behind the ridge, below a pixel from inland.
+      if((ribbon&&eye.z>157)||(closeGrass&&(FW.view==='flight'||FW.view==='overland'))){
         for(const m of meshes)m.visible=false;
         return;
       }
-      if(closeGrass)for(const m of meshes)m.visible=true;
+      if(ribbon||closeGrass)for(const m of meshes)m.visible=true;
       if(meadow){
         const visible=!!life.enabled.value;
         for(const m of meshes)m.visible=visible;
@@ -1265,7 +1266,7 @@ function buildTrees(noiseTex, count) {
   casterGeo.setAttribute('aCastN', new THREE.Float32BufferAttribute(casterWN, 3));
   casterGeo.setIndex(casterIdx);
   const casterMesh = new THREE.Mesh(casterGeo, new THREE.MeshBasicMaterial());
-  return { group, casterMesh, shadowUniforms, count: placements.length, protos };
+  return { group, casterMesh, shadowUniforms, foliageTex, count: placements.length, protos };
 }
 
 function buildGrass(noiseTex, shadowUniforms) {
@@ -2417,7 +2418,8 @@ const FW = {
 
 const LIFE_VIEWS=['flight','mill','pasture','chapel','gulls',...Object.keys(HABITATS)];
 const VIEWS = {
-  flight: {},
+  ...LAND_VIEWS,
+  flight: {},overland: {},
   ...Object.fromEntries(Object.entries(HABITATS).map(([name,site])=>[name,animalView(site)])),
   mill: {pos:[49,5.5,60],tgt:[34,5.8,37]},
   pasture: {pos:[40.6,2.56,49.7],tgt:[38.4,1.99,46.2]},
@@ -2444,10 +2446,10 @@ function makeOrbit(camera, canvas) {
   // Spherical (x = r·sinφ·sinθ, y = r·cosφ, z = r·sinφ·cosθ).
   const state = { target: new THREE.Vector3(0, 2, 30), sph: { radius: 95, phi: 1.15, theta: 0.7 } };
   function apply() {
-    if(state.extended){
+    if(state.extended||state.land?.active){
       const half=175*Math.sqrt(50);
       state.target.x=clamp(state.target.x,-half,half);
-      state.target.z=clamp(state.target.z,-half*2+185,185);
+      state.target.z=clamp(state.target.z,-half*2+185,state.land?.active?830:185);
       state.target.y=clamp(state.target.y,0,160);
     }
     const s = state.sph, sp = Math.sin(s.phi);
@@ -2455,6 +2457,9 @@ function makeOrbit(camera, canvas) {
       state.target.x + s.radius * sp * Math.sin(s.theta),
       state.target.y + s.radius * Math.cos(s.phi),
       state.target.z + s.radius * sp * Math.cos(s.theta));
+    if(state.land?.active&&camera.position.z>160){
+      camera.position.y=Math.max(camera.position.y,state.land.bed(camera.position.x,camera.position.z)+1.45);
+    }
     camera.lookAt(state.target);
   }
   function portraitScale(site,aspect) {
@@ -2465,14 +2470,16 @@ function makeOrbit(camera, canvas) {
     const site=HABITATS[FW.view];
     if(!site)return;
     const factor=portraitScale(site,aspect)/portraitScale(site,camera.aspect);
-    state.sph.radius=clamp(state.sph.radius*factor,.42,state.extended ? 2550 : 420);
+    state.sph.radius=clamp(state.sph.radius*factor,.42,state.extended ? 2550 : state.land?.active ? 950 : 420);
     apply();
   }
   function setView(name) {
+    if(Object.hasOwn(LAND_VIEWS,name))state.inland(true);
     const v = VIEWS[name]; if (!v) return;
-    if(name==='flight'){
+    if(name==='flight'||name==='overland'){
+      if(name==='overland')state.inland(true);
       FW.view=name;
-      state.flight.start();
+      state.flight.start(name==='overland');
       document.querySelectorAll('[data-view],[data-visit]').forEach(b=>b.classList.toggle('on',b.dataset.view===name));
       return;
     }
@@ -2483,7 +2490,7 @@ function makeOrbit(camera, canvas) {
     // Keep the whole rotor and steeple in frame on narrow iPhone screens.
     const site=HABITATS[name];
     document.getElementById('hint').textContent=site ? '轻点小动物 · 拖动环视 · 双指或滚轮缩放' : '拖动旋转 · 滚轮缩放 · 右键/双指平移';
-    const framing=name==='mill' ? .596 : name==='chapel' ? .545 : name==='pasture' ? .535 : 0;
+    const framing=LAND_VIEWS[name] ? .62 : name==='mill' ? .596 : name==='chapel' ? .545 : name==='pasture' ? .535 : 0;
     state.sph.radius = r*(site ? portraitScale(site,camera.aspect) : clamp(framing/camera.aspect,1,1.48));
     state.sph.phi = Math.acos(Math.min(1, Math.max(-1, dy / r)));
     state.sph.theta = Math.atan2(dx, dz);
@@ -2501,20 +2508,20 @@ function makeOrbit(camera, canvas) {
     pointers.set(e.pointerId, [e.clientX, e.clientY, prev[2]]);
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
-      if(state.extended){
+      if(state.extended||state.land?.active){
         const k=state.sph.radius*.0008;
         state.target.x-=k*(dx*Math.cos(state.sph.theta)+dy*Math.sin(state.sph.theta));
         state.target.z+=k*(dx*Math.sin(state.sph.theta)-dy*Math.cos(state.sph.theta));
       }
       const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (lastPinch > 0) state.sph.radius = clamp(state.sph.radius * (lastPinch / d), HABITATS[FW.view] ? .42 : 2, state.extended ? 2550 : 420);
+      if (lastPinch > 0) state.sph.radius = clamp(state.sph.radius * (lastPinch / d), HABITATS[FW.view] ? .42 : 2, state.extended ? 2550 : state.land?.active ? 950 : 420);
       lastPinch = d; apply(); return;
     }
     if (prev[2] === 2 || e.shiftKey) {
       const s = state.sph.radius * 0.0016;
       const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0).multiplyScalar(-dx * s);
       const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1).multiplyScalar(dy * s);
-      if(state.extended){
+      if(state.extended||LAND_VIEWS[FW.view]){
         state.target.add(right);
         state.target.x-=dy*s*Math.sin(state.sph.theta);state.target.z-=dy*s*Math.cos(state.sph.theta)
       }else state.target.add(right).add(up);
@@ -2526,7 +2533,7 @@ function makeOrbit(camera, canvas) {
   });
   const end = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) lastPinch = 0; };
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); state.sph.radius = clamp(state.sph.radius * (1 + Math.sign(e.deltaY) * 0.09), HABITATS[FW.view] ? .42 : 2, state.extended ? 2550 : 420); apply(); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); state.sph.radius = clamp(state.sph.radius * (1 + Math.sign(e.deltaY) * 0.09), HABITATS[FW.view] ? .42 : 2, state.extended ? 2550 : state.land?.active ? 950 : 420); apply(); }, { passive: false });
   return { setView, apply, state, reframe };
 }
 
@@ -2749,7 +2756,8 @@ window.__fusedBoot = async (stage, tick) => {
 
   stage('装配海面频谱与泡沫…'); await tick();
   const params=new URLSearchParams(location.search);
-  let water=null,nsoReady=false,bottleTime=24;
+  let water=null,nsoReady=false,bottleTime=24,land;
+  let countryside=params.get('land')!=='0'&&params.get('life')!=='0';
   const sea={
     get name(){return ocean.mesh.visible?'nso':'bottle'},
     get fft(){return water?.fft},
@@ -2760,6 +2768,10 @@ window.__fusedBoot = async (stage, tick) => {
       if(!classic&&!water)water=createBottleWater({renderer,scene,island,shadowUniforms:trees.shadowUniforms,
         noise:noiseTextures.noise,env:envBake.texture,detail,ocean});
       if(water)water.mesh.visible=!classic;
+      if(land){
+        land.enable(countryside&&!classic);
+        if(classic&&LAND_VIEWS[FW.view])orbit.setView('panorama');
+      }
       ocean.mesh.visible=oceanRing.mesh.visible=foamLayer.mesh.visible=classic;
       seabedMaterial.uniforms.bsWater.value=classic?0:1;
       for(const b of document.querySelectorAll('[data-sea]')){
@@ -2768,7 +2780,7 @@ window.__fusedBoot = async (stage, tick) => {
       }
     }
   };
-  seabedMaterial.uniforms.bsWater={value:0};
+  Object.assign(seabedMaterial.uniforms,{bsWater:{value:0},withLand:INLAND_MAP.withLand},atmoUniformsGLSL({}));
   for(const b of document.querySelectorAll('[data-sea]'))b.onclick=()=>sea.set(b.dataset.sea);
   phase=24;
   sea.set(params.get('sea')||(params.get('life')==='0'?'nso':'bottle'));
@@ -2808,7 +2820,8 @@ window.__fusedBoot = async (stage, tick) => {
   $('slots').innerHTML = [
     ['天空/云', 'Golden Line atmosphere + 原版噪声纹理'],
     ['时间/光', 'Golden Line timeofday 轨道 + TOD 曝光'],
-    ['飞行', '双浮筒水上飞机 · 15 航点环岛巡航与手动驾驶'],
+    ['飞行', '双浮筒水上飞机 · 环岛巡航与手动驾驶'],
+    ['内陆', '海湾丘陵、石拱桥、葡萄庄园、城堡和山村'],
     ['海面', 'Bottle Sea 三层 GPU FFT、岸线反射、累积白沫 / 原版 NSO'],
     ['海岸', 'NSO Beach 几何与海床材质、牧场草坡和小径'],
     ['阴影', 'NSO RockShadowPass (喂树冠 caster)'],
@@ -2828,7 +2841,7 @@ window.__fusedBoot = async (stage, tick) => {
   document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
     if(LIFE_VIEWS.includes(b.dataset.view))life.enable(true);
     orbit.setView(b.dataset.view);
-    if(HABITATS[b.dataset.view]&&innerWidth<=640)$('panelhide').click();
+    if((LAND_VIEWS[b.dataset.view]||HABITATS[b.dataset.view])&&innerWidth<=640)$('panelhide').click();
   }));
   document.querySelectorAll('[data-tod]').forEach((b) => b.addEventListener('click', () => { setTod(parseFloat(b.dataset.tod)); }));
   $('r-tod').addEventListener('input', (e) => { FW.todAuto = false; $('b-play').textContent = '▶ 自动推进'; setTod(parseFloat(e.target.value)); });
@@ -2848,15 +2861,28 @@ window.__fusedBoot = async (stage, tick) => {
   const life=createCoastLife({scene,orbit,shadowScene:rockShadow.getCompileSpecs()[0].scene,
     shadowUniforms:trees.shadowUniforms,noiseTex:noiseTextures.noise,weather,
     rebake(){rockShadow.bake();syncShadowEnabled()}});
-  const flight=createFlight({scene,depth:rockShadow.getCompileSpecs()[0].scene,env:envBake.texture,
+  land=createInland({scene,renderer,builders:life.builders,foliage:trees.foliageTex,detail,noiseTex:noiseTextures.noise});
+  orbit.state.land=land;
+  function inland(on){
+    countryside=on;
+    if(on&&sea.name==='nso')sea.set('bottle');
+    land.enable(on);
+    if(!on&&LAND_VIEWS[FW.view])orbit.setView('panorama');
+  }
+  orbit.state.inland=inland;
+  $('withLand').onchange=e=>inland(e.target.checked);
+  const flight=createFlight({scene,land,depth:rockShadow.getCompileSpecs()[0].scene,env:envBake.texture,
     shadows:trees.shadowUniforms,orbit,camera,expansion,canvas});
   orbit.state.flight=flight;
   seabedMaterial.uniforms.fwLife=life.enabled;
   for(const m of grass.mats)if(m.uniforms.withPasture)m.uniforms.withPasture=life.enabled;
   $('withLife').onchange=e=>life.enable(e.target.checked);
-  $('restoreV5').addEventListener('click',()=>{life.enable(false);sea.set('nso');weather.set('clear')});
+  $('restoreV5').addEventListener('click',()=>{inland(false);life.enable(false);sea.set('nso');weather.set('clear')});
   const place=params.get('view');
   life.enable(params.get('life')!=='0'||LIFE_VIEWS.includes(place));
+  if(countryside&&sea.name==='bottle'){
+    stage('铺设丘陵、石桥与山村…');await tick();land.enable(true);
+  }
   if(place&&Object.hasOwn(VIEWS,place)){
     if(['port','beacon'].includes(place))expansion.town(true);
     if(['west','east','far','over'].includes(place))expansion.wide(true);
@@ -2864,7 +2890,7 @@ window.__fusedBoot = async (stage, tick) => {
     if(window.innerWidth>640)$('panelhide').click();
   }
   weather.set(params.get('weather'));
-  window.__fw = { sea,flight,life,weather,expansion,setTod, setView: (n) => orbit.setView(n), tod, renderer, scene, camera, stats: FW.stats,
+  window.__fw = { land,sea,flight,life,weather,expansion,setTod, setView: (n) => orbit.setView(n), tod, renderer, scene, camera, stats: FW.stats,
     baked: { placements: baked.placements, mats: baked.mats, count: baked.count, setWindT: (t) => { FW.bakedWindT = t; } },
     island: { tris: island.tris, verts: island.verts, sectors: island.sectors },
     // [GLUE G37] probe hooks: rebake the shadow depth map at a given wind
@@ -2916,6 +2942,7 @@ window.__fusedBoot = async (stage, tick) => {
     ATMO.u.cloudShift.value.y += dt * weather.wind * 0.00017;
     flight.update(dt);
     life.update(camera,dt);
+    land.update(camera);
     ATMO.ridgesFollow(camera.position);
     sky.dome.position.copy(camera.position);
     sky.mat.uniforms.u_pixel.value = (Math.tan((camera.fov * Math.PI) / 360) * 2) / Math.max(1, renderer.domElement.height);
