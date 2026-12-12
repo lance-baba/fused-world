@@ -35,6 +35,7 @@ function makeField(roots){
   for(let z=-80;z<=-53;z+=.5)for(let f=0;f<2;f++)stamp(streamPoint(f,z,0),z,f?1.56:3.1,1.1,.24,1);
   for(const {x,z} of goals)stamp(x,z,4.42,3.86,.17,1,.68);
   for(const [x,z] of [[-28,23],[-47,13],[66,-25]])stamp(x,z,4.5,4.5,.76,1,.55);
+  laneMap(stamp);
   uniforms.fieldMap.value=texture(data,n);
 }
 
@@ -80,14 +81,16 @@ function carpentry(b,x,y,z,k,roof,index){
   const block=(u,v,w,a,h,d,c=wood,m=8)=>b.box(...pt(u,v,w),a*k,h*k,d*k,c,0,m);
   const pole=(a,d,w,c=wood)=>b.rod(pt(...a),pt(...d),w*k,c,w*k,5,8);
   block(0,.85,0,5.93,5,4.68,0x908979,9);
-  block(0,2.46,0,5.94,3.07,4.74,ivory,7);
+  block(0,2.656,0,5.94,3.466,4.74,index>=6?0xfcc685:ivory,7);
+  roofCraft(b,pt,k,index,roof,trim,block,pole);
   block(0,1.1,0,6.08,.18,4.85);
   block(0,3.84,0,6.11,.2,4.9);
+  block(0,4.301,0,6.04,.175,4.83);
   for(const s of [-1,1]){
     const eave=3.11*s;
     b.face(pt(-3.53,3.81,eave),pt(3.53,3.81,eave),pt(3.53,6.21,0),pt(-3.53,6.21,0),roof,6);
     block(0,3.78,eave,7.22,.18,.19);
-    b.face(pt(s*2.965,3.86,-2.56),pt(s*2.965,3.86,2.56),pt(s*2.965,6.19,0),null,ivory,7);
+    b.face(pt(s*2.97,4.387,-2.374),pt(s*2.97,4.387,2.374),pt(s*2.97,6.212,0),null,index>=6?0xfcc685:ivory,7);
     block(s*2.995,4.83,0,.12,2.58,.16);
     block(s*3.013,4.46,0,.14,.14,4.4);
     for(const t of [-1,1]){
@@ -117,8 +120,18 @@ function carpentry(b,x,y,z,k,roof,index){
       block(u,1.99,2.648,1.18,.27,.23,wood);
       for(let j=0;j<7;j++){
         const xx=u-.48+j*.16;
-        b.orb(...pt(xx,2.15+.05*r(),2.64),.146,.14,.15,0x508246,2,5);
-        b.orb(...pt(xx,2.23+.12*r(),2.69),.071,.073,.075,[0xf98151,0xffda57,ivory][j%3],3,4);
+        const top=2.22+.13*r();
+        for(let l=0;l<4;l++){
+          const dx=.126*cos(1.61*l+j),dz=.146*sin(1.61*l+j);
+          b.face(pt(xx,2.07,2.642),pt(xx+dx*.7-.044,top,2.64+dz*.66),
+            pt(xx+dx,top-.042,2.64+dz),pt(xx+dx*.7+.046,top,2.64+dz*.66),l%2?0x679433:0x3e794a);
+        }
+        const flower=[0xfa5a45,0xffca27,ivory][j%3];
+        for(let l=0;l<5;l++){
+          const dx=.115*cos(l*1.257),dy=.097*sin(l*1.257);
+          b.face(pt(xx,top,2.795),pt(xx+.62*dx-.41*dy,top+.62*dy,2.81),
+            pt(xx+dx,top+dy,2.792),pt(xx+.62*dx+.41*dy,top+.62*dy,2.79),flower,3);
+        }
       }
     }
   }
@@ -139,13 +152,16 @@ function carpentry(b,x,y,z,k,roof,index){
   block(1.86,6.83,-.83,.94,.23,.98,0x743829);
   const lamp=pt(-.94,2.13,2.81);
   b.rod(pt(-.94,3.04,2.81),lamp,.016,iron);
-  b.lathe(...lamp,[[-.18,.042],[-.12,.117],[.126,.117],[.19,.057]],6,0xffc056,10);
+  b.lathe(...lamp,[[-.18,.042],[-.12,.117],[.126,.117],[.19,.057]],6,0xffc056,18);
   b.lathe(...lamp,[[.12,.177],[.264,.043]],6,iron);
   // Firewood below the leeward window.
   for(let j=0;j<9;j++){
     const v=j<5?.16:.4,w=(j%5)*.26-.56+(j<5?0:.126);
-    b.rod(pt(2.98,v,w),pt(3.67+.13*r(),v,w),.137,wood,.135,7,8);
-    b.orb(...pt(3.74,v,w),.045,.115,.115,oak,0,5);
+    b.rod(pt(2.98,v,w),pt(3.805,v,w),.137,wood,.135,7,8);
+    for(let a=0;a<6;a++){
+      const p=t=>pt(3.81,v+.119*sin(t),w+.119*cos(t));
+      b.face(pt(3.81,v,w),p(a*PI/3),p((a+1)*PI/3),null,oak);
+    }
   }
 }
 

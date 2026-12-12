@@ -253,6 +253,13 @@ void main(){
     p.z+=tip*(-.12*wind+.024*sin(p.x*1.31+2.11*uTime)+.273*trail.y);
     p.y-=tip*(.165*trail.z+.64*(1.-smoothstep(.48,1.14,distance(position,cameraPosition))));
   }
+  if(paint.w>18.9&&paint.w<19.5){
+    float tip=(paint.w-19.)*2.5;
+    float gust=front(position.xz).x;
+    p.x+=tip*(.048+.073*sin(4.81*uTime+p.z*2.41)+.62*gust);
+    p.y+=tip*.13*gust;
+    p.z-=tip*.23*gust;
+  }
   cloth=p.xz;
   hue=paint;
   P=(modelMatrix*vec4(p,1.)).xyz;
@@ -260,7 +267,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`;
 shader('solid',surfaceV,common+`
-uniform float porcelain;
+uniform float porcelain;uniform sampler2D laneMap;
 varying vec3 P,N;
 varying vec2 cloth;
 varying vec4 hue;
@@ -329,6 +336,19 @@ void main(){
     base+=vec3(.098,.099,.052)*windGlow*(.28+.72*shade);
     float trail=field.b*smoothstep(.0,.42,marks.r+.19*field.b);
     base=mix(base,vec3(.694,.527,.341)*(.65+.46*fine+.28*marks.r),trail);
+    float lane=texture2D(laneMap,.5+P.xz*(3./512.)).r;
+    if(lane>.014){
+      vec2 paver=P.xz*vec2(1.58,2.41)+.146*marks.rg+.039*fine;
+      paver.x+=.5*mod(floor(paver.y),2.);
+      vec2 uvStone=abs(fract(paver)-.5);
+      float bevel=max(uvStone.x,uvStone.y)+.21*min(uvStone.x,uvStone.y)*min(uvStone.x,uvStone.y);
+      float mixK=textureLod(grain,floor(paver)/38.,.0).g;
+      vec3 cobble=mix(vec3(.42,.364,.317),vec3(.828,.745,.59),mixK);
+      float seam=smoothstep(.433,.5,bevel);
+      cobble*=.81+.24*marks.r+.21*fine+.13*smoothstep(.316,.446,bevel)-.47*seam;
+      float fill=smoothstep(.12,.81,lane+.25*(mixK-.5)+.16*(fine-.5));
+      base=mix(base,cobble,fill*smoothstep(.45,.87,n.y));
+    }
     float chip=(1.-smoothstep(.14,.25,marks.a))*smoothstep(.06,.21,marks.b);
     base=mix(base,base*vec3(.74,.758,.741),chip*(.37+.47*trail));
     base*=1.-.8*field.r;
@@ -349,26 +369,31 @@ void main(){
   }
   else if(kind>5.5&&kind<6.5){
     // Offset rows, darkened overlaps and a narrow sunlit bevel on each tile.
-    vec2 tile=P.xy*vec2(3.24,4.1);
+    vec2 tile=vec2(abs(n.x)>.51?P.z:P.x,P.y)*vec2(3.24,4.1);
     tile.x+=.5*mod(floor(tile.y),2.);
     vec2 cell=fract(tile);
     float grout=1.-smoothstep(.016,.054,min(cell.x,1.-cell.x));
     float seam=cell.y-.132*pow(abs(cell.x*2.-1.),2.);
     float g=texture2D(grain,floor(tile)/29.).g;
     float detail=.78+.12*cell.y+.33*g-.17*grout-.26*(1.-smoothstep(-.01,.074,seam))+.17*step(.849,cell.y);
+    float belly=1.-abs(2.*cell.x-1.);
+    detail+=.165*belly-.094*smoothstep(.79,.911,cell.x)+.094*smoothstep(.54,.697,marks.r);
     base*=mix(detail,1.,smoothstep(13.,45.,length(cameraPosition-P)))+marks.g*.123-.061;
   }else if(kind>6.5&&kind<7.5){
     float age=smoothstep(.28,.76,.44*marks.r+.41*marks.g+.15*fine);
-    base*=vec3(.992,.936,.848)*(.77+.21*age+.128*fine);
+    float bloom=smoothstep(.32,.59,.56*fine+.51*marks.g);
+    base*=vec3(.992,.936,.848)*(.819+.156*age+.104*fine+.059*bloom);
   }else if(kind>7.5&&kind<8.5){
     float wood=texture2D(grain,vec2((P.x+P.z)*1.35,P.y*.133+.036*marks.g)).g;
     base*=.703+.27*wood+.148*fine+.119*step(.59,wood);
   }else if(kind>8.5&&kind<9.5){
-    vec2 tile=vec2(P.x+P.z,P.y)*vec2(1.53,3.29)+.047*vec2(fine,marks.r);
+    vec2 tile=vec2(P.x+P.z,P.y)*vec2(1.53,3.29)+.086*vec2(fine,marks.r);
     tile.x+=.5*mod(floor(tile.y),2.);
     vec2 border=abs(fract(tile)-.5);
     float edge=smoothstep(.411,.486,max(border.x,border.y));
-    base*=.71+.38*texture2D(grain,floor(tile)/19.).r+.21*fine-.266*edge;
+    base*=.649+.464*texture2D(grain,floor(tile)/19.).r+.23*fine-.352*edge+.14*smoothstep(.81,.882,fract(tile.y));
+  }else if(kind>16.5&&kind<17.5){
+    base*=.891+.139*fine+.096*marks.r;
   }
   vec3 result=light(base,n,P,shade);
   if(weather.z>.001&&(kind<1.5||kind>13.5||(kind>5.5&&kind<9.5))){
@@ -404,7 +429,22 @@ void main(){
   }
   if(kind>10.5&&kind<11.5)result=mix(result,base,.32);
   if(kind>9.5&&kind<10.5){
-    result=mix(vec3(.238,.383,.422)+vec3(.14,.2,.2)*marks.r,base*vec3(1.24,1.06,.883),.21+.79*evening);
+    vec3 reflection=reflect(-v,n);
+    float sky=smoothstep(-.38,.31,reflection.y+.39*(marks.g-.5));
+    vec3 glass=mix(vec3(.09,.213,.225),vec3(.365,.57,.633),sky);
+    float gleam=sin((P.y-.54*(P.x+P.z))*19.);
+    glass+=vec3(.056,.072,.078)*smoothstep(.66,.77,gleam)*sky;
+    result=mix(glass,base*vec3(1.28,1.064,.783)*(.85+.31*marks.r),.09+.9*evening);
+  }
+  if(kind>17.5&&kind<18.5){
+    result=mix(base*.91,vec3(1.3,.873,.376),evening)*(.935+.065*sin(71.*P.y));
+  }
+  if(evening>.001&&kind<11.5&&abs(kind-6.)>.5){
+    float lamp=texture2D(laneMap,.5+P.xz*(3./512.)).g;
+    result+=lamp*evening*vec3(.339,.157,.036)*(.65+.41*marks.r);
+  }
+  if(kind>16.5&&kind<17.5||kind>18.9&&kind<19.5){
+    result=mix(result,base,.24*(1.-weather.x));
   }
   if(kind>4.5&&kind<5.5){
     // Travel is distance along the water, including the falling sheets.
@@ -798,4 +838,25 @@ void main(){
 }`,`varying vec2 local;varying float opacity;
 void main(){
   gl_FragColor=vec4(.792,.91,.98,opacity*(1.-abs(local.x))*(.76-.24*local.y));
+}`);
+
+shader('hearth',`attribute vec4 paint;
+uniform float uTime;uniform vec3 weather;
+varying vec2 st;varying vec2 plume;
+void main(){
+  float t=fract(paint.x+uTime*(.165+.041*paint.y)),a=paint.y*29.+uTime*1.43-t*5.;
+  float gust=weather.x;
+  vec3 p=position+paint.z*t*vec3((2.34+2.57*gust)*t+.4*sin(a),4.57-1.2*gust,.47*cos(a)+.68*t);
+  st=vec2(sign(paint.w)*(abs(paint.w)-2.),sign(paint.w));
+  plume=vec2((.224-.139*gust)*smoothstep(0.,.12,t)*(1.-smoothstep(.23,.98,t))*
+    (1.-smoothstep(57.,105.,distance(cameraPosition,p))),paint.x);
+  vec4 eye=viewMatrix*vec4(p,1.);
+  eye.xy+=st*paint.z*(.16+1.13*t);
+  gl_Position=projectionMatrix*eye;
+}`,`uniform sampler2D grain;uniform float evening;
+varying vec2 st;varying vec2 plume;
+void main(){
+  float billow=texture2D(grain,st*.053+plume.y).r;
+  float alpha=(1.-smoothstep(.03,1.,dot(st,st)))*plume.x*(.46+billow);
+  gl_FragColor=vec4(mix(vec3(.964,.941,.874),vec3(.653,.546,.537),evening),alpha);
 }`);

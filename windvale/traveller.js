@@ -330,11 +330,12 @@ function makeTraveller(scene,floor,role=0){
     rot(rig,swim?-.69-.4*m:s.glide?.23:s.climb?-.21:-s.land*.15,0,-s.bank*(s.glide?.269:.104));
     body.position.y=.004*Math.sin(t*2);
     const ease=!swim&&!air&&!a?1-m:0;
+    const work=s.work||0;
     const weight=ease*(.022*Math.sin(.77*t+.78)+.008*Math.sin(1.57*t));
     body.position.x=.018*swing+weight;
     body.position.z=.004*ease*Math.sin(t*1.45);
-    rot(body,swim?0:-.145*m+.018*sin(t*2),swing*.15+ease*.067*sin(.76*t+.74),-weight);
-    rot(head,swim?.68:s.climb?.27:.05+.043*sin(t*2.7)*ease,.09*sin(t)+ease*.15*sin(.88*t+1.1)-(s.glance||0),weight);
+    rot(body,swim?0:-.146*work-.145*m+.018*sin(t*2),swing*.15+ease*.067*sin(.76*t+.74),-weight);
+    rot(head,swim?.68:s.climb?.27:.05-.31*work+.043*sin(t*2.7)*ease,.09*sin(t)+ease*.15*sin(.88*t+1.1)-(s.glance||0),weight);
     needle.rotation.z=-s.face;
     rot(plume,.14*sin(t*3.7)+m*.38,0,.06*cos(t*4.43)-.2*m);
     rot(satchel,-.024+.054*swing,.032*sin(phase)*m,-.041*swing);
@@ -372,6 +373,13 @@ function makeTraveller(scene,floor,role=0){
       shoulder+=side*.118*ease;
       curl+=.095*ease*(1.+side);
       spread+=.037*ease;
+      if(work>0){
+        const grain=role===1,stroke=grain?sin(14*t):sin(3*t+side*.6);
+        shoulder=mix(shoulder,.455+.069*stroke,work);
+        curl=mix(curl,(grain?1.079:1.022)+.096*stroke,work);
+        spread=mix(spread,grain?.037-side*.114*sin(7*t):-.076,work);
+        hand=mix(hand,grain?-side*.118*sin(7*t):-.133,work);
+      }
       const angle=swim||air||!a?leg+.4*bend:leg;
       const planted=!swim&&!air&&!s.climb;
       const stride=-.418*sin(angle)-.406*sin(angle-bend);

@@ -164,6 +164,6 @@ function makeDeer(scene,x,z,size,face,stag,seed){
 }
 function herd(scene){
   return [[2.03,49.2,1.04,-1.27,true],[-2.98,46.9,.77,.85,false],
-    [-58,-37,.87,-.54,false],[57,-21,1.08,1.75,true],[-4,-94,.94,-2.4,false]]
+    [-58,-37,.87,-.54,false],[54,-27.8,1.08,1.75,true],[-4,-94,.94,-2.4,false]]
     .map(([x,z,h,a,stag],i)=>makeDeer(scene,x,z,h,a,stag,4391+i*517));
 }

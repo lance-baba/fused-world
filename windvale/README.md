@@ -1,8 +1,15 @@
-# 风铃群岛 Windvale · v0.1.6
+# 风铃群岛 Windvale · v0.1.7
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=016) · [六组画面对比](https://lance-baba.github.io/fused-world/windvale/compare-016.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.6.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.6.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=017) · [六组画面对比](https://lance-baba.github.io/fused-world/windvale/compare-017.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.7.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.7.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.7 风车集市
+
+- 打开地图，选「麦穗来信」，沿石板路走进风车村。抬头能看到屋顶的老虎窗和炊烟，走过菜圃可以看到巷口随风动的彩旗。到门前休息至黄昏，看看窗灯照到路面的颜色。
+- 在红白篷子外停一会儿，穗禾会筛麦，偶尔走到一旁看货。到赤陶岭的蓝绿篷子边可以看陶伯拉坯。走近时两人会停下手里的活打招呼，退开几步就能继续观察。下雨时他们会回到工作台。
+- 交付麦穗图样后，再回风车村看看穗禾的摊子。新挂上的青瓷风铃会随风摆动。已送信的旧存档自动显示风铃，无需重新开始。贴墙时镜头会抬高，给前方留出视野。建筑目前只能从外面参观。
+- [下载 v0.1.6](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.6.zip) · [v0.1.5 与 v0.1.6 对比](https://lance-baba.github.io/fused-world/windvale/compare-016.html)
 
 ## v0.1.6 风过山林
 
@@ -74,7 +81,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.6.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.7.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -86,6 +93,8 @@ python3 windvale/build.py --gpu
 atmosphere.js 在启动时生成一张 512 × 512 的周期云图，记录云顶、云底、覆盖和扰动。天空沿视线按距离采样云层，地面云影与湖面倒影使用同一张图估算遮挡。渲染比例低于 0.79 时加大采样间距。雨丝只在降雨时绘制，近处的水圈由水面着色器计算，与雨丝分别模拟。天气与积云是视觉近似。
 
 cascades.js 定义河床、落差、两条水流和岸边植物，ranges.js 生成远山、裂纹、岩台与近景岩壁，wildlife.js 负责鹿的骨架和避让，village-life.js 负责居民、摊位及上升气流。details.js 负责建筑细节、枝叶、近地植被、投影与反射。倒影使用独立低分辨率相机，随视点变化更新，水面波纹逐帧计算。水中不会映出所有动态物件。画面对比页及 WebP 截图为独立验收资料，游戏不加载它们。
+
+hamlet.js 负责屋顶、磨坊、菜圃、旗饰和炊烟。铺路和窗灯共用一张 512 × 512 纹理，分别读取红色与绿色通道。窗灯的照明范围预先计算，炊烟合并绘制。工作台、工具与任务目标共享位置，村民靠近玩家时暂停工作，远处降低骨架更新频率。
 
 woodland.js 根据 375 棵树的位置生成根系、蕨类、阔叶丛、落叶和花穗。树冠覆盖写入 fieldMap 的透明度通道，用于调整地表与草色。林下细节按 22 米见方分块，距主角 12 至 18 米逐渐淡出。落叶采用程序动画，按地表高度估算落点。树影轮廓沿用日间和黄昏的预烘焙投影，光斑随时间变化。
 

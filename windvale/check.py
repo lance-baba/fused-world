@@ -176,6 +176,21 @@ def play(browser, base, gl):
     page.reload()
     ready()
     assert js("wv.save.letter===2 && wv.save.done")
+    # Verify both counters from the customer side, including the visible
+    # delivery reward on a freshly loaded save.
+    for i in (0, 1):
+        js("""i=>{
+          const p=wv.world.people[i];
+          wv.place({x:p.x,z:p.z-.86});wv.orbit(0,.06);
+        }""", i)
+        page.keyboard.down('w')
+        js('wv.advance(.72);wv.frame(.02)')
+        page.keyboard.up('w')
+        assert js("""i=>{
+          const p=wv.world.people[i],gap=wv.s.z-p.z;
+          return p.task==='greet'&&gap>1.09&&gap<1.45&&(i||p.chime.visible);
+        }""", i)
+    print('Market counters, greetings and chime after delivery OK', flush=True)
     # Both streams leave three rock shelves and meet the lake.
     # Walk into the shallows and climb the west bank without a teleport.
     assert js("""()=>{
@@ -261,6 +276,28 @@ def play(browser, base, gl):
     tap('close')
     js('wv.frame(7)')
     assert js("wv.uniforms.weather.value.y<.03&&wv.world.climate.mode==='clear'")
+    assert js("""()=>{
+      const {world,uniforms,save}=wv;
+      const field=uniforms.laneMap.value.image;
+      const lane=(x,z,c)=>field.data[4*(Math.floor(256+3*x)+512*Math.floor(256+3*z))+c];
+      if(lane(-23.7,15.24,0)<180||lane(59.91,-19.08,1)<180)return false;
+      const far={x:140,y:0,z:100,time:wv.s.time};
+      for(const [i,p] of world.people.entries()){
+        const tasks=new Set(),tools=new Set();
+        uniforms.weather.value.x=0;
+        for(let j=0;j<500;j++){
+          far.time+=.05;p.update(far,.05,save);
+          tasks.add(p.task);
+          if(p.task==='work')tools.add(i?p.tool.rotation.y:p.tool.position.y);
+        }
+        if(!['work','walk','inspect'].every(k=>tasks.has(k))||tools.size<10)return false;
+        uniforms.weather.value.x=1;
+        for(let j=0;j<60;j++){far.time+=.05;p.update(far,.05,save)}
+        if(p.task!=='work'||p.work<.94)return false;
+      }
+      return true;
+    }""")
+    print('Lanes, lamps, daily work and shelter in rain OK', flush=True)
     print('Weather, persistence, damp surfaces and automatic cycle OK', flush=True)
     assert not errors, errors
     page.close()

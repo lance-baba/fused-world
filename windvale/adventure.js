@@ -146,7 +146,19 @@ function move(dt){
 }
 function view(){
   const d=mix(zoom,max(zoom+2.15,6.47/camera.aspect),flightZoom),tx=s.x,ty=s.y+(s.swimming?.48:1.18),tz=s.z;
-  const dx=-sin(yaw)*cos(pitch),dz=cos(yaw)*cos(pitch),dy=sin(pitch);
+  // Give the counter a little room to the right of the traveller. Orbit
+  // before collision probes so the shifted camera still respects walls.
+  let shoulder=0;
+  if(!s.air&&!s.swimming&&cos(yaw)>.53){
+    for(const q of stalls){
+      const gap=tz-q.z;
+      if(gap<=0||gap>6||abs(tx-q.x)>3)continue;
+      shoulder=sstepGL(.53,.94,cos(yaw))*sstepGL(.25,1.25,gap)*
+        (1-sstepGL(4.35,6,gap))*(1-sstepGL(1.52,3,abs(tx-q.x)));
+    }
+  }
+  const angle=yaw-.307*shoulder,elevation=pitch+.12*shoulder;
+  const dx=-sin(angle)*cos(elevation),dz=cos(angle)*cos(elevation),dy=sin(elevation);
   let radius=d;
   for(let h=.17;h<d;h+=.15){
     const x=tx+h*dx,z=tz+h*dz;
@@ -169,11 +181,16 @@ function view(){
     const side2=(rx-h*dx)**2+(rz-h*dz)**2;
     if(side2<(p.r+.16)**2)radius=min(radius,max(.16,h-Math.sqrt((p.r+.16)**2-side2)));
   }
-  traveller.mesh.visible=radius>.74;
+  // When the wall presses the camera against the backpack, ease up to
+  // eye height and keep the character out of the line of sight.
+  const tight=!s.air&&!s.swimming?1-sstepGL(1.58,2.84,radius):0;
+  const focusY=ty+.42*tight;
+  traveller.mesh.visible=radius>(tight?1.82:.74);
   if(s.glide)wing.mesh.visible=radius>1.2;
   const cx=tx+dx*radius,cz=tz+dz*radius;
-  camera.position.set(cx,max(.34,surface(cx,cz,ty)+.32,ty+dy*radius),cz);
-  camera.lookAt(tx,ty,tz);
+  camera.position.set(cx,max(.34,surface(cx,cz,ty)+.32,focusY+dy*radius),cz);
+  const pan=radius*shoulder*(.105+.292*tight);
+  camera.lookAt(tx+cos(angle)*pan,focusY+.22*pan,tz+sin(angle)*pan);
 }
 function label(id,value){const node=el(id);if(node.textContent!==value)node.textContent=value}
 function hud(){
@@ -388,9 +405,9 @@ function controls(){
     const receiving=save.letter===1&&p===world.people[1];
     label('speaker',p.title+' · '+p.job);
     label('words',giving?'这是我母亲画的麦穗。能帮我把图样捎给赤陶岭的陶伯吗？他在风铃塔东南边的陶罐旁。':
-      receiving?'这笔弯弯的穗尖，我认得。明年，磨坊就能挂上她画的风铃了。这副青瓷色的翼面，送给你。':
+      receiving?'这笔弯弯的穗尖，我认得。我把麦穗烧在风铃上，托人挂到穗禾的摊前。这副青瓷色的翼面，送给你。':
       p===world.people[0]?(save.letter===1?'过湖后往赤陶岭走。陶伯就在风车西边，摊前摆着一排陶罐。':
-        '你听，风从湖上吹过来了。母亲说麦子熟的时候，风铃会唱歌。'):
+        '看，摊前的青瓷铃上有母亲画的麦穗。风从湖上吹来的时候，它就会唱歌。'):
         (save.letter===0?'我在等风车村的图样。路过磨坊时，替我问问戴草帽的穗禾吧。':
         '风筝翼上那抹青色，是我照着雨后的湖水调的。飞起来试试吧。'));
     label('reply',giving?'收下图样':receiving?'交付图样':'告别');

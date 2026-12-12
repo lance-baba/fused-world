@@ -290,17 +290,18 @@ function wilds(scene,woods){
 const stone=0xb7b397,ivory=0xffedc3,bronze=0xa5682e,jade=0x226b75,gold=0xffc965;
 function village(scene,moving,mills){
   const b=batch();
-  gardens(b);
+  gardens(b);courtyards(b);
   for(const [index,[x,z]] of cottages.entries()){
     const i=index+1;
     const k=.86+rand()*.42;cottages[index][3]=k;
     barriers.push({x,z,r:3.55*k,hx:3.13*k,hz:2.79*k,top:bed(x,z)+6.23*k});
     carpentry(b,x,bed(x,z),z,k,i%3===0?0x366579:i%2?0xb34624:0xdb7332,index);
   }
+  hearths(scene);
   for(const [x,z] of [[-28,23],[-47,13],[66,-25]]){
     const y=bed(x,z);
-    collide(x,z,2.6,14);
-    b.lathe(x,y,z,[[-3,2.65],[.5,2.5],[10.8,1.66]],12,ivory);
+    collide(x,z,2.6,14);millCraft(b,x,y,z);
+    b.lathe(x,y,z,[[-3,2.65],[.5,2.5],[10.8,1.66]],12,ivory,7);
     b.lathe(x,y,z,[[10.4,2.41],[14,.13]],12,0x9c4035);
     for(const h of [1,6,10])b.lathe(x,y,z,[[h,2.69-.08*h],[h+.28,2.67-.08*h]],12,0x77452a);
     b.lathe(x,y,z,[[.03,2.68],[.91,2.55]],12,0x897462,9);
@@ -314,13 +315,20 @@ function village(scene,moving,mills){
     const blades=batch();
     for(let j=0;j<4;j++){
       const a=j*PI*.5;
-      const p=(r,w)=>[cos(a)*r+sin(a)*w,sin(a)*r-cos(a)*w,0];
+      const p=(r,w,bow=0)=>[cos(a)*r+sin(a)*w,sin(a)*r-cos(a)*w,bow];
       blades.rod(p(0,0),p(6.4,0),.122,0x7c4929);
-      blades.face(p(1.32,0),p(6.36,0),p(6.36,1.23),p(1.32,.57),0xffefc1);
+      const sail=(r,f)=>p(r,f*(.37+.137*r),-.126*sin(PI*f));
+      const bands=[1.31,2.1,3,4,5,5.47,5.74,6.17,6.35];
+      for(let q=1;q<bands.length;q++){
+        const r=bands[q-1],s=bands[q];
+        for(const u of [0,.5])blades.face(sail(r,u),sail(s,u),sail(s,u+.5),sail(r,u+.5),
+          q===6||q===8?0xc64527:0xfff1ca,17);
+        blades.rod(sail(r,1),sail(s,1),.029,0x805330,.029,4);
+      }
       for(let k=2;k<=6;k++)blades.rod(p(k,0),p(k,.45+.129*k),.041,0x965335);
     }
     blades.orb(0,0,.08,.55,.55,.44,bronze);
-    const m=blades.mesh(scene);mills.push(m);m.position.set(x,y+8.7,z+2.36);
+    const m=blades.mesh(scene);mills.push(m);m.position.set(x,y+8.7,z+2.96);
     moving.push(t=>m.rotation.z=t*.33+x);
   }
   return b.mesh(scene);
@@ -502,6 +510,7 @@ function makeWorld(renderer,scene,save){
   const chime=chimeWake(scene);moving.push(chime.update);
   makeField(woods.roots);
   const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade]);
+  partition(scene,shops,64);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
   return {grass,woods,climate,chime,reflect,deer,people,mills,sunlight,update(t,p,dt,scale){
     for(const person of people)person.update(p,dt,save);
