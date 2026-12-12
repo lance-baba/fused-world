@@ -2351,8 +2351,9 @@ const FW = {
   view: 'panorama', stats: { fps: 0, calls: 0, tris: 0 },
 };
 
-const LIFE_VIEWS=['mill','pasture','chapel','gulls'];
+const LIFE_VIEWS=['mill','pasture','chapel','gulls',...Object.keys(HABITATS)];
 const VIEWS = {
+  ...Object.fromEntries(Object.entries(HABITATS).map(([name,site])=>[name,animalView(site)])),
   mill: {pos:[49,5.5,60],tgt:[34,5.8,37]},
   pasture: {pos:[40.6,2.56,49.7],tgt:[38.4,1.99,46.2]},
   chapel: {pos:[-17.8,3.5,52],tgt:[-28,4.8,34]},
@@ -2391,14 +2392,27 @@ function makeOrbit(camera, canvas) {
       state.target.z + s.radius * sp * Math.cos(s.theta));
     camera.lookAt(state.target);
   }
+  function portraitScale(site,aspect) {
+    return clamp(site.fit/aspect,1,3.1);
+  }
+  function reframe(aspect) {
+    // Rotation should keep the animal family in shot without losing an orbit or pinch.
+    const site=HABITATS[FW.view];
+    if(!site)return;
+    const factor=portraitScale(site,aspect)/portraitScale(site,camera.aspect);
+    state.sph.radius=clamp(state.sph.radius*factor,.42,state.extended ? 2550 : 420);
+    apply();
+  }
   function setView(name) {
     const v = VIEWS[name]; if (!v) return;
     state.target.set(...v.tgt);
     const dx = v.pos[0] - v.tgt[0], dy = v.pos[1] - v.tgt[1], dz = v.pos[2] - v.tgt[2];
     const r = Math.hypot(dx, dy, dz);
     // Keep the whole rotor and steeple in frame on narrow iPhone screens.
+    const site=HABITATS[name];
+    document.getElementById('hint').textContent=site ? '轻点小动物 · 拖动环视 · 双指或滚轮缩放' : '拖动旋转 · 滚轮缩放 · 右键/双指平移';
     const framing=name==='mill' ? .596 : name==='chapel' ? .545 : name==='pasture' ? .535 : 0;
-    state.sph.radius = r*Math.max(1,Math.min(1.48,framing/camera.aspect));
+    state.sph.radius = r*(site ? portraitScale(site,camera.aspect) : clamp(framing/camera.aspect,1,1.48));
     state.sph.phi = Math.acos(Math.min(1, Math.max(-1, dy / r)));
     state.sph.theta = Math.atan2(dx, dz);
     FW.view = name; apply();
@@ -2421,7 +2435,7 @@ function makeOrbit(camera, canvas) {
         state.target.z+=k*(dx*Math.sin(state.sph.theta)-dy*Math.cos(state.sph.theta));
       }
       const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (lastPinch > 0) state.sph.radius = clamp(state.sph.radius * (lastPinch / d), 2, state.extended ? 2550 : 420);
+      if (lastPinch > 0) state.sph.radius = clamp(state.sph.radius * (lastPinch / d), HABITATS[FW.view] ? .42 : 2, state.extended ? 2550 : 420);
       lastPinch = d; apply(); return;
     }
     if (prev[2] === 2 || e.shiftKey) {
@@ -2440,8 +2454,8 @@ function makeOrbit(camera, canvas) {
   });
   const end = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) lastPinch = 0; };
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); state.sph.radius = clamp(state.sph.radius * (1 + Math.sign(e.deltaY) * 0.09), 2, state.extended ? 2550 : 420); apply(); }, { passive: false });
-  return { setView, apply, state };
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); state.sph.radius = clamp(state.sph.radius * (1 + Math.sign(e.deltaY) * 0.09), HABITATS[FW.view] ? .42 : 2, state.extended ? 2550 : 420); apply(); }, { passive: false });
+  return { setView, apply, state, reframe };
 }
 
 window.__fusedBoot = async (stage, tick) => {
@@ -2506,7 +2520,12 @@ window.__fusedBoot = async (stage, tick) => {
   const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 9000);
   const orbit = makeOrbit(camera, canvas);
   orbit.setView('panorama');
-  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); });
+  window.addEventListener('resize', () => {
+    const aspect=window.innerWidth/window.innerHeight;
+    orbit.reframe(aspect);
+    camera.aspect=aspect;
+    camera.updateProjectionMatrix();
+  });
 
   stage('生成原版噪声纹理…'); await tick();
   const noiseTextures = createNoiseTextures();
@@ -2709,6 +2728,7 @@ window.__fusedBoot = async (stage, tick) => {
   document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
     if(LIFE_VIEWS.includes(b.dataset.view))life.enable(true);
     orbit.setView(b.dataset.view);
+    if(HABITATS[b.dataset.view]&&innerWidth<=640)$('panelhide').click();
   }));
   document.querySelectorAll('[data-tod]').forEach((b) => b.addEventListener('click', () => { setTod(parseFloat(b.dataset.tod)); }));
   $('r-tod').addEventListener('input', (e) => { FW.todAuto = false; $('b-play').textContent = '▶ 自动推进'; setTod(parseFloat(e.target.value)); });

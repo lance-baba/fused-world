@@ -1,10 +1,19 @@
-# 融合世界 v5.2 · 风车湾
+# 融合世界 v5.2.1 · 海岸小动物
 
-[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?v=52) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.2.zip)
+[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?v=521) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.2.1.zip)
 
-[![风车、牧场与海湾](docs/windmill.webp)](https://lance-baba.github.io/fused-world/scene.html?view=mill)
+[![农舍旁的两只小猫](docs/kittens.webp)](https://lance-baba.github.io/fused-world/scene.html?view=kittens)
 
 主场景继续使用 WebGL2、NeuralSpecOcean 海洋和 Golden Line 大气。打开后可从「信息」选择机位、时段与天气。另有独立的 [Bottle Sea 原版 WebGPU](https://lance-baba.github.io/fused-world/scene.html#bottle-sea) 入口，切换时重新加载页面。
+
+## 轻点一只小动物
+
+| [农舍小猫](https://lance-baba.github.io/fused-world/scene.html?view=kittens) | [花径小兔](https://lance-baba.github.io/fused-world/scene.html?view=rabbits) | [沙滩小鸭](https://lance-baba.github.io/fused-world/scene.html?view=ducks) |
+|:---:|:---:|:---:|
+| ![木箱上的两只猫](docs/mobile-kittens.webp) | ![花径上的三只兔子](docs/mobile-rabbits.webp) | ![母鸭和四只小鸭](docs/mobile-ducks.webp) |
+| 歪头、眨眼、摆尾 | 抽鼻子、蹲下、跳起 | 踏步、抬头、拍翅 |
+
+点「信息」切换机位。近处轻点某一只，看它回应。拖动环视，双指或滚轮缩放。三张截图来自云端 Chromium 的 402 × 874 竖屏画布。主画面依次为 349,983、470,482、331,116 个三角形，绘制调用依次为 19、27、15 次。[用手机测试近景](https://lance-baba.github.io/fused-world/test.html?view=rabbits)。
 
 ## 漫游
 
@@ -33,7 +42,7 @@
 
 这些统计不包含离屏阴影、波浪模拟、内存与像素着色成本。没有 iPhone 16 Pro 真机帧率结论。另在 448 × 280、DPR 1、关闭全部扩展的晴天下按固定顺序步进，三组画布 PNG 与仓库中的 v5 原版参考图逐字节相同。截图比较仅覆盖这三个机位和模拟状态。
 
-单文件从 v5.1 的 1,672,274 字节变为 1,688,845 字节。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.1.zip) · [v5.1 历史对照图](https://lance-baba.github.io/fused-world/v5.1-proof.zip)
+单文件从 v5.2 的 1,688,845 字节变为 1,702,948 字节。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.2.zip) · [v5.1 历史对照图](https://lance-baba.github.io/fused-world/v5.1-proof.zip)
 
 ## 开发
 
@@ -50,6 +59,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory docs
 - `src/shell.html` 控制面板、解压与渲染入口。五段 JavaScript 按 `build.py` 中的顺序拼接。
 - `src/world.js` 场景、岛体、相机、植被、可见性和扩展。树木数据在 `src/trees.bin`。
 - `src/coastal-life.js` 负责新增建筑、牧场和动物的几何、光照与动画。`src/weather.js` 负责天气参数、海面散射与降雨。
+- `src/wildlife.js` 生成三组小动物，复用场景光照和阴影贴图。每组用一份关节矩阵驱动模型和投影，另画接触阴影。12 米外或离开视野时跳过绘制，6 米内启用高细节，退到 8 米外切回简化模型。各档首次使用时生成，随后复用。
 - `src/three.js`、`src/golden-line.js`、`src/ocean.js`、`src/coast.js` 提供渲染器、大气、草地、水面与海岸。
 - `src/bottle-sea.html` 是带返回入口的原生 WebGPU 页面。`src/phone-test.js` 只注入计时版。
 - `docs/index.html` 和对照图是静态验收页。更新场景后重新构建，将源码及对应的 `docs/` 产物一起提交。GitHub Pages 从 `main` 分支的 `/docs` 发布。

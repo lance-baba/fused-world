@@ -515,11 +515,13 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
     scene.add(root);shadowScene.add(casters);
   }
 
+  const wildlife=createWildlife({root,depth:casters,noiseTex,shadowUniforms,weather,canvas:document.getElementById('gl')});
   const enabled={value:0};
   function enable(on) {
     if(Boolean(enabled.value)===on)return;
     if(on&&!patches.length)build();
     root.visible=casters.visible=on;
+    wildlife.set(on);
     enabled.value=Number(on);
     document.getElementById('withLife').checked=on;
     rebake();
@@ -533,9 +535,10 @@ function createCoastLife({scene, shadowScene, shadowUniforms, noiseTex, weather,
       orbit.state.target.set(1+r*Math.cos(a),3.3+i*1.22+1.14*Math.sin(a*2+i),-9+r*Math.sin(a));
       orbit.apply();
     }
+    wildlife.update(camera,dt);
     for(const {mesh,limit} of patches){
       mesh.visible=camera.position.distanceToSquared(mesh.position)<limit;
     }
   }
-  return {enable,enabled,update};
+  return {enable,enabled,update,wildlife};
 }

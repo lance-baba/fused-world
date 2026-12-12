@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>融合世界 v5.2 · SDF 海岛</title><link rel="icon" href="data:,">
+<title>融合世界 v5.2.1 · SDF 海岛</title><link rel="icon" href="data:,">
 <style>
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0b0e12; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
   #gl { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
@@ -52,7 +52,7 @@
   @media (max-width: 640px) { #panel { width:220px; } }
   #panel {box-sizing:border-box;width:min(326px,calc(100% - 20px));}
   #panel .scenic {display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-  #panel .scenic button {min-height:36px;padding:5px 3px;font-size:13px}
+  #panel .scenic button {min-height:40px;padding:5px 3px;font-size:13px}
   #panel button.on {color:#fdf3d8;border-color:#cfb782;background:#535044}
   #panel label,summary {min-height:28px;cursor:pointer}
   #panel details {margin-top:10px;color:#a4bed4}
@@ -92,11 +92,15 @@ window.addEventListener('unhandledrejection', function (e) {
   </div>
 </div>
 <div id="panel" style="display:none">
-  <div id="panelhead"><h1>融合世界 · v5.2</h1><button id="panelhide" type="button" title="收起信息栏">收起 ›</button></div>
+  <div id="panelhead"><h1>融合世界 · v5.2.1</h1><button id="panelhide" type="button" title="收起信息栏">收起 ›</button></div>
   <h2>海岸漫游</h2>
   <div class="row scenic">
     <button data-view="mill">风车湾</button><button data-view="pasture">牧场</button>
     <button data-view="chapel">钟楼村</button><button data-view="gulls">追鸥</button>
+  </div>
+  <div class="row scenic" style="grid-template-columns:repeat(3,1fr)">
+    <button data-view="kittens">农舍小猫</button><button data-view="rabbits">花径小兔</button>
+    <button data-view="ducks">沙滩小鸭</button>
   </div>
   <label><input type="checkbox" id="withLife">海岸建筑、花草和动物</label>
   <h2>天气</h2>

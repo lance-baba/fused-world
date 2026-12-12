@@ -33,9 +33,9 @@ def artifacts():
     for path in DOCS.glob('*.zip'):
         with ZipFile(path) as archive:
             assert archive.testzip() is None, path
-    with ZipFile(DOCS / 'fused-world-v5.2.zip') as archive:
+    with ZipFile(DOCS / 'fused-world-v5.2.1.zip') as archive:
         for name, suffix in [('scene', ''), ('test', '-test')]:
-            assert archive.read(f'fused-world-v5.2{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
+            assert archive.read(f'fused-world-v5.2.1{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
     for view in VIEWS:
         assert (DOCS / f'ref-{view}.png').read_bytes() == (DOCS / f'release-{view}.png').read_bytes()
     print('OK: downloads, relative paths and reference images')
@@ -50,7 +50,7 @@ def reference_run():
         chromium = Path('/usr/bin/chromium')
         browser = pw.chromium.launch(executable_path=str(chromium) if chromium.exists() else None,
                                      args=['--enable-unsafe-swiftshader', '--use-angle=swiftshader'])
-        page = browser.new_page(viewport={'width': 402, 'height': 874}, device_scale_factor=1)
+        page = browser.new_page(viewport={'width': 402, 'height': 874}, device_scale_factor=1, has_touch=True)
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
@@ -85,7 +85,64 @@ def reference_run():
             }""", [view,weather])
             print(result, flush=True)
             assert result[:2] == [view,weather] and result[2] > 0
+        # None of the old scenic cameras should have built the new geometry.
+        assert page.evaluate("__fw.life.wildlife.groups.every(g=>!g.active&&!g.near&&!g.far)")
+        for view, count in [('kittens', 2), ('rabbits', 3), ('ducks', 5)]:
+            points, tris, calls, detail = page.evaluate("""name=>{
+                document.querySelector('[data-view="'+name+'"]').click();
+                __fw.step();
+                const {triangles,calls}=__fw.renderer.info.render;
+                const zone=__fw.life.wildlife.groups.find(g=>g.name===name);
+                const points=zone.active.animals.map(a=>{
+                    const p=a.center.clone().project(__fw.camera);
+                    return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2];
+                });
+                return [points,triangles,calls,zone.near.mesh.geometry.index.count/3];
+            }""", view)
+            print([view,tris,calls,detail], flush=True)
+            assert len(points) == count and 0 < detail < 30000
+            assert page.locator('#panel').evaluate("el=>el.classList.contains('collapsed')")
+            # A drag may orbit the camera, but must never count as a tap.
+            x, y = points[0]
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(x + 12, y)
+            page.mouse.move(x, y)
+            page.mouse.up()
+            assert page.evaluate("""name=>__fw.life.wildlife.groups.find(g=>g.name===name)
+                .active.animals.every(a=>a.tapped<0)""", view)
+            for i, (x, y) in enumerate(points):
+                assert 0 < x < 402 and 0 < y < 874
+                page.touchscreen.tap(x, y)
+                touched = page.evaluate("""name=>__fw.life.wildlife.groups.find(g=>g.name===name)
+                    .active.animals.map(a=>a.tapped>=0)""", view)
+                assert touched == [j <= i for j in range(count)], (view, i, touched)
+            assert page.evaluate("""name=>{
+                const {wildlife}=__fw.life, zone=wildlife.groups.find(g=>g.name===name);
+                const pose=zone.near.mesh.material.uniforms.pose.value;
+                const before=pose.map(m=>m.clone());
+                wildlife.update(__fw.camera,.22);
+                if(!pose.some((m,i)=>!m.equals(before[i])))return false;
+                const near=zone.near;
+                __fw.camera.position.sub(zone.point).setLength(10).add(zone.point);
+                __fw.camera.lookAt(zone.point);
+                wildlife.update(__fw.camera,0);
+                if(!zone.far || zone.active!==zone.far || near.mesh.visible)return false;
+                if(zone.far.mesh.geometry.index.count>=near.mesh.geometry.index.count)return false;
+                __fw.setView('panorama'); wildlife.update(__fw.camera,0);
+                if(wildlife.groups.some(g=>g.active)||near.mesh.visible)return false;
+                __fw.setView(name); wildlife.update(__fw.camera,0);
+                return zone.active===near && near.mesh.visible;
+            }""",view)
+        portrait = page.evaluate("__fw.camera.position.toArray()")
+        page.set_viewport_size({'width': 874, 'height': 402})
+        page.wait_for_function("__fw.camera.aspect>2")
+        assert page.evaluate("__fw.camera.position.toArray()") != portrait
+        page.set_viewport_size({'width': 402, 'height': 874})
+        page.wait_for_function("__fw.camera.aspect<0.5")
+        assert page.evaluate("p=>__fw.camera.position.distanceTo(new THREE.Vector3(...p))<1e-6",portrait)
         page.evaluate("document.getElementById('restoreV5').click()")
+        assert page.evaluate("__fw.life.wildlife.groups.every(g=>!g.active&&!g.near.mesh.visible)")
         assert page.evaluate("!__fw.life.enabled.value && __fw.weather.name==='clear' && FW.view==='panorama'")
         browser.close()
         server.shutdown()
