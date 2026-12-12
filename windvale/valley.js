@@ -41,6 +41,7 @@ function clouds(){
     }
     data.forEach((v,i)=>bytes[4*i+channel]=clamp(128+v*181,0,255));
   }
+  joints(bytes,size);
   return texture(bytes,size,true);
 }
 function batch(){
@@ -166,7 +167,7 @@ function road(x,z){
 }
 function land(scene){
   const map=new Uint8Array(grid*grid*4),g=batch();
-  for(let j=0;j<grid;j++)for(let i=0;i<grid;i++)heights[j*grid+i]=terrain(i-192,j-192);
+  for(let j=0;j<grid;j++)for(let i=0;i<grid;i++)heights[j*grid+i]=riverbed(i-192,j-192,terrain(i-192,j-192));
   for(let j=0;j<grid;j++)for(let i=0;i<grid;i++){
     const at=j*grid+i,x=i-192,z=j-192,h=heights[at];
     const dry=.53+.25*sin(x*.14+sin(z*.16))+.14*sin(z*.37+x*.22)+.13*cos(x*.68-z*.17);
@@ -262,14 +263,21 @@ function wilds(scene){
       }
     }
   }
+  const shale=sequence(913);
   for(let i=0;i<550;i++){
     const x=rand()*246-123,z=rand()*236-119,y=bed(x,z);
     if(y<-.85||cottages.some(([a,b])=>abs(a-x)<4&&abs(b-z)<4)||road(x,z)<1.5||hypot(x,z-54)<6)continue;
     const h=.3+rand()**4*3;
-    b.lathe(x,y,z,[[-1.5,.98*h],[h*.37,.85*h],[.76*h,h*.54,h*.6,.16*h,0,1.17],[h*.81,0]],6,blend(0x596661,0x98916f,rand()),0,rand()*6);
+    const pigment=blend(0x586067,0x928470,rand()),angle=rand()*6;
+    outcrop(b,x,y,z,h,h*.83,h*.82,angle,pigment,shale);
+    if(h>1.36)for(let j=0;j<3;j++){
+      const a=angle+TAU*j/3,u=x+h*.89*cos(a),v=z+h*.89*sin(a),w=.13+h*.154*shale();
+      if(road(u,v)<.8)continue;
+      outcrop(b,u,bed(u,v)-.048,v,w,w*(.54+shale()),w*.72,angle,pigment,shale);
+    }
     if(h>1.05)collide(x,z,h*.77,h*.77);
   }
-  terraces(b);
+  terraces(b);riverRocks(b);riverPlants(f);
   ridgelines(scene);
   leaves.finish(scene);pilgrimTrail(f);
   partition(scene,f.mesh(scene),48);return b.mesh(scene);
@@ -377,7 +385,12 @@ function shrines(scene,moving,save){
     }
     for(let j=0;j<290;j++){
       const a=rand()*TAU,d=7.2+rand()*7,xx=x+d*cos(a),zz=z+d*sin(a);
-      b.lathe(xx,y,zz,[[0,.11],[.14+rand()*.62,0,0,.15]],4,j%4?0xb5cc55:ivory,2);
+      const h=.13+rand()*.38;
+      for(let k=0;k<5;k++){
+        const u=.115*cos(a+2.4*k),v=.115*sin(a+2.4*k);
+        b.face([xx+v*.33,y-.068,zz-u*.33],[xx-v*.33,y-.068,zz+u*.33],
+          [xx+.071+u,y+h*(.77+.28*cos(k)),zz+v],null,k===2&&j%5===0?0xeacc7c:blend(0x529356,0xb3c94a,k*.22),11);
+      }
     }
   }
   const wheel=batch();
@@ -412,28 +425,6 @@ function shrines(scene,moving,save){
     collide(x,z,.81,5);
   }
   return b.mesh(scene);
-}
-// A spring splits into two streams where it crosses the northern escarpment.
-// The ribbon follows the actual terrain triangles, including at the lake lip.
-function falls(scene){
-  const stream=batch(),r=sequence(71);
-  for(const [cx,width,start] of [[-12,3.46,-80],[-6.6,1.29,-74]]){
-    const sample=(j,k)=>{
-      const z=start+j*.31,x=cx+.43*sin(z*.51)+.52*sin(z*.75)+k*width*(1.22+.26*sin(.52*z));
-      return [x,bed(x,z)+.14,z];
-    };
-    for(let j=0;j<105;j++){
-      for(let i=-5;i<5;i++){
-        const k=i*.1;
-        stream.face(sample(j,k),sample(j,k+.1),sample(j+1,k+.1),sample(j+1,k),0x78ffff,5);
-      }
-      if(j%4===0)for(const side of [-1,1]){
-        const [x,y,z]=sample(j,side*.69),h=.37+r()*.74;
-        stream.lathe(x,y-.47,z,[[-h,.65*h],[h*.72,h*.84],[h,0]],5,0x505d60);
-      }
-    }
-  }
-  return stream.mesh(scene);
 }
 function flock(scene,moving){
   // Batch the 28 articulated wings into a single small dynamic buffer.

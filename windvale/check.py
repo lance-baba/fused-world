@@ -158,6 +158,30 @@ def play(browser, base, gl):
     page.reload()
     ready()
     assert js("wv.save.letter===2 && wv.save.done")
+    # Both streams leave three rock shelves and meet the lake.
+    # Walk into the shallows and climb the west bank without a teleport.
+    assert js("""()=>{
+      const [a,b,c,d]=wv.uniforms.pools.value.toArray();
+      if(Math.abs(a-c)<3||wv.bed(a,b)>=0||wv.bed(c,d)>=0)return false;
+      for(const z of [-73,-64,-56]){
+        if(wv.bed(-12,z)-wv.bed(-12,z+1)<5)return false;
+      }
+      wv.place({x:-15.3,z:-50.6});wv.frame(.04);
+      return wv.s.swimming;
+    }""")
+    page.keyboard.down('w')
+    crossing = js("""()=>{
+      let swim=0,climb=0;
+      for(let i=0;i<2200&&wv.s.z>-76;i++){
+        wv.advance(1/90);
+        if(wv.s.swimming)swim++;
+        if(wv.s.climb)climb++;
+      }
+      return {swim,climb,y:wv.s.y,z:wv.s.z};
+    }""")
+    page.keyboard.up('w')
+    print('Cascades',crossing,flush=True)
+    assert crossing['swim'] and crossing['climb'] and crossing['y']>23 and crossing['z']<=-76
     # Startle the stag and check that its legs move it away.
     assert js("""()=>{
       const d=wv.world.deer[0];

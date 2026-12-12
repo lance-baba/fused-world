@@ -156,7 +156,20 @@ void main(){
   float fine=texture2D(grain,uv*.452).g;
   float shade=shadowAt(P+n*.19+sun*.18);
   shade*=.64+.36*cloud(P.xz);
-  if(kind<.5){
+  if(kind>13.5&&kind<14.5){
+    vec2 plane=vec2(.73*P.x-.54*P.z,P.y+.19*P.z+.11*P.x);
+    vec4 fracture=texture2D(grain,plane*vec2(.081,.154)+.043*marks.rg);
+    float distanceK=1.-smoothstep(18.,82.,length(P-cameraPosition));
+    float vein=1.-smoothstep(.018,.129,fracture.b);
+    float layers=fract(plane.y*1.87+.38*marks.r+.155*fine);
+    base*=.73+.34*fracture.a+.22*fine+.18*marks.g;
+    base*=1.+distanceK*(.124*smoothstep(.86,.94,layers)-.33*vein+.116*smoothstep(.09,.17,fracture.b));
+    float moss=smoothstep(.51,.71,.45*marks.r+.28*fine+.38*n.y+.09*fracture.a);
+    vec3 lichen=mix(vec3(.21,.338,.155),vec3(.68,.742,.287),marks.g);
+    base=mix(base,lichen,moss*.84);
+    base*=.66+.34*smoothstep(.14,1.23,P.y+.39*marks.r);
+    n=normalize(n+vec3(marks.r-.5,fracture.a-.53,marks.g-.5)*.23);
+  }else if(kind<.5){
     // Worn stone. Broad strata get broken edges, lichen catches on ledges.
     float strata=fract(P.y*.68+.57*marks.r+.09*fine);
     base*=.826+.172*marks.g+.127*fine+.072*smoothstep(.38,.41,strata);
@@ -164,18 +177,26 @@ void main(){
     float lush=marks.r*.61+.29*marks.g+.1*fine;
     base*=.72+.38*lush+.168*smoothstep(.5,.52,lush);
     vec2 wall=vec2(dot(P.xz,vec2(.74,.55)),P.y);
-    float rock=texture2D(grain,wall*vec2(.058,.145)).r;
-    float seam=fract(P.y*.274+.18*rock+.064*marks.g+.054*wall.x);
+    vec4 stratum=texture2D(grain,wall*vec2(.03,.074)+.034*marks.rg);
+    float rock=stratum.r;
+    float seam=fract(P.y*.42+.22*rock+.083*marks.g+.045*wall.x);
     float cut=texture2D(grain,wall*vec2(.19,.035)+.067*rock).g;
-    vec3 cliff=mix(vec3(.31,.274,.284),vec3(.54,.487,.397),.25+.69*rock)*(.95+.14*step(.67,seam));
-    cliff*=.82+.26*cut+.097*step(.52,cut)-.086*(1.-smoothstep(.01,.086,seam));
-    cliff=mix(cliff,vec3(.326,.407,.217),smoothstep(.645,.747,rock*.58+marks.r*.42));
-    base=mix(base,cliff,1.-smoothstep(.561,.745,n.y+.27*(lush-.52)));
-    base=mix(vec3(.83,.727,.476)*(.8+.25*fine),base,smoothstep(.12,.81,P.y+.38*(lush-.5)));
+    float ridge=1.-smoothstep(.029,.17,stratum.b);
+    vec3 cliff=mix(vec3(.218,.234,.275),vec3(.61,.509,.407),.36*stratum.a+.64*rock);
+    cliff*=.83+.38*cut+.112*smoothstep(.69,.75,seam)-.157*ridge;
+    float growth=smoothstep(.53,.712,.45*rock+.23*marks.r+.16*fine+.188*n.y);
+    cliff=mix(cliff,vec3(.32,.428,.145)*(.68+.54*marks.g),growth);
+    float slope=n.y+.24*(lush-.52)+.16*(stratum.a-.5);
+    base=mix(cliff,base,smoothstep(.498,.802,slope));
+    float beach=P.y+.27*(lush-.5);
+    vec3 grit=mix(vec3(.36,.317,.253),vec3(.867,.74,.461),smoothstep(.06,.39,beach));
+    base=mix(grit*(.72+.3*fine+.19*marks.r),base,smoothstep(.19,.97,beach+.31*(.65-slope)));
     shade*=travellerLight(P);
     vec3 field=texture2D(fieldMap,P.xz/384.+.5).rgb;
     float trail=field.b*smoothstep(.0,.42,marks.r+.19*field.b);
     base=mix(base,vec3(.694,.527,.341)*(.65+.46*fine+.28*marks.r),trail);
+    float chip=(1.-smoothstep(.14,.25,marks.a))*smoothstep(.06,.21,marks.b);
+    base=mix(base,base*vec3(.74,.758,.741),chip*(.37+.47*trail));
     base*=1.-.8*field.r;
     base*=.74+.26*smoothstep(.0,.39,distance(P.xz,heroPos.xz));
   }else if(kind<2.5){
@@ -243,11 +264,34 @@ void main(){
     result=mix(vec3(.238,.383,.422)+vec3(.14,.2,.2)*marks.r,base*vec3(1.24,1.06,.883),.21+.79*evening);
   }
   if(kind>4.5&&kind<5.5){
-    vec2 flow=vec2(P.x*.24,(P.z-P.y)*.026-uTime*.26);
-    float rush=texture2D(grain,flow).g*.54+.46*texture2D(grain,flow*.5).r;
-    result=mix(vec3(.19,.677,.771),vec3(.87,1.,1.),smoothstep(.3,.74,rush));
-    result+=vec3(.17)*smoothstep(.57,.63,rush);
-    result=mix(result,vec3(1.,.81,.61)*result,evening);
+    // Travel is distance along the water, including the falling sheets.
+    float u=hue.r,d=hue.g,impact=hue.b;
+    float bend=.018*sin(21.*u+2.4*d-6.*uTime);
+    vec2 flow=vec2(u*.286+bend*.32,d*.035-uTime*.172);
+    vec2 eddy=texture2D(grain,flow*.66).rg;
+    vec2 strands=texture2D(grain,flow*vec2(2.52,.86)+.012*eddy).rg;
+    float veil=1.-smoothstep(.74,1.03,abs(u)+.11*eddy.y);
+    if(veil<.07+.32*strands.g)discard;
+    float slide=1.-abs(n.y);
+    float strip=texture2D(grain,vec2(.43*u,.016*d-.078*uTime)+.018*eddy).g;
+    // The shallow reaches break into short cells. Vertical flow stretches
+    // the cells into streaks. Advection remains continuous across the lip.
+    vec2 local=vec2(u+.018*eddy.r,d-4.91*uTime);
+    vec4 froth=texture2D(grain,local*vec2(.86,.146)+.034*strands);
+    float lace=(1.-smoothstep(.027,.228,froth.b))*smoothstep(.39,.64,froth.a);
+    float boil=.64*impact+.46*(1.-slide)+.35*(1.-veil);
+    float white=.28*eddy.r+.22*strands.r+.17*strands.g+.17*strip+.16*froth.r+.128*impact;
+    white+=boil*(.236*lace+.241*(froth.g-.5));
+    if(abs(u)>.71&&slide>.62&&strip<.16&&eddy.r<.395)discard;
+    vec3 deep=mix(vec3(.056,.353,.418),vec3(.165,.576,.67),slide);
+    vec3 aqua=mix(deep,vec3(.54,.893,.865),.154+.41*eddy.g+.13*veil);
+    float foam=smoothstep(.52,.84,white)+.27*smoothstep(.58,.73,strands.r);
+    result=mix(aqua,vec3(.921,.991,.949),clamp(foam+.15*impact+.11*(1.-veil),0.,1.));
+    result+=vec3(.096,.075,.057)*smoothstep(.46,.69,strip);
+    result=mix(result,vec3(.886,.985,.978),clamp(boil*lace*.76,0.,.76));
+    result*=.86+.23*froth.r+.058*froth.g;
+    result*=mix(vec3(.67,.816,.93),vec3(1.),.31+.69*shade);
+    result*=mix(vec3(1.),vec3(1.063,.808,.725),evening);
   }
   gl_FragColor=vec4(haze(result,P),1.);
 }`);
@@ -296,12 +340,14 @@ varying vec4 hue;
 void main(){
   if(P.y<-.03)discard;
   vec3 c=light(hue.rgb,normalize(N+vec3(.0001)),P,.88);
-  if(hue.a>3.5&&hue.a<5.5)c=hue.rgb;
+  if(hue.a>3.5&&hue.a<4.5)c=hue.rgb;
+  if(hue.a>4.5&&hue.a<5.5)c=mix(vec3(.29,.694,.773),vec3(.864,.967,.95),hue.b);
   gl_FragColor=vec4(haze(c,P),1.);
 }`,true);
 shader('water',`varying vec3 P;
 void main(){P=position;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,common+`
 uniform sampler2D landMap,mirrorMap;
+uniform vec4 pools;
 uniform mat4 mirrorVP;
 uniform vec3 wakeDir;
 varying vec3 P;
@@ -339,16 +385,24 @@ void main(){
   c=mix(c,vec3(.014,.224,.374),smoothstep(4.1,19.,depth));
   float caustic=1.-smoothstep(.005,.078,abs(ripple.g-wave.r+.27*chop.x));
   c+=vec3(.18,.157,.101)*caustic*(1.-smoothstep(.22,2.8,depth));
-  c*=.62+.38*shadowAt(P)*travellerLight(P);
+  float litWater=shadowAt(P)*travellerLight(P);
+  c*=.62+.38*litWater;
   c=mix(c,reflected,(.29+.52*fresnel)*smoothstep(.03,1.,depth));
   c+=vec3(.073,.104,.102)*smoothstep(.495,.643,wave.g*.51+ripple.r*.49);
   float shine=max(0.,dot(R,sun));
-  c+=vec3(1.,.812,.531)*(.68*pow(shine,52.)+.89*pow(shine,470.));
+  c+=vec3(1.,.812,.531)*(.37*pow(shine,68.)+.84*pow(shine,460.))*(.43+.57*litWater);
   float foam=depth+.105*sin(2.*uTime+p.x*.61+wave.r*2.)-.11*chop.y;
   float aa=min(.16,fwidth(foam));
   float rim=1.-smoothstep(.012,.132+aa,foam);
   float lace=(1.-smoothstep(.015,.071+aa,abs(foam-.28)))*smoothstep(.44,.63,wave.r);
-  float spray=1.-smoothstep(1.,5.1,length((p-vec2(-10.,-55.))*vec2(.72,1.))+2.*chop.x);
+  vec2 pool=p-pools.xy;
+  float mainJet=length(pool*vec2(.59,1.));
+  float secondJet=length((p-pools.zw)*vec2(.9,1.12))+.5;
+  float radius=min(mainJet,secondJet);
+  float bubbles=.5*ripple.r+.5*wave.y;
+  float rings=.5+.5*cos(7.3*radius-5.8*uTime+4.*chop.y);
+  float spray=(1.-smoothstep(.74,3.04,radius+.66*chop.x))*(.54+.57*bubbles);
+  spray+=.45*rings*smoothstep(.45,.69,bubbles)*(1.-smoothstep(1.7,5.8,radius));
   c=mix(c,vec3(.89,1.,.959),clamp(.8*rim+.65*lace+spray+.79*crest*trail+
     contact*smoothstep(.81,1.,pulse)*(.41*wave.g+.13),0.,1.));
   gl_FragColor=vec4(haze(c,P),1.);
@@ -432,18 +486,27 @@ void main(){
   vec2 uv=vec2(dot(P.xz,vec2(.75,-.55)),P.y)*.0068;
   float dust=texture2D(grain,uv).r;
   float rock=texture2D(grain,uv*vec2(3.,1.)+dust*.028).g;
-  float sunlit=smoothstep(-.11,.34,dot(n,normalize(vec3(-.82,.43,-.34)))+.49*(dust-.5));
-  vec3 crag=mix(vec3(.237,.335,.484),vec3(.558,.631,.683),sunlit);
-  float height=P.y+22.*n.y+23.*dust+14.*rock;
-  float snow=smoothstep(92.,97.,height)*smoothstep(.48,.97,layer);
-  crag=mix(crag,mix(vec3(.647,.789,.921),vec3(1.,.996,.93),sunlit),snow);
-  crag*=.873+.19*zone.g+.064*rock;
-  crag=mix(crag,crag*vec3(1.17,.747,.797)+vec3(.08,.015,.019),evening);
-  float mist=exp(-max(0.,P.y)*.035);
-  float breeze=texture2D(grain,P.xz*.002+vec2(uTime*.0013,P.y*.019)).r;
-  float fog=clamp(.26+.369*layer+mist*(.41+.32*breeze)-.17*snow,.0,.96);
-  vec3 air=mix(vec3(.574,.782,.894),vec3(.953,.643,.494),evening);
-  air+=vec3(.346,.23,.133)*pow(max(0.,dot(ray,normalize(vec3(-.55,.25,-.82)))),8.);
+  vec4 ribs=texture2D(grain,uv*vec2(2.43,.92)+rock*.061);
+  float seam=smoothstep(.04,.27,ribs.b);
+  float sunlit=smoothstep(-.09,.39,dot(n,sun)+.57*(dust-.52)+.28*(ribs.a-.51));
+  vec3 crag=mix(vec3(.202,.282,.419),vec3(.524,.586,.627),sunlit);
+  float height=P.y+25.*n.y+21.*dust+12.*rock+14.*ribs.a;
+  float snow=smoothstep(86.,91.,height)*smoothstep(.44,.96,layer);
+  float frost=smoothstep(74.,106.,height)*smoothstep(.35,.88,layer);
+  vec3 white=mix(vec3(.578,.753,.901),vec3(1.,.99,.898),sunlit);
+  crag=mix(crag,white,clamp(.72*snow+.51*frost,0.,1.));
+  float grove=(1.-smoothstep(.22,.96,layer))*(1.-smoothstep(15.,44.,P.y+12.*ribs.g));
+  crag=mix(crag,mix(vec3(.096,.283,.301),vec3(.32,.49,.313),dust+.14*sunlit),grove*.73);
+  crag*=.802+.14*zone.g+.11*rock+.085*seam;
+  crag=mix(crag,crag*vec3(1.12,.735,.862)+vec3(.082,.018,.033),evening);
+  float mist=exp(-max(0.,P.y)*.042);
+  float breeze=texture2D(grain,P.xz*.0017+vec2(uTime*.0013,P.y*.016)).r;
+  float bank=exp(-abs(P.y-24.-16.*layer-9.*dust)*.091)*smoothstep(.28,.64,breeze);
+  float fog=clamp(.22+.343*layer+mist*(.473+.24*breeze)-.147*snow,.0,.943);
+  vec3 air=mix(vec3(.589,.792,.905),vec3(.907,.603,.536),evening);
+  air+=vec3(.346,.23,.133)*pow(max(0.,dot(ray,sun)),8.);
+  air=mix(air,mix(vec3(.977,.989,.952),vec3(1.,.816,.641),evening),.55*bank);
+  fog=mix(fog,.94,.76*bank);
   gl_FragColor=vec4(mix(crag,air,fog),1.);
 }`);
 shader('animalShade',`varying vec2 local;
@@ -462,3 +525,27 @@ void main(){
   gl_Position=projectionMatrix*eye;
 }`,`varying vec2 uvSeed;varying float opacity;
 void main(){gl_FragColor=vec4(1.,.985,.746,opacity*max(0.,1.-dot(uvSeed,uvSeed)));}`);
+// Cool mist and ballistic spray share a single draw at all six impacts.
+shader('spray',`attribute vec4 paint;
+uniform float uTime;
+varying vec2 st;varying vec2 opacity;
+void main(){
+  float mist=paint.b,theta=paint.x*467.;
+  float t=fract(paint.x+uTime*mix(1.26+.79*paint.y,.47,mist));
+  vec3 p=position;
+  p.xz+=vec2(sin(theta)*1.31,.93+.81*cos(theta))*t;
+  p.y+=mix(4.*t*(1.-t)*(.32+.86*paint.y),t*(1.2+1.15*paint.y),mist);
+  float x=sign(paint.a)*(abs(paint.a)-2.),y=sign(paint.a);
+  st=vec2(x,y);
+  float fade=smoothstep(.0,.09,t)*(1.-smoothstep(.33,1.,t));
+  opacity=vec2(mix(.83,.21,mist)*fade*smoothstep(.45,1.5,distance(cameraPosition,p)),mist);
+  vec4 v=viewMatrix*vec4(p,1.);
+  float w=mix(.019+.038*paint.y,.64+.83*t,mist);
+  v.xy+=vec2(x*w,y*w*(1.68-.84*mist));
+  gl_Position=projectionMatrix*v;
+}`,`uniform float evening;
+varying vec2 st;varying vec2 opacity;
+void main(){
+  float a=max(0.,1.-dot(st,st));
+  gl_FragColor=vec4(mix(vec3(.873,.975,1.),vec3(1.,.814,.682),evening),opacity.x*a*mix(1.,a,opacity.y));
+}`);

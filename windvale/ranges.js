@@ -13,20 +13,28 @@ function ridgelines(scene){
       }
     }
     let first;
+    // A broad spine controls the skyline, a narrower one its notches.
+    // Wrap the filter at north so there is no seam behind the camera.
+    const smooth=(i,r)=>{
+      let v=0;
+      for(let j=-r;j<=r;j++)v+=profile[(i+count+j)%count]*(r+1-abs(j));
+      return v/((r+1)*(r+1));
+    };
     const sections=6;
     for(let i=0;i<count;i++){
-      const a=TAU*i/count,wave=profile[i],r=[264,353,478][layer];
+      const a=TAU*i/count,r=[264,353,478][layer];
+      const wave=.47*smooth(i,18)+.36*smooth(i,5)+.17*profile[i];
       const folds=.088*sin(a*13+layer)+.053*sin(a*39+1.5*layer)+.038*sin(a*81);
-      const h=[5,14,24][layer]+[16,29,66][layer]*Math.pow(wave,.98);
-      const mountain=h*(.67+.27*sin(a*6+layer)+.115*sin(a*22)+.053*sin(a*105)+.039*sin(a*237))*(1-.36*exp(-32*(1+cos(a))));
+      const h=[6,11,23][layer]+[14,31,65][layer]*Math.pow(wave,1.12);
+      const mountain=h*(.711+.216*sin(a*6+layer)+.113*sin(a*18+layer)+.025*sin(a*63)+.014*sin(a*143))*(1-.36*exp(-32*(1+cos(a))));
       for(let j=0;j<=sections;j++){
         const t=j/sections;
         // Tributary ridges fan out below the peaks and fade into broader foothills.
         const fan=sin(PI*t),spur=sin(18*a+layer+3*t)+.42*sin(41*a+5*t);
-        const bend=a+.063*(1-t)*sin(a*7+layer)+.012*fan*sin(a*23-4*t)+.053*(1-t)*cos(a*3);
-        const dist=r*(.773+.227*t+folds*(.44+t*.56)+.021*seed());
+        const bend=a+.063*(1-t)*sin(a*7+layer)+.012*fan*sin(a*23-4*t)+.126*(1-t)*cos(a*3);
+        const dist=r*(.765+.235*t+folds*(.42+t*.33)+.018*seed());
         const mid=(12+layer*8)*fan*fan;
-        const y=mix(-9,mountain,Math.pow(t,1.29))+mid*(.38+.64*spur)+(1-t)*(.54-seed())*14;
+        const y=mix(-9,mountain,Math.pow(t,1.29))+mid*(.32+.52*spur)+(1-t)*(.54-seed())*14;
         const id=g.point(sin(bend)*dist,y,cos(bend)*dist,[layer*.5,seed(),t],13);
         if(!i&&!j)first=id;
         if(i&&j)g.quad(id-sections-2,id-1,id,id-sections-1);
@@ -78,6 +86,83 @@ function hangingGarden(g,x,y,z,r){
       const root=[x+r*dx,y-.049*r,z+r*dz];
       const end=[root[0]-.24,y-r*(.34+.46*rnd()),root[2]+.13];
       g.rod(root,end,.042*r,0x496042,.008,4,2);
+    }
+  }
+}
+
+// The unused blue and alpha channels of the noise atlas carry a tileable
+// fracture field. B is distance from a joint, A identifies the rock between.
+function joints(bytes,n){
+  const seed=sequence(82712),count=10;
+  const sites=Float32Array.from({length:count*count*3},seed);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const x=i*count/n,y=j*count/n;
+    let first=9,second=9,index=0;
+    for(let b=floor(y)-1;b<=floor(y)+1;b++)for(let a=floor(x)-1;a<=floor(x)+1;a++){
+      const id=3*((b+count)%count*count+(a+count)%count);
+      const dx=x-a-.09-.82*sites[id],dy=y-b-.09-.82*sites[id+1];
+      const d=dx*dx+dy*dy;
+      if(d<first){second=first;first=d;index=id}
+      else second=min(second,d);
+    }
+    const k=(j*n+i)*4;
+    bytes[k+2]=min(255,385*(Math.sqrt(second)-Math.sqrt(first)));
+    bytes[k+3]=255*sites[index+2];
+  }
+}
+
+// Split faces share a tilted bedding plane, but chipped rims have independent
+// offsets. Sinking the foot prevents a gap against steep ground.
+function outcrop(g,x,y,z,w,h,d,angle,c,seed){
+  const a=cos(angle),b=sin(angle),tilt=(seed()-.5)*.37,lean=(seed()-.5)*.28;
+  const n=w>.95?8:6,top=[],rim=[],base=[];
+  for(let i=0;i<n;i++){
+    const t=TAU*(i+.27*seed())/n;
+    const radius=.83+.23*seed(),u=cos(t)*radius,v=sin(t)*radius;
+    const at=(r,k)=>{
+      const dx=w*(u*r+k*lean),dz=d*v*r;
+      return [x+a*dx-b*dz,y+h*k,z+b*dx+a*dz];
+    };
+    const grade=u*tilt+.09*v;
+    base.push(at(1.08,-min(1.8,.4+.8/h)));
+    rim.push(at(.95,.37+.34*seed()+grade));
+    top.push(at(.54+.27*seed(),.86+grade+.09*seed()));
+  }
+  for(let i=0;i<n;i++){
+    const k=(i+1)%n;
+    const side=tint(c,.76+.23*seed()),bevel=tint(c,.89+.24*seed());
+    // Small fragments need only a cap and a side, keeping their silhouette.
+    if(w<.63)g.face(base[i],top[i],top[k],base[k],bevel,14);
+    else{
+      g.face(base[i],rim[i],rim[k],base[k],side,14);
+      g.face(rim[i],top[i],top[k],rim[k],bevel,14);
+    }
+    g.face(top[i],[x+a*w*lean,y+h,z+b*w*lean],top[k],null,tint(c,1.11),14);
+  }
+}
+
+function riverRocks(g){
+  const r=sequence(706);
+  for(const [start] of lips){
+    // Fractured rock faces flank the falling water. Recess their backs
+    // into the step, leaving the climbable front edge close to the grid.
+    for(let x=-21;x<.5;x+=.89+r()*.76){
+      const y=bed(x,start+1);
+      const h=bed(x,start)-y;
+      if(h<.8)continue;
+      const gap=min(abs(x-streamPoint(0,start,0))-2.28,abs(x-streamPoint(1,start,0))-.92);
+      const d=(.31+r()*.64)*mix(.31,1,sstepGL(-.7,1.1,gap));
+      const ledge=blend(0x424457,0x797563,r());
+      const k=.43+.29*r();
+      outcrop(g,x,y-.22,start+.62,.89+r()*.54,h*k,d,.15*r(),ledge,r);
+      outcrop(g,x,y+h*(k-.21),start-.06,1.03,h*(1.13-k),d*.82,-.18*r(),ledge,r);
+    }
+    for(let j=0;j<38;j++){
+      const z=start+2.4+r()*(start===-56?1.52:4.84);
+      const f=j%2;
+      const x=streamPoint(f,z,(j%4<2?1:-1)*(.88+r()*.87));
+      const w=.14+.63*r()**2;
+      outcrop(g,x,bed(x,z)-.076,z,w,w*(.69+r()),w*.79,r()*PI,blend(0x383e48,0x85836a,r()),r);
     }
   }
 }
