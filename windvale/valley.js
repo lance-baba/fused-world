@@ -485,7 +485,7 @@ function makeWorld(renderer,scene,save){
   uniforms.grain.value=clouds();
   const sky=object(scene,new THREE.SphereGeometry(1,30,18),material('sky',{depthWrite:false}));
   sky.frustumCulled=false;sky.renderOrder=5;
-  const moving=[],mills=[],ground=land(scene);
+  const moving=[],mills=[],ground=land(scene),climate=weatherCycle(scene);
   const plants=wilds(scene),houses=village(scene,moving,mills),gates=shrines(scene,moving,save);
   const shops=workshops(scene),people=residents(scene);
   const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops]);
@@ -498,7 +498,7 @@ function makeWorld(renderer,scene,save){
   makeField();
   const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade]);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
-  return {grass,chime,reflect,deer,people,mills,sunlight,update(t,p,dt){
+  return {grass,climate,chime,reflect,deer,people,mills,sunlight,update(t,p,dt){
     for(const person of people)person.update(p,dt,save);
     for(const animal of deer)animal.update(p,dt);
     brush(p,deer,people);

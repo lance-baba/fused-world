@@ -1,8 +1,15 @@
-# 风铃群岛 Windvale · v0.1.4
+# 风铃群岛 Windvale · v0.1.5
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=014) · [六组画面对比](https://lance-baba.github.io/fused-world/windvale/compare-014.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.4.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.4.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=015) · [六组画面对比](https://lance-baba.github.io/fused-world/windvale/compare-015.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.5.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.5.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.5 云上晴雨
+
+- 第一次进入是晴天。站在启程坡抬头看积云，转向斜阳可以看到透过云隙的光。打开右上角「行旅设置」，可选择晴朗、山雾、阵雨或自动。关闭设置后，天气会逐渐变化。
+- 试试在山雾中从云冠向南滑翔，留意山腰和湖面雾气的深浅。阵雨时游向北岸双瀑，近处可看到雨点涟漪和游泳尾流。打开音效能听到雨声。放晴后石面会慢慢干。
+- 自动天气按游戏时间约四分钟一轮，依次经历晴天、起雾、阵雨、雨后薄雾和放晴。浏览器会记住天气选择，刷新后自动模式从晴天重新开始。天气不会改变体力或攀爬规则。
+- 沿用风铃和送信存档。[下载 v0.1.4](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.4.zip) · [v0.1.3 与 v0.1.4 对比](https://lance-baba.github.io/fused-world/windvale/compare-014.html)
 
 ## v0.1.4 北岸双瀑
 
@@ -47,7 +54,7 @@
 
 地图可切换目标，也能传送至已唤醒的塔。风铃、送信与青瓷翼进度保存在当前浏览器本地，刷新后从启程坡出发。设置中的“重新启程”需要点两次才会清除本作进度。浏览器禁用本地存储时仅本次游玩有效。
 
-右上设置可以开启音乐和音效、切换黄昏、调整音量和画质。默认尝试原生 WebGPU，低帧率时会提示切换。WebGL2 需要主动选择。手机推荐用新版 Safari 打开 HTTPS 链接，文件管理器的预览可能无法运行脚本。
+右上设置可以开启音乐和音效、切换黄昏和天气、调整音量和画质。默认尝试原生 WebGPU，低帧率时会提示切换。WebGL2 需要主动选择。手机推荐用新版 Safari 打开 HTTPS 链接，文件管理器的预览可能无法运行脚本。
 
 ## 开发
 
@@ -61,7 +68,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.4.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.5.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -70,13 +77,15 @@ npm install --prefix windvale --no-save --no-package-lock @webgpu/glslang@0.0.15
 python3 windvale/build.py --gpu
 ```
 
+atmosphere.js 在启动时生成一张 512 × 512 的周期云图，记录云顶、云底、覆盖和扰动。天空沿视线按距离采样云层，地面云影与湖面倒影使用同一张图估算遮挡。渲染比例低于 0.79 时加大采样间距。雨丝只在降雨时绘制，近处的水圈由水面着色器计算，与雨丝分别模拟。天气与积云是视觉近似。
+
 cascades.js 定义河床、落差、两条水流和岸边植物，ranges.js 生成远山、裂纹、岩台与近景岩壁，wildlife.js 负责鹿的骨架和避让，village-life.js 负责居民、摊位及上升气流。details.js 负责建筑细节、枝叶、近地植被、投影与反射。倒影使用独立低分辨率相机，随视点变化更新，水面波纹逐帧计算。水中不会映出所有动态物件。画面对比页及 WebP 截图为独立验收资料，游戏不加载它们。
 
 草叶总数为 36,000，其中 9,000 株用于补充近景。花草在旅人周围 20 米见方的区域内读取 128 × 128 的足迹纹理，按世界坐标记录约 2.26 秒。白昼和黄昏各有一张静态阴影贴图，黄昏贴图首次切换时生成，此后复用。移动物体的阴影贴图每帧更新，范围为旅人附近 18 米见方的光源投影平面。
 
 北岸地形与攀爬共用高度网格。瀑布采用沿水流方向展开的曲面，六个落点共用一批飞沫粒子。水流是视觉模拟，旅人可以涉水，没有冲力或冲走物体的物理效果。远山用于构成天际线。
 
-自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证北岸游泳与连续攀爬、草地恢复、黄昏投影复用、交互、攀爬、游泳、滑翔、气流、鹿群反应、送信、存档、传送与重置。帧率请以设备实测为准。
+自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证天气切换与保存、雨后湿度、自动天气、北岸游泳与连续攀爬、草地恢复、黄昏投影复用、交互、攀爬、游泳、滑翔、气流、鹿群反应、送信、存档、传送与重置。帧率请以设备实测为准。
 
 ```sh
 python3 windvale/check.py

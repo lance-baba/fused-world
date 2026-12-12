@@ -209,6 +209,41 @@ def play(browser, base, gl):
     tap('reset')
     assert not js('wv.save.mask || wv.save.done || wv.save.letter')
     assert not errors, errors
+    assert js('wv.uniforms.cloudMap.value.image.width===512')
+    tap('settings')
+    tap('quality')
+    tap('quality')
+    tap('rain')
+    assert page.locator('#rain').get_attribute('aria-pressed') == 'true'
+    tap('close')
+    js('wv.frame(6)')
+    assert js('wv.uniforms.skySteps.value===8&&wv.uniforms.weather.value.x>.92&&wv.uniforms.weather.value.z>.65')
+    page.reload()
+    ready()
+    assert js("wv.world.climate.mode==='rain'")
+    js('wv.frame(6)')
+    tap('settings')
+    tap('fog')
+    tap('close')
+    js('wv.frame(6)')
+    assert js("""()=>{
+      const {x,y,z}=wv.uniforms.weather.value;
+      return x<.05&&y>.95&&z>.28;
+    }""")
+    tap('settings')
+    tap('auto')
+    tap('close')
+    assert js("""()=>{
+      const {target}=wv.world.climate;
+      return target(60)[1]>.6&&target(135)[0]===1&&target(375)[0]===1&&target(242)[1]===0;
+    }""")
+    tap('settings')
+    tap('clear')
+    tap('close')
+    js('wv.frame(7)')
+    assert js("wv.uniforms.weather.value.y<.03&&wv.world.climate.mode==='clear'")
+    print('Weather, persistence, damp surfaces and automatic cycle OK', flush=True)
+    assert not errors, errors
     page.close()
 
 
