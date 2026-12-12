@@ -194,6 +194,7 @@ void main(){
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`,
     fragmentShader: `varying vec3 w;varying vec3 n;
+uniform float fwLife;
 uniform sampler2D detailMap, longWave, longPrevious, shortWave;
 uniform float longMix, amplitude, midScale, bedStyle, caustics, uCausticsQuality, beachMode, naturalRevision, shoreDetail, shoreDebug, foamScaleDebug, uWaveLinear, waterDepthScale, uIsDepthCapture;
 ${shoreVisualGLSL}
@@ -326,6 +327,18 @@ void main(){
 
   if (beachMode > 0.5) {
     c = coastalBackshore(c, w);
+    if(fwLife>.5 && w.y>.28){
+      // Meadows stop short of the existing swash zone. Match the fence opening.
+      vec2 q=w.xz;
+      float reach=min(length(q-vec2(36.,43.)),length(q-vec2(-30.,43.)));
+      float field=(1.-smoothstep(18.,33.,reach))*smoothstep(.28,.73,w.y);
+      float grain=texture2D(detailMap,q*.41).g;
+      float path=abs(q.x-34.-(q.y-37.)*.32-1.3*sin((q.y-37.)*.26));
+      float passage=(1.-smoothstep(.51,1.12,path+grain*.25))*smoothstep(37.,40.,q.y);
+      vec3 meadow=mix(vec3(.15,.19,.052),vec3(.36,.28,.094),clamp(broad*.72+grain*.54,0.,1.));
+      vec3 albedo=mix(meadow,vec3(.54,.41,.235),passage);
+      c=mix(c,albedo*(.56+grain*.69)*sunTintBed*(.33+.67*bedSunShadow),field);
+    }
     c = mix(pbrAerialPerspective(c, w, cameraPosition, sunDirection, skyTop, skyHorizon), c, underwaterWeight);
     if (shoreDebug > 0.5) c = shoreDebugColor(w, underwaterWeight);
   }

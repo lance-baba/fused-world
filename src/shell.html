@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>融合世界 v5.1 · SDF 海岛</title><link rel="icon" href="data:,">
+<title>融合世界 v5.2 · SDF 海岛</title><link rel="icon" href="data:,">
 <style>
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0b0e12; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
   #gl { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
@@ -50,7 +50,15 @@
               background:rgba(10,14,18,.62); border:1px solid rgba(120,150,175,.35); border-radius:6px;
               padding:5px 9px; font-variant-numeric: tabular-nums; }
   @media (max-width: 640px) { #panel { width:220px; } }
-  #panel {box-sizing:border-box;}
+  #panel {box-sizing:border-box;width:min(326px,calc(100% - 20px));}
+  #panel .scenic {display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  #panel .scenic button {min-height:36px;padding:5px 3px;font-size:13px}
+  #panel button.on {color:#fdf3d8;border-color:#cfb782;background:#535044}
+  #panel label,summary {min-height:28px;cursor:pointer}
+  #panel details {margin-top:10px;color:#a4bed4}
+  #panel input[type=checkbox] {accent-color:#d1b477}
+  #panelhead {align-items:center}
+  #panel h1 {font-size:16px;color:#f4ecda}
   @media(pointer:coarse){
     #panel button{min-height:36px;}
     #panel {width:min(300px, calc(100% - 20px));}
@@ -84,10 +92,18 @@ window.addEventListener('unhandledrejection', function (e) {
   </div>
 </div>
 <div id="panel" style="display:none">
-  <div id="panelhead"><h1>🌍 融合世界</h1><button id="panelhide" type="button" title="收起信息栏">收起 ›</button></div>
-  <div class="sub">一个场景里同时运行各开源项目的<b>原版模块代码</b>：云与大气来自 Golden Line，水与海岸来自 NeuralSpecOcean，草木来自 Golden Line 植被生成器。胶水改动逐项登记在仓库 FUSION.md。</div>
-  <div class="row"><button id="bsSwitch" type="button" onclick="location.hash='bottle-sea';location.reload()" style="min-height:38px">Bottle Sea 原版 · WebGPU ↗</button></div><h2>在场模块（原版移植）</h2>
-  <div id="slots"></div>
+  <div id="panelhead"><h1>融合世界 · v5.2</h1><button id="panelhide" type="button" title="收起信息栏">收起 ›</button></div>
+  <h2>海岸漫游</h2>
+  <div class="row scenic">
+    <button data-view="mill">风车湾</button><button data-view="pasture">牧场</button>
+    <button data-view="chapel">钟楼村</button><button data-view="gulls">追鸥</button>
+  </div>
+  <label><input type="checkbox" id="withLife">海岸建筑、花草和动物</label>
+  <h2>天气</h2>
+  <div class="row scenic">
+    <button data-weather="clear" class="on" aria-pressed="true">晴天</button><button data-weather="cloud">多云</button>
+    <button data-weather="fog">海雾</button><button data-weather="rain">阵雨</button>
+  </div>
   <h2>视角</h2>
   <div class="row">
     <button data-view="panorama">全景</button>
@@ -98,7 +114,7 @@ window.addEventListener('unhandledrejection', function (e) {
     <button data-view="island">海岛</button>
     <button data-view="cave">海洞</button>
   </div>
-  <h2>可选扩展 · 默认关闭</h2>
+  <h2>村港与群岛</h2>
   <label><input id="withTown" type="checkbox">Bottle Sea 原版村港</label>
   <label><input id="withSea" type="checkbox">50 倍海域 · 外岛</label>
   <div class="row">
@@ -107,7 +123,7 @@ window.addEventListener('unhandledrejection', function (e) {
     <button data-visit="far">远海</button><button data-visit="over">群岛</button>
   </div>
   <div id="extraNote" class="sub">点选新增机位会载入相应扩展。村港含完整建筑模型，手机首次开启需稍候。</div>
-  <div class="row"><button id="restoreV5">关闭扩展并返回全景</button></div>
+  <div class="row"><button id="restoreV5">关闭扩展、恢复晴天全景</button></div>
   <h2>时间（Golden Line 原版时间轨道）</h2>
   <label><span>时段 t</span><span class="val" id="v-tod">0.08</span></label>
   <input type="range" id="r-tod" min="0" max="1" step="0.002" value="0.08">
@@ -117,6 +133,8 @@ window.addEventListener('unhandledrejection', function (e) {
     <button data-tod="0.50">🌇 黄昏</button>
     <button data-tod="0.85">🌌 入夜</button>
   </div>
+  <div class="row"><button id="bsSwitch" type="button" onclick="location.hash='bottle-sea';location.reload()" style="min-height:38px">Bottle Sea 原版 · WebGPU ↗</button></div>
+  <details><summary>渲染模块与来源</summary><div id="slots"></div></details>
   <h2>场景实测</h2>
   <div class="row"><button id="b-fps" type="button">FPS 显示：开</button></div>
   <div id="stats">—</div>

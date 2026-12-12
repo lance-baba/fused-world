@@ -202,9 +202,22 @@ function setupExpansion({scene,island,trees,rockShadow,syncShadowEnabled,orbit})
 // attributes are regenerated. The order matters for alpha-blended foam.
 function makeSurfaceVisibility(ocean,ring,foam,coast) {
   const vp=new THREE.Matrix4(), prev=new THREE.Matrix4(), frustum=new Frustum();
-  function prepare(mesh,pad){
+  function prepare(mesh,pad,skipDry=false){
     const g=mesh.geometry,pos=g.attributes.position,index=g.index;
-    const src=index.array.slice(), dst=index.array, group=6*32;
+    // In both shaders above +0.68 m the dry mesh is buried below opaque soil.
+    // At z > 43 m the minimum analytic bed is (43-15-6.1)*.04 = .876 m.
+    // Keep the original indices along the shore, on the ring and on the ground.
+    const dst=index.array, group=6*16;
+    let src=dst.slice();
+    if(skipDry){
+      let n=0;
+      for(let i=0;i<src.length;i+=3){
+        if(pos.getZ(src[i])>43 && pos.getZ(src[i+1])>43 && pos.getZ(src[i+2])>43)continue;
+        src[n++]=src[i];src[n++]=src[i+1];src[n++]=src[i+2];
+      }
+      src=src.subarray(0,n);
+      dst.set(src);g.setDrawRange(0,n);
+    }
     const bounds=[], keep=new Uint8Array(Math.ceil(src.length/group)).fill(1);
     // Each group is a contiguous strip on the original plane or annulus.
     const v=new THREE.Vector3();
@@ -236,7 +249,7 @@ function makeSurfaceVisibility(ocean,ring,foam,coast) {
     };
   }
   // Keep wide shifts on top of the complete v5 wave and wet sand envelope.
-  const jobs=[prepare(ocean,16),prepare(ring,16),prepare(foam,16),prepare(coast,.5)];
+  const jobs=[prepare(ocean,16,true),prepare(ring,16),prepare(foam,16,true),prepare(coast,.5)];
   return camera=>{
     camera.updateMatrixWorld();
     vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
@@ -497,7 +510,7 @@ vec3 applyAerial(vec3 col, vec3 world) {
   vec3 v = world - cameraPosition;
   float dist = length(v);
   vec3 rd = v / max(dist, 1e-4);
-  float air = max(dist - 35.0, 0.0);
+  float air = max(dist - (u_fogDensity>.001 ? 4.0 : 35.0), 0.0);
   float depth = u_fogDensity * air + valleyDepth(cameraPosition, rd, dist) * smoothstep(20.0, 220.0, dist);
   vec3 T = exp(-vec3(0.9, 1.0, 1.16) * (depth * u_hazeScale));
   return col * T + hazeColor(rd) * (1.0 - T);
@@ -2338,7 +2351,12 @@ const FW = {
   view: 'panorama', stats: { fps: 0, calls: 0, tris: 0 },
 };
 
+const LIFE_VIEWS=['mill','pasture','chapel','gulls'];
 const VIEWS = {
+  mill: {pos:[49,5.5,60],tgt:[34,5.8,37]},
+  pasture: {pos:[40.6,2.56,49.7],tgt:[38.4,1.99,46.2]},
+  chapel: {pos:[-17.8,3.5,52],tgt:[-28,4.8,34]},
+  gulls: {pos:[11,5.48,1.35],tgt:[10,4.82,-3.35]},
   port: {pos: [-63,8,-120],tgt:[-50,4,-163]},
   beacon: {pos: [-26,11,-97],tgt:[-4.5,10,-123]},
   west: {pos:[-278,17,-245],tgt:[-375,9,-318]},
@@ -2378,10 +2396,14 @@ function makeOrbit(camera, canvas) {
     state.target.set(...v.tgt);
     const dx = v.pos[0] - v.tgt[0], dy = v.pos[1] - v.tgt[1], dz = v.pos[2] - v.tgt[2];
     const r = Math.hypot(dx, dy, dz);
-    state.sph.radius = r;
+    // Keep the whole rotor and steeple in frame on narrow iPhone screens.
+    const framing=name==='mill' ? .596 : name==='chapel' ? .545 : name==='pasture' ? .535 : 0;
+    state.sph.radius = r*Math.max(1,Math.min(1.48,framing/camera.aspect));
     state.sph.phi = Math.acos(Math.min(1, Math.max(-1, dy / r)));
     state.sph.theta = Math.atan2(dx, dz);
     FW.view = name; apply();
+    document.querySelectorAll('[data-view],[data-visit]').forEach(b=>
+      b.classList.toggle('on',(b.dataset.view||b.dataset.visit)===name));
   }
   const pointers = new Map();
   let lastPinch = 0;
@@ -2656,8 +2678,9 @@ window.__fusedBoot = async (stage, tick) => {
   function applySunToOcean() {
     const p = tod.params;
     ocean.uniforms.sunDirection.value.copy(ATMO.u.sunDir.value);
-    ocean.uniforms.skyTop.value.set(p.skyZenith.r, p.skyZenith.g, p.skyZenith.b);
-    ocean.uniforms.skyHorizon.value.set(p.skyHorizonAway.r, p.skyHorizonAway.g, p.skyHorizonAway.b);
+    const zenith=ATMO.u.zenith.value,horizon=ATMO.u.horizonAway.value;
+    ocean.uniforms.skyTop.value.set(zenith.r,zenith.g,zenith.b);
+    ocean.uniforms.skyHorizon.value.set(horizon.r,horizon.g,horizon.b);
     ocean.uniforms.uNightMix.value = clamp(p.stars * 1.4, 0, 1);
   }
 
@@ -2668,11 +2691,13 @@ window.__fusedBoot = async (stage, tick) => {
     ['时间/光', 'Golden Line timeofday 轨道 + TOD 曝光'],
     ['水面', 'NSO Offshore + 三频带 FFT 谱波 + 水深场'],
     ['涌浪/泡沫', 'NSO SwashRig PDE + FoamField + 泡沫层'],
-    ['海岸', 'NSO Beach 几何 + demo 海床材质 (逐字)'],
+    ['海岸', 'NSO Beach 几何与海床材质、牧场草坡和小径'],
     ['阴影', 'NSO RockShadowPass (喂树冠 caster)'],
     ['树木', 'Golden Line treegen 生长器（远景）+ tree.js 烘焙混植（近景）'],
     ['草地', 'Golden Line grass-geometry + 草图集 + 风场'],
     ['海岛', 'Bottle Sea SDF 岛 (原版 surface-nets + 岩石材质)'],
+    ['牧场', '石砌农舍、风车、柏树、花田、羊群与海鸥'],
+    ['天气', '云层、散射与雾、海况、风速及三维降雨'],
   ].map(([a, b]) => `<div class="slot"><span class="cat">${a}</span><span class="impl">${b}</span></div>`).join('');
   $('b-fps').addEventListener('click', () => {
     const el = $('fpsbadge');
@@ -2681,13 +2706,16 @@ window.__fusedBoot = async (stage, tick) => {
     $('b-fps').textContent = on ? 'FPS 显示：开' : 'FPS 显示：关';
     if (on) govBadge();
   });
-  document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => orbit.setView(b.dataset.view)));
+  document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
+    if(LIFE_VIEWS.includes(b.dataset.view))life.enable(true);
+    orbit.setView(b.dataset.view);
+  }));
   document.querySelectorAll('[data-tod]').forEach((b) => b.addEventListener('click', () => { setTod(parseFloat(b.dataset.tod)); }));
   $('r-tod').addEventListener('input', (e) => { FW.todAuto = false; $('b-play').textContent = '▶ 自动推进'; setTod(parseFloat(e.target.value)); });
   $('b-play').addEventListener('click', () => { FW.todAuto = !FW.todAuto; $('b-play').textContent = FW.todAuto ? '⏸ 暂停推进' : '▶ 自动推进'; });
   function setTod(t) {
     tod.set(t); FW.todT = t;
-    ATMO.apply(tod.params);
+    ATMO.apply(tod.params);weather.apply();
     renderer.toneMappingExposure = tod.params.exposure;
     $('r-tod').value = String(t); $('v-tod').textContent = t.toFixed(2);
     envBake.bake(); applySunToOcean(); rockShadow.bake();
@@ -2695,7 +2723,25 @@ window.__fusedBoot = async (stage, tick) => {
     FW.lastEnvT = t; FW.lastShadowT = t;
   }
   const expansion=setupExpansion({scene,island,trees,rockShadow,syncShadowEnabled,orbit});
-  window.__fw = { expansion,setTod, setView: (n) => orbit.setView(n), tod, renderer, scene, camera, stats: FW.stats,
+  const weather=coastalWeather({scene,ocean,ground:seabedMaterial,tod,refresh:setTod,
+    surfaces:[ocean.mesh.material,oceanRing.mesh.material,foamLayer.mesh.material]});
+  const life=createCoastLife({scene,orbit,shadowScene:rockShadow.getCompileSpecs()[0].scene,
+    shadowUniforms:trees.shadowUniforms,noiseTex:noiseTextures.noise,weather,
+    rebake(){rockShadow.bake();syncShadowEnabled()}});
+  seabedMaterial.uniforms.fwLife=life.enabled;
+  $('withLife').onchange=e=>life.enable(e.target.checked);
+  $('restoreV5').addEventListener('click',()=>{life.enable(false);weather.set('clear')});
+  const params=new URLSearchParams(location.search);
+  const place=params.get('view');
+  life.enable(params.get('life')!=='0'||LIFE_VIEWS.includes(place));
+  if(place&&Object.hasOwn(VIEWS,place)){
+    if(['port','beacon'].includes(place))expansion.town(true);
+    if(['west','east','far','over'].includes(place))expansion.wide(true);
+    orbit.setView(place);
+    if(window.innerWidth>640)$('panelhide').click();
+  }
+  weather.set(params.get('weather'));
+  window.__fw = { life,weather,expansion,setTod, setView: (n) => orbit.setView(n), tod, renderer, scene, camera, stats: FW.stats,
     baked: { placements: baked.placements, mats: baked.mats, count: baked.count, setWindT: (t) => { FW.bakedWindT = t; } },
     island: { tris: island.tris, verts: island.verts, sectors: island.sectors },
     // [GLUE G37] probe hooks: rebake the shadow depth map at a given wind
@@ -2734,7 +2780,7 @@ window.__fusedBoot = async (stage, tick) => {
     if (FW.todAuto) {
       tod.update(dt);
       if (Math.abs(tod.t - FW.lastEnvT) > 0.004) {
-        ATMO.apply(tod.params);
+        ATMO.apply(tod.params);weather.apply();
         renderer.toneMappingExposure = tod.params.exposure;
         $('r-tod').value = String(tod.t); $('v-tod').textContent = tod.t.toFixed(2);
         applySunToOcean();
@@ -2742,8 +2788,9 @@ window.__fusedBoot = async (stage, tick) => {
       if (Math.abs(tod.t - FW.lastEnvT) > 0.012) { envBake.bake(); FW.lastEnvT = tod.t; }
       if (Math.abs(tod.t - FW.lastShadowT) > 0.02) { rockShadow.bake(); syncShadowEnabled(); FW.lastShadowT = tod.t; }
     }
-    ATMO.u.cloudShift.value.x += dt * 0.00042;
-    ATMO.u.cloudShift.value.y += dt * 0.00017;
+    ATMO.u.cloudShift.value.x += dt * weather.wind * 0.00042;
+    ATMO.u.cloudShift.value.y += dt * weather.wind * 0.00017;
+    life.update(camera,dt);
     ATMO.ridgesFollow(camera.position);
     sky.dome.position.copy(camera.position);
     sky.mat.uniforms.u_pixel.value = (Math.tan((camera.fov * Math.PI) / 360) * 2) / Math.max(1, renderer.domElement.height);
@@ -2753,6 +2800,7 @@ window.__fusedBoot = async (stage, tick) => {
     for (const m of baked.mats) m.uniforms.uWindTime.value = bakedWindT;
     island.update(camera, tNow);
     expansion.update(camera,tNow);
+    weather.update(dt,GOV.idx>=3||GOV.fps>0&&GOV.fps<25);
     // [GLUE G37] shadow rebake cadence: the depth pass now displaces casters
     // with the colour-pass wind formulas, so the map must be rebaked as the
     // crowns move (round 4: static map under swaying crowns read as broken

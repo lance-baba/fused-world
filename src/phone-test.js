@@ -33,7 +33,7 @@
       times.sort((a,b) => a-b);
       const p95 = times[Math.ceil(times.length*.95)-1];
       const fps = times.length*1000/(last-first);
-      note.textContent = '上次结果 · WebGL2 · 起始机位 ' + view;
+      note.textContent = 'WebGL2 · ' + view + ' · ' + test.conditions;
       result.textContent = '平均 ' + fps.toFixed(1) + ' FPS · P95 ' + p95.toFixed(1) +
         ' ms\n起始像素 ' + pixels + '\n结束像素 ' + resolution() +
         '\n' + times.length + ' 帧 · ' + ((last-first)/1000).toFixed(2) + ' 秒';
@@ -63,7 +63,10 @@
   button.onclick = () => {
     if (test) return stop('已取消本次测试');
     if (!window.__fusedReady || document.hidden) return;
-    test = {times: [], view: getView(), pixels: resolution()};
+    const conditions = [panel.querySelector('[data-weather].on')?.textContent,
+      byId('withLife').checked ? '海岸扩展' : '原景',
+      byId('withTown').checked && '村港', byId('withSea').checked && '外岛'].filter(Boolean).join(' / ');
+    test = {times: [], view: getView(), pixels: resolution(), conditions};
     note.textContent = '正在测量帧间隔…';
     button.textContent = '取消测试';
     byId('panelhide').click();

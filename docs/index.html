@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
-<title>融合世界 v5.1 · 海岛验收</title>
+<title>融合世界 v5.2 · 风车湾</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
@@ -21,8 +21,8 @@ h2{font-size:20px;letter-spacing:.5px;margin:0 0 10px}
 p,figcaption{color:#4c6266;font-size:14px}
 img{max-width:100%;display:block;width:100%;border-radius:12px;background:#d3dadd}
 #hero{position:relative;background:#123036;border-radius:16px;overflow:hidden;display:block}
-#hero img{border-radius:0;aspect-ratio:1.95;object-fit:cover}
-#hero strong{position:absolute;bottom:0;left:0;right:0;padding:50px 16px 13px;color:white;background:linear-gradient(transparent,#04141baa);font-size:16px}
+#hero img{border-radius:0;aspect-ratio:16/9;object-fit:cover}
+#hero strong{position:absolute;bottom:0;left:0;right:0;padding:66px 20px 15px;color:white;background:linear-gradient(transparent,#04141baa);font-size:19px}
 .links,.gallery,.compare{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .links{margin:14px 0}
 .links a,button{font:inherit;display:flex;justify-content:center;align-items:center;text-align:center;min-height:48px;border:1px solid #98b7b6;border-radius:11px;color:#075a61;padding:6px;background:#f9faf7;cursor:pointer;line-height:1.35}
@@ -38,35 +38,64 @@ figcaption{padding-top:6px;font-size:13px}
 #downloads a{display:flex;align-items:center;justify-content:space-between;min-height:50px;border-top:1px solid #d8dfdb}
 #downloads span{font-size:13px;font-weight:400;color:#51686e}
 #downloads{border:0}
-@media(min-width:700px){.gallery{grid-template-columns:repeat(4,minmax(0,1fr))}#hero img{aspect-ratio:2.6}.links{grid-template-columns:1fr 1fr 1fr}.links a:last-child{grid-column:auto}h1{font-size:30px}}
+@media(min-width:700px){.gallery{grid-template-columns:repeat(4,minmax(0,1fr))}.links{grid-template-columns:1fr 1fr 1fr}.links a:last-child{grid-column:auto}h1{font-size:30px}}
 @media(max-width:699px){.links a:last-child{grid-column:1/-1}}
+.gallery a,.gallery figcaption{display:block}
+.gallery figcaption {font-size:14px;font-weight:600;color:#1b3d46}
+.gallery figcaption span {float:right;color:#31766d;font-weight:400}
+.gallery img{object-fit:cover;aspect-ratio:3/4;object-position:50% 46%}
+details{margin:18px 0 0}
+summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
+.gallery a:focus-visible,button:focus-visible{outline:3px solid #b35e31;outline-offset:3px}
+.gallery a:hover img,#hero:hover img{filter:brightness(1.04)}
+#performance{margin-top:18px;font-size:14px}
+#performance th,#performance td{text-align:right;padding:6px 9px 6px 0;border-bottom:1px solid #d8dfdb}
+#performance th:first-child,#performance td:first-child{text-align:left}
+#performance table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin:5px 0 12px}
+@media(max-width:420px){#hero strong{font-size:17px}.gallery figcaption{font-size:13px}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>融合世界 <small>v5.1</small></h1><a href="#downloads">下载文件 ↓</a></header>
+<header><h1>融合世界 <small>v5.2</small></h1><a href="#downloads">下载文件 ↓</a></header>
 <section>
-<a id="hero" href="release-port.png"><img src="release-port.png" alt="村港与原版海面"><strong>村港 · 可选扩展</strong></a>
+<a id="hero" href="scene.html?view=mill"><img src="windmill.webp" width="1024" style="height:auto" alt="风车、羊群和花田，远处是海湾"><strong>进入风车湾　↗</strong></a>
 <div class="links">
-<a class="primary" href="test.html">进入真机测试</a>
-<a href="scene.html">运行交付版</a>
+<a class="primary" href="scene.html?v=52">海岸全景</a>
+<a href="test.html?v=52">测试 15 秒</a>
 <a href="scene.html#bottle-sea">Bottle Sea · WebGPU</a>
 </div>
-<p>请用 Safari 打开。真机测试版在交付版上增加了计时工具。载入后点右上角「信息」，开始 15 秒测试。可分别在全景和村港各测一次。</p>
+<p>用 Safari 打开，轻点「信息」切换天气、视角和时间。单指旋转，双指缩放。<a href="scene.html?life=0">查看原版布局 ↗</a></p>
 </section>
 <section>
-<h2>竖屏渲染截图</h2>
-<p>云端浏览器渲染，402 × 874。轻点图片查看原尺寸。</p>
+<h2>沿海漫游</h2>
+<p>轻点画面进入对应机位。竖屏截图来自云端浏览器，原始尺寸为 402 × 874。</p>
 <div class="gallery">
-<figure><a href="mob-panorama.png"><img src="mob-panorama.png" alt="默认海岸"></a><figcaption>默认海岸</figcaption></figure>
-<figure><a href="mob-port.png"><img src="mob-port.png" alt="村港"></a><figcaption>村港</figcaption></figure>
-<figure><a href="mob-west.png"><img loading="lazy" src="mob-west.png" alt="西礁"></a><figcaption>西礁</figcaption></figure>
-<figure><a href="mob-over.png"><img loading="lazy" src="mob-over.png" alt="群岛"></a><figcaption>群岛</figcaption></figure>
+<figure><a href="scene.html?view=mill&amp;weather=clear"><img loading="lazy" src="mobile-mill-clear.webp" alt="风车湾 · 晴天"><figcaption>风车湾 <span>晴天 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=pasture&amp;weather=clear"><img loading="lazy" src="mobile-pasture-clear.webp" alt="牧场 · 晴天"><figcaption>牧场 <span>晴天 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=chapel&amp;weather=cloud"><img loading="lazy" src="mobile-chapel-cloud.webp" alt="钟楼村 · 多云"><figcaption>钟楼村 <span>多云 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=gulls&amp;weather=clear"><img loading="lazy" src="mobile-gulls-clear.webp" alt="追鸥 · 晴天"><figcaption>追鸥 <span>晴天 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=mill&amp;weather=rain"><img loading="lazy" src="mobile-mill-rain.webp" alt="风车湾 · 阵雨"><figcaption>风车湾 <span>阵雨 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=chapel&amp;weather=fog"><img loading="lazy" src="mobile-chapel-fog.webp" alt="钟楼村 · 海雾"><figcaption>钟楼村 <span>海雾 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=panorama&amp;weather=clear"><img loading="lazy" src="mobile-panorama-clear.webp" alt="全景 · 晴天"><figcaption>全景 <span>晴天 ↗</span></figcaption></a></figure>
+<figure><a href="scene.html?view=port&amp;weather=clear"><img loading="lazy" src="mob-port.png" alt="村港 · 晴天"><figcaption>村港 <span>晴天 ↗</span></figcaption></a></figure>
 </div>
+<details id="performance"><summary>查看绘制数据与真机测试方法</summary>
+<table>
+<thead><tr><th>机位</th><th>三角形</th><th>绘制调用</th></tr></thead>
+<tbody>
+<tr><td>全景 · 晴天</td><td>853,119</td><td>35</td></tr>
+<tr><td>风车湾 · 晴天</td><td>436,940</td><td>28</td></tr>
+<tr><td>风车湾 · 阵雨</td><td>439,640</td><td>29</td></tr>
+<tr><td>牧场 · 晴天</td><td>407,658</td><td>26</td></tr>
+<tr><td>钟楼村 · 海雾</td><td>261,803</td><td>18</td></tr>
+</tbody></table>
+<p>上表为竖屏截图帧的主画面数据，不含阴影和海浪模拟。真机帧率请分别打开<a href="test.html?view=mill">晴天</a>与<a href="test.html?view=mill&amp;weather=rain">阵雨</a>，待画面稳定后，点「信息」里的「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和渲染分辨率。</p>
+</details>
 </section>
 <section>
 <h2>同机位画面对照</h2>
-<p>下方两张图来自同一云端浏览器，固定机位和模拟步长，关闭额外场景。只比较画布，未包含控制面板。</p>
+<p>下方是原版和新版在同一云端浏览器的截图。使用固定机位、相同步长和晴天，关闭全部扩展。只比较画布，未包含控制面板。</p>
 <div class="tags" role="tablist">
 <button data-mode="panorama" role="tab" aria-selected="true">全景</button>
 <button data-mode="island" role="tab" aria-selected="false">海岛</button>
@@ -74,17 +103,18 @@ figcaption{padding-top:6px;font-size:13px}
 </div>
 <div class="compare">
 <figure><a id="left" href="ref-panorama.png"><img id="a" width="448" style="aspect-ratio:1.6" src="ref-panorama.png" alt="原版"></a><figcaption>v5 原版</figcaption></figure>
-<figure><a id="right" href="release-panorama.png"><img id="b" width="448" style="aspect-ratio:1.6" src="release-panorama.png" alt="保真版"></a><figcaption>v5.1 保真版</figcaption></figure>
+<figure><a id="right" href="release-panorama.png"><img id="b" width="448" style="aspect-ratio:1.6" src="release-panorama.png" alt="保真版"></a><figcaption>v5.2 关闭扩展</figcaption></figure>
 </div>
 <div id="count" aria-live="polite"></div>
 </section>
 <section id="downloads">
 <h2>下载文件</h2>
-<a href="fused-world-v5.1.zip" download>交付版和计时版 ZIP <span>2.50 MB ↓</span></a>
-<a href="scene.html" download="fused-world-v5.1.html">单文件 HTML <span>1.67 MB ↓</span></a>
-<a href="test.html" download="fused-world-v5.1-test.html">计时版 HTML <span>1.68 MB ↓</span></a>
-<a href="v5.1-source.zip" download>场景源码和构建工具 <span>ZIP ↓</span></a>
-<a href="v5.1-proof.zip" download>完整画面对照 <span>5.73 MB ↓</span></a>
+<a href="fused-world-v5.2.zip" download>交付版和计时版 ZIP <span>2.52 MB ↓</span></a>
+<a href="scene.html" download="fused-world-v5.2.html">单文件 HTML <span>1.69 MB ↓</span></a>
+<a href="test.html" download="fused-world-v5.2-test.html">计时版 HTML <span>1.69 MB ↓</span></a>
+<a href="v5.2-source.zip" download>场景源码和构建工具 <span>1.27 MB ↓</span></a>
+<a href="fused-world-v5.1.zip" download>v5.1 历史版本 <span>2.50 MB ↓</span></a>
+<a href="v5.1-proof.zip" download>v5.1 历史对照图 <span>5.73 MB ↓</span></a>
 <p>融合世界使用 WebGL2。独立的 Bottle Sea 需要浏览器支持 WebGPU。帧率数据只在本机显示。</p>
 <p style="margin-top:12px"><a href="https://github.com/lance-baba/fused-world">在 GitHub 查看源码和提交记录 ↗</a></p>
 </section>
