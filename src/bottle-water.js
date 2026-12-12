@@ -211,6 +211,16 @@ function bottleCoast(island){
 }
 
 const BS_BEACH=`
+  // The beach, sheet of water and foam use one clock and one elevation.
+  // s increases seaward, so the wave moves up the 1:25 beach.
+  float swashHeight(vec2 p,float s,float seconds){
+    float along=.78*sin(.43*p.x+.34*seconds)+.41*sin(1.19*p.x-.26*seconds);
+    float q=seconds*1.26+.35*s+along+.4*sin(.39*seconds+.24*p.x);
+    return .031+.057*sin(q)+.012*sin(q*2.-.8)+.014*sin(p.x*2.87+.59*seconds);
+  }
+  float sandReach(vec2 p){
+    return (1.-smoothstep(115.,155.,abs(p.x)))*smoothstep(-8.,6.,p.y)*(1.-smoothstep(24.,38.,p.y));
+  }
   float backshore(vec2 p){
     // The original beach plane extended for kilometres beyond the meadow.
     // Keep all existing tree locations on dry land, rounding only its outer rim.
@@ -294,6 +304,11 @@ const BS_VERTEX=BS_COAST+`
     float wash=.032+.084*sin(beachPhase(base,c.y));
     p.y+=wash*(1.-smoothstep(.5,9.,c.y))*c.a;
     p*=smoothstep(-4.,0.,c.y)*mix(detail,1.,smoothstep(1.,32.,c.y));
+    if(withLand>.5 && abs(c.y)<10. && base.y>0. && base.y<36.){
+      float apron=sandReach(base)*(1.-smoothstep(.35,6.,c.y))*detail;
+      // Fade out FFT chop before it can cut disconnected holes in the film.
+      p=mix(p,vec3(0.,swashHeight(base,c.y,t),0.),apron);
+    }
     if(bather.z>0.){
       float r=length(base-bather.xy);
       p*=smoothstep(.36,2.65,r);
@@ -307,7 +322,17 @@ const BS_VERTEX=BS_COAST+`
 function bottleWaterShader(){
   return ATMO_GLSL_COMMON+PBR_SUN_SHADOW_GLSL+VEG_SHADOW_GLSL+HILL_SHADOW+BS_COAST+`
   uniform sampler2D s0,s1,s2,foamT,froth,sky,shoalMap;
-  uniform vec3 shoalSite,tapWave;
+  uniform vec3 shoalSite,tapWave,stepA,stepB;
+  // xy is a planted foot in world space, z its impact time. The ring
+  // stays behind as the walker moves and dies away before the next stride.
+  vec2 wakeSlope(vec3 stepAt,vec2 p){
+    float age=t-stepAt.z;
+    if(age<0.||age>1.05)return vec2(0.);
+    vec2 delta=p-stepAt.xy;
+    float r=length(delta),front=r-.074-age*1.27;
+    return delta/max(r,.04)*sin(front*34.)*exp(-front*front*42.)
+      *(.24*(1.-smoothstep(.04,1.05,age)));
+  }
   varying vec2 base;
   varying vec3 vWorld;
   void main(){
@@ -350,6 +375,13 @@ function bottleWaterShader(){
       float r=length(offset);
       sl+=offset/max(.1,r)*cos(12.*r-6.*t)*.16*exp(-r*1.4);
     }
+    float beach=withLand*sandReach(wp.xz)*(1.-smoothstep(1.,6.,shore))*(1.-smoothstep(28.,62.,dist));
+    float flood=max(0.,wp.y-c.x);
+    float film=beach*(1.-smoothstep(.012,.15,flood));
+    sl=mix(sl,sl*.13+vec2(.014*sin(wp.x*2.87+t*.59),.012*cos(shore*.35+t*1.26)),film);
+    if(dist<14. && (t-stepA.z<1.05||t-stepB.z<1.05)){
+      sl+=(wakeSlope(stepA,wp.xz)+wakeSlope(stepB,wp.xz))*smoothstep(.001,.041,flood);
+    }
     vec3 N=normalize(vec3(-sl.x,1.,-sl.y));
     float NoV=dot(N,V);
     if(NoV<.02){N=normalize(N+V*(.02-NoV));NoV=max(dot(N,V),.02);}
@@ -380,6 +412,7 @@ function bottleWaterShader(){
     // light going into the water and coming back: sand through turquoise, deep blue offshore
     vec3 T = refract(-V, N, 0.75);
     float depth = max(-c.x, 0.4);
+    depth=mix(depth,max(.004,flood),beach);
     float path = min(depth / max(-T.y, 0.4), 60.0);
     vec2 bp = wp.xz + T.xz * path;
     vec4 cb = coastAt(bp);
@@ -422,6 +455,11 @@ function bottleWaterShader(){
       vec3 scales=(fish.rgb*exp(-absorb*travel*1.3)*(.52+.11*caustic)+scatter*.045)*down;
       body=mix(body,scales,fish.a*.93*(1.-smoothstep(12.,18.,dist)));
     }
+    if(beach>.0){
+      // Sand is visible through the last millimetres. Keep the sky reflection.
+      vec3 sand=vec3(.48,.365,.237)*(.72+.4*wb.g+.25*wa.r);
+      body=mix(body,sand*down*.62,beach*(1.-smoothstep(.018,.19,flood)));
+    }
     vec3 col = mix(body, refl, F);
 
     // glitter
@@ -452,6 +490,38 @@ function bottleWaterShader(){
     // Blend toward fractional coverage when the lace is subpixel.
     cover=mix(cover,foam*.79,farAA);
     thick=mix(thick,foam*.66,farAA);
+    float fizz=0.;
+    if(beach>.0){
+      // Contact fringe, torn fingers of draining foam and a second breaker.
+      // Break up coverage in metres. Cap the detail at the projected footprint.
+      float scale=1.-smoothstep(.009,.056,metre);
+      float rise=swashHeight(wp.xz,shore,t+.35)-swashHeight(wp.xz,shore,t);
+      float incoming=smoothstep(-.017,.016,rise);
+      vec2 washUV=wp.xz+vec2(.036*sin(3.*wp.x+t),.3*sin(t*1.26+.8*lace3));
+      vec4 cells=textureLod(froth,washUV*vec2(.64,.46),log2(max(1.,metre*float(textureSize(froth,0).x)*.56)));
+      float bubbles=.34*cells.r+.37*cells.b+.43*cells.g-.16;
+      float wetEdge=1.-smoothstep(.003,.022,flood);
+      float crestLine=smoothstep(.0004,.0025,flood)*wetEdge;
+      float localLace=clamp(.17+.7*cells.g+.39*cells.a+.32*cells.b-.23,0.,1.);
+      fizz=beach*scale*(crestLine*(.32+.6*incoming)+.26*exp(-flood*17.))
+        *smoothstep(.26,.64,localLace);
+      float strand=clamp(.38*wb.r+.37*wa.g+.25*wb.b+1.16*scale*(bubbles-.5),0.,1.);
+      float fringe=1.-smoothstep(.002,.012+.024*strand+.009*incoming,flood);
+      float lip=smoothstep(.0001,.003+metre*.035,flood)*fringe;
+      float tongue=exp(-flood*12.)*(.2+.36*incoming);
+      float remnant=smoothstep(.006,.046,flood)*(1.-smoothstep(.053,.19,flood));
+      float rafts=smoothstep(.36,.77,advancing+.54*(lace3-.5))*remnant;
+      float fill=.6*lip+tongue+.32*remnant+.34*rafts;
+      float lace=smoothstep(.64-.38*fill,.81-.27*fill,strand);
+      float flecks=smoothstep(.61,.81,bubbles)*scale;
+      float pores=mix(1.,.37+.63*cells.b,scale);
+      float sheet=clamp((fill*(.11+.78*lace)+.42*lip+.52*flecks)*pores,0.,1.);
+      float contact=beach*(1.-smoothstep(.1,.235,flood));
+      cover=mix(cover,sheet,contact);
+      thick=mix(thick,sheet*(.62+.31*incoming),contact);
+      wb.b=mix(wb.b,.23+.75*cells.g,scale*contact);
+      foam=mix(foam,.68*sheet,contact);
+    }
     // lumps catch the sun on one side and shade on the other
     vec2 bump = vec2(wx.r + wx.b * 0.4 - wb.r - wb.b * 0.4, wz.r + wz.b * 0.4 - wb.r - wb.b * 0.4) * near * (1.-farAA);
     vec3 Nf = normalize(N - vec3(bump.x, 0.0, bump.y) * 1.7);
@@ -465,6 +535,7 @@ function bottleWaterShader(){
     // stray bubbles drifting away from the edges
     col = mix(col, vec3(0.85, 0.9, 0.9) * foamLight, smoothstep(0.72, 0.95, wb.b) * smoothstep(0.05, 0.5, foam) * 0.4 * near);
 
+    col=mix(col,foamLight*vec3(1.06,1.09,1.08),min(.88,fizz));
     gl_FragColor=vec4(applyAerial(col,wp),1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -476,12 +547,23 @@ function createBottleWater({renderer,scene,island,shadowUniforms,noise,detail,en
   const {d0,d1,d2,s0,s1,s2,t}=fft.uniforms;
   const uniforms=atmoUniformsGLSL({...shadowUniforms,...INLAND_MAP,...SHOAL_UNIFORMS,d0,d1,d2,s0,s1,s2,t,foamT:fft.foamT,
     u_noiseTex:{value:noise},coast:{value:bottleCoast(island)},sky:{value:env},froth:{value:detail},
+    stepA:{value:new THREE.Vector3(0,0,-10)},stepB:{value:new THREE.Vector3(0,0,-10)},
     bather:{value:new THREE.Vector3()},amp:{value:new THREE.Vector3()}});
   const mat=new THREE.ShaderMaterial({uniforms,side:THREE.DoubleSide,
     vertexShader:BS_VERTEX,fragmentShader:bottleWaterShader()});
   const mesh=new THREE.Mesh(bottleGrid(),mat);
   mesh.name='Bottle Sea';mesh.frustumCulled=false;scene.add(mesh);
+  let lastPlant=-1;
   function update(time,actor){
+    const plant=Math.floor((actor.phase||0)/Math.PI+.5);
+    if(!actor.active||actor.swimming||actor.air||plant<lastPlant){
+      uniforms.stepA.value.z=uniforms.stepB.value.z=-10;
+    }else if(plant>lastPlant&&plant>0&&actor.y<.075&&actor.motion>.08){
+      const side=plant%2?1:-1,dx=Math.sin(actor.face),dz=-Math.cos(actor.face);
+      const mark=side>0?uniforms.stepA:uniforms.stepB;
+      mark.value.set(actor.x+dx*.29-dz*.105*side,actor.z+dz*.29+dx*.105*side,time);
+    }
+    lastPlant=plant;
     uniforms.bather.value.set(actor.x||0,actor.z||0,actor.swimming?1:0);
     uniforms.amp.value.set(.74,.85,1).multiplyScalar(ocean.uniforms.amplitude.value/.64);
     fft.step(time);

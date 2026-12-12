@@ -1,6 +1,6 @@
 // One articulated mesh plus its shadow. Animate local frames, then pack only
 // positions and normals into the same lit vertex format as the floatplane.
-function makeTraveller(scene,depth,env,shadows){
+function makeTraveller(scene,depth,env,shadows,floor){
   const rig=new THREE.Group(),parts=[],indices=[],paint=[];
   function joint(parent,x,y,z){
     const node=new THREE.Group();node.position.set(x,y,z);parent.add(node);return node;
@@ -19,33 +19,98 @@ function makeTraveller(scene,depth,env,shadows){
       paint.push(c.r,c.g,c.b,0);
     }
     for(const k of src.index.array)indices.push(k+offset);
-    parts.push({node,p,n,outfit,offset:offset*3});
+    parts.push({node,p,n,outfit,offset:offset*3,cloth:color===coat||color===trim});
   }
-  const skin=0xc58961,hair=0x35201c,coat=0xc55c25,trim=0xf0cd88,denim=0x253848,
-    leather=0x503327,canvas=0x496562,sole=0x282525;
+  // Horizontal patterns in metres. Superellipse sections give the pack flat
+  // panels, the sleeves a little ease and the boot a broad, level sole.
+  function sew(node,color,x,z,sections,shape=1,count=12){
+    const c=new THREE.Color(color),offset=paint.length/4;
+    const p=[],n=[],power=v=>Math.sign(v)*Math.pow(Math.abs(v),shape);
+    for(let j=0;j<sections.length;j++){
+      const [y,w,d,dz=0,shade=1]=sections[j];
+      for(let i=0;i<count;i++){
+        const a=i*Math.PI*2/count,xx=power(Math.sin(a)),zz=power(Math.cos(a));
+        p.push(x+w*xx,y,z+dz+d*zz);
+        const k=shade*(1+.026*Math.cos(5*a+j*1.3));
+        paint.push(c.r*k,c.g*k,c.b*k,0);
+        if(j){
+          const u=offset+j*count+i,v=offset+j*count+(i+1)%count;
+          indices.push(u-count,v-count,u,v-count,v,u);
+        }
+      }
+    }
+    for(let j=0;j<sections.length;j++)for(let i=0;i<count;i++){
+      const a=(j*count+(i+count-1)%count)*3,b=(j*count+(i+1)%count)*3;
+      const l=(Math.max(0,j-1)*count+i)*3,h=(Math.min(sections.length-1,j+1)*count+i)*3;
+      const dx=p[b]-p[a],dz=p[b+2]-p[a+2],dy=p[h+1]-p[l+1];
+      const nx=-dz*dy,ny=dz*(p[h]-p[l])-dx*(p[h+2]-p[l+2]),nz=dx*dy;
+      const len=Math.hypot(nx,ny,nz)||1;
+      n.push(nx/len,ny/len,nz/len);
+    }
+    parts.push({node,p:new Float32Array(p),n:new Float32Array(n),outfit,offset:offset*3,cloth:color===coat||color===trim||color===canvas||color===denim});
+  }
+  const skin=0xd29974,hair=0x382721,coat=0xb65329,trim=0xe5b875,denim=0x304458,
+    leather=0x603b27,canvas=0x465e57,sole=0x292522,binding=0x273e39,webbing=0x46332b;
   const body=joint(rig,0,0,0),head=joint(body,0,.612,0);
-  form(rig,denim,0,-.01,0,.177,.132,.124);
-  form(body,coat,0,.278,0,.224,.346,.145,0,.12);
-  form(body,coat,0,.46,0,.259,.123,.119);
-  form(body,coat,0,.093,0,.18,.116,.136);
-  form(body,leather,0,.025,0,.18,.046,.133);
-  form(body,trim,0,.56,0,.135,.072,.126);
-  form(body,skin,0,.61,0,.078,.1,.075);
-  form(head,skin,0,.112,-.018,.111,.145,.114,0,.13);
-  form(head,hair,0,.145,.035,.122,.151,.103);
-  form(head,skin,0,.095,-.127,.02,.029,.021);
-  form(head,0x854534,0,.054,-.118,.028,.004,.005);
-  form(head,0x49322a,0,.164,-.108,.085,.017,.011);
+  form(rig,denim,0,-.006,0,.175,.11,.115);
+  sew(body,coat,0,0,[
+    [.006,.156,.106,0,.56],[.021,.192,.132,0,.7],[.047,.195,.134],
+    [.059,.189,.131,0,.8],[.078,.2,.14],[.124,.199,.13],[.162,.187,.123,0,.85],
+    [.205,.193,.128],[.31,.203,.133,-.004],[.423,.221,.131,-.005],
+    [.483,.234,.122],[.523,.216,.103,0,.86],[.56,.122,.091,0,.68],[.564,.001,.001]
+  ],.83,16);
+  // Stand collar, folded scarf, neck and jaw.
+  sew(body,0x76371f,0,0,[[.514,.115,.112],[.554,.128,.113],[.594,.118,.106],[.598,.04,.06]],.92);
+  sew(body,trim,0,-.01,[[.523,.095,.109],[.54,.128,.112],[.555,.125,.116,0,.74],
+    [.572,.119,.112],[.606,.093,.091,-.005],[.61,.053,.055]]);
+  form(body,skin,0,.608,0,.065,.09,.068);
+  sew(head,skin,0,-.015,[[.006,.018,.027,-.052,.64],[.018,.049,.066,-.035,.83],
+    [.049,.077,.084,-.018],[.088,.094,.104,-.005],[.114,.098,.106],
+    [.13,.1,.101,0,.76],[.156,.102,.107,0,.88],[.202,.101,.102,0,.79],[.249,.059,.064]],.86,16);
   outfit=1;
-  form(head,0xd6ae6b,0,.218,0,.198,.024,.203,.04);
-  form(head,0xbb8c4d,0,.248,0,.139,.091,.151);
-  form(head,leather,0,.239,0,.142,.032,.153);
-  // Roll-top pack, bedroll and webbing.
-  form(body,canvas,0,.294,.181,.169,.236,.103);
-  form(body,0x304e50,0,.223,.25,.124,.1,.049);
-  form(body,trim,0,.469,.215,.203,.063,.066);
+  sew(head,hair,0,.039,[[.02,.02,.021,.046],[.044,.073,.066,.022,.65],
+    [.079,.1,.093,.005],[.169,.111,.103],[.206,.116,.108,-.007],[.226,.089,.097,-.005]],.89,16);
+  outfit=0;
+  form(head,skin,0,.098,-.12,.014,.032,.014,-.23);
+  form(head,0xcd8765,0,.084,-.129,.016,.012,.013);
+  form(head,0x7b4236,0,.056,-.119,.028,.0038,.004);
+  form(head,0xc47b61,0,.051,-.119,.018,.0048,.003);
+  outfit=1;
+  sew(head,0xd8b17a,0,-.012,[[.194,.099,.12],[.197,.183,.192],[.202,.192,.204],
+    [.21,.185,.193],[.214,.134,.146],[.23,.127,.137],[.279,.118,.126],
+    [.29,.11,.119],[.296,.083,.105],[.291,.001,.001]],.9,24);
+  sew(head,leather,0,-.012,[[.212,.134,.146],[.218,.135,.146],[.239,.129,.139]],.9,24);
+  // Waxed canvas shell, pocket, flap, rolled blanket and two buckle straps.
+  sew(body,canvas,0,.175,[[.075,.01,.018],[.08,.135,.076,0,.54],[.112,.159,.099],
+    [.206,.159,.098],[.338,.16,.083],[.377,.132,.069],[.38,.01,.01]],.48,16);
+  sew(body,binding,0,.262,[[.121,.112,.014],[.133,.13,.042],[.22,.13,.043],[.243,.124,.028],[.245,.06,.008]],.45);
+  sew(body,0x617462,0,.205,[[.244,.14,.093,0,.58],[.257,.156,.102],[.323,.164,.092],
+    [.363,.163,.08],[.396,.136,.063],[.399,.055,.05]],.52,16);
+  const roll=joint(body,0,.436,.198);roll.rotation.z=Math.PI/2;
+  sew(roll,0xc6a164,0,0,[[-.189,.002,.002],[-.188,.046,.046],[-.179,.062,.064],
+    [-.122,.066,.067],[-.098,.062,.065,0,.73],[0,.068,.071],[.098,.062,.065,0,.73],
+    [.122,.066,.067],[.179,.062,.064],[.188,.046,.046],[.189,.002,.002]]);
+  // Leather patch and the lid welt cast narrow baked contact shadows.
+  sew(body,0x8b542e,0,.304,[[.266,.033,.005],[.269,.04,.005],[.304,.04,.005,-.004],[.308,.032,.005,-.005]],.46,8);
+  form(body,0xc89658,0,.287,.309,.022,.009,.002);
+  for(let i=-2;i<=2;i++){
+    const x=i*.033;
+    form(head,i%2?0x3c2620:0x36231e,x,.123+i*.004,.125-2.2*x*x,.035,.079,.021,.16);
+  }
+  for(const side of [-1,1]){
+    const x=side*.096;
+    sew(roll,webbing,0,0,[[x-.015,.065,.067],[x-.013,.067,.07],[x+.013,.067,.07],[x+.015,.065,.067]]);
+    sew(body,webbing,x,.288,[[.161,.014,.018],[.24,.015,.021,.003],[.27,.014,.019],
+      [.36,.014,.017,-.015],[.43,.014,.01,-.027]],.55,8);
+    sew(body,0xc69657,x,.313,[[.191,.021,.005],[.195,.021,.006],[.222,.021,.006],[.225,.02,.004]],.48,8);
+    form(body,webbing,x,.207,.319,.013,.011,.002);
+    sew(body,webbing,side*.122,0,[[.15,.018,.021,-.092],[.36,.022,.023,-.102],
+      [.471,.023,.021,-.1],[.536,.023,.028,-.073],[.555,.022,.054],[.507,.023,.05,.092]],.56,8);
+    form(body,0xc2945c,side*.122,.347,-.126,.023,.016,.004);
+  }
   outfit=2;
-  form(head,0x17505c,0,.202,.002,.129,.104,.144);
+  sew(head,0x185463,0,0,[[.069,.092,.081,.045],[.126,.114,.128,.014],[.17,.12,.132],
+    [.224,.105,.119],[.259,.075,.081],[.275,.002,.003]],.93,16);
   form(head,0x163244,0,.123,-.012,.126,.021,.123);
   for(const i of [-1,1]){
     form(head,0x152636,i*.05,.122,-.122,.059,.04,.024);
@@ -53,36 +118,62 @@ function makeTraveller(scene,depth,env,shadows){
     form(body,0xd38129,i*.112,.34,.111,.036,.216,.06);
   }
   outfit=0;
-  form(body,0xeac999,0,.277,-.143,.006,.246,.006);
+  sew(body,0xd69e61,0,0,[[.026,.005,.004,-.133],[.074,.005,.004,-.14],[.16,.005,.004,-.125],
+    [.296,.005,.004,-.138],[.42,.005,.004,-.137],[.53,.005,.005,-.105]],.7,6);
   const limbs=[];
   for(const side of [-1,1]){
     const x=side*.106;
-    form(head,hair,side*.046,.122,-.122,.011,.008,.006);
-    form(head,skin,side*.11,.103,0,.02,.032,.022);
-    form(head,hair,side*.089,.189,-.04,.035,.06,.068);
+    form(head,0x522f21,side*.042,.123,-.112,.015,.009,.007);
+    form(head,0x251a17,side*.042,.123,-.118,.006,.007,.003);
+    form(head,0xffe9be,side*.04,.126,-.121,.002,.002,.001);
+    form(head,hair,side*.042,.142,-.111,.022,.0047,.005);
+    form(head,skin,side*.101,.099,.002,.017,.031,.019);
     outfit=1;
-    form(body,leather,x,.385,-.087,.023,.166,.044,-.14);
-    form(body,leather,x,.398,.243,.019,.147,.04,.22);
+    form(head,hair,side*.092,.17,-.034,.021,.054,.051);
+    form(head,hair,side*.064,.17,-.086,.031,.042,.02);
     outfit=0;
+    form(body,0x89391f,side*.137,.187,-.104,.01,.068,.008,.14);
     const arm=joint(body,side*.21,.491,0),elbow=joint(arm,0,-.301,0);
-    form(arm,coat,0,-.132,0,.078,.218,.081,0,.07);
-    form(elbow,coat,0,-.084,0,.065,.174,.071,0,.21);
-    form(elbow,trim,0,-.212,0,.054,.034,.059);
-    form(elbow,skin,0,-.288,0,.043,.083,.052);
+    sew(arm,coat,0,0,[[-.327,.056,.057],[-.28,.067,.069],[-.26,.065,.063,0,.76],
+      [-.225,.07,.071],[-.144,.073,.074],[-.04,.084,.092],[.024,.073,.08],[.055,.045,.058],[.062,.002,.003]]);
+    sew(elbow,coat,0,0,[[-.218,.05,.059],[-.19,.056,.061],[-.162,.054,.061,0,.75],
+      [-.135,.061,.064],[-.043,.066,.074],[.008,.066,.068],[.04,.047,.05]]);
+    sew(elbow,0x843f23,0,0,[[-.242,.048,.05],[-.206,.054,.062],[-.197,.058,.063]]);
+    form(elbow,skin,0,-.285,0,.036,.084,.048);
     form(elbow,skin,-side*.027,-.28,-.04,.016,.036,.018);
     const hip=joint(rig,x,-.021,0),knee=joint(hip,0,-.418,0),foot=joint(knee,0,-.406,0);
-    form(hip,denim,0,-.191,0,.094,.285,.11,0,.12);
-    form(knee,denim,0,-.149,0,.076,.246,.081,0,.18);
-    form(knee,leather,0,-.349,0,.073,.108,.075);
-    form(foot,leather,0,-.01,-.045,.079,.078,.145);
-    form(foot,sole,0,-.059,-.049,.083,.038,.15);
+    sew(hip,denim,0,0,[[-.46,.067,.069],[-.408,.077,.081],[-.36,.081,.088,0,.81],
+      [-.327,.079,.086],[-.21,.089,.095],[-.087,.099,.115],[.006,.095,.112],[.047,.049,.065]],.88);
+    sew(knee,denim,0,0,[[-.352,.059,.063],[-.314,.073,.071],[-.294,.062,.063,0,.71],
+      [-.264,.071,.075],[-.218,.07,.072],[-.117,.08,.085,.005],[-.04,.07,.074],
+      [-.019,.076,.082,0,.86],[.028,.074,.08],[.06,.058,.066]],.9);
+    sew(knee,leather,0,0,[[-.421,.069,.083],[-.359,.063,.075],[-.31,.068,.072],[-.302,.063,.066,0,.62]]);
+    sew(foot,leather,0,-.044,[[-.065,.077,.139],[-.044,.077,.141],[-.005,.073,.133],
+      [.019,.069,.116,.009],[.04,.064,.081,.039],[.064,.055,.065,.046]],.74);
+    sew(foot,sole,0,-.047,[[-.094,.002,.003],[-.091,.072,.139],[-.082,.08,.147],[-.057,.08,.147],
+      [-.052,.077,.144,0,1.5]],.68);
+    for(let i=0;i<3;i++)form(foot,0x926639,0,.021+i*.009,-.113+i*.017,.049,.005,.006);
     limbs.push({side,arm,elbow,hip,knee,foot});
   }
   const g=new THREE.BufferGeometry(),size=paint.length/4*3;
   const pos=new THREE.BufferAttribute(new Float32Array(size),3),norm=new THREE.BufferAttribute(new Float32Array(size),3);
   g.setAttribute('position',pos);g.setAttribute('normal',norm);
   g.setAttribute('paint',new THREE.Float32BufferAttribute(paint,4));g.setIndex(indices);
+  const fabric=new Float32Array(size/3*2);
+  for(const {p,offset,cloth} of parts)if(cloth)for(let i=0;i<p.length;i+=3){
+    const k=(offset+i)/3*2;
+    fabric[k]=p[i]+p[i+2]*.53;fabric[k+1]=p[i+1]+p[i+2]*.22;
+  }
+  g.setAttribute('uv',new THREE.BufferAttribute(fabric,2));
   const cloth=outdoorMaterial(env,shadows);
+  cloth.vertexShader='varying vec2 panel;'+cloth.vertexShader.replace('tint=paint;', 'tint=paint;panel=uv;');
+  cloth.fragmentShader='varying vec2 panel;'+cloth.fragmentShader.replace('vec3 r=reflect',`
+        vec2 st=panel*72.;
+        vec2 footprint=fwidth(st);
+        float weft=sin(6.283*st.y+.6*sin(st.x))*.032+sin(3.14*st.x+st.y)*.039;
+        float fold=sin(panel.y*91.+sin(panel.x*21.))*sin(panel.x*27.)*.035;
+        col*=1.+fold+weft*(1.-smoothstep(.26,.95,max(footprint.x,footprint.y)));
+        vec3 r=reflect`);
   cloth.fragmentShader=cloth.fragmentShader.replace('(.14+.62*tint.a)','(.012+.08*tint.a)')
     .replace('.04+.08*fresnel','.008+.02*fresnel');
   const mesh=new THREE.Mesh(g,cloth);
@@ -91,6 +182,45 @@ function makeTraveller(scene,depth,env,shadows){
     fragmentShader:'void main(){gl_FragColor=vec4(0.);}'}));
   scene.add(mesh);depth.add(caster);
   mesh.frustumCulled=caster.frustumCulled=false;
+  // Contact occlusion is much finer than the island shadow texels. One
+  // translucent patch follows both ankle joints, fitted to the ground slope.
+  const left={value:new THREE.Vector3()},right={value:new THREE.Vector3()};
+  const slope={value:new THREE.Vector2()};
+  const contact=new THREE.Mesh(new THREE.PlaneGeometry(1.48,1.84),new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,forceSinglePass:true,side:THREE.DoubleSide,
+    uniforms:{left,right,slope},
+    vertexShader:`uniform vec2 slope;varying vec2 local;
+      void main(){
+        local=position.xy;
+        vec3 p=vec3(local.x,dot(slope,local)+.019,local.y);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`uniform vec3 left,right;varying vec2 local;
+      float shoe(vec3 foot){
+        vec2 q=(local-foot.xy)*vec2(8.5,5.);
+        return exp(-dot(q,q))*foot.z;
+      }
+      void main(){
+        vec2 r=local*vec2(3.3,2.9);
+        float occlusion=.25*exp(-dot(r,r))+.52*max(shoe(left),shoe(right));
+        gl_FragColor=vec4(.048,.033,.023,occlusion);
+      }`
+  }));
+  contact.frustumCulled=false;contact.name='Boot contact';scene.add(contact);
+  function ground(s){
+    contact.visible=!s.swimming&&!s.air&&s.y>-.02&&s.pose!=='垂足';
+    if(!contact.visible)return;
+    if(contact.position.x!==s.x||contact.position.z!==s.z||contact.rotation.y!==-s.face){
+      const dx=.28*Math.cos(s.face),dz=.28*Math.sin(s.face);
+      const grade=(x,z)=>clamp((floor(s.x+x,s.z+z)-floor(s.x-x,s.z-z))/.56,-.45,.45);
+      slope.value.set(grade(dx,dz),grade(-dz,dx));
+    }
+    contact.position.copy(mesh.position);contact.rotation.y=-s.face;
+    for(let i=0;i<2;i++){
+      const m=limbs[i].foot.matrixWorld.elements;
+      (i?right:left).value.set(m[12],m[14]-.047,1-sstepGL(.103,.27,m[13]));
+    }
+  }
   function pack(swim){
     rig.updateMatrixWorld(true);
     for(const {node,p,n,offset,outfit} of parts){
@@ -117,15 +247,20 @@ function makeTraveller(scene,depth,env,shadows){
       node.rotation.y+=(y-node.rotation.y)*follow;
       node.rotation.z+=(z-node.rotation.z)*follow;
     }
-    const height=swim?-.19+.043*Math.sin(t*3):.94-dip-.052*Math.abs(swing)+.006*Math.sin(t*2);
+    const height=swim?-.19+.043*Math.sin(t*3):.936-dip-.065*swing*swing;
     rig.position.y+=(height-rig.position.y)*follow;
     rot(rig,swim?(s.diving?-1.48:-.58-.46*m):rest?1.52:0);
-    rot(body,swim?0:pick?-1.05:squat?-.55:a==='鞠躬'?-.98:-.09*m+.013*Math.sin(t*2),swing*.15,dance?.21*bob:0);
-    rot(head,swim?.58:a==='仰望'?.55:0,a==='张望'?.94*Math.sin(2*t):.08*Math.sin(t),wave?.12:0);
+    body.position.y=.004*Math.sin(t*2);
+    const ease=!swim&&!air&&!a?1-m:0;
+    const weight=ease*(.022*Math.sin(.77*t+.78)+.008*Math.sin(1.57*t));
+    body.position.x=.018*swing+weight;
+    body.position.z=.004*ease*Math.sin(t*1.45);
+    rot(body,swim?0:pick?-1.05:squat?-.55:a==='鞠躬'?-.98:-.09*m+.013*Math.sin(t*2),swing*.15+ease*.067*Math.sin(.76*t+.74),dance?.21*bob:-weight*1.17);
+    rot(head,swim?.58:a==='仰望'?.55:0,a==='张望'?.94*Math.sin(2*t):.08*Math.sin(t)+ease*.21*Math.sin(.88*t+1.1),wave?.12:weight);
     for(const {side,arm,elbow,hip,knee,foot} of limbs){
       const f=side*swing,cycle=phase+(side<0?Math.PI:0);
       let leg=f*.54*pace,bend=.06+.18*m+Math.max(0,-Math.cos(cycle))*m*(s.running?1.1:.62);
-      let shoulder=-f*.59*pace-.16,curl=.29+.82*m*(pace-.5),spread=.11,hand=0;
+      let shoulder=-f*.59*pace-.14+.024*side*Math.sin(t*1.5),curl=.31+.82*m*(pace-.5),spread=.112+.011*Math.sin(t*2.),hand=0;
       if(swim){
         leg=.32*Math.sin(cycle*1.5+t*1.65);bend=.28+.19*Math.cos(cycle*1.5+t*1.65);
         const stroke=t*1.9+phase*.255;
@@ -149,16 +284,20 @@ function makeTraveller(scene,depth,env,shadows){
       else if(reach){spread=2.8;curl=.12}
       else if(dance){spread=1.68+side*.84*bob;curl=.65;leg=.33;bend=.57+.34*bob}
       else if(a==='敬礼'&&side===1){spread=1.32;hand=1.97;curl=.36;shoulder=.61}
+      shoulder+=side*.118*ease;
+      curl+=.095*ease*(1.+side);
+      spread+=.037*ease;
       const angle=swim||air||!a?leg+.4*bend:leg;
-      rot(hip,angle);rot(knee,-bend);rot(foot,swim?-.94:rest||kneel?-.65:bend-angle);
+      rot(hip,angle);rot(knee,-bend);rot(foot,swim?-.94:rest||kneel?-.65:bend-angle,side*-.082);
       rot(arm,shoulder,0,spread*side);rot(elbow,curl,0,hand*side);
     }
     pack(swim);
     for(const o of [mesh,caster]){
       o.position.set(s.x,s.y,s.z);o.rotation.y=-s.face;
     }
+    ground(s);
   }
-  return {mesh,pose,shift(dy){rig.position.y+=dy},show(on){mesh.visible=caster.visible=on}};
+  return {mesh,pose,shift(dy){rig.position.y+=dy},show(on){contact.visible=mesh.visible=caster.visible=on}};
 }
 
 const TRAILHEADS={
@@ -243,7 +382,7 @@ function createExplorer({navigation,life,scene,depth,env,shadows,camera,orbit,la
   function start(name){
     reset();sprint=false;zoom=1;elevation=.21;
     if(!hero){
-      hero=makeTraveller(scene,depth,env,shadows);
+      hero=makeTraveller(scene,depth,env,shadows,floor);
       dive=makeDiveScene(hero.mesh,floor,noise);
     }
     const [x,startZ,yaw]=TRAILHEADS[name];
@@ -499,6 +638,7 @@ function makeDiveScene(player,floor,noise){
   const bubbles=Array.from({length:14},()=>piece(0xbfe4ed));
   const shoal=new THREE.BufferGeometry(),xyz=new THREE.BufferAttribute(new Float32Array(colors.length/4*3),3);
   shoal.setAttribute('position',xyz);
+  shoal.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(colors.length/2),2));
   shoal.setAttribute('normal',new THREE.Float32BufferAttribute(Array.from({length:colors.length/4},()=>[0,.87,.49]).flat(),3));
   shoal.setAttribute('paint',new THREE.Float32BufferAttribute(colors,4));shoal.setIndex(idx);
   const foam=new THREE.Mesh(shoal,player.material);foam.frustumCulled=false;scene.add(foam);

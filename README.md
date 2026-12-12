@@ -1,16 +1,32 @@
-# 融合世界 v5.4.1 · WebGPU 海岛
+# 融合世界 v5.4.2 · WebGPU 海岛
 
 主世界默认使用 WebGPU 和 Bottle Sea。动态分辨率降到底后，若帧率持续 8 秒低于 24 FPS，页面会询问是否切换到 WebGL2。只有确认后才会重新加载。设备不支持 WebGPU 或设备中断时也可选择重试或使用兼容模式。
 
-[打开主世界](https://lance-baba.github.io/fused-world/scene.html?view=island&v=541) · [海洋计时](https://lance-baba.github.io/fused-world/test.html?view=island&v=541)
+[打开主世界](https://lance-baba.github.io/fused-world/scene.html?view=island&v=542) · [海洋计时](https://lance-baba.github.io/fused-world/test.html?view=island&v=542)
 
 ![WebGPU 海岛](docs/gpu-sea.webp)
 
-[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.4.1.zip)
+[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.4.2.zip)
+
+## 从草坡到浅水 · v5.4.2
+
+[沿岸徒步](https://lance-baba.github.io/fused-world/scene.html?view=walk&v=542) · [草地近景](https://lance-baba.github.io/fused-world/scene.html?view=grass&v=542) · [潮线](https://lance-baba.github.io/fused-world/scene.html?view=tide&v=542) · [岸边测速](https://lance-baba.github.io/fused-world/test.html?view=tide&v=542)
+
+| 旅人 | 草坡 | 潮线 |
+| --- | --- | --- |
+| ![从草坡出发](docs/walk-542.webp) | ![草叶和根部](docs/grass-542.webp) | ![海浪薄层](docs/tide-542.webp) |
+
+旅人沿用原有骨架和配色。分段曲面塑造衣领、袖口、鞋底、背包和卷毯。鞋底接触阴影跟随踝关节与地形坡度。走动时草叶从根部弯曲，根部遮光根据实际草丛分布烘焙一次。进入浅水，每只脚各留一圈逐渐消退的波纹。
+
+「潮线」位于主岛徒步起点前方的缓坡沙滩。Bottle Sea 的水层、泡沫和沙面共用浪头高度，沙面还参考 1.15 秒前的水位模拟退水。主体海浪仍用原来的三层频谱。关闭内陆扩展保留旧海岸，NSO 的水面算法保持原样。
+
+在 404 × 720 的 Chromium 软件 WebGPU 固定画面中，徒步起点从 25 次绘制、460,777 个三角形变为 26 次、461,927 个。草地近景两版均为 43 次、770,188 个。计数不含额外着色成本，iPhone 16 Pro 的帧时仍需真机验证。
+
+用 `python3 tools/check-explorer.py` 和 `--compat` 分别检查脚底投影、左右落水点与离场清理。用 `python3 tools/check-motion.py` 检查俯拍稳定性和近岸 5 秒变化。加 `--shots 已有目录` 可保存每半秒采样的原图。
 
 ## 小丑鱼与海葵
 
-[潜入珊瑚礁](https://lance-baba.github.io/fused-world/scene.html?view=reef&v=541) · [8 秒动作预览](https://lance-baba.github.io/fused-world/reef-541.mp4) · [手机计时](https://lance-baba.github.io/fused-world/test.html?view=reef&v=541)
+[潜入珊瑚礁](https://lance-baba.github.io/fused-world/scene.html?view=reef&v=542) · [8 秒动作预览](https://lance-baba.github.io/fused-world/reef-541.mp4) · [手机计时](https://lance-baba.github.io/fused-world/test.html?view=reef&v=542)
 
 从「下海游泳」起点向下潜也能到这片礁区。第一人称靠近小丑鱼时自动对焦。想看整片珊瑚，向后游或切换到跟随视角。预览使用 Chromium 软件 WebGPU 按固定时间步长导出，24 帧每秒是播放速度。手机实测请在计时版「设置」里选择「测试 15 秒」。
 
@@ -37,7 +53,7 @@ v5.4.1 的参考帧含微距合成，共 17 次绘制、168,342 个三角形。�
 
 ## 海岛旅人
 
-[徒步](https://lance-baba.github.io/fused-world/scene.html?view=walk&v=541) · [游泳](https://lance-baba.github.io/fused-world/scene.html?view=swim&v=541) · [石桥](https://lance-baba.github.io/fused-world/scene.html?view=trail&v=541) · [湖畔](https://lance-baba.github.io/fused-world/scene.html?view=lakeside&v=541)
+[徒步](https://lance-baba.github.io/fused-world/scene.html?view=walk&v=542) · [游泳](https://lance-baba.github.io/fused-world/scene.html?view=swim&v=542) · [石桥](https://lance-baba.github.io/fused-world/scene.html?view=trail&v=542) · [湖畔](https://lance-baba.github.io/fused-world/scene.html?view=lakeside&v=542)
 
 在「设置 → 更多徒步起点」选择「海中观鱼」或「湖底观鱼」，以第一人称从水下约 2.6 米开始，拖动环视。海湾的海葵旁住着一条小丑鱼。先停在原地观察，慢慢靠近它会向海葵躲避。海里还有沙丁鱼、金纹海鲷、白海鲷、鲭鱼、海鲈、隆头鱼和石斑鱼，湖里有锦鲤、鲫鱼、草鱼和河鲈。
 
@@ -132,9 +148,9 @@ Bottle Sea 的近岸几何起伏随网格间距衰减，远景按像素覆盖范
 
 v5.2.4 的云端 Chromium 竖屏截图帧为 402 × 874，DPR 1。飞行起始帧 759,095 个三角形、26 次主画面调用，海岛 268,768 个、8 次，草地 687,918 个、40 次。内陆飞行起始帧为 325,979 个、13 次，七孔石桥 317,149 个、12 次。几何统计不包含离屏阴影、波浪模拟、内存与像素着色成本。新海面每帧另有 19 次离屏绘制。鱼群进入视野且相距不足 18 米时，另绘制一张 512 × 512 局部贴图。尚无 iPhone 16 Pro 真机帧率结论。
 
-验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归保留 v5 原图哈希，并校验 WebGL2 兼容模式开启和关闭内陆时的 v5.4.1 画面。
+验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归保留 v5 原图哈希，并校验 WebGL2 兼容模式开启和关闭内陆时的 v5.4.2 画面。
 
-主 HTML 从 v5.2.4 的 1.76 MB 缩减到 1.65 MB。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.4.0.zip)
+主 HTML 从 v5.2.4 的 1.76 MB 缩减到 1.67 MB。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.4.1.zip)
 
 ## 开发
 

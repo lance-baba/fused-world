@@ -250,6 +250,31 @@ with ThreadingHTTPServer(('127.0.0.1',0),handler) as server, sync_playwright() a
     page.locator('#paneltab').tap()
     page.locator('#effects').tap()
     page.wait_for_function("__fw.sound.context.state==='suspended'")
+    # Two alternating shallow steps. A planted wake must stay in world space
+    # after the ankle moves on, then clear on leaving the trail.
+    page.evaluate("""()=>{
+      const f=__fw;f.setView('walk');f.step();
+      if(!f.scene.getObjectByName('Boot contact').visible)throw Error('No boot shadow');
+      Object.assign(f.hero.state,{z:13,y:-.1,phase:0,air:false});
+    }""")
+    page.keyboard.down('w')
+    def ripples():
+        return page.evaluate("""()=>{
+          const f=__fw;f.step();
+          const u=f.scene.getObjectByName('Bottle Sea').material.uniforms;
+          return [u.stepA.value.toArray(),u.stepB.value.toArray(),
+                  f.scene.getObjectByName('Boot contact').visible];
+        }""")
+    advance(10)
+    a=ripples()
+    advance(14)
+    b=ripples()
+    page.keyboard.up('w')
+    print('Footfalls',a,b,flush=True)
+    assert not a[2] and a[0][2]>0 and a[1][2]<0 and a[0]==b[0] and b[1][2]>a[0][2],(a,b)
+    page.evaluate("__fw.setView('tide')")
+    c=ripples()
+    assert not c[2] and c[0][2]<0 and c[1][2]<0
     assert not errors and not page.is_visible('dialog'),errors
     browser.close()
     server.shutdown()

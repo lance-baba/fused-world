@@ -199,7 +199,7 @@ void main(){
 }`,
     fragmentShader: BS_BEACH+ATMO_GLSL_COMMON+VERGE_GLSL+`varying vec3 w;varying vec3 n;
 uniform float fwLife,bsWater,withLand;
-uniform sampler2D detailMap, longWave, longPrevious, shortWave;
+uniform sampler2D rootMap, detailMap, longWave, longPrevious, shortWave;
 uniform float longMix, amplitude, midScale, bedStyle, caustics, uCausticsQuality, beachMode, naturalRevision, shoreDetail, shoreDebug, foamScaleDebug, uWaveLinear, waterDepthScale, uIsDepthCapture;
 ${shoreVisualGLSL}
 ${coastalBackshoreGLSL}
@@ -304,6 +304,25 @@ void main(){
     float pulse=sin(shore*.62+time*1.65+sin(w.x*.19)*2.+sin(w.z*.23)*2.);
     float wet=1.-smoothstep(.048,.21,w.y-.038*pulse+.065*(broad-.5));
     c=mix(baseSand*sunDiffuse*sunTintBed,subSand,wet);
+    if(withLand>.5 && abs(w.y)<.35 && w.z>0. && w.z<38.){
+      float reach=sandReach(w.xz)*(1.-smoothstep(28.,62.,distance(cameraPosition,w)));
+      vec4 grit=textureLod(detailMap,w.xz*1.43,max(0.,log2(pixelMeters*220.)));
+      float fine=1.-smoothstep(.009,.047,pixelMeters);
+      float now=swashHeight(w.xz,shore,time);
+      float prev=swashHeight(w.xz,shore,time-1.15);
+      float dampHeight=max(now,prev-.009)+.014*(sediment-.5);
+      float damp=1.-smoothstep(.0,.057,w.y-dampHeight);
+      float gloss=1.-smoothstep(-.003,.032,w.y-now);
+      vec3 wetSand=baseSand*sunDiffuse*sunTintBed*mix(vec3(1.),vec3(.49,.46,.41),.36*wet+.64*damp);
+      vec3 eye=normalize(cameraPosition-w);
+      float sheen=pow(1.-clamp(dot(eye,bedNormal),.0,1.),3.);
+      vec3 H=normalize(eye+normalize(sunDirection));
+      float specular=pow(max(.0,dot(H,bedNormal)),95.);
+      wetSand*=1.+fine*(.54*(grit.r-.5)+.26*(grit.g-.5)+.32*(grit.b-.92)+.64*grains);
+      wetSand*=1.-.16*damp*(1.-gloss);
+      wetSand+=gloss*(.65+.43*grit.g)*(skyHorizon*(.052+.58*sheen)+sunTintBed*specular*bedSunShadow*.65);
+      c=mix(c,wetSand,reach*(1.-smoothstep(.16,.25,w.y)));
+    }
   }else if (beachMode > 0.5 && underwaterWeight < 0.998) {
     float sandBed = (w.z > -88.0 && w.z < 58.0 && abs(w.x) < 178.0) ? sampleBathymetry(w.xz).r : w.y;
     vec3 beachShaded = evaluateBeachSandDirect(baseSand, w, bedNormal, underwaterWeight, ridge, offshoreWaveH + hydroX - sandBed, bedSunShadow);
@@ -361,6 +380,19 @@ void main(){
       meadow*=.51+.62*turf+.37*fleck;
       vec3 albedo=mix(meadow,vec3(.46,.34,.185)*(.65+.35*turf+.33*fleck),passage);
       c=mix(c,albedo*(.56+grain*.69)*sunTintBed*(.33+.67*bedSunShadow),field);
+    }
+    if(withLand>.5 && fwLife>.5 && w.y>.045 && abs(w.x)<64. && w.z>8. && w.z<72.){
+      vec2 uv=(w.xz-vec2(-64.,8.))/vec2(128.,64.);
+      vec2 clump=textureLod(rootMap,uv,0.).rg;
+      float sod=textureLod(detailMap,w.xz*.52,0.).g;
+      float litter=textureLod(detailMap,w.xz*vec2(1.62,2.7),0.).r;
+      float turf=smoothstep(.05,.245,w.y+.06*(sod-.5))*smoothstep(.02,.91,clump.r+.24*(sod-.5));
+      float range=1.-smoothstep(8.,29.,length(cameraPosition-w));
+      vec3 straw=mix(vec3(.061,.079,.016),vec3(.26,.184,.064),smoothstep(.19,.85,sediment*.43+.57*sod));
+      straw*=.68+.63*litter;
+      vec3 ground=straw*sunTintBed*(.37+.63*bedSunShadow);
+      c=mix(c,ground,turf*range*.94);
+      c*=1.-.54*clump.g*range*turf;
     }
     float holdLand=bsWater*.73*smoothstep(.04,1.2,w.y);
     c = mix(pbrAerialPerspective(c, w, cameraPosition, sunDirection, skyTop, skyHorizon), c, max(holdLand,underwaterWeight));

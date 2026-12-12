@@ -964,10 +964,13 @@ function createBarkMaterial(barkTex, shadowUniforms, noiseTex) {
 // ---- grass material (grass.js blade vertex + BladeLightingModel) ----------
 // One shader, two defines: ALPHA (near/mid, atlas coverage) or solid (far).
 // far: the original's ring-2 material tweaks (colour x0.86, rim x0.16).
+// Only the expanded world has a root-density map. Retain the v5.2.6 meadow
+// when visiting the original coast. The same uniform group feeds all clumps.
+const meadowWalker={value:new THREE.Vector3(0,0,0)};
 function createGrassMaterial(grassTex, shadowUniforms, { alpha = true, far = false } = {}, noiseTex = null) {
   return new THREE.ShaderMaterial({
     uniforms: atmoUniformsGLSL(Object.assign({
-      u_grassTex: { value: grassTex }, u_pixelK: { value: 0.001 },
+      meadowWalker, fieldGrowth:INLAND_MAP.withLand, u_grassTex: { value: grassTex }, u_pixelK: { value: 0.001 },
       u_type: { value: 0 }, u_windTime: { value: 0 },
       u_noiseTex: { value: noiseTex }, // fused v1 never bound this: gustAt sampled black, gust was identically 0 (FUSION.md P-02)
       u_rimK: { value: far ? 0.16 : 0.4 }, u_farDim: { value: far ? 0.86 : 1.0 },
@@ -975,6 +978,8 @@ function createGrassMaterial(grassTex, shadowUniforms, { alpha = true, far = fal
     side: THREE.DoubleSide,
     defines: alpha ? { FW_ALPHA: 1 } : {},
     vertexShader: ATMO_GLSL_COMMON + /* glsl */`
+      uniform vec3 meadowWalker;
+      uniform float fieldGrowth;
       attribute vec4 aBlade; attribute vec3 aTan;
       attribute vec3 iBase; attribute vec3 iData1; // rnd, H, phase
       attribute vec3 iData2; // drifts, dry, fieldTint
@@ -1027,6 +1032,18 @@ function createGrassMaterial(grassTex, shadowUniforms, { alpha = true, far = fal
             world.y=mix(base.y-.18,world.y,cover);
           }
         #endif
+        // Bend from the root, not from the moving tip. A crouching or
+        // walking traveller parts the taller blades without moving the turf.
+        if(fieldGrowth>.5 && meadowWalker.z>0. && part<2.5){
+          vec2 away=base.xz-meadowWalker.xy;
+          float pressD=dot(away,away);
+          if(pressD<.56){
+            float k=(1.-smoothstep(.015,.56,pressD))*meadowWalker.z;
+            float rise=max(.0,world.y-base.y);
+            world.xz+=away*inversesqrt(pressD+.007)*rise*.74*k;
+            world.y-=rise*k*.53;
+          }
+        }
         // camera-facing ribbon expansion (grass.js)
         vec3 toCam = cameraPosition - world;
         float camDist = max(length(toCam), 0.05);
@@ -1039,6 +1056,8 @@ function createGrassMaterial(grassTex, shadowUniforms, { alpha = true, far = fal
         float signW = aBlade.x > 0.0 ? 1.0 : aBlade.x < 0.0 ? -1.0 : 0.0;
         float halfWidth = abs(aBlade.x);
         float widened = part < 0.5 ? max(halfWidth, minHalf) : halfWidth * max(1.0, minHalf / 0.016);
+        float closeBlade=fieldGrowth*(1.-smoothstep(5.,15.,camDist));
+        if(part<.5) widened*=1.-closeBlade*(.12+.19*smoothstep(.24,.91,t));
         float own3 = fract(bladeRnd * 23.7) * 6.2832;
         vec3 cardDir = vec3(cos(own3), 0.0, sin(own3));
         if (dot(cardDir, side) < 0.0) cardDir = -cardDir;
@@ -1073,6 +1092,14 @@ function createGrassMaterial(grassTex, shadowUniforms, { alpha = true, far = fal
           colour = mix(green, olive, smoothstep(0.1, 0.52, dryness));
           colour = mix(colour, dry, smoothstep(0.52, 0.9, dryness));
           colour = mix(colour, iGround * (smoothstep(0.0, 0.9, t) * 1.5 + 0.25), (kind > 0.5 && kind < 1.5) ? 0.42 : 0.24);
+          if(closeBlade>.0 && part<.5){
+            // Green basal growth and sun-dried upper leaves share the
+            // original patch noise. Shade opposite sides of the leaf fold.
+            float tender=clamp(.74-(patchA-.5)*2.-.29*bladeRnd,0.,1.);
+            vec3 stem=mix(vec3(.022,.045,.006),vec3(.155,.245,.036),smoothstep(.01,.76,t));
+            colour=mix(colour,stem,tender*closeBlade*.73);
+            colour*=1.+closeBlade*(.16*signW*(.48+bladeRnd)-.15+.18*t);
+          }
           vec3 headColour = mix(vec3(0.52, 0.36, 0.13), vec3(0.24, 0.11, 0.05), step(0.72, bladeRnd));
           if (part > 0.5 && part < 1.5) colour = headColour;
           colour *= (part > 0.5 && part < 1.5) ? (1.0 - u_lamps * 0.58) : 1.0;
@@ -1094,6 +1121,9 @@ function createGrassMaterial(grassTex, shadowUniforms, { alpha = true, far = fal
         vLift = clamp(t, 0.0, 1.0);
         vec3 jitter = vec3(bladeRnd - 0.5, 0.0, fract(bladeRnd * 13.7) - 0.5) * 0.55;
         vNormal = normalize(vec3(0.0, 0.9, 0.0) + vec3(SUN_FLAT.x, 0.0, SUN_FLAT.y) * 0.55 + vec3(view.x, 0.0, view.z) * 0.22 + jitter);
+        if(closeBlade>.0 && part<.5){
+          vNormal=normalize(vNormal+side*(.17*signW+.38*(bladeRnd-.5))*closeBlade);
+        }
         vUv = uv;
         vWorld = world;
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
@@ -1275,6 +1305,18 @@ function buildGrass(noiseTex, shadowUniforms) {
   const rng = mulberry32(777);
   const group = new THREE.Group();
   const mats = [];
+  // Bake coverage from actual roots once. R is canopy cover and G is
+  // short-range grounding. Use no extra grass instances or shadow draws.
+  const width=640,height=320,cover=new Uint8Array(width*height*4);
+  function imprint(x,z){
+    const cx=(x+64)*5-.5,cz=(z-8)*5-.5;
+    for(let j=Math.max(0,Math.ceil(cz-4));j<=Math.min(height-1,cz+4);j++)
+      for(let i=Math.max(0,Math.ceil(cx-4));i<=Math.min(width-1,cx+4);i++){
+        const k=4*(j*width+i),d=(i-cx)**2+(j-cz)**2;
+        cover[k]=Math.min(255,cover[k]+115*Math.max(0,1-d/16));
+        cover[k+1]=Math.max(cover[k+1],255*Math.max(0,1-d/3.35));
+      }
+  }
   function scatterClumps(geoFn, { discs, H0, H1, kind = 0, type = 0, alpha = true, far = false, meadow = null }) {
     const made = geoFn();
     // grassNear returns { stems, heads }: two clump geometries sharing one
@@ -1302,6 +1344,7 @@ function buildGrass(noiseTex, shadowUniforms) {
     const n = inst.length;
     const iBase = new Float32Array(n * 3), iD1 = new Float32Array(n * 3), iD2 = new Float32Array(n * 3), iG = new Float32Array(n * 3), iK = new Float32Array(n);
     inst.forEach((p, i) => {
+      if(!far && type===0)imprint(p.x,p.z);
       iBase.set([p.x, p.y, p.z], i * 3);
       // Record fields filled with the SAME noise samples the original
       // compute pass bakes (grass.js ringPass): swellPhase from broad.r,
@@ -1387,7 +1430,10 @@ function buildGrass(noiseTex, shadowUniforms) {
     const discs=patches.map(([x,z,r])=>[x,z,r,Math.round(Math.PI*r*r*density)]);
     total+=scatterClumps(geo,{discs,H0:.29,H1:.59,kind:1,far,meadow:{range}});
   }
-  return { group, mats, total };
+  const roots=new THREE.DataTexture(cover,width,height,THREE.RGBAFormat);
+  roots.minFilter=roots.magFilter=THREE.LinearFilter;
+  roots.needsUpdate=true;
+  return { group, mats, total, roots };
 }
 
 // [GENERATED] by tools/pack-baked-trees.mjs from assets/baked-trees/*.glb —
@@ -2432,6 +2478,7 @@ const VIEWS = {
   far: {pos:[-179,24,-2013],tgt:[-118,6,-2129]},
   over: {pos:[-39,143,-180],tgt:[120,12,-525]},
   panorama: { pos: [58, 9.5, -74], tgt: [-6, 2.0, 34] },
+  tide: {pos:[12,1.62,19.55],tgt:[16.6,.04,15.7]},
   shore: { pos: [17, 2.1, -16], tgt: [-8, 0.6, 18] },
   grass: { pos: [7.5, 1.7, 21], tgt: [-2, 0.9, 37] },
   sky: { pos: [0, 2.6, 26], tgt: [26, 26, 62] },
@@ -2929,6 +2976,7 @@ window.__fusedBoot = async (stage, tick) => {
   const hero=orbit.state.hero=createExplorer({navigation,life,scene,land,orbit,camera,canvas,sound,noise:noiseTextures.noise,coast:()=>water.mesh.material.uniforms.coast.value.image.data,
     depth:rockShadow.getCompileSpecs()[0].scene,env:envBake.texture,shadows:trees.shadowUniforms});
 
+  seabedMaterial.uniforms.rootMap={value:grass.roots};
   seabedMaterial.uniforms.fwLife=life.enabled;
   for(const m of grass.mats)if(m.uniforms.withPasture)m.uniforms.withPasture=life.enabled;
   $('withLife').onchange=e=>life.enable(e.target.checked);
@@ -2961,7 +3009,7 @@ window.__fusedBoot = async (stage, tick) => {
     gov: GOV, govStep, // governor test hooks (probe drives synthetic window fps)
     // screenshot hooks: pause the loop so headless capture is not starved by
     // software rendering; step() renders exactly one frame on demand.
-    pause: () => { FW.paused = true; }, resume: () => { FW.paused = false; }, step: () => renderFrame(1 / 60) };
+    pause: () => { FW.paused = true; }, resume: () => { FW.paused = false; }, step: (dt = 1 / 60) => renderFrame(dt) };
 
   // ---- main loop -------------------------------------------------------------
   const filterSurfaces=makeSurfaceVisibility(ocean.mesh,oceanRing.mesh,foamLayer.mesh,coastPanel);
@@ -3004,6 +3052,8 @@ window.__fusedBoot = async (stage, tick) => {
     ATMO.u.cloudShift.value.y += dt * weather.wind * 0.00017;
     flight.update(dt);
     hero.update(dt);
+    const walker=hero.state;
+    meadowWalker.value.set(walker.x||0,walker.z||0,hero.active&&!walker.air&&!walker.swimming?1:0);
     sound.update(camera.position,weather.name,flight.active,hero.state);
     FW.frameNo = (FW.frameNo || 0) + 1;
     if(hero.state.diving){

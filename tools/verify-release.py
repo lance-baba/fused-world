@@ -34,9 +34,9 @@ def artifacts():
     for path in DOCS.glob('*.zip'):
         with ZipFile(path) as archive:
             assert archive.testzip() is None, path
-    with ZipFile(DOCS / 'fused-world-v5.4.1.zip') as archive:
+    with ZipFile(DOCS / 'fused-world-v5.4.2.zip') as archive:
         for name, suffix in [('scene', ''), ('test', '-test')]:
-            assert archive.read(f'fused-world-v5.4.1{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
+            assert archive.read(f'fused-world-v5.4.2{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
     # Keep the approved reef shots pinned even if someone runs --record locally.
     reef = {
         'fish-reef.png': 'f6531fe8d8994b725d1d36a33e677a45300ea8822dfe1b99aed51de35d9f42e7',

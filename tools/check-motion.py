@@ -1,5 +1,6 @@
 """Camera-induced motion at the west beach. Requires Playwright, Pillow and NumPy."""
 import base64
+import sys
 import io
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -36,6 +37,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
       f.camera.fov=2*Math.atan(.5)*180/Math.PI;
       f.camera.updateProjectionMatrix();
       f.camera.up.set(0,0,-1);
+      window.stepFFT=f.sea.fft.step;
       f.sea.fft.step=()=>{};
     }""")
     frames = []
@@ -52,6 +54,26 @@ with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_playwright()
         # At 128 m altitude the water plane spans 128 m vertically.
         # Translating 0.8 m right moves the shore two pixels left.
         frames.append(pixels[:,100-2*i:160-2*i])
+    # A full cycle, on the same camera. Restore the real FFT before probing
+    # the shoreline so the sand and the water advance on the same clock.
+    page.evaluate("""()=>{
+      const f=__fw; f.camera.up.set(0,1,0); f.sea.fft.step=window.stepFFT;
+      f.setView('tide');
+    }""")
+    water=[]
+    for i in range(11):
+        png = page.evaluate("""()=>{
+          const f=__fw; f.step(.5);
+          return f.renderer.domElement.toDataURL().split(',')[1];
+        }""")
+        raw=base64.b64decode(png)
+        if '--shots' in sys.argv:
+            Path(sys.argv[sys.argv.index('--shots')+1],f'tide-{i}.png').write_bytes(raw)
+        image=np.asarray(Image.open(io.BytesIO(raw)).convert('RGB'),dtype=float)
+        water.append(image[130:230,70:310])
+    progress=np.abs(np.diff(water,axis=0)).mean(axis=(1,2,3))
+    print('Swash over 5 s',progress,flush=True)
+    assert progress.min()>.2 and progress.max()<85
     browser.close()
     server.shutdown()
     assert not errors, errors
