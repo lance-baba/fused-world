@@ -1,8 +1,16 @@
-# 风铃群岛 Windvale · v0.1.1
+# 风铃群岛 Windvale · v0.1.2
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/) · [五组画面对比](https://lance-baba.github.io/fused-world/windvale/compare.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.1.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.1.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=012) · [五组画面对比](https://lance-baba.github.io/fused-world/windvale/compare-012.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.2.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.2.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.2 麦穗来信
+
+- 打开地图，点「麦穗来信」跟随指引去风车村。靠近戴草帽的穗禾，选择「交谈」并收下图样。把图样交给赤陶岭陶罐摊旁的陶伯，获得自动装备的青瓷翼。在无上升气流处滑翔，每秒消耗的体力从 8.5% 降至 6.6%。
+- 风车附近，金色飞絮盘旋上升的地方可以借风。跳起后再点一次跳跃展开翼，穿过飞絮中心。到达一定高度后升力会减弱。
+- 启程坡有鹿。停步观察、缓步靠近和疾跑时，它们的反应不同。沿北岸瀑布攀到高处，还能看见雪线与层叠山脊。
+- 自动沿用旧风铃进度，送信和奖励另行记录。可用地图切换引导目标，接信后即使中途敲铃也会继续指向陶伯。
+- [上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.1.zip) · [v0.1 与 v0.1.1 对比](https://lance-baba.github.io/fused-world/windvale/compare.html)
 
 ## v0.1.1 旅途见闻
 
@@ -19,12 +27,12 @@
 | 观察、缩放 | 拖动、双指缩放 | 拖动、滚轮 |
 | 疾跑 | 按住疾跑 | 按住 Shift |
 | 跳跃、展开或收起风筝翼 | 点跳跃，空中再点 | 空格，空中再按 |
-| 敲铃、乘风起飞 | 靠近后点互动按钮 | E |
+| 敲铃、交谈、乘风起飞 | 靠近后点互动按钮 | E |
 | 地图及目标 | 右上地图或左上进度 | M，Esc 返回 |
 
 向陡坡行走会自动攀爬，进入深水会游泳。疾跑、攀爬和滑翔要消耗体力，减速休息能恢复。空中展开翼后自动前进，可以拖动镜头转向。在已唤醒的塔下再次互动可以起飞，快到最高点时展开翼。
 
-地图可切换目标，也能传送至已唤醒的塔。风铃进度保存在当前浏览器本地，刷新后从启程坡出发。设置中的“重新启程”需要点两次才会清除本作进度。浏览器禁用本地存储时仅本次游玩有效。
+地图可切换目标，也能传送至已唤醒的塔。风铃、送信与青瓷翼进度保存在当前浏览器本地，刷新后从启程坡出发。设置中的“重新启程”需要点两次才会清除本作进度。浏览器禁用本地存储时仅本次游玩有效。
 
 右上设置可以开启音乐和音效、切换黄昏、调整音量和画质。默认尝试原生 WebGPU，低帧率时会提示切换。WebGL2 需要主动选择。手机推荐用新版 Safari 打开 HTTPS 链接，文件管理器的预览可能无法运行脚本。
 
@@ -40,7 +48,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.1.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.2.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -49,9 +57,9 @@ npm install --prefix windvale --no-save --no-package-lock @webgpu/glslang@0.0.15
 python3 windvale/build.py --gpu
 ```
 
-details.js 负责建筑细节、枝叶、近地植被、投影与反射。倒影使用独立低分辨率相机，随视点变化更新，水面波纹逐帧计算。水中不会映出所有动态物件。画面对比页及 WebP 截图为独立验收资料，游戏不加载它们。
+ranges.js 生成远山与近景岩壁，wildlife.js 负责鹿的骨架和避让，village-life.js 负责居民、摊位及上升气流。details.js 负责建筑细节、枝叶、近地植被、投影与反射。倒影使用独立低分辨率相机，随视点变化更新，水面波纹逐帧计算。水中不会映出所有动态物件。画面对比页及 WebP 截图为独立验收资料，游戏不加载它们。
 
-自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证交互、攀爬、游泳、滑翔、存档、传送与重置。帧率请以设备实测为准。
+自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证交互、攀爬、游泳、滑翔、气流、鹿群反应、送信、存档、传送与重置。帧率请以设备实测为准。
 
 ```sh
 python3 windvale/check.py

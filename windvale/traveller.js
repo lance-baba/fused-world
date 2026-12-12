@@ -1,12 +1,12 @@
 // Articulated rig adapted from fused-world v5.4.2. Metres, facing local -Z.
-function makeTraveller(scene,floor){
+function makeTraveller(scene,floor,role=0){
   const inkRGB=color;
   const rig=new THREE.Group(),parts=[],indices=[],paint=[];
   function joint(parent,x,y,z){
     const node=new THREE.Group();node.position.set(x,y,z);parent.add(node);return node;
   }
 
-  const ball=new THREE.SphereGeometry(1,12,9),small=new THREE.SphereGeometry(1,8,6);
+  const ball=new THREE.SphereGeometry(1,role?9:12,role?7:9),small=new THREE.SphereGeometry(1,role?6:8,role?5:6);
   function form(node,color,x,y,z,w,h,d,tilt=0,taper=0){
     const src=w+h+d<.24?small:ball,offset=paint.length/4,dye=inkRGB(color);
     const p=src.attributes.position.array.slice(),n=src.attributes.normal.array.slice();
@@ -49,7 +49,8 @@ function makeTraveller(scene,floor){
     }
     parts.push({node,p:new Float32Array(p),n:new Float32Array(n),offset:offset*3,cloth:color===coat||color===trim||color===canvas||color===denim});
   }
-  const skin=0xf3b489,hair=0x27283e,coat=0x205875,trim=0xe24524,denim=0x293651,
+  const skin=[0xf3b489,0xffbd85,0xc37a52][role],hair=[0x27283e,0x653626,0x797069][role],
+    coat=[0x205875,0xffe9bd,0x986146][role],trim=[0xe24524,0x26826c,0x223f51][role],denim=[0x293651,0x4d5344,0x453431][role],
     leather=0x623c33,canvas=0x465e57,sole=0x292522,binding=0x273e39,webbing=0x46332b;
   const body=joint(rig,0,0,0),head=joint(body,0,.612,0);
   form(rig,denim,0,-.006,0,.175,.11,.115);
@@ -78,9 +79,28 @@ function makeTraveller(scene,floor){
 
   // The courier carries a sun-coloured sash, a coral scarf and a high knot.
   form(head,hair,0,.188,.002,.123,.102,.132);
-  form(head,0x22233a,.009,.27,.071,.076,.073,.078);
-  form(head,0xffb937,.009,.236,.077,.079,.023,.083);
-  for(let i=-3;i<=3;i++)form(head,0x353047,i*.023,.131,.097,.036,.108,.054,-.22+i*.09);
+  if(role===1){
+    sew(head,0xd09640,0,0,[[.153,.139,.14],[.162,.286,.287],[.181,.277,.273],[.196,.153,.147],
+      [.261,.129,.128],[.299,.097,.097],[.31,0,0]],.92,18);
+    sew(head,0x158577,0,0,[[.193,.158,.149],[.225,.146,.141]],.93,18);
+    for(let i=0;i<5;i++)form(head,hair,.063,.081-i*.059,.095,.048-i*.004,.061,.05);
+    form(head,0xf48139,.064,-.147,.109,.043,.021,.047);
+    for(let i=-2;i<=2;i++)form(head,ivory,.156,.228+.028*sin(i*1.256),.026*cos(i*1.256),.02,.016,.017);
+    sew(body,0x357965,0,0,[[-.43,.299,.254,0,.66],[-.401,.315,.27],[-.38,.316,.271,0,.83],
+      [-.347,.301,.249],[-.126,.249,.198],[.072,.208,.145]],.9,16);
+    sew(body,0xffda73,0,0,[[-.378,.316,.275],[-.348,.308,.255]],.9,16);
+  }else if(role===2){
+    sew(head,0x244e5e,0,.007,[[.168,.126,.138],[.196,.141,.15],[.267,.12,.124],[.304,.063,.076],[.309,.0,.0]]);
+    sew(head,0xf0aa4b,0,.007,[[.183,.135,.15],[.202,.144,.157]]);
+    sew(head,0xd0baa2,0,-.055,[[-.069,.036,.047,-.039],[-.023,.073,.078,-.018],[.044,.094,.079],[.075,.094,.071]]);
+    for(const side of [-1,1])form(head,0xf2d7b4,side*.031,.068,-.136,.039,.015,.016);
+    sew(body,0x324f56,0,-.069,[[-.236,.205,.115],[-.212,.206,.121],[.317,.185,.094],[.364,.154,.088]],.52);
+    sew(body,0xc48b52,0,-.069,[[-.223,.212,.116],[-.203,.211,.129]],.52);
+  }else{
+    form(head,0x22233a,.009,.27,.071,.076,.073,.078);
+    form(head,0xffb937,.009,.236,.077,.079,.023,.083);
+  }
+  for(let i=-3;i<=3;i++)form(head,hair,i*.023,.131,.097,.036,.108,.054,-.22+i*.09);
   form(head,hair,-.089,.145,-.077,.045,.104,.043,.22);
   form(head,hair,.089,.154,-.073,.032,.079,.052,.21);
   for(const s of [-1,1])form(head,0xffd360,s*.105,.079,.0,.012,.024,.015);
@@ -95,37 +115,40 @@ function makeTraveller(scene,floor){
   form(body,0xfec359,0,.437,.166,.051,.058,.014);
   form(body,0x1d6767,0,.437,.173,.031,.037,.016);
   const scarf=joint(body,-.113,.54,.165),tail=joint(scarf,0,-.243,.068);
-  sew(scarf,0xe43c26,0,0,[[-.25,.07,.015,.068],[-.12,.074,.021,.06],[.01,.061,.036]],.55,8);
-  sew(tail,0xf2522d,0,0,[[-.34,.011,.006,.108],[-.248,.074,.012,.064],[0,.066,.019]],.61,8);
-
-  // Stitch a roll-top satchel, a folded chart and a brass compass to the spine.
   const satchel=joint(body,.026,.155,.156);
-  sew(satchel,0x492e25,0,0,[[-.046,.081,.034],[0,.139,.074],[.21,.144,.071],[.251,.11,.035]],.54);
-  sew(satchel,0xa1502c,0,.014,[[-.028,.126,.071],[.034,.144,.074],[.167,.139,.068],
-    [.19,.124,.06],[.205,.102,.04]],.55);
-  sew(satchel,0x367670,0,.03,[[.103,.128,.062],[.131,.143,.075],[.221,.138,.07],[.234,.08,.042]],.55);
-  sew(satchel,0xf3b34c,0,.03,[[.111,.134,.068],[.12,.144,.072]],.56);
-  for(const side of [-1,1]){
-    const u=.091*side;
-    sew(satchel,0x6e3b22,u,.103,[[-.012,.011,.006],[.112,.014,.008],[.227,.012,.007]],.47);
-    form(satchel,0xffbc50,u,.081,.115,.015,.023,.007);
-    sew(body,0x713323,.159*side,.017,[[.141,.014,.12],[.415,.015,.129],[.529,.016,.105]],.54);
-    for(const h of [.484,.513])sew(body,gold,.163*side,.022,[[h,.016,.101],[h+.009,.017,.103]],.53);
+  if(!role){
+    sew(scarf,0xe43c26,0,0,[[-.25,.07,.015,.068],[-.12,.074,.021,.06],[.01,.061,.036]],.55,8);
+    sew(tail,0xf2522d,0,0,[[-.34,.011,.006,.108],[-.248,.074,.012,.064],[0,.066,.019]],.61,8);
+
+    // Stitch a roll-top satchel, a folded chart and a brass compass to the spine.
+    sew(satchel,0x492e25,0,0,[[-.046,.081,.034],[0,.139,.074],[.21,.144,.071],[.251,.11,.035]],.54);
+    sew(satchel,0xa1502c,0,.014,[[-.028,.126,.071],[.034,.144,.074],[.167,.139,.068],
+      [.19,.124,.06],[.205,.102,.04]],.55);
+    sew(satchel,0x367670,0,.03,[[.103,.128,.062],[.131,.143,.075],[.221,.138,.07],[.234,.08,.042]],.55);
+    sew(satchel,0xf3b34c,0,.03,[[.111,.134,.068],[.12,.144,.072]],.56);
+    for(const side of [-1,1]){
+      const u=.091*side;
+      sew(satchel,0x6e3b22,u,.103,[[-.012,.011,.006],[.112,.014,.008],[.227,.012,.007]],.47);
+      form(satchel,0xffbc50,u,.081,.115,.015,.023,.007);
+      sew(body,0x713323,.159*side,.017,[[.141,.014,.12],[.415,.015,.129],[.529,.016,.105]],.54);
+      for(const h of [.484,.513])sew(body,gold,.163*side,.022,[[h,.016,.101],[h+.009,.017,.103]],.53);
+    }
+    form(satchel,gold,0,.142,.119,.049,.049,.013);
+    form(satchel,0x194045,0,.142,.131,.037,.037,.007);
+    form(satchel,ivory,0,.142,.14,.009,.031,.004);
+    sew(satchel,0xffd788,.15,.024,[[.019,.027,.027],[.298,.031,.031],[.301,.006,.006]]);
+    for(const h of [.092,.164,.231])sew(satchel,leather,.15,.024,[[h,.037,.037],[h+.015,.037,.037]]);
+    for(const h of [-.232,-.208])sew(tail,0xffba44,0,.066,[[h,.055,.014,.02],[h+.012,.057,.014,.02]],.55,8);
   }
-  form(satchel,gold,0,.142,.119,.049,.049,.013);
-  form(satchel,0x194045,0,.142,.131,.037,.037,.007);
-  form(satchel,ivory,0,.142,.14,.009,.031,.004);
-  sew(satchel,0xffd788,.15,.024,[[.019,.027,.027],[.298,.031,.031],[.301,.006,.006]]);
-  for(const h of [.092,.164,.231])sew(satchel,leather,.15,.024,[[h,.037,.037],[h+.015,.037,.037]]);
-  for(const h of [-.232,-.208])sew(tail,0xffba44,0,.066,[[h,.055,.014,.02],[h+.012,.057,.014,.02]],.55,8);
   sew(body,0xd69e61,0,0,[[.026,.005,.004,-.133],[.074,.005,.004,-.14],[.16,.005,.004,-.125],
     [.296,.005,.004,-.138],[.42,.005,.004,-.137],[.53,.005,.005,-.105]],.7,6);
-  const limbs=[];
+  const limbs=[],eyes=[];
   for(const side of [-1,1]){
     const x=side*.106;
-    form(head,0x522f21,side*.042,.123,-.112,.015,.009,.007);
-    form(head,0x251a17,side*.042,.123,-.118,.006,.007,.003);
-    form(head,0xffe9be,side*.04,.126,-.121,.002,.002,.001);
+    const eye=joint(head,0,.123,0);eyes.push(eye);
+    form(eye,0x522f21,side*.042,0,-.112,.015,.009,.007);
+    form(eye,0x251a17,side*.042,0,-.118,.006,.007,.003);
+    form(eye,0xffe9be,side*.04,.003,-.121,.002,.002,.001);
     form(head,hair,side*.042,.142,-.111,.022,.0047,.005);
     form(head,skin,side*.101,.099,.002,.017,.031,.019);
 
@@ -205,6 +228,8 @@ function makeTraveller(scene,floor){
       node.rotation.y+=(y-node.rotation.y)*follow;
       node.rotation.z+=(z-node.rotation.z)*follow;
     }
+    const blink=abs(((t+role*1.1)%4.67)-2.6);
+    for(const eye of eyes)eye.scale.y=.11+.89*sstepGL(.015,.089,blink);
     const height=swim?-.19+.043*Math.sin(t*3):.936-.058*swing*swing-.125*s.land;
     rig.position.y+=(height-rig.position.y)*follow;
     rot(rig,swim?-.69-.4*m:s.glide?.23:s.climb?-.21:-s.land*.15,0,-s.bank*(s.glide?.269:.104));
@@ -214,7 +239,7 @@ function makeTraveller(scene,floor){
     body.position.x=.018*swing+weight;
     body.position.z=.004*ease*Math.sin(t*1.45);
     rot(body,swim?0:-.145*m+.018*sin(t*2),swing*.15+ease*.067*sin(.76*t+.74),-weight);
-    rot(head,swim?.68:s.climb?.27:.05,.09*sin(t)+ease*.15*sin(.88*t+1.1),weight);
+    rot(head,swim?.68:s.climb?.27:.05+.043*sin(t*2.7)*ease,.09*sin(t)+ease*.15*sin(.88*t+1.1)-(s.glance||0),weight);
     rot(satchel,-.024+.054*swing,.032*sin(phase)*m,-.041*swing);
     rot(scarf,-.5-m*.61-.094*sin(t*5)-(s.glide?.48:0),.27*s.bank,-.7+.18*cos(t*3));
     rot(tail,.32*sin(t*6)+.24*s.land,.4*sin(t*4)-.49*s.bank,-.37+.33*cos(t*5));
@@ -243,10 +268,20 @@ function makeTraveller(scene,floor){
           shoulder+=reach*1.913;curl+=reach*.54;
         }
       }
+      if(role&&side===1&&s.wave>0){
+        shoulder+=.22*s.wave;curl-=.12*s.wave;
+        spread+=s.wave*(1.29+.07*sin(8*t));hand=s.wave*(1.41+.39*sin(10*t));
+      }
       shoulder+=side*.118*ease;
       curl+=.095*ease*(1.+side);
       spread+=.037*ease;
       const angle=swim||air||!a?leg+.4*bend:leg;
+      const planted=!swim&&!air&&!s.climb;
+      const stride=-.418*sin(angle)-.406*sin(angle-bend);
+      const dx=cos(s.face)*side*.106-sin(s.face)*stride;
+      const dz=sin(s.face)*side*.106+cos(s.face)*stride;
+      const ground=planted?clamp(floor(s.x+dx,s.z+dz)-s.y,-.136,.146):0;
+      hip.position.y+=(-.021+ground-hip.position.y)*follow;
       rot(hip,angle);rot(knee,-bend);rot(foot,swim?-.94:s.glide?-.72:bend-angle,side*-.082);
       rot(arm,shoulder,0,spread*side);rot(elbow,curl,0,hand*side);
     }
@@ -254,7 +289,7 @@ function makeTraveller(scene,floor){
     mesh.position.set(s.x,s.y,s.z);mesh.rotation.y=-s.face;
     ground(s);
   }
-  return {mesh,pose};
+  return {mesh,pose,contact};
 }
 function makeWing(scene){
   const b=batch();

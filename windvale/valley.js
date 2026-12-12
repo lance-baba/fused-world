@@ -8,7 +8,7 @@ const rand=sequence(77123);
 const color=c=>Array.isArray(c)?c:[(c>>16)/255,(c>>8&255)/255,(c&255)/255];
 const tint=(c,v)=>color(c).map(x=>x*v);
 const blend=(a,b,t)=>color(a).map((x,i)=>mix(x,color(b)[i],t));
-const uniforms={fieldMap:{value:null},mirrorMap:{value:null},mirrorVP:{value:new THREE.Matrix4()},wakeDir:{value:new V()},uTime:{value:0},evening:{value:0},heroPos:{value:new V()},
+const uniforms={porcelain:{value:0},fieldMap:{value:null},mirrorMap:{value:null},mirrorVP:{value:new THREE.Matrix4()},wakeDir:{value:new V()},uTime:{value:0},evening:{value:0},heroPos:{value:new V()},
   landMap:{value:null},grain:{value:null},shadowTex:{value:null},sunMatrix:{value:new THREE.Matrix4()}};
 function material(id,extra={}){
   const p=programs[id];
@@ -133,6 +133,10 @@ function terrain(x,z){
   h+=16*hill(61,74,36,25)+9*hill(-42,71,30,18);
   h-=14*hill(4,-28,50,34,4)+6*hill(18,7,14,39);
   h+=4.6*hill(0,14,13,10);
+  // Fracture the north escarpment, leaving the springs and crest undisturbed.
+  const band=hill(0,-63,43,12,4)*sstepGL(2,9,abs(x+10));
+  h+=band*(.67*sin(x*1.04+z*.31)+1.68*sin(x*.36+sin(z*.24))+
+    .54*sin(h*1.74+x*.45)+.34*cos(x*2.1+z*.78));
   h-=32*sstepGL(108,158,hypot(x,z*.93)+5*n);
   h+=37*hill(145,-72,18,25,4)+41*hill(-137,-89,24,17,4);
   h=mix(h,24.05+.027*(z-54),1-sstepGL(4,13,hypot(x,z-54)));
@@ -146,6 +150,7 @@ function terrain(x,z){
     const d=max(abs(x-cx),abs(z-cz));
     if(d<8.4)h=mix(base,h,sstepGL(3.44,8.4,d));
   }
+  h=mix(h,2.24,1-sstepGL(2.34,4.51,max(abs(x+23.7)*.72,abs(z-13.47))));
   return clamp(h,-29,85);
 }
 function bed(x,z){
@@ -193,9 +198,10 @@ function meadow(scene){
 }
 const barriers=[],collide=(x,z,r,h)=>barriers.push({x,z,r,top:bed(x,z)+h});
 function wilds(scene){
-  const b=batch(),f=batch(),bg=batch(),leaves=leafLayer();
+  const b=batch(),f=batch(),leaves=leafLayer();
   const colors=[0x48884a,0x6fa936,0x859f2f,0x467f42,0x89aa3e,0xa8bd40];
   function tree(x,z,h,conifer=false){
+    if(x>55&&x<62&&z<-13&&z>-22){x+=4.74;z+=3.13}
     const y=bed(x,z),lean=h*(rand()-.5)*.21;
     if(y<1.32||abs(bed(x,z+1)-y)>1.24||cottages.some(([a,b])=>abs(a-x)<4&&abs(b-z)<4)||road(x,z)<1.86||hypot(x,z-54)<6.5||sites.some(a=>hypot(a.x-x,a.z-z)<5))return;
     collide(x,z,.29+h*.026,h*.8);
@@ -247,21 +253,10 @@ function wilds(scene){
     b.lathe(x,y,z,[[-1.5,.98*h],[h*.37,.85*h],[.76*h,h*.54,h*.6,.16*h,0,1.17],[h*.81,0]],6,blend(0x596661,0x98916f,rand()),0,rand()*6);
     if(h>1.05)collide(x,z,h*.77,h*.77);
   }
-  for(let i=0;i<155;i++){
-    const a=TAU*i/155,h=18+rand()**3*71,d=255+rand()*115,r=24+rand()*31;
-    const x=sin(a)*d,z=cos(a)*d;
-    const drift=sin(31*a)*r*.53;
-    const tip=h>60?0xe4f1fa:0x487193;
-    const row=(j,k)=>{
-      const u=j*PI/5+a,v=[0,.49,.71,1][k],width=r*[1.67,.83,.455,.014][k]*(1+.27*sin(j*7.94+a*51));
-      return [x+width*cos(u)+v*drift,k?h*(v+(k===3?0:.086*sin(30*a+j*4))):-11,z+width*sin(u)];
-    };
-    for(let j=0;j<10;j++)for(let k=0;k<3;k++){
-      bg.face(row(j,k),row(j,k+1),row(j+1,k+1),row(j+1,k),k===2?tip:0x3e6585);
-    }
-  }
+  terraces(b);
+  ridgelines(scene);
   leaves.finish(scene);pilgrimTrail(f);
-  bg.mesh(scene);partition(scene,f.mesh(scene),48);return b.mesh(scene);
+  partition(scene,f.mesh(scene),48);return b.mesh(scene);
 }
 const stone=0xb7b397,ivory=0xffedc3,bronze=0xa5682e,jade=0x226b75,gold=0xffc965;
 function village(scene,moving){
@@ -346,6 +341,7 @@ function shrines(scene,moving,save){
   }
   // Wind-carved floating rocks and the old astronomical cradle.
   for(const [x,y,z,w] of skyRocks){
+    hangingGarden(b,x,y,z,w);
     b.lathe(x,y,z,[[-1.21*w,.084*w],[-.95*w,.38*w],[-.62*w,.66*w],[-.29*w,.95*w],[-.04*w,w]],12,0x4c5351);
     b.lathe(x,y,z,[[-.16*w,w*.97],[-.08*w,w*1.02],[0,w],[0,0]],16,0x78aa4c);
     for(let j=0;j<10;j++){
@@ -424,22 +420,32 @@ function falls(scene){
   return stream.mesh(scene);
 }
 function flock(scene,moving){
-  for(let j=0;j<14;j++){
-    const bird=new THREE.Group();scene.add(bird);
-    const wings=[];
-    for(const s of [-1,1]){
-      const g=batch();
-      g.face([0,0,-.29],[s*.52,.21,-.18],[s*.88,.06,.31],[0,0,.24],0xf5f4ee);
-      g.face([s*.52,.21,-.18],[s*1.19,0,.39],[s*.88,.06,.31],null,0x303856);
-      wings.push(g.mesh(bird));
-    }
-    moving.push(t=>{
-      const a=t*.147+j*1.115,r=17+2*j;
-      bird.position.set(sin(a)*r-6,19+j*1.52+sin(a*2+j)*3,cos(a)*r-9);
-      bird.rotation.y=a-PI*.5;
-      wings[0].rotation.z=-(wings[1].rotation.z=.14+.41*sin(t*5+j)*max(0,sin(a*4)));
-    });
+  // Batch the 28 articulated wings into a single small dynamic buffer.
+  const g=batch(),wings=[];
+  for(let j=0;j<14;j++)for(const side of [-1,1]){
+    g.face([0,0,-.29],[side*.52,.21,-.18],[side*.88,.06,.31],[0,0,.24],0xf5f4ee);
+    g.face([side*.52,.21,-.18],[side*1.19,0,.39],[side*.88,.06,.31],null,0x303856);
+    wings.push({j,side});
   }
+  const mesh=g.mesh(scene),{position,normal}=mesh.geometry.attributes;
+  const base=position.clone(),norm=normal.clone(),v=new V(),rot=mesh.rotation.clone();
+  const matrix=new THREE.Matrix4();
+  rot.order='YXZ';mesh.geometry.computeBoundingSphere();
+  mesh.geometry.boundingSphere.center.set(-6,29,-9);mesh.geometry.boundingSphere.radius=48;
+  moving.push(t=>{
+    let k=0;
+    for(const {j,side} of wings){
+      const a=t*.147+j*1.115,r=17+2*j;
+      rot.y=a-PI*.5;
+      rot.z=side*(.14+.41*sin(t*5+j)*max(0,sin(a*4)));
+      matrix.makeRotationFromEuler(rot).setPosition(sin(a)*r-6,19+j*1.52+sin(a*2+j)*3,cos(a)*r-9);
+      for(let n=0;n<7;n++,k++){
+        v.fromBufferAttribute(base,k).applyMatrix4(matrix);position.setXYZ(k,v.x,v.y,v.z);
+        v.fromBufferAttribute(norm,k).transformDirection(matrix);normal.setXYZ(k,v.x,v.y,v.z);
+      }
+    }
+    normal.needsUpdate=position.needsUpdate=true;
+  });
 }
 function bakeShadows(renderer,meshes){
   const ortho=new THREE.OrthographicCamera(-172,172,172,-172,1,610);
@@ -458,19 +464,23 @@ function makeWorld(renderer,scene,save){
   sky.frustumCulled=false;sky.renderOrder=5;
   const moving=[],ground=land(scene);
   const plants=wilds(scene),houses=village(scene,moving),gates=shrines(scene,moving,save);
-  bakeShadows(renderer,[ground,plants,houses,gates]);
+  const shops=workshops(scene),people=residents(scene);
+  bakeShadows(renderer,[ground,plants,houses,gates,shops]);
   const plane=new THREE.PlaneGeometry(960,960);plane.rotateX(-PI/2);
   object(scene,plane,material('water'));
-  const grass=meadow(scene);
+  const grass=meadow(scene),deer=herd(scene);
   const cascade=falls(scene);flock(scene,moving);
-  woodWhites(scene,moving);
+  windSeeds(scene);woodWhites(scene,moving);
   const chime=chimeWake(scene);moving.push(chime.update);
   makeField();
   const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade]);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
-  return {grass,chime,reflect,update(t,p){
+  return {grass,chime,reflect,deer,people,update(t,p,dt){
+    for(const person of people)person.update(p,dt,save);
+    for(const animal of deer)animal.update(p,dt);
     // Skip the local meadow once even the tallest ridge is out of range.
     grass.visible=p.y<46;
+    uniforms.porcelain.value=save.letter===2?1:0;
     uniforms.uTime.value=t;uniforms.heroPos.value.set(p.x,p.y,p.z);
     uniforms.wakeDir.value.set(sin(p.face),p.swimming?p.motion:0,-cos(p.face));
     for(const f of moving)f(t);

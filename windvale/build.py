@@ -6,7 +6,7 @@ here=Path(__file__).resolve().parent
 base=here.parent
 out=base/'docs/windvale'
 engine=[base/'src'/f for f in ['three.js','gpu.js','sound.js']]
-local=[here/f for f in ['shaders.js','valley.js','details.js','traveller.js','adventure.js']]
+local=[here/f for f in ['shaders.js','valley.js','ranges.js','details.js','traveller.js','wildlife.js','village-life.js','adventure.js']]
 def compile_gpu():
     tools=base/'tools/webgpu'
     modules=Path(os.environ.get('WIND_MODULES',here/'node_modules')).resolve()
@@ -33,7 +33,7 @@ payload=base64.b64encode(gzip.compress(code.encode(),compresslevel=9,mtime=0))
 html=(here/'shell.html').read_bytes().replace(b'@@PAYLOAD@@',payload)
 files=engine+local+[here/p for p in ('build.py','bank.json','shell.html','README.md','check.py')]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 out.mkdir(parents=True,exist_ok=True)
-for name,data in [('index.html',html),('windvale-0.1.1.zip',archive([('windvale-0.1.1.html',html),('README.md',(here/'README.md').read_bytes())])),('source-0.1.1.zip',archive((str(p.relative_to(base)),p.read_bytes()) for p in files))]:
+for name,data in [('index.html',html),('windvale-0.1.2.zip',archive([('windvale-0.1.2.html',html),('README.md',(here/'README.md').read_bytes())])),('source-0.1.2.zip',archive((str(p.relative_to(base)),p.read_bytes()) for p in files))]:
     if '--check' in sys.argv:assert (out/name).read_bytes()==data,name
     else:(out/name).write_bytes(data)
     print(name,len(data))

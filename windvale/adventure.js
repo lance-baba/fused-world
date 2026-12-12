@@ -1,18 +1,20 @@
 const el=id=>document.getElementById(id),canvas=el('gl');
 const storeKey='windvale-0.1-bells',goals=[...sites,summit];
-let save={mask:0,done:false};
+let save={mask:0,done:false,letter:0};
 try{
   const p=JSON.parse(localStorage.getItem(storeKey));
-  if(p&&Number.isInteger(p.mask)&&p.mask>=0&&p.mask<=7)save={mask:p.mask,done:p.mask===7&&p.done===true};
+  if(p&&Number.isInteger(p.mask)&&p.mask>=0&&p.mask<=7)save={mask:p.mask,done:p.mask===7&&p.done===true,letter:[1,2].includes(p.letter)?p.letter:0};
 }catch{}
 const write=()=>{try{localStorage.setItem(storeKey,JSON.stringify(save))}catch{}};
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,1,.065,840);
 const s={bank:0,land:0,ring:0,active:true,x:0,y:24,z:54,vy:0,face:0,time:0,phase:0,motion:0,air:false,running:false,swimming:false,glide:false,climb:false,energy:1};
 let renderer,castHero,world,traveller,wing,sound,aim=firstGoal(),paused=false,yaw=0,pitch=.091,zoom=6.4;
 let auto=true,scale=1,fps=0,low=0,notice=0,elapsed=0,steps=0,last=0,dusk=false,exhausted=false;
+let chat,followLetter=save.letter===1,resident=null;
 const keys=new Set(),touch={x:0,y:0},look=new Map();
 let flightZoom=0,padID=null,sprint=false,near=-1,porch=-1,legs=0;
 function firstGoal(){const i=sites.findIndex((v,j)=>!(save.mask&1<<j));return i<0?3:i}
+function destination(){return followLetter&&save.letter<2?world.people[save.letter]:goals[aim]}
 function lit(i){return i===3?save.done:!!(save.mask&1<<i)}
 function message(t){label('notice',t);notice=3;el('notice').hidden=false}
 function resize(){
@@ -24,10 +26,11 @@ function resize(){
 function place(p){
   const z=p.z+(p===spawn?0:3.6);
   Object.assign(s,{bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,swimming:false,glide:false,climb:false,motion:0});
-  flightZoom=0;yaw=0;pitch=.091;exhausted=false;legs=0;near=porch=-1;
+  resident=null;flightZoom=0;yaw=0;pitch=.091;exhausted=false;legs=0;near=porch=-1;
 }
 function action(){
   if(s.air||paused)return;
+  if(resident){chat(resident);return}
   if(near<0){
     if(porch<0)return;
     dusk=!dusk;s.energy=1;exhausted=false;
@@ -39,7 +42,7 @@ function action(){
     if(near===3){skyLanding();return}
     // The lift launches from the open, south-facing apron, clear of the bell.
     const site=sites[near];
-    place(site);yaw=Math.atan2(goals[aim].x-s.x,s.z-goals[aim].z);
+    const target=destination();place(site);yaw=Math.atan2(target.x-s.x,s.z-target.z);
     s.face=yaw;s.air=true;s.vy=24;
     message('乘风而起 · 再按跳跃滑翔');return;
   }
@@ -115,7 +118,9 @@ function move(dt){
   const was=s.swimming;
   if(!was&&!s.air&&s.y-ground>.13){s.air=true;s.climb=false}
   if(s.air){
-    s.vy=max(s.glide?-1.64:-28,s.vy-dt*(s.glide?7:17.2));s.y+=dt*s.vy;
+    const lift=s.glide?risingAir(nx,s.y,nz):0;
+    s.vy=clamp(s.vy+dt*((s.glide?-7:-17.2)+lift*36),s.glide?-1.64:-28,s.glide?10:24);
+    s.y+=s.vy*dt;
     if(s.y<=max(ground,0)){
       s.land=clamp((-s.vy-1.4)*.092,0,1);
       if(s.land>.4&&ground>.01)sound.cue('sand');
@@ -132,7 +137,7 @@ function move(dt){
       sound.cue(s.swimming||s.y<.09?'water':road(nx,nz)<.91?'sand':'grass');
     }
   }
-  const drain=s.glide?.085:s.climb&&!exhausted?.125:s.running?.071:0;
+  const drain=s.glide?(save.letter===2?.066:.085)*(1-.91*risingAir(nx,s.y,nz)):s.climb&&!exhausted?.125:s.running?.071:0;
   s.energy=clamp(s.energy+(drain?-drain:s.air?0:.226)*dt,0,1);
   s.motion+=(min(1,distance/(dt*speed)) -s.motion)*(1-exp(-dt*14));
   porch=s.air||s.swimming?-1:cottages.findIndex(([x,z,y,k])=>
@@ -174,13 +179,14 @@ function label(id,value){const node=el(id);if(node.textContent!==value)node.text
 function hud(){
   const count=(save.mask&1)+((save.mask>>1)&1)+((save.mask>>2)&1);
   label('goal',save.done?'云冠已醒 · 自由漫游':count===3?'前往云冠':'唤醒风铃　'+count+' / 3');
-  const a=goals[aim],d=hypot(a.x-s.x,a.z-s.z);
+  const a=destination(),d=hypot(a.x-s.x,a.z-s.z);
   label('dest',a.title);label('range',Math.round(d)+' m');
   el('bearing').style.transform='rotate('+(Math.atan2(a.x-s.x,s.z-a.z)-yaw)+'rad)';
-  el('heading').hidden=save.done&&aim===3;
+  el('heading').hidden=save.done&&aim===3&&!followLetter;
   label('jumpLabel',s.glide?'收翼':s.air?'滑翔':s.climb?'攀爬':s.swimming?'游泳':'跳跃');
-  el('action').hidden=(near<0&&porch<0)||s.air;
-  label('action',near<0?(dusk?'歇到清晨':'歇到黄昏'):near===3?(save.done?'登上浮岛':'鸣响云冠'):lit(near)?'乘风起飞':'敲响风铃');
+  resident=!s.air&&!s.swimming&&world.people.find(p=>hypot(s.x-p.x,s.z-p.z,s.y-p.y)<2.66);
+  el('action').hidden=(!resident&&near<0&&porch<0)||s.air;
+  label('action',resident?'交谈 · '+resident.title:near<0?(dusk?'歇到清晨':'歇到黄昏'):near===3?(save.done?'登上浮岛':'鸣响云冠'):lit(near)?'乘风起飞':'敲响风铃');
   el('energy').hidden=s.energy>.998;
   el('stamina').style.transform='scaleX('+s.energy+')';
   el('stamina').style.background=exhausted?'#ffad56':'#aeffbb';
@@ -191,7 +197,11 @@ function frame(dt){
   notice-=dt;
   for(let n=Math.ceil(dt*90),i=0;i<n;i++)move(dt/n);
   flightZoom+=(Number(s.glide)-flightZoom)*(1-exp(-dt*7));
-  traveller.pose(s,dt);wing(s);view();world.update(s.time,s);
+  world.update(s.time,s,dt);
+  const focus=world.people.find(p=>hypot(p.x-s.x,p.z-s.z)<4.55)||world.deer.find(p=>hypot(p.x-s.x,p.z-s.z)<4.55);
+  const gaze=focus?Math.atan2(focus.x-s.x,s.z-focus.z)-s.face:0;
+  s.glance=!(s.air||s.swimming||s.climb)&&cos(gaze)>-.13?clamp(Math.atan2(sin(gaze),cos(gaze)),-.71,.71):0;
+  traveller.pose(s,dt);wing(s);view();
   uniforms.evening.value+=(Number(dusk)-uniforms.evening.value)*(1-exp(-2*dt));
   castHero(s);world.reflect(camera,s.time,scale);
   renderer.render(scene,camera);hud();
@@ -267,6 +277,7 @@ function drawMap(){
     ctx.font='600 '+size+'px serif';ctx.strokeStyle='#173b3c';ctx.lineWidth=5;ctx.fillStyle=ink;
     ctx.strokeText(text,x,y);ctx.fillText(text,x,y);
   }
+  for(const [x,z] of currents)label('≋',px(x),pz(z),'#ffeeac',22);
   label('风车村',px(-57),pz(28),'#ffead0',19);label('启程坡',px(34),pz(68),'#fff4cc',19);
   label('↑ N',w-48,49);label('千  帆  海',101,449,'#abd8d5',21);
   for(const [i,p] of goals.entries()){
@@ -275,6 +286,10 @@ function drawMap(){
     ctx.fillStyle=lit(i)?p.css:'#13333a';ctx.fill();ctx.strokeStyle=p.css;ctx.lineWidth=3;ctx.stroke();
     if(aim===i){ctx.beginPath();ctx.arc(x,y,17,0,TAU);ctx.stroke()}
     label(p.title,x,y-24,p.css);
+  }
+  if(save.letter<2){
+    const p=world.people[save.letter];
+    label('✉',px(p.x),pz(p.z)+7,'#ffd27b',27);
   }
   ctx.translate(px(s.x),pz(s.z));ctx.rotate(s.face);ctx.beginPath();
   ctx.moveTo(0,-17);ctx.lineTo(11,12);ctx.lineTo(0,7);ctx.lineTo(-11,12);ctx.closePath();
@@ -331,6 +346,7 @@ function controls(){
   }
   function open(tab){
     release();paused=true;panel.hidden=false;
+    el('chat').hidden=tab!=='chat';panel.classList.toggle('dialogue',tab==='chat');
     el('atlas').hidden=tab!=='atlas';el('config').hidden=tab!=='config';
     panel.firstElementChild.scrollTop=0;el('close').focus();
     if(tab==='atlas'){
@@ -338,24 +354,57 @@ function controls(){
       el('story').textContent=save.done?'四声和鸣，云冠重现。选择风铃塔可传送。':
         save.mask===7?'三座塔都已苏醒。去北方山顶的石门，奏响最后一音。':
         '找齐三座风铃塔，在塔下敲铃。空中再按跳跃可以滑翔，沿陡坡前进会自动攀爬。';
+      label('errand',save.letter===0?'✉　麦穗来信 · 找到风车村的穗禾':save.letter===1?
+        '✉　麦穗来信 · 送往赤陶岭的陶伯':'✓　信已送达 · 已装备青瓷翼');
+      el('errand').disabled=save.letter===2;
+      el('errand').onclick=()=>{
+        if(save.letter>=2)return;
+        const p=world.people[save.letter];
+        followLetter=true;yaw=Math.atan2(p.x-s.x,s.z-p.z);close();
+      };
       el('pins').replaceChildren();
       goals.forEach((g,i)=>{
         const pin=document.createElement('button'),tag=document.createElement('b');
         pin.style.color=g.css;pin.textContent=(lit(i)?'◆　':'◇　')+g.title;
-        tag.textContent=lit(i)?'传送':(aim===i?'引导中':'设为目标')+'　'+Math.round(hypot(g.x-s.x,g.z-s.z))+' m';
+        tag.textContent=lit(i)?'传送':(!followLetter&&aim===i?'引导中':'设为目标')+'　'+Math.round(hypot(g.x-s.x,g.z-s.z))+' m';
         pin.append(tag);el('pins').append(pin);
         pin.onclick=()=>{
+          followLetter=false;
           if(i===3&&save.done)skyLanding();
           else if(lit(i)){place(g);aim=firstGoal()}
           else{aim=i;yaw=Math.atan2(g.x-s.x,s.z-g.z)}
           close();
         };
       });
-    }else{
+    }else if(tab==='config'){
       label('device',(renderer.isWebGPU?'WebGPU':'WebGL2')+'　'+(fps?Math.round(fps)+' fps　':'')+canvas.width+' × '+canvas.height);
       label('backend','切换到 '+(renderer.isWebGPU?'WebGL2':'WebGPU'));
     }
   }
+  chat=p=>{
+    open('chat');
+    const giving=save.letter===0&&p===world.people[0];
+    const receiving=save.letter===1&&p===world.people[1];
+    label('speaker',p.title+' · '+p.job);
+    label('words',giving?'这是我母亲画的麦穗。能帮我把图样捎给赤陶岭的陶伯吗？他在风铃塔东南边的陶罐旁。':
+      receiving?'这笔弯弯的穗尖，我认得。明年，磨坊就能挂上她画的风铃了。这副青瓷色的翼面，送给你。':
+      p===world.people[0]?(save.letter===1?'过湖后往赤陶岭走。陶伯就在风车西边，摊前摆着一排陶罐。':
+        '你听，风从湖上吹过来了。母亲说麦子熟的时候，风铃会唱歌。'):
+        (save.letter===0?'我在等风车村的图样。路过磨坊时，替我问问戴草帽的穗禾吧。':
+        '风筝翼上那抹青色，是我照着雨后的湖水调的。飞起来试试吧。'));
+    label('reply',giving?'收下图样':receiving?'交付图样':'告别');
+    el('later').hidden=!(giving||receiving);
+    el('reply').onclick=()=>{
+      if(giving||receiving){
+        save.letter=giving?1:2;write();followLetter=giving;
+        if(giving){const target=world.people[1];yaw=Math.atan2(target.x-s.x,s.z-target.z)}
+        if(receiving){s.energy=1;ringBell(2)}
+        message(giving?'收到麦穗图样 · 前往赤陶岭':'青瓷翼 · 滑翔更省体力');
+      }
+      close();
+    };
+  };
+  el('later').onclick=close;
   el('quest').onclick=el('chart').onclick=()=>open('atlas');
   el('settings').onclick=()=>open('config');el('close').onclick=close;
   panel.onclick=e=>{if(e.target===panel)close()};
@@ -374,7 +423,7 @@ function controls(){
   };
   el('reset').onclick=e=>{
     if(e.currentTarget.textContent==='重新启程'){e.currentTarget.textContent='确认清除进度';return}
-    save.mask=0;save.done=false;write();notice=0;el('home').click();
+    save.mask=0;save.done=false;save.letter=0;followLetter=false;write();notice=0;el('home').click();
   };
   window.addEventListener('keydown',e=>{
     if(e.code==='Escape'&&paused){close();return}

@@ -52,6 +52,9 @@ def play(browser, base, gl):
     assert page.locator('#dusk').text_content() == '切换黄昏'
     tap('chart')
     tap('home')
+    tap('chart')
+    tap('errand')
+    js('wv.orbit(0,.091)')
     # Simulate holding the joystick during the first steps.
     pad = page.locator('#pad').bounding_box()
     page.mouse.move(pad['x'] + pad['width']/2, pad['y'] + 10)
@@ -86,6 +89,12 @@ def play(browser, base, gl):
         if goal < 3:
             js('wv.frame(.08)')
             assert page.locator('#action').text_content() == '乘风起飞'
+        if goal == 0:
+            assert page.locator('#dest').text_content() == '穗禾'
+            tap('chart')
+            page.locator('#pins button').nth(1).tap()
+            js("wv.frame(.02)")
+            assert page.locator('#dest').text_content() == '雾松林'
         assert js('wv.save.mask') == min(7, 2**(goal+1)-1)
     assert js('wv.save.done && wv.s.y===53')
     js('wv.frame(.025)')
@@ -93,6 +102,49 @@ def play(browser, base, gl):
     page.reload()
     ready()
     assert js('wv.save.done')
+    def meet(index):
+        js("""i=>{
+          const p=wv.world.people[i];
+          wv.place({x:p.x,z:p.z-1.62});
+          wv.frame(.06);
+          wv.frame(.05);
+        }""", index)
+        assert page.locator('#action').text_content().startswith('交谈')
+        tap('action')
+        assert page.locator('#chat').is_visible()
+
+    meet(0)
+    tap('later')
+    assert js('wv.save.letter===0')
+    meet(0)
+    tap('reply')
+    assert js("wv.save.letter===1")
+    page.reload()
+    ready()
+    assert js("wv.save.letter===1 && wv.save.done")
+    tap('chart')
+    tap('errand')
+    meet(1)
+    tap('reply')
+    assert js("wv.save.letter===2")
+    page.reload()
+    ready()
+    assert js("wv.save.letter===2 && wv.save.done")
+    # Startle the stag and check that its legs move it away.
+    assert js("""()=>{
+      const d=wv.world.deer[0];
+      wv.place({x:d.x,z:d.z-2.6});
+      const x=d.x,z=d.z;wv.frame(.11);
+      return d.mode==='flee'&&Math.hypot(x-d.x,z-d.z)>.015;
+    }""")
+    # The mill current must push a deployed glider upwards.
+    assert js("""()=>{
+      wv.place({x:-32,z:25.4});
+      const y=wv.s.y;
+      wv.jump();wv.jump();wv.advance(.35);
+      return wv.s.glide && wv.s.vy>4 && wv.s.y>y+1;
+    }""")
+    print('Delivery, save, deer and updraft OK', flush=True)
     tap('chart')
     page.locator('#pins button').first.tap()
     js('wv.frame(.016)')
@@ -103,7 +155,7 @@ def play(browser, base, gl):
     tap('reset')
     assert js('wv.save.done')
     tap('reset')
-    assert not js('wv.save.mask || wv.save.done')
+    assert not js('wv.save.mask || wv.save.done || wv.save.letter')
     assert not errors, errors
     page.close()
 
