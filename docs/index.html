@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
-<title>融合世界 v5.2.3 · 山谷与海湾</title>
+<title>融合世界 v5.2.4 · 各地风物</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
@@ -66,15 +66,31 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 </head>
 <body>
 <main>
-<header><h1>融合世界 <small>v5.2.3</small></h1><nav aria-label="站点导航"><a href="roadmap.html">发展路线</a><a href="#downloads">下载文件 ↓</a></nav></header>
+<header><h1>融合世界 <small>v5.2.4</small></h1><nav aria-label="站点导航"><a href="roadmap.html">发展路线</a><a href="#downloads">下载文件 ↓</a></nav></header>
 <section>
-<a id="hero" href="scene.html?view=overland"><img src="overland.webp" width="1024" height="576" style="height:auto" alt="水上飞机飞过桥下的碧色海湾，前方是古堡与松林"><strong>飞越山谷和海湾　↗</strong></a>
+<a id="hero" href="scene.html?view=polder"><img src="polder.webp" width="1024" height="576" style="height:auto" alt="郁金香田后方的荷兰风车、砖屋和奶牛"><strong>走进荷兰花田　↗</strong></a>
 <div class="links">
-<a class="primary" href="scene.html?view=valley">丘陵全景</a>
-<a href="scene.html?view=flight">从海上出发</a>
-<a href="test.html?view=overland">飞行 · 测试 15 秒</a>
+<a class="primary" href="scene.html?view=jiangnan">游江南水乡</a>
+<a href="scene.html?view=pagoda">看樱花与鹿</a>
+<a href="scene.html?view=overland">飞越山谷</a>
 </div>
-<p>轻点大图，从七孔石桥飞向山顶古堡。按住左右箭头转弯，上下箭头升降。点「观景」看前方，点「自动巡航」继续游览。</p>
+<p>轻点图片进入场景。在「信息 → 各地风物」切换机位，拖动环视，双指缩放。轻点动物，看它们转头回应。点一下鱼群附近的水面，等它们随波纹散开，再慢慢聚拢。</p>
+</section>
+<section id="regions">
+<h2>从湖边到海湾</h2>
+<p>沿江南的荷塘看白鹭，在奈良风格的山寺前遇见梅花鹿，去荷兰风车旁的牧场找小牛。三处风景都在同一座虚构海岛上。</p>
+<div class="gallery wildlife">
+<figure><a href="scene.html?view=jiangnan"><img src="mobile-jiangnan.webp" alt="白墙黛瓦的水乡，湖边有翘角亭和垂柳"><figcaption>江南水乡 ↗<small>水亭与垂柳</small></figcaption></a></figure>
+<figure><a href="scene.html?view=pagoda"><img src="mobile-pagoda.webp" alt="樱花树环绕的三重塔与参道"><figcaption>奈良山寺 ↗<small>樱花与三重塔</small></figcaption></a></figure>
+<figure><a href="scene.html?view=polder"><img src="mobile-polder.webp" alt="花田后方的风车与阶梯山墙"><figcaption>荷兰风车 ↗<small>砖屋与木风车</small></figcaption></a></figure>
+<figure><a href="scene.html?view=egret"><img src="mobile-egret.webp" alt="两只白鹭停在荷花丛旁"><figcaption>荷塘白鹭 ↗<small>临水觅食</small></figcaption></a></figure>
+<figure><a href="scene.html?view=deer"><img src="mobile-deer.webp" alt="参道旁的梅花鹿母子"><figcaption>梅花鹿 ↗<small>母鹿和幼鹿</small></figcaption></a></figure>
+<figure><a href="scene.html?view=cows"><img src="mobile-cows.webp" alt="风车脚下的奶牛和小牛犊"><figcaption>奶牛牧场 ↗<small>黑白花奶牛</small></figcaption></a></figure>
+<figure><a href="scene.html?view=koi"><img src="mobile-koi.webp" alt="锦鲤在荷叶下游动"><figcaption>湖中锦鲤 ↗<small>红白、三色、黄金</small></figcaption></a></figure>
+<figure><a href="scene.html?view=shoal"><img src="mobile-shoal.webp" alt="银色和金色的鱼群游过浅湾"><figcaption>海湾鱼群 ↗<small>沙丁鱼与金纹海鲷</small></figcaption></a></figure>
+<figure><a href="scene.html?view=tulips"><img src="mobile-tulips.webp" alt="近看风车下的花垄"><figcaption>郁金香 ↗<small>八色花田</small></figcaption></a></figure>
+</div>
+<p style="margin-top:16px">横屏实拍　<a href="jiangnan.webp">水乡</a> · <a href="pagoda.webp">山寺</a> · <a href="polder.webp">花田</a> · <a href="koi.webp">锦鲤</a> · <a href="shoal.webp">海鱼</a></p>
 </section>
 <section>
 <h2>沿着山路进内陆</h2>
@@ -124,17 +140,26 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 <table>
 <thead><tr><th>机位</th><th>三角形</th><th>绘制调用</th></tr></thead>
 <tbody>
-<tr><td>丘陵全景</td><td>346,848</td><td>13</td></tr>
-<tr><td>葡萄庄园</td><td>320,752</td><td>19</td></tr>
-<tr><td>七孔石桥</td><td>308,962</td><td>11</td></tr>
-<tr><td>山顶古堡</td><td>271,360</td><td>12</td></tr>
-<tr><td>帆船小镇</td><td>310,036</td><td>11</td></tr>
-<tr><td>飞越山谷 · 起始</td><td>326,057</td><td>13</td></tr>
+<tr><td>江南水乡</td><td>796,933</td><td>47</td></tr>
+<tr><td>奈良山寺</td><td>502,123</td><td>32</td></tr>
+<tr><td>荷兰风车</td><td>396,185</td><td>13</td></tr>
+<tr><td>荷塘白鹭</td><td>298,021</td><td>13</td></tr>
+<tr><td>梅花鹿</td><td>705,916</td><td>41</td></tr>
+<tr><td>奶牛牧场</td><td>486,593</td><td>15</td></tr>
+<tr><td>湖中锦鲤</td><td>280,631</td><td>7</td></tr>
+<tr><td>海湾鱼群</td><td>260,252</td><td>6</td></tr>
+<tr><td>郁金香</td><td>385,263</td><td>10</td></tr>
+<tr><td>丘陵全景</td><td>349,997</td><td>16</td></tr>
+<tr><td>葡萄庄园</td><td>321,142</td><td>19</td></tr>
+<tr><td>七孔石桥</td><td>317,149</td><td>12</td></tr>
+<tr><td>山顶古堡</td><td>271,087</td><td>12</td></tr>
+<tr><td>帆船小镇</td><td>309,967</td><td>11</td></tr>
+<tr><td>飞越山谷 · 起始</td><td>325,979</td><td>13</td></tr>
 <tr><td>环岛飞行 · 起始</td><td>759,095</td><td>26</td></tr>
 <tr><td>海岛 · 晴天</td><td>268,768</td><td>8</td></tr>
-<tr><td>岸边 · 晴天</td><td>527,573</td><td>39</td></tr>
-<tr><td>草地 · 晴天</td><td>679,780</td><td>39</td></tr>
-<tr><td>全景 · 晴天</td><td>987,300</td><td>41</td></tr>
+<tr><td>岸边 · 晴天</td><td>527,691</td><td>39</td></tr>
+<tr><td>草地 · 晴天</td><td>687,918</td><td>40</td></tr>
+<tr><td>全景 · 晴天</td><td>987,309</td><td>41</td></tr>
 <tr><td>风车湾 · 晴天</td><td>417,593</td><td>28</td></tr>
 <tr><td>风车湾 · 阵雨</td><td>420,293</td><td>29</td></tr>
 <tr><td>牧场 · 晴天</td><td>448,922</td><td>28</td></tr>
@@ -143,8 +168,8 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 <tr><td>花径小兔 · 晴天</td><td>538,255</td><td>29</td></tr>
 <tr><td>沙滩小鸭 · 晴天</td><td>354,796</td><td>13</td></tr>
 </tbody></table>
-<p>手机计时　<a href="test.html?view=valley">山谷</a> · <a href="test.html?view=overland">内陆飞行</a> · <a href="test.html?view=island">海面</a> · <a href="test.html?view=grass">草地</a> · <a href="test.html?view=flight">飞行</a> · <a href="test.html?view=kittens">小猫</a> · <a href="test.html?view=rabbits">小兔</a> · <a href="test.html?view=ducks">小鸭</a></p>
-<p>上表为竖屏截图帧的主画面数据，不含阴影和海浪模拟。真机帧率请分别打开<a href="test.html?view=mill">晴天</a>与<a href="test.html?view=mill&amp;weather=rain">阵雨</a>，待画面稳定后，点「信息」里的「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和渲染分辨率。</p>
+<p>手机计时　<a href="test.html?view=jiangnan">水乡</a> · <a href="test.html?view=deer">鹿群</a> · <a href="test.html?view=koi">锦鲤</a> · <a href="test.html?view=shoal">海鱼</a> · <a href="test.html?view=valley">山谷</a> · <a href="test.html?view=overland">内陆飞行</a> · <a href="test.html?view=island">海面</a> · <a href="test.html?view=grass">草地</a> · <a href="test.html?view=flight">飞行</a> · <a href="test.html?view=kittens">小猫</a> · <a href="test.html?view=rabbits">小兔</a> · <a href="test.html?view=ducks">小鸭</a></p>
+<p>上表为竖屏截图帧的主画面数据，统计不含阴影、海浪模拟和鱼群贴图。靠近鱼群时会多绘制一次 512 × 512 的局部贴图。真机帧率请分别打开<a href="test.html?view=mill">晴天</a>与<a href="test.html?view=mill&amp;weather=rain">阵雨</a>，待画面稳定后，点「信息」里的「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和渲染分辨率。</p>
 </details>
 </section>
 <section>
@@ -157,16 +182,17 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 </div>
 <div class="compare">
 <figure><a id="left" href="ref-panorama.png"><img id="a" width="448" style="aspect-ratio:1.6" src="ref-panorama.png" alt="原版"></a><figcaption>v5 原版</figcaption></figure>
-<figure><a id="right" href="release-panorama.png?v=523"><img id="b" width="448" style="aspect-ratio:1.6" src="release-panorama.png?v=523" alt="新版海岸"></a><figcaption>v5.2.3 海岸与丘陵</figcaption></figure>
+<figure><a id="right" href="release-panorama.png?v=524"><img id="b" width="448" style="aspect-ratio:1.6" src="release-panorama.png?v=524" alt="新版海岸"></a><figcaption>v5.2.4 海岸与丘陵</figcaption></figure>
 </div>
 <div id="count" aria-live="polite"></div>
 </section>
 <section id="downloads">
 <h2>下载文件</h2>
-<a href="fused-world-v5.2.3.zip" download>交付版和计时版 ZIP <span>2.60 MB ↓</span></a>
-<a href="scene.html?v=523" download="fused-world-v5.2.3.html">单文件 HTML <span>1.74 MB ↓</span></a>
-<a href="test.html?v=523" download="fused-world-v5.2.3-test.html">计时版 HTML <span>1.75 MB ↓</span></a>
-<a href="v5.2.3-source.zip" download>场景源码和构建工具 <span>1.32 MB ↓</span></a>
+<a href="fused-world-v5.2.4.zip" download>交付版和计时版 ZIP <span>2.63 MB ↓</span></a>
+<a href="scene.html?v=524" download="fused-world-v5.2.4.html">单文件 HTML <span>1.76 MB ↓</span></a>
+<a href="test.html?v=524" download="fused-world-v5.2.4-test.html">计时版 HTML <span>1.76 MB ↓</span></a>
+<a href="v5.2.4-source.zip" download>场景源码和构建工具 <span>1.33 MB ↓</span></a>
+<a href="fused-world-v5.2.3.zip" download>v5.2.3 山谷与海湾 <span>2.60 MB ↓</span></a>
 <a href="fused-world-v5.2.2.zip" download>v5.2.2 环岛飞行 <span>2.58 MB ↓</span></a>
 <a href="fused-world-v5.2.1.zip" download>v5.2.1 海岸小动物 <span>2.55 MB ↓</span></a>
 <a href="fused-world-v5.2.zip" download>v5.2 风车湾 <span>2.52 MB ↓</span></a>
@@ -186,7 +212,7 @@ async function pair(mode){
  for(let m of modeButtons)m.setAttribute('aria-selected',String(m.dataset.mode===mode));
  const a=el('a'),b=el('b');
  a.src=el('left').href='ref-'+mode+'.png';
- b.src=el('right').href='release-'+mode+'.png?v=523';
+ b.src=el('right').href='release-'+mode+'.png?v=524';
  try{
    await Promise.all([a.decode(),b.decode()]);
    if(stamp!==generation)return;

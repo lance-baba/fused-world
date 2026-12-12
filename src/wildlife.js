@@ -161,13 +161,13 @@ function animalGeometry(close) {
   return {ell,tube,plane,make,close,bind(i){current=i}};
 }
 
-function createFamily(site,name,close,{root,depth,noiseTex,shadowUniforms}) {
+function createFamily(site,name,close,{root,depth,noiseTex,shadowUniforms,ground=shoreBed,model}) {
   const V=THREE.Vector3, M=THREE.Matrix4;
   const g=animalGeometry(close),pose=Array.from({length:48},()=>new M()),bones=[],animals=[];
   const scratch=new M(), q=new M(), patches=[];
   const cs=Math.cos(site.yaw),sn=Math.sin(site.yaw);
-  const baseY=shoreBed(site.x,site.z);
-  const bed=(x,z)=>shoreBed(site.x+cs*x+sn*z,site.z+cs*z-sn*x)-baseY;
+  const baseY=ground(site.x,site.z);
+  const bed=(x,z)=>ground(site.x+cs*x+sn*z,site.z+cs*z-sn*x)-baseY;
   function bone(parent,x=0,y=0,z=0){
     const id=bones.length;
     if(id>=pose.length)throw Error('Wildlife pose exceeds uniform palette');
@@ -198,7 +198,8 @@ function createFamily(site,name,close,{root,depth,noiseTex,shadowUniforms}) {
   }
   const scale=new V();
   const ctx={g,bed,bone,animal,contact,base,close};
-  if(name==='kittens')farmCats(ctx);
+  if(model)model(ctx);
+  else if(name==='kittens')farmCats(ctx);
   if(name==='rabbits')meadowRabbits(ctx);
   if(name==='ducks')beachDucks(ctx);
   const uniforms=atmoUniformsGLSL({...shadowUniforms,u_noiseTex:{value:noiseTex},pose:{value:pose}});
@@ -210,7 +211,9 @@ function createFamily(site,name,close,{root,depth,noiseTex,shadowUniforms}) {
     m.matrixAutoUpdate=false;m.updateMatrix();m.frustumCulled=false;
     to.add(m);return m;
   }
-  const mesh=install(root,geometry,new THREE.ShaderMaterial({...options,fragmentShader:animalFragment()}));
+  const mesh=install(root,geometry,new THREE.ShaderMaterial({...options,fragmentShader:model
+    ? HILL_SHADOW+animalFragment().replace('vegShadow(vP+L*.097+N*.044)','hillLight(vP+L*.31+N*.28)')
+    : animalFragment()}));
   const caster=install(depth,geometry,new THREE.ShaderMaterial({...options,colorWrite:false,
     fragmentShader:'void main(){gl_FragColor=vec4(0.);}'}));
   // The 580 m shadow atlas cannot resolve paws. Add soft, small contact shadows.

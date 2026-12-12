@@ -244,6 +244,8 @@ const BS_COAST=BS_BEACH+`
       water.x=max(water.x,mix(-40.,bed,blend*(1.-smoothstep(49.,88.,d))));
       water.y=min(water.y,mix(water.y,d,blend*(1.-smoothstep(49.,91.,d))));
       float sheltered=smoothstep(265.,350.,p.y)*smoothstep(-175.,-65.,p.x)*(1.-smoothstep(300.,510.,p.x));
+      // This freshwater lake has no ocean swell. Fade inside its dry rim.
+      if(p.x< -162. && p.y>398. && p.y<538.)water.a*=.068;
       water.a*=1.-.69*sheltered*(1.-smoothstep(400.,450.,p.y));
     }
     return water;
@@ -299,7 +301,8 @@ const BS_VERTEX=BS_COAST+`
 
 function bottleWaterShader(){
   return ATMO_GLSL_COMMON+PBR_SUN_SHADOW_GLSL+VEG_SHADOW_GLSL+HILL_SHADOW+BS_COAST+`
-  uniform sampler2D s0,s1,s2,foamT,froth,sky;
+  uniform sampler2D s0,s1,s2,foamT,froth,sky,shoalMap;
+  uniform vec3 shoalSite,tapWave;
   varying vec2 base;
   varying vec3 vWorld;
   void main(){
@@ -328,6 +331,11 @@ function bottleWaterShader(){
     vec4 wa=texture2D(froth,base*.037+drift*.6+stir);
     vec2 ub=base*.131-drift*1.7+stir*2.6;
     vec4 wb=texture2D(froth,ub),wx=texture2D(froth,ub+vec2(.014,0.)),wz=texture2D(froth,ub+vec2(0.,.014));
+    if(shoalSite.z>0. && tapWave.z<2.4){
+      vec2 delta=wp.xz-tapWave.xy;
+      float radius=length(delta),wave=radius-tapWave.z*1.68;
+      sl+=delta/max(radius,.02)*sin(wave*27.)*exp(-wave*wave*10.)*.12*(1.-tapWave.z/2.4);
+    }
     vec3 N=normalize(vec3(-sl.x,1.,-sl.y));
     float NoV=dot(N,V);
     if(NoV<.02){N=normalize(N+V*(.02-NoV));NoV=max(dot(N,V),.02);}
@@ -388,6 +396,16 @@ function bottleWaterShader(){
     float sss = crest * (0.15 + toward * 1.5) * (0.25 + lean) * near;
     body += mix(vec3(0.006, 0.12, 0.095), vec3(0.07, 0.13, 0.045), golden) * sunCol * sss * shadow * 0.55;
 
+    if(shoalSite.z>0. && distance(wp.xz,shoalSite.xy)<5.){
+      float travel=max(.08,shoalSite.z+wp.y)/max(-T.y,.4);
+      vec2 fishUv=.5+(wp.xz+T.xz*travel-shoalSite.xy)*vec2(.125,-.125);
+      vec4 fish=texture2D(shoalMap,fishUv);
+      vec2 offset=sun.xz*vec2(.021,-.021);
+      float silhouette=texture2D(shoalMap,fishUv+offset).a;
+      body*=1.-.27*silhouette;
+      vec3 scales=(fish.rgb*exp(-absorb*travel*1.3)*(.52+.11*caustic)+scatter*.045)*down;
+      body=mix(body,scales,fish.a*.93*(1.-smoothstep(12.,18.,dist)));
+    }
     vec3 col = mix(body, refl, F);
 
     // glitter
@@ -434,7 +452,7 @@ function bottleWaterShader(){
 function createBottleWater({renderer,scene,island,shadowUniforms,noise,detail,env,ocean}){
   const fft=bottleFFT(renderer);
   const {d0,d1,d2,s0,s1,s2,t}=fft.uniforms;
-  const uniforms=atmoUniformsGLSL({...shadowUniforms,...INLAND_MAP,d0,d1,d2,s0,s1,s2,t,foamT:fft.foamT,
+  const uniforms=atmoUniformsGLSL({...shadowUniforms,...INLAND_MAP,...SHOAL_UNIFORMS,d0,d1,d2,s0,s1,s2,t,foamT:fft.foamT,
     u_noiseTex:{value:noise},coast:{value:bottleCoast(island)},sky:{value:env},froth:{value:detail},
     amp:{value:new THREE.Vector3()}});
   const mat=new THREE.ShaderMaterial({uniforms,side:THREE.DoubleSide,

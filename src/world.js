@@ -2467,9 +2467,10 @@ function makeOrbit(camera, canvas) {
   }
   function reframe(aspect) {
     // Rotation should keep the animal family in shot without losing an orbit or pinch.
-    const site=HABITATS[FW.view];
-    if(!site)return;
-    const factor=portraitScale(site,aspect)/portraitScale(site,camera.aspect);
+    const site=HABITATS[FW.view],v=LAND_VIEWS[FW.view];
+    if(!site&&!v)return;
+    const fit=a=>site?portraitScale(site,a):clamp((v.fit??.62)/a,1,1.48);
+    const factor=fit(aspect)/fit(camera.aspect);
     state.sph.radius=clamp(state.sph.radius*factor,.42,state.extended ? 2550 : state.land?.active ? 950 : 420);
     apply();
   }
@@ -2489,8 +2490,8 @@ function makeOrbit(camera, canvas) {
     const r = Math.hypot(dx, dy, dz);
     // Keep the whole rotor and steeple in frame on narrow iPhone screens.
     const site=HABITATS[name];
-    document.getElementById('hint').textContent=site ? '轻点小动物 · 拖动环视 · 双指或滚轮缩放' : '拖动旋转 · 滚轮缩放 · 右键/双指平移';
-    const framing=LAND_VIEWS[name] ? .62 : name==='mill' ? .596 : name==='chapel' ? .545 : name==='pasture' ? .535 : 0;
+    document.getElementById('hint').textContent=v.fish ? '轻点水面惊起鱼群 · 拖动环视 · 双指缩放' : site||v.fauna ? '轻点小动物 · 拖动环视 · 双指或滚轮缩放' : '拖动旋转 · 滚轮缩放 · 右键/双指平移';
+    const framing=LAND_VIEWS[name] ? (v.fit??.62) : name==='mill' ? .596 : name==='chapel' ? .545 : name==='pasture' ? .535 : 0;
     state.sph.radius = r*(site ? portraitScale(site,camera.aspect) : clamp(framing/camera.aspect,1,1.48));
     state.sph.phi = Math.acos(Math.min(1, Math.max(-1, dy / r)));
     state.sph.theta = Math.atan2(dx, dz);
@@ -2942,7 +2943,7 @@ window.__fusedBoot = async (stage, tick) => {
     ATMO.u.cloudShift.value.y += dt * weather.wind * 0.00017;
     flight.update(dt);
     life.update(camera,dt);
-    land.update(camera);
+    land.update(camera,dt);
     ATMO.ridgesFollow(camera.position);
     sky.dome.position.copy(camera.position);
     sky.mat.uniforms.u_pixel.value = (Math.tan((camera.fov * Math.PI) / 360) * 2) / Math.max(1, renderer.domElement.height);

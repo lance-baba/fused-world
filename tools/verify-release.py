@@ -34,9 +34,9 @@ def artifacts():
     for path in DOCS.glob('*.zip'):
         with ZipFile(path) as archive:
             assert archive.testzip() is None, path
-    with ZipFile(DOCS / 'fused-world-v5.2.3.zip') as archive:
+    with ZipFile(DOCS / 'fused-world-v5.2.4.zip') as archive:
         for name, suffix in [('scene', ''), ('test', '-test')]:
-            assert archive.read(f'fused-world-v5.2.3{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
+            assert archive.read(f'fused-world-v5.2.4{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
     # The originals stay immutable across intentional changes to the sea and terrain.
     originals = {
         'panorama': '8a906c4f17dd178d9b4025d519dbc1ec688eaafb59f05cad1b49f884e479822e',
@@ -115,6 +115,53 @@ def reference_run():
             assert result[:2] == [view,weather] and result[2] > 0
         # None of the old scenic cameras should have built the new geometry.
         assert page.evaluate("__fw.life.wildlife.groups.every(g=>!g.active&&!g.near&&!g.far)")
+        # New scenic cameras activate the district and frame on portrait phones.
+        for view in ('jiangnan', 'pagoda', 'polder', 'tulips', 'egret', 'deer', 'cows', 'koi', 'shoal'):
+            result = page.evaluate("""view=>{
+                document.querySelector('[data-view="'+view+'"]').click();
+                __fw.step();
+                const {land,camera}=__fw;
+                const site=land.regions.sites.find(s=>s.name===view && s.active);
+                const p=site?.family.animals[0].center.clone().project(camera);
+                return [FW.view,land.active,land.regions.fish.active,
+                    site?.family.animals.length,p&&[(1+p.x)*201,(1-p.y)*437]];
+            }""", view)
+            print(result, flush=True)
+            assert result[:2] == [view, True]
+            fish = view in ('koi', 'shoal')
+            # The egret perches beside the koi pond. Its orbit can include the school.
+            if view == 'egret':
+                assert result[2] in (None, 'koi')
+            else:
+                assert result[2] == (view if fish else None)
+            if fish:
+                # Dragging and orbiting must not disturb the school.
+                page.mouse.move(201,437)
+                page.mouse.down()
+                page.mouse.move(225,437)
+                page.mouse.move(201,437)
+                page.mouse.up()
+                assert page.evaluate("__fw.land.regions.fish.tapped<0")
+                page.touchscreen.tap(201,437)
+                assert page.evaluate("__fw.land.regions.fish.tapped>=0")
+                assert page.evaluate("""()=>{
+                    __fw.step();
+                    return __fw.renderer.getRenderTarget()===null &&
+                        !__fw.land.regions.sites.some(s=>s.active);
+                }""")
+            if view in ('egret', 'deer', 'cows'):
+                assert result[3] == (2 if view == 'egret' else 3)
+                x,y = result[4]
+                assert 0 < x < 402 and 0 < y < 874
+                page.touchscreen.tap(x,y)
+                assert page.evaluate("""name=>__fw.land.regions.sites
+                    .find(s=>s.name===name).family.animals[0].tapped>=0""",view)
+        assert page.evaluate("""()=>{
+            const f=__fw;
+            f.setView('island');f.step();
+            return !f.land.regions.fish.active &&
+                f.land.regions.sites.every(s=>!s.active && !s.family.mesh.visible);
+        }""")
         for view, count in [('kittens', 2), ('rabbits', 3), ('ducks', 5)]:
             points, tris, calls, detail = page.evaluate("""name=>{
                 document.querySelector('[data-view="'+name+'"]').click();

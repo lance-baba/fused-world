@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>融合世界 v5.2.3 · SDF 海岛</title><link rel="icon" href="data:,">
+<title>融合世界 v5.2.4 · SDF 海岛</title><link rel="icon" href="data:,">
 <style>
   html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0b0e12; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
   #gl { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
@@ -105,8 +105,14 @@ window.addEventListener('unhandledrejection', function (e) {
   </div>
 </div>
 <div id="panel" style="display:none">
-  <div id="panelhead"><h1>融合世界 · v5.2.3</h1><button id="panelhide" type="button" title="收起信息栏">收起 ›</button></div>
+  <div id="panelhead"><h1>融合世界 · v5.2.4</h1><button id="panelhide" type="button" title="收起信息栏">收起 ›</button></div>
   <div class="row scenic" style="grid-template-columns:1fr"><button data-view="flight" id="flyStart">水上飞机 · 环岛飞行</button></div>
+  <h2>各地风物</h2>
+  <div class="row scenic" style="grid-template-columns:repeat(3,1fr)">
+    <button data-view="jiangnan">江南水乡</button><button data-view="egret">荷塘白鹭</button><button data-view="koi">湖中锦鲤</button>
+    <button data-view="pagoda">奈良山寺</button><button data-view="deer">梅花鹿</button><button data-view="shoal">海湾鱼群</button>
+    <button data-view="polder">荷兰风车</button><button data-view="tulips">郁金香</button><button data-view="cows">奶牛牧场</button>
+  </div>
   <h2>内陆漫游</h2>
   <div class="row scenic" style="grid-template-columns:repeat(3,1fr)">
     <button data-view="valley">丘陵全景</button><button data-view="manor">葡萄庄园</button>

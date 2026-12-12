@@ -1,6 +1,15 @@
 // Beyond the original pasture. Distances, heights and placements use metres.
 // The new patch overlaps the old beach only under the original tree line.
 const LAND_VIEWS={
+  jiangnan:{pos:[-279,5.8,446],tgt:[-257.8,4.12,421.6],fit:.64},
+  pagoda:{pos:[282.3,31.5,557],tgt:[280,35,522],fit:.49},
+  polder:{pos:[282,20.4,263],tgt:[298.95,25.8,224],fit:.66},
+  tulips:{pos:[282.5,14.58,246],tgt:[285,14.65,233],fit:.52},
+  deer:{pos:[281.7,26.56,539.2],tgt:[281,25.78,536],fit:.66,fauna:true},
+  cows:{pos:[312.3,16,242.4],tgt:[311.07,15.06,237],fit:.68,fauna:true},
+  egret:{pos:[-268.48,1.62,426.9],tgt:[-269.34,.85,424.5],fauna:true},
+  koi:{pos:[-265.6,4.2,430.6],tgt:[-266,0,429],fish:true},
+  shoal:{pos:[-19,4.4,301],tgt:[-20,0,299],fish:true},
   valley:{pos:[296,153,172],tgt:[-54,15,397]},
   bridge:{pos:[137,13,332],tgt:[76,7,351]},
   manor:{pos:[-98,31,275],tgt:[-114,23,229]},
@@ -80,6 +89,9 @@ function inlandHeight(x,z,d){
   const quay=Math.max(Math.abs(x-160)-40,Math.abs(z-415)-13,405-z);
   shelf(quay,0,14,3.9*sstepGL(0,11,-d));
   if(z<306&&z>206&&x< -46&&x> -181)h+=(20-h)*(1-sstepGL(0,10,Math.max(217-z,z-239,-155-x,x+91)));
+  shelf(Math.max(Math.abs(x-280)-27,Math.abs(z-526)-24),0,16,25);
+  shelf(Math.max(Math.abs(x-298)-34,Math.abs(z-230)-23),0,18,14);
+  if(z<420)shelf(Math.max(Math.abs(x+265)-34,Math.abs(z-408)-6),0,6,2.15*sstepGL(0,6,-d));
   // Blend across the dry overlap only. Preserve every original tree root.
   if(z<195&&Math.abs(x)<216){
     const w=sstepGL(160,195,z),v=sstepGL(164,208,Math.abs(x));
@@ -203,6 +215,14 @@ function inlandGround(uniforms){
       albedo=mix(albedo,vec3(.38,.32,.22)*(.43+gravel.g),1.-smoothstep(-.8,.3,port+grit.r));
       float court=max(abs(p.x+114.)-22.,abs(p.y-230.)-11.);
       albedo=mix(albedo,vec3(.38,.31,.19)*(.43+gravel.g),1.-smoothstep(-.8,.3,court+grit.r));
+      vec2 temple=p-vec2(280.,522.);
+      float paving=min(max(abs(temple.x)-1.85,abs(temple.y-10.)-19.),length(temple)-8.);
+      albedo=mix(albedo,vec3(.37,.307,.205)*(.47+gravel.g),1.-smoothstep(-.7,.4,paving+grit.g*.5));
+      vec2 farm=p-vec2(298.,230.);
+      float pasture=max(abs(farm.x)-30.,abs(farm.y)-20.);
+      albedo=mix(albedo,vec3(.117,.165,.034)*(.43+grass.g),1.-smoothstep(-2.,1.,pasture));
+      float path=min(abs(farm.x)-1.,abs(farm.y+3.)-1.);
+      albedo=mix(albedo,vec3(.38,.26,.15)*(.41+gravel.g),(1.-smoothstep(-.2,.28,path+grit.g*.4))*(1.-smoothstep(-3.,0.,pasture)));
       float track=map.b*12.75+.7*(grit.r-.5);
       float ruts=abs(track-.94);
       vec3 chalk=mix(vec3(.32,.223,.12),vec3(.61,.467,.286),smoothstep(.54,1.13,grit.r+.45-ruts*.58));
@@ -535,7 +555,7 @@ function createInland({scene,renderer,builders,noiseTex,foliage,detail}){
       #endif
       gl_Position=projectionMatrix*modelViewMatrix*p;
     }`,fragmentShader:'void main(){gl_FragColor=vec4(0.);}'});
-  let built=false,active=false,lastSun,rt,field,terrain;
+  let built=false,active=false,lastSun,rt,field,terrain,regions;
   root.name='内陆丘陵';scene.add(root);
   function surface(mode){
     // Reuse the coast's limewash, clay roof, masonry and warm window materials.
@@ -586,6 +606,7 @@ function createInland({scene,renderer,builders,noiseTex,foliage,detail}){
     terrain=put(field.g,inlandGround(uniforms));
     inlandBuildings(builders,field.bed,put);
     inlandPlants(builders,field.bed,field.road,(g,group,near,id)=>{
+      group=group.filter(([x,y,z])=>!inGarden(x,z));
       const count=group.length;
       const m=new THREE.InstancedMesh(g,leaf,count);
       m.frustumCulled=false;m.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -607,21 +628,26 @@ function createInland({scene,renderer,builders,noiseTex,foliage,detail}){
       }
       lists.push({m,source,colors,tint,group,near,cut:id===3?57:id===2?111:125});
     });
+    regions=createRegions({root,depth,builders,renderer,ground:field.bed,put,stone,leaf,noiseTex});
     built=true;
   }
   function enable(on){
     if(on&&!built)build();
+    if(!on)regions?.hide();
     active=root.visible=on;last.identity();
     INLAND_MAP.withLand.value=Number(on);
     document.getElementById('withLand').checked=on;
   }
-  function update(camera){
+  function update(camera,dt){
     if(!active)return;
     camera.updateMatrixWorld();
     const m=camera.matrixWorld.elements;
     const maxZ=-m[10]+Math.tan(camera.fov*Math.PI/360)*(camera.aspect*Math.abs(m[2])+Math.abs(m[6]));
     root.visible=camera.position.z>80||maxZ>0;
-    if(!root.visible)return;
+    if(!root.visible){regions.hide();return}
+    view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    if(!last.equals(view))planes.setFromProjectionMatrix(view);
+    regions.update(camera,dt,planes);
     // Separate, cached shadow projection. The original moving tree shadow camera
     // remains centred on the beach and never redraws the whole countryside.
     const sun=ATMO.u.lightDir.value;
@@ -634,9 +660,8 @@ function createInland({scene,renderer,builders,noiseTex,foliage,detail}){
       try{renderer.setRenderTarget(rt);renderer.clear();renderer.render(depth,light)}
       finally{renderer.setRenderTarget(target)}
     }
-    view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     if(last.equals(view))return;
-    last.copy(view);planes.setFromProjectionMatrix(view);
+    last.copy(view);
     terrain.geometry=camera.position.z<83?field.far:field.g;
     for(const {m,source,colors,tint,group,near,cut} of lists){
       let k=0;
@@ -654,6 +679,6 @@ function createInland({scene,renderer,builders,noiseTex,foliage,detail}){
       if(k){m.instanceMatrix.needsUpdate=true;tint.needsUpdate=true}
     }
   }
-  return {enable,update,root,total,get active(){return active},
+  return {enable,update,root,total,get regions(){return regions},get active(){return active},
     bed:(x,z)=>active?field.bed(x,z):0};
 }

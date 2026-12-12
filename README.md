@@ -1,6 +1,18 @@
-# 融合世界 v5.2.3 · 山谷与海湾
+# 融合世界 v5.2.4 · 各地风物
 
-[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.2.3.zip)
+[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.2.4.zip)
+
+## 各地风物
+
+[![花田背后的风车与砖屋](docs/polder.webp)](https://lance-baba.github.io/fused-world/scene.html?view=polder)
+
+| 地点 | 建筑和植物 | 近距离观察 |
+| --- | --- | --- |
+| [中国江南](https://lance-baba.github.io/fused-world/scene.html?view=jiangnan) | 马头墙、木格窗、沿湖水亭、垂柳与荷花 | [白鹭](https://lance-baba.github.io/fused-world/scene.html?view=egret) · [锦鲤](https://lance-baba.github.io/fused-world/scene.html?view=koi) |
+| [日本奈良风格山寺](https://lance-baba.github.io/fused-world/scene.html?view=pagoda) | 三重塔、山门、参道石灯与樱花 | [梅花鹿](https://lance-baba.github.io/fused-world/scene.html?view=deer) |
+| [荷兰花田](https://lance-baba.github.io/fused-world/scene.html?view=polder) | 八角木风车、阶梯山墙与花垄 | [奶牛](https://lance-baba.github.io/fused-world/scene.html?view=cows) · [郁金香](https://lance-baba.github.io/fused-world/scene.html?view=tulips) |
+
+三处聚落取材自各地的建筑与自然景观，坐落在同一座虚构岛屿。打开「信息 → 各地风物」切换九个机位。轻点动物，它会转头看你。轻点锦鲤池或[海湾鱼群](https://lance-baba.github.io/fused-world/scene.html?view=shoal)附近的水面，鱼群会随波纹散开，再慢慢聚拢。
 
 [![沿着海湾飞向山顶古堡](docs/overland.webp)](https://lance-baba.github.io/fused-world/scene.html?view=overland)
 
@@ -14,8 +26,8 @@
 |:---:|:---:|
 | ![石桥与水道](docs/bridge.webp) | ![古堡的塔楼](docs/fort.webp) |
 
-- 按 2 米网格，在平均海平面上从风车湾向四邻连通区域采样。连片陆地投影面积从约 78,408 平方米增至 522,756 平方米，约为原来的 6.67 倍。该估算不计对面的 SDF 海岛、外岛和水面。
-- 新增的坡地种有 886 株松树、943 株橄榄树和低灌木、68 株柏树和 798 株葡萄藤。近景复用 Golden Line 的枝叶图集。远处使用简化树冠，背向陆地时跳过整片丘陵的绘制。山谷单独缓存静态阴影，日照方向变化时更新。
+- 按 2 米网格，在平均海平面上从风车湾向四邻连通区域采样。连片陆地投影面积从约 78,408 平方米增至 522,812 平方米，约为原来的 6.67 倍。该估算不计对面的 SDF 海岛、外岛和水面。
+- 新增的坡地种有 869 株松树、936 株橄榄树和低灌木、68 株柏树和 798 株葡萄藤。近景复用 Golden Line 的枝叶图集。远处使用简化树冠，背向陆地时跳过整片丘陵的绘制。山谷单独缓存静态阴影，日照方向变化时更新。
 - 默认开启扩展陆地，潮汐水道使用主世界的 Bottle Sea 海面。选择 NSO 时隐藏内陆，重新选内陆机位会切回 Bottle Sea。通过 [关闭内陆的入口](https://lance-baba.github.io/fused-world/scene.html?land=0) 可跳过地形生成，保留上一版的海岸和 15 航点巡航。
 
 [![山谷全景](docs/valley.webp)](https://lance-baba.github.io/fused-world/scene.html?view=valley)
@@ -67,11 +79,11 @@
 
 相机裁剪使用更细的索引分组。水面和泡沫层跳过埋在干燥陆地下方的网格。建筑按街区合并，羊群使用实例化，花草按距离隐藏，建筑、风车、柏树和羊共用原有阴影贴图。帧率较低时会减少雨丝。
 
-v5.2.3 的云端 Chromium 竖屏截图帧为 402 × 874，DPR 1。飞行起始帧 759,095 个三角形、26 次主画面调用，海岛 268,768 个、8 次，草地 679,780 个、39 次。内陆飞行起始帧为 326,057 个、13 次，七孔石桥 308,962 个、11 次。几何统计不包含离屏阴影、波浪模拟、内存与像素着色成本。新海面每帧另有 19 次离屏绘制。尚无 iPhone 16 Pro 真机帧率结论。
+v5.2.4 的云端 Chromium 竖屏截图帧为 402 × 874，DPR 1。飞行起始帧 759,095 个三角形、26 次主画面调用，海岛 268,768 个、8 次，草地 687,918 个、40 次。内陆飞行起始帧为 325,979 个、13 次，七孔石桥 317,149 个、12 次。几何统计不包含离屏阴影、波浪模拟、内存与像素着色成本。新海面每帧另有 19 次离屏绘制。鱼群进入视野且相距不足 18 米时，另绘制一张 512 × 512 局部贴图。尚无 iPhone 16 Pro 真机帧率结论。
 
-验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归保留 v5 原图哈希，并分别校验默认画面与 v5.2.3 截图、关闭内陆与 v5.2.2 截图的一致性。
+验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归保留 v5 原图哈希，并分别校验默认画面与 v5.2.4 截图、关闭内陆与 v5.2.2 截图的一致性。
 
-单文件从 v5.2.2 的 1,725,400 字节增至约 1.74 MB。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.2.2.zip) · [v5.1 历史对照图](https://lance-baba.github.io/fused-world/v5.1-proof.zip)
+单文件从 v5.2.3 的 1,743,488 字节增至 1,760,510 字节。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.2.3.zip) · [v5.1 历史对照图](https://lance-baba.github.io/fused-world/v5.1-proof.zip)
 
 ## 开发
 
@@ -87,6 +99,8 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory docs
 
 - `src/shell.html` 控制面板、解压与渲染入口。五段 JavaScript 按 `build.py` 中的顺序拼接。
 - `src/world.js` 场景、岛体、相机、植被、可见性和扩展。树木数据在 `src/trees.bin`。
+- `src/regions.js` 包含三个地区的建筑、植被和动物。窗格和枝叶按距离隐藏，郁金香按花垄实例化，动物靠近后才建立关节模型。
+- `src/fish.js` 驱动淡水与海湾两组鱼，使用曲线控制游姿。鱼的颜色和轮廓在俯视相机下合批绘制，水面沿折射方向采样，叠加吸收、焦散、反射和泡沫。只支持从水上观察。
 - `src/inland.js` 用同一套地形采样生成岸距、道路、地表、植被与建筑基座。`tools/check-inland.js` 校验大陆连通面积、水道和桥头高程。
 - `src/bottle-water.js` 负责海浪频谱、GPU 逆变换、主岛岸距与海面材质。`src/flight.js` 包含飞机模型、驾驶、航点和镜头。
 - `src/coastal-life.js` 负责新增建筑、牧场和动物的几何、光照与动画。`src/weather.js` 负责天气参数、海面散射与降雨。

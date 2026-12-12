@@ -1,7 +1,7 @@
-融合世界 v5.2.3 · SDF 海岛
+融合世界 v5.2.4 · SDF 海岛
 
-fused-world-v5.2.3.html 是单文件交付版。
-fused-world-v5.2.3-test.html 是同一场景加上 15 秒计时工具。
+fused-world-v5.2.4.html 是单文件交付版。
+fused-world-v5.2.4-test.html 是同一场景加上 15 秒计时工具。
 
 iPhone 建议用 Safari 打开 https://lance-baba.github.io/fused-world/
 iOS「文件」应用的预览可能不会执行网页脚本。可将此 ZIP 下载至「文件」留存。
@@ -9,6 +9,13 @@ iOS「文件」应用的预览可能不会执行网页脚本。可将此 ZIP 下
 
 进入测试版后点「信息」中的「测试 15 秒」，保持页面在前台。测试结束会显示平均 FPS、P95 帧时及起始和结束分辨率。
 主场景使用 WebGL2，默认海面移植自 Bottle Sea。「信息 → 海洋」可以切换到原海洋 NSO。Bottle Sea 原版是独立的 WebGPU 场景。
+
+v5.2.4 从「信息 → 各地风物」切换九个新机位。轻点白鹭、梅花鹿或奶牛，观察它们的反应。轻点鱼群附近的水面，鱼会散开再聚拢。
+江南水乡 https://lance-baba.github.io/fused-world/scene.html?view=jiangnan
+奈良山寺 https://lance-baba.github.io/fused-world/scene.html?view=pagoda
+荷兰风车 https://lance-baba.github.io/fused-world/scene.html?view=polder
+湖中锦鲤 https://lance-baba.github.io/fused-world/scene.html?view=koi
+海湾鱼群 https://lance-baba.github.io/fused-world/scene.html?view=shoal
 
 v5.2.3 在「信息 → 内陆漫游」可选丘陵全景、葡萄庄园、七孔石桥、山顶古堡、帆船小镇。选择「飞越山谷」直接空中游览。扩展陆地默认打开，选择原海洋 NSO 时暂停显示，返回 Bottle Sea 可恢复。
 内陆飞行 https://lance-baba.github.io/fused-world/scene.html?view=overland
