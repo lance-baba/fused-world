@@ -1,0 +1,115 @@
+"""Play through all four goals with real input and accelerated simulation."""
+import os
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1] / 'docs/windvale'
+flags = ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader',
+         '--use-angle=swiftshader', '--use-vulkan=swiftshader',
+         '--enable-features=Vulkan', '--disable-gpu-watchdog']
+
+
+def play(browser, base, gl):
+    page = browser.new_page(viewport={'width': 393, 'height': 852}, has_touch=True)
+    errors = []
+    page.on('pageerror', lambda ex: errors.append(str(ex)))
+    page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+    page.goto(base + '?inspect' + ('&backend=webgl2' if gl else ''))
+    js = page.evaluate
+    tap = lambda name: page.locator('#' + name).tap()
+
+    def ready():
+        page.wait_for_function('window.wv || document.getElementById("problem").textContent', timeout=60000)
+        assert not page.locator('#problem').text_content(), page.locator('#problem').text_content()
+        assert js('!!wv.renderer.isWebGPU') == (not gl)
+
+    ready()
+    tap('settings')
+    tap('effects')
+    tap('music')
+    tap('dusk')
+    tap('quality')
+    tap('close')
+    tap('jump')
+    assert js('wv.s.air && !wv.s.glide')
+    tap('jump')
+    assert js('wv.s.glide')
+    js('wv.advance(.45)')
+    tap('jump')
+    js('wv.advance(2)')
+    assert js('!wv.s.air')
+    tap('chart')
+    assert page.locator('#pins button').count() == 4
+    tap('home')
+    # Simulate holding the joystick during the first steps.
+    pad = page.locator('#pad').bounding_box()
+    page.mouse.move(pad['x'] + pad['width']/2, pad['y'] + 10)
+    page.mouse.down()
+    js('wv.advance(.5)')
+    page.mouse.up()
+    assert js('wv.s.z < 52')
+    for goal in range(4):
+        page.keyboard.down('w')
+        report = js('''i=>{
+          const {s,goals}=wv, g=goals[i];
+          let swim=0,climb=0,n=0;
+          for(;n<4500;n++){
+            wv.orbit(Math.atan2(g.x-s.x,s.z-g.z),.1);
+            wv.advance(1/90);
+            if(s.swimming)swim++;
+            if(s.climb)climb++;
+            if(Math.hypot(g.x-s.x,g.z-s.z)<4.65&&!document.querySelector('#action').hidden)break;
+          }
+          wv.frame(1/90);
+          return {goal:g.title,n,swim,climb,x:s.x,z:s.z};
+        }''', goal)
+        page.keyboard.up('w')
+        print(report, flush=True)
+        assert report['n'] < 4500
+        if goal == 2:
+            assert report['swim'] and report['climb']
+        if goal % 2:
+            tap('action')
+        else:
+            page.keyboard.press('e')
+        assert js('wv.save.mask') == min(7, 2**(goal+1)-1)
+    assert js('wv.save.done && wv.s.y===53')
+    js('wv.frame(.025)')
+    assert not errors, errors
+    page.reload()
+    ready()
+    assert js('wv.save.done')
+    tap('chart')
+    page.locator('#pins button').first.tap()
+    js('wv.frame(.016)')
+    tap('action')
+    js('wv.advance(.75)')
+    assert js('wv.s.air && wv.s.y>16')
+    tap('settings')
+    tap('reset')
+    assert js('wv.save.done')
+    tap('reset')
+    assert not js('wv.save.mask || wv.save.done')
+    assert not errors, errors
+    page.close()
+
+
+with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=root)) as server, sync_playwright() as p:
+    Thread(target=server.serve_forever, daemon=True).start()
+    url = f'http://127.0.0.1:{server.server_port}/'
+    browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'), args=flags)
+    for gl in (False, True):
+        play(browser, url, gl)
+        print('WebGL2' if gl else 'WebGPU', 'OK', flush=True)
+    page = browser.new_page(viewport={'width': 852, 'height': 393}, has_touch=True)
+    page.goto(url)
+    page.wait_for_selector('#load', state='hidden', timeout=60000)
+    assert page.locator('#fail').is_hidden()
+    page.locator('#settings').tap()
+    assert 'WebGPU' in page.locator('#device').text_content()
+    page.locator('#close').tap()
+    browser.close()
+    server.shutdown()

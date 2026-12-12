@@ -1,0 +1,352 @@
+const el=id=>document.getElementById(id),canvas=el('gl');
+const storeKey='windvale-0.1-bells',goals=[...sites,summit];
+let save={mask:0,done:false};
+try{
+  const p=JSON.parse(localStorage.getItem(storeKey));
+  if(p&&Number.isInteger(p.mask)&&p.mask>=0&&p.mask<=7)save={mask:p.mask,done:p.mask===7&&p.done===true};
+}catch{}
+const write=()=>{try{localStorage.setItem(storeKey,JSON.stringify(save))}catch{}};
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,1,.065,840);
+const s={active:true,x:0,y:24,z:54,vy:0,face:0,time:0,phase:0,motion:0,air:false,running:false,swimming:false,glide:false,climb:false,energy:1};
+let renderer,world,traveller,wing,sound,aim=firstGoal(),paused=false,yaw=0,pitch=.091,zoom=6.4;
+let auto=true,scale=1,fps=0,low=0,notice=0,elapsed=0,steps=0,last=0,dusk=false,exhausted=false;
+const keys=new Set(),touch={x:0,y:0},look=new Map();
+let flightZoom=0,padID=null,sprint=false,near=-1,legs=0;
+function firstGoal(){const i=sites.findIndex((v,j)=>!(save.mask&1<<j));return i<0?3:i}
+function lit(i){return i===3?save.done:!!(save.mask&1<<i)}
+function message(t){label('notice',t);notice=3;el('notice').hidden=false}
+function resize(){
+  camera.aspect=innerWidth/innerHeight;
+  camera.fov=camera.aspect<.8?61:54;camera.updateProjectionMatrix();
+  renderer.setPixelRatio(min(1.65,devicePixelRatio,1720/max(innerWidth,innerHeight))*scale);
+  renderer.setSize(innerWidth,innerHeight);
+}
+function place(p){
+  const z=p.z+(p===spawn?0:3.6);
+  Object.assign(s,{x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,swimming:false,glide:false,climb:false,motion:0});
+  flightZoom=0;yaw=0;pitch=.091;exhausted=false;legs=0;near=-1;
+}
+function action(){
+  if(near<0||s.air||paused)return;
+  if(lit(near)){
+    if(near===3){skyLanding();return}
+    // The lift launches from the open, south-facing apron, clear of the bell.
+    const site=sites[near];
+    place(site);yaw=Math.atan2(goals[aim].x-s.x,s.z-goals[aim].z);
+    s.face=yaw;s.air=true;s.vy=24;
+    message('乘风而起 · 再按跳跃滑翔');return;
+  }
+  if(near===3){
+    if(save.mask!==7){message('还有风铃未响');return}
+    save.done=true;aim=3;message('风起云冠 · 旅程完成');
+  }else{
+    save.mask|=1<<near;
+    message(sites[near].title+' · 风铃已醒');
+    aim=firstGoal();
+  }
+  ringBell(near);write();hud();
+  if(near===3)skyLanding();
+}
+function skyLanding(){
+  place(summit);
+  Object.assign(s,{x:5,y:53,z:-109,face:PI});
+  yaw=PI;pitch=.245;aim=3;hud();
+}
+function jump(){
+  if(paused||s.swimming)return;
+  if(s.air){
+    if(!exhausted&&s.energy>.035){
+      s.glide=!s.glide;
+      if(s.glide)s.vy=clamp(s.vy*.33,-1.35,2);
+    }
+  }else if(!s.climb){
+    s.vy=6.8;s.air=true;
+  }
+}
+function move(dt){
+  const k=c=>Number(keys.has(c));
+  let dx=touch.x+k('KeyD')-k('KeyA')+k('ArrowRight')-k('ArrowLeft');
+  let dz=touch.y+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown');
+  const push=clamp(hypot(dx,dz),0,1);
+  s.time+=dt;
+  if(s.energy<.001){exhausted=true;s.glide=false}
+  if(s.energy>.25)exhausted=false;
+  const boost=(sprint||k('ShiftLeft')||k('ShiftRight'))&&!exhausted;
+  s.running=!!(boost&&push&&!s.air&&!s.swimming);
+  const dir=push>.04?yaw+Math.atan2(dx,dz):s.glide?yaw:s.face;
+  s.face+=Math.atan2(sin(dir-s.face),cos(dir-s.face))*(1-exp(-dt*(s.glide?5:17)));
+  const x=s.x,z=s.z;
+  const speed=s.glide?10.6:s.swimming?3.35:s.running?8.5:4.55;
+  const travel=dt*speed*(s.glide?1:push);
+  let vx=sin(dir)*travel,vz=-cos(dir)*travel;
+  const up=(bed(x+vx,z+vz)-bed(x,z))/max(.0001,travel);
+  s.climb=!s.air&&!s.swimming&&up>.93&&push>.04;
+  if(s.climb&&s.y>38)s.climb=false;
+  if(s.climb){
+    const factor=exhausted?0:min(1,2.6/(up*speed));
+    vx*=factor;vz*=factor;
+  }
+  let nx=clamp(x+vx,-172,172),nz=clamp(z+vz,-172,172);
+  for(const p of barriers){
+    if(s.y<(p.bottom??-Infinity)||abs(nx-p.x)>p.r+.26||abs(nz-p.z)>p.r+.26||s.y>p.top+.25)continue;
+    const ax=nx-p.x,az=nz-p.z,d=hypot(ax,az),r=p.r+.235;
+    if(d<r&&d>.0001){nx=p.x+ax*r/d;nz=p.z+az*r/d}
+  }
+  s.x=nx;s.z=nz;
+  const distance=hypot(nx-x,nz-z),ground=surface(nx,nz,s.y);
+  const was=s.swimming;
+  if(!was&&!s.air&&s.y-ground>.13){s.air=true;s.climb=false}
+  if(s.air){
+    s.vy=max(s.glide?-1.64:-28,s.vy-dt*(s.glide?7:17.2));s.y+=dt*s.vy;
+    if(s.y<=max(ground,0)){s.air=s.glide=false;s.vy=0}
+  }
+  s.swimming=!s.air&&ground<-.89;
+  if(!s.air)s.y=s.swimming?0:ground;
+  if(was!==s.swimming)sound.cue('splash');
+  if(!s.air){
+    s.phase+=distance*(s.running?1.97:2.88);
+    if(floor(s.phase/PI)!==legs){
+      legs=floor(s.phase/PI);
+      sound.cue(s.swimming||s.y<.09?'water':road(nx,nz)<.91?'sand':'grass');
+    }
+  }
+  const drain=s.glide?.085:s.climb&&!exhausted?.125:s.running?.071:0;
+  s.energy=clamp(s.energy+(drain?-drain:s.air?0:.226)*dt,0,1);
+  s.motion+=(min(1,distance/(dt*speed)) -s.motion)*(1-exp(-dt*14));
+  near=goals.findIndex(a=>hypot(s.x-a.x,s.z-a.z)<4.65&&abs(s.y-bed(a.x,a.z))<2.2);
+}
+function view(){
+  const d=mix(zoom,max(zoom+2.15,6.47/camera.aspect),flightZoom),tx=s.x,ty=s.y+(s.swimming?.48:1.18),tz=s.z;
+  const dx=-sin(yaw)*cos(pitch),dz=cos(yaw)*cos(pitch),dy=sin(pitch);
+  let radius=d;
+  for(let h=.55;h<d;h+=.21){
+    const x=tx+h*dx,z=tz+h*dz;
+    if(ty+h*dy<max(.23,surface(x,z,ty)+.29)){radius=max(1.18,h-.23);break}
+  }
+  for(const p of barriers){
+    const rx=p.x-tx,rz=p.z-tz;
+    if(ty<(p.bottom??-Infinity)||abs(rx)>d+p.r||abs(rz)>d+p.r)continue;
+    const h=(rx*dx+rz*dz)/max(.01,dx*dx+dz*dz);
+    if(h<=0||h>radius+p.r||ty+dy*h>p.top)continue;
+    const side2=(rx-h*dx)**2+(rz-h*dz)**2;
+    if(side2<(p.r+.16)**2)radius=min(radius,max(1.2,h-Math.sqrt((p.r+.16)**2-side2)));
+  }
+  const cx=tx+dx*radius,cz=tz+dz*radius;
+  camera.position.set(cx,max(.34,surface(cx,cz,ty)+.32,ty+dy*radius),cz);
+  camera.lookAt(tx,ty,tz);
+}
+function label(id,value){const node=el(id);if(node.textContent!==value)node.textContent=value}
+function hud(){
+  const count=(save.mask&1)+((save.mask>>1)&1)+((save.mask>>2)&1);
+  label('goal',save.done?'云冠已醒 · 自由漫游':count===3?'前往云冠':'唤醒风铃　'+count+' / 3');
+  const a=goals[aim],d=hypot(a.x-s.x,a.z-s.z);
+  label('dest',a.title);label('range',Math.round(d)+' m');
+  el('bearing').style.transform='rotate('+(Math.atan2(a.x-s.x,s.z-a.z)-yaw)+'rad)';
+  el('heading').hidden=save.done&&aim===3;
+  label('jumpLabel',s.glide?'收翼':s.air?'滑翔':s.climb?'攀爬':s.swimming?'游泳':'跳跃');
+  el('action').hidden=near<0||s.air;
+  label('action',near===3?(save.done?'登上浮岛':'鸣响云冠'):lit(near)?'乘风起飞':'敲响风铃');
+  el('energy').hidden=s.energy>.998;
+  el('stamina').style.transform='scaleX('+s.energy+')';
+  el('stamina').style.background=exhausted?'#ffad56':'#aeffbb';
+  el('notice').hidden=notice<=0;
+}
+function frame(dt){
+  if(paused)return;
+  notice-=dt;
+  for(let n=Math.ceil(dt*90),i=0;i<n;i++)move(dt/n);
+  flightZoom+=(Number(s.glide)-flightZoom)*(1-exp(-dt*7));
+  traveller.pose(s,dt);wing(s);view();world.update(s.time,s);
+  uniforms.evening.value+=(Number(dusk)-uniforms.evening.value)*(1-exp(-2*dt));
+  renderer.render(scene,camera);hud();
+  sound.update(camera.position,'clear',false,s);
+}
+function loop(t){
+  const dt=(t-last)/1000;last=t;
+  if(!paused&&!document.hidden){
+    frame(clamp(dt,.001,.067));steps++;elapsed+=dt;
+    if(elapsed>2){
+      fps=steps/elapsed;steps=elapsed=0;
+      if(auto){
+        const next=clamp(scale+(fps<27?-.12:fps>51?.05:0),.52,1);
+        if(next!==scale){scale=next;resize()}
+        if(fps<23&&scale<.53)low++;else low=0;
+        if(low===4&&renderer.isWebGPU)message('帧率偏低 · 可在设置中切换 WebGL2');
+      }
+    }
+  }
+  requestAnimationFrame(loop);
+}
+async function start(){
+  const args=new URLSearchParams(location.search);
+  const compat=args.get('backend')==='webgl2';
+  renderer=compat?new THREE.WebGLRenderer({canvas,antialias:true,alpha:false}):await makeGPU(canvas,problem);
+  resize();window.addEventListener('resize',resize);
+  world=makeWorld(renderer,scene,save);
+  traveller=makeTraveller(scene,bed);wing=makeWing(scene);sound=createSoundscape();
+  place(spawn);controls();traveller.pose(s,1);frame(1/60);
+  el('load').hidden=true;
+  if(args.has('inspect'))window.wv={s,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+    advance(seconds){for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
+    orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
+  else{last=performance.now();requestAnimationFrame(loop)}
+}
+function ringBell(i){
+  const ctx=sound.context;
+  if(!sound.enabled.effects||!ctx)return;
+  sound.cue('stone');
+  const notes=[392,493.88,587.33,783.99];
+  (i===3?notes:[notes[i]]).forEach((hz,k)=>{
+    for(const [ratio,amp,span] of [[1,.31,3],[2,.095,2.2],[2.72,.043,.9],[4.17,.023,.45]]){
+      const at=ctx.currentTime+k*.26,o=ctx.createOscillator(),g=ctx.createGain();
+      o.frequency.value=hz*ratio;g.gain.setValueAtTime(0,at);
+      g.gain.linearRampToValueAtTime(amp*el('volume').value/100+.00001,at+.013);
+      g.gain.exponentialRampToValueAtTime(.00001,at+span);
+      o.connect(g);g.connect(ctx.destination);o.start(at);o.stop(at+span);
+    }
+  });
+}
+let relief;
+function drawMap(){
+  const map=el('map'),ctx=map.getContext('2d'),w=map.width,h=map.height,unit=1.55;
+  const px=x=>w/2+unit*x,pz=z=>h/2+unit*z;
+  if(!relief){
+    relief=ctx.createImageData(w,h);
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      const x=(i-w/2)/unit,z=(j-h/2)/unit,v=bed(x,z),land=v>0;
+      const light=.94+.19*clamp(bed(x+1,z+1)-v,-1,1)+.042*sin(i*70+j*117);
+      let c=land?blend(0x63864e,0xd4c679,v/36):blend(0x478d86,0x123e4b,min(1,-v/15));
+      if(abs(v)<.5||land&&road(x,z)<1.15)c=color(0xffe29b);
+      else if(land&&v%4<.43)c=tint(c,.78);
+      else if(!land&&i%67!==0&&j%67!==0)c=tint(c,.94);
+      const k=4*(j*w+i);
+      for(let n=0;n<3;n++)relief.data[k+n]=c[n]*255*light;
+      relief.data[k+3]=255;
+    }
+  }
+  ctx.putImageData(relief,0,0);
+  ctx.save();ctx.lineJoin='round';ctx.textAlign='center';
+  function label(text,x,y,ink='#fff2c3',size=23){
+    ctx.font='600 '+size+'px serif';ctx.strokeStyle='#173b3c';ctx.lineWidth=5;ctx.fillStyle=ink;
+    ctx.strokeText(text,x,y);ctx.fillText(text,x,y);
+  }
+  label('风车村',px(-57),pz(28),'#ffead0',19);label('启程坡',px(34),pz(68),'#fff4cc',19);
+  label('↑ N',w-48,49);label('千  帆  海',101,449,'#abd8d5',21);
+  for(const [i,p] of goals.entries()){
+    const x=px(p.x),y=pz(p.z);
+    ctx.beginPath();ctx.arc(x,y,11,0,TAU);ctx.lineWidth=5;ctx.strokeStyle='#17313c';ctx.stroke();
+    ctx.fillStyle=lit(i)?p.css:'#13333a';ctx.fill();ctx.strokeStyle=p.css;ctx.lineWidth=3;ctx.stroke();
+    if(aim===i){ctx.beginPath();ctx.arc(x,y,17,0,TAU);ctx.stroke()}
+    label(p.title,x,y-24,p.css);
+  }
+  ctx.translate(px(s.x),pz(s.z));ctx.rotate(s.face);ctx.beginPath();
+  ctx.moveTo(0,-17);ctx.lineTo(11,12);ctx.lineTo(0,7);ctx.lineTo(-11,12);ctx.closePath();
+  ctx.lineWidth=4;ctx.strokeStyle='#214242';ctx.stroke();ctx.fillStyle='#fff';ctx.fill();ctx.restore();
+}
+function controls(){
+  const pad=el('pad'),run=el('run'),panel=el('panel');
+  function stick(x=0,y=0){
+    const r=pad.clientWidth*.32;
+    const t=max(r,hypot(x,y));touch.x=x/t;touch.y=-y/t;
+    el('knob').style.transform='translate('+touch.x*r+'px,'+-touch.y*r+'px)';
+  }
+  function release(){
+    padID=null;stick();look.clear();keys.clear();sprint=false;run.classList.remove('held');
+  }
+  window.addEventListener('blur',release);
+  document.addEventListener('visibilitychange',release);
+  pad.onpointerdown=e=>{
+    if(padID!==null)return;
+    padID=e.pointerId;pad.setPointerCapture(padID);pad.onpointermove(e);
+  };
+  pad.onpointermove=e=>{
+    if(e.pointerId!==padID)return;
+    const b=pad.getBoundingClientRect();stick(e.clientX-b.x-b.width/2,e.clientY-b.y-b.height/2);
+  };
+  pad.onlostpointercapture=pad.onpointercancel=pad.onpointerup=e=>{
+    if(e.pointerId===padID){padID=null;stick()}
+  };
+  run.onpointerdown=e=>{run.setPointerCapture(e.pointerId);sprint=true;run.classList.add('held')};
+  run.onlostpointercapture=run.onpointercancel=run.onpointerup=()=>{sprint=false;run.classList.remove('held')};
+  el('jump').onpointerdown=e=>{e.preventDefault();jump()};
+  el('jump').onclick=e=>{if(!e.detail)jump()};
+  el('action').onclick=action;
+  canvas.oncontextmenu=e=>e.preventDefault();
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);look.set(e.pointerId,e)};
+  canvas.onpointermove=e=>{
+    const prev=look.get(e.pointerId);
+    if(!prev)return;
+    look.set(e.pointerId,e);
+    if(look.size===1){
+      yaw+=(e.clientX-prev.clientX)*.006;
+      pitch=clamp(pitch+(e.clientY-prev.clientY)*.0046,-.48,1.21);
+    }else if(look.size===2){
+      const other=[...look.values()].find(p=>p!==e);
+      const d=p=>hypot(p.clientX-other.clientX,p.clientY-other.clientY);
+      zoom=clamp(zoom+.024*(d(prev)-d(e)),3,11);
+    }
+  };
+  canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>look.delete(e.pointerId);
+  canvas.onwheel=e=>{zoom=clamp(zoom+e.deltaY*.006,3,11);e.preventDefault()};
+  function close(){
+    panel.hidden=true;paused=false;release();last=performance.now();label('reset','重新启程');
+    document.activeElement?.blur();
+  }
+  function open(tab){
+    release();paused=true;panel.hidden=false;
+    el('atlas').hidden=tab!=='atlas';el('config').hidden=tab!=='config';
+    panel.firstElementChild.scrollTop=0;el('close').focus();
+    if(tab==='atlas'){
+      drawMap();
+      el('story').textContent=save.done?'四声和鸣，云冠重现。选择风铃塔可传送。':
+        save.mask===7?'三座塔都已苏醒。去北方山顶的石门，奏响最后一音。':
+        '找齐三座风铃塔，在塔下敲铃。空中再按跳跃可以滑翔，沿陡坡前进会自动攀爬。';
+      el('pins').replaceChildren();
+      goals.forEach((g,i)=>{
+        const pin=document.createElement('button'),tag=document.createElement('b');
+        pin.style.color=g.css;pin.textContent=(lit(i)?'◆　':'◇　')+g.title;
+        tag.textContent=lit(i)?'传送':(aim===i?'引导中':'设为目标')+'　'+Math.round(hypot(g.x-s.x,g.z-s.z))+' m';
+        pin.append(tag);el('pins').append(pin);
+        pin.onclick=()=>{
+          if(i===3&&save.done)skyLanding();
+          else if(lit(i)){place(g);aim=firstGoal()}
+          else{aim=i;yaw=Math.atan2(g.x-s.x,s.z-g.z)}
+          close();
+        };
+      });
+    }else{
+      label('device',(renderer.isWebGPU?'WebGPU':'WebGL2')+'　'+(fps?Math.round(fps)+' fps　':'')+canvas.width+' × '+canvas.height);
+      label('backend','切换到 '+(renderer.isWebGPU?'WebGL2':'WebGPU'));
+    }
+  }
+  el('quest').onclick=el('chart').onclick=()=>open('atlas');
+  el('settings').onclick=()=>open('config');el('close').onclick=close;
+  panel.onclick=e=>{if(e.target===panel)close()};
+  el('home').onclick=()=>{place(spawn);aim=firstGoal();close()};
+  el('dusk').onclick=e=>{dusk=!dusk;e.currentTarget.textContent=dusk?'切换白昼':'切换黄昏'};
+  el('quality').onclick=e=>{
+    if(auto){auto=false;scale=1}
+    else if(scale===1)scale=.7;
+    else auto=true;
+    e.currentTarget.textContent='画质 · '+(auto?'自动':scale===1?'高清':'省电');resize();
+  };
+  el('backend').onclick=()=>{
+    const u=new URL(location.href);
+    if(renderer.isWebGPU)u.searchParams.set('backend','webgl2');else u.searchParams.delete('backend');
+    location.href=u;
+  };
+  el('reset').onclick=e=>{
+    if(e.currentTarget.textContent==='重新启程'){e.currentTarget.textContent='确认清除进度';return}
+    save.mask=0;save.done=false;write();notice=0;el('home').click();
+  };
+  window.addEventListener('keydown',e=>{
+    if(e.code==='Escape'&&paused){close();return}
+    if(e.code==='KeyM'&&!e.repeat){paused?close():open('atlas');return}
+    if(paused||e.ctrlKey||e.metaKey||e.altKey)return;
+    keys.add(e.code);
+    if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump()}
+    if(e.code==='KeyE'&&!e.repeat)action();
+  });
+  window.addEventListener('keyup',e=>keys.delete(e.code));
+}
+start().catch(problem);

@@ -1,0 +1,51 @@
+# 风铃群岛 Windvale · v0.1
+
+[开始探索](https://lance-baba.github.io/fused-world/windvale/) · [滑翔实测画面](https://lance-baba.github.io/fused-world/windvale/glide.webp) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.zip)
+
+山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## 游玩
+
+| 操作 | 触屏 | 电脑 |
+| --- | --- | --- |
+| 行走、游泳、攀坡 | 左下摇杆 | WASD 或方向键 |
+| 观察、缩放 | 拖动、双指缩放 | 拖动、滚轮 |
+| 疾跑 | 按住疾跑 | 按住 Shift |
+| 跳跃、展开或收起风筝翼 | 点跳跃，空中再点 | 空格，空中再按 |
+| 敲铃、乘风起飞 | 靠近后点互动按钮 | E |
+| 地图及目标 | 右上地图或左上进度 | M，Esc 返回 |
+
+向陡坡行走会自动攀爬，进入深水会游泳。疾跑、攀爬和滑翔要消耗体力，减速休息能恢复。空中展开翼后自动前进，可以拖动镜头转向。在已唤醒的塔下再次互动可以起飞，快到最高点时展开翼。
+
+地图可切换目标，也能传送至已唤醒的塔。风铃进度保存在当前浏览器本地，刷新后从启程坡出发。设置中的“重新启程”需要点两次才会清除本作进度。浏览器禁用本地存储时仅本次游玩有效。
+
+右上设置可以开启音乐和音效、切换黄昏、调整音量和画质。默认尝试原生 WebGPU，低帧率时会提示切换。WebGL2 需要主动选择。手机推荐用新版 Safari 打开 HTTPS 链接，文件管理器的预览可能无法运行脚本。
+
+## 开发
+
+本篇从融合世界 v5.4.2 的提交 `70fa1ff` 起步，复用 Three.js r170、原生 WebGPU 渲染器、声音系统及着色器编译工具，改编旅人骨架。地图、风铃建筑、风筝翼、探索规则、画面材质和界面独立实现。现阶段为单人探索短篇，建筑内室、战斗和完整剧情尚未开放。旧作的海洋、鱼群和飞行模式仍可在[原版页面](https://lance-baba.github.io/fused-world/)游玩。
+
+在仓库或源码包根目录使用 Python 3.12，构建产物只写入 docs/windvale。日常构建使用随附的 WGSL 库，无需联网。
+
+```sh
+python3 windvale/build.py
+python3 windvale/build.py --check
+python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
+```
+
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.html。离线运行需要浏览器支持 DecompressionStream。
+
+修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
+
+```sh
+npm install --prefix windvale --no-save --no-package-lock @webgpu/glslang@0.0.15 naga-wasi-cli@0.1.0
+python3 windvale/build.py --gpu
+```
+
+自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证交互、攀爬、游泳、滑翔、存档、传送与重置。帧率请以设备实测为准。
+
+```sh
+python3 windvale/check.py
+```
+
+Three.js 的版权归 Three.js Authors 所有，使用 MIT 许可。代码来源及许可声明保留在 src/three.js。
