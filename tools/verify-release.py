@@ -34,9 +34,9 @@ def artifacts():
     for path in DOCS.glob('*.zip'):
         with ZipFile(path) as archive:
             assert archive.testzip() is None, path
-    with ZipFile(DOCS / 'fused-world-v5.2.4.zip') as archive:
+    with ZipFile(DOCS / 'fused-world-v5.2.5.zip') as archive:
         for name, suffix in [('scene', ''), ('test', '-test')]:
-            assert archive.read(f'fused-world-v5.2.4{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
+            assert archive.read(f'fused-world-v5.2.5{suffix}.html') == (DOCS / f'{name}.html').read_bytes()
     # The originals stay immutable across intentional changes to the sea and terrain.
     originals = {
         'panorama': '8a906c4f17dd178d9b4025d519dbc1ec688eaafb59f05cad1b49f884e479822e',
@@ -79,7 +79,7 @@ def reference_run():
             'island': 'e1514647632c87074a45c5236d2fe7e76f0768b6d0e32dae658721fcb3a5fac3',
             'grass': '448888503b2232988de08e374e649d5012d877f19939c3ff03f47044c1dc5087',
         }
-        page.goto(base + 'test.html?view=panorama&land=0', wait_until='domcontentloaded')
+        page.goto(base + 'test.html?backend=webgl2&view=panorama&land=0', wait_until='domcontentloaded')
         page.wait_for_function("window.__fusedReady || document.querySelector('#failmsg').textContent")
         assert page.evaluate('!!window.__fusedReady && !__fw.land.active'), errors
         for view, expected in coast.items():
@@ -89,7 +89,7 @@ def reference_run():
             }""",view)
             assert hashlib.sha256(base64.b64decode(data.split(',')[1])).hexdigest() == expected, view
         print('OK: coast with land disabled matches v5.2.2',flush=True)
-        page.goto(base + 'test.html?view=panorama', wait_until='domcontentloaded')
+        page.goto(base + 'test.html?backend=webgl2&view=panorama', wait_until='domcontentloaded')
         page.wait_for_function("window.__fusedReady || document.querySelector('#failmsg').textContent")
         assert page.evaluate('!!window.__fusedReady'), errors
         for view in VIEWS:

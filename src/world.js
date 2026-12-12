@@ -2541,7 +2541,38 @@ function makeOrbit(camera, canvas) {
 window.__fusedBoot = async (stage, tick) => {
   const canvas = document.getElementById('gl');
   stage('创建渲染器…'); await tick();
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const options=new URLSearchParams(location.search);
+  const compat=options.get('backend')==='webgl2';
+  const engine=compat?'WebGL2':'WebGPU';
+  const dialog=document.getElementById('gpuChoice'),stay=document.getElementById('gpuStay');
+  document.getElementById('backend').textContent=engine;
+  document.getElementById('fpsbadge').textContent=engine+' · fps —';
+  let failed=false,prompted=false,slow=0;
+  function choose(reason,error){
+    if(failed)return;
+    failed=error;prompted=true;
+    document.getElementById('gpuTitle').textContent=error?'WebGPU 暂不可用':'切换至 WebGL2 试试？';
+    document.getElementById('gpuReason').textContent=reason+' 切换后将重新加载当前机位。';
+    stay.textContent=error?'重试 WebGPU':'继续使用 WebGPU';
+    stay.onclick=()=>error?location.reload():dialog.close();
+    if(!dialog.open)dialog.showModal();
+  }
+  dialog.oncancel=e=>{if(failed)e.preventDefault()};
+  document.getElementById('gpuCompat').onclick=()=>{
+    const u=new URL(location.href);u.hash='';u.searchParams.set('backend','webgl2');
+    if(window.__fw){
+      u.searchParams.set('view',FW.view);
+      u.searchParams.set('sea',__fw.sea.name);
+      u.searchParams.set('weather',__fw.weather.name);
+      u.searchParams.set('land',Number(__fw.land.active));
+    }
+    location.replace(u);
+  };
+  const failure=message=>{if(!failed){console.error(message);choose(String(message).slice(0,155),true)}};
+  let renderer;
+  if(compat)renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+  else try{renderer=await makeGPU(canvas,failure)}
+  catch(e){failure(e.message);throw e}
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -2572,7 +2603,7 @@ window.__fusedBoot = async (stage, tick) => {
     const el = document.getElementById('fpsbadge');
     if (!el || el.style.display === 'none') return;
     const pr = Math.max(1, GOV.base * GOV.rungs[GOV.idx]);
-    el.textContent = `WebGL2 · fps ${GOV.fps.toFixed(1)} · ${GOV.ms.toFixed(1)} ms · 渲染比例 ×${GOV.rungs[GOV.idx].toFixed(2)} (DPR ${pr.toFixed(2)})`;
+    el.textContent = `${engine} · fps ${GOV.fps.toFixed(1)} · ${GOV.ms.toFixed(1)} ms · 渲染比例 ×${GOV.rungs[GOV.idx].toFixed(2)} (DPR ${pr.toFixed(2)})`;
   }
   function govStep(fps) { // one call per 0.5 s evaluation window
     if (GOV.cooldown > 0) { GOV.cooldown -= 0.5; GOV.lowStreak = 0; GOV.highStreak = 0; return; }
@@ -2584,16 +2615,23 @@ window.__fusedBoot = async (stage, tick) => {
       if (++GOV.highStreak >= 6 && GOV.idx > 0) { GOV.idx--; GOV.highStreak = 0; govApply(); }
     } else { GOV.lowStreak = 0; GOV.highStreak = 0; }
   }
+  document.addEventListener('visibilitychange',()=>{slow=0;GOV.winT=GOV.winFrames=0});
   function govFeed(rdt) {
-    if (!(rdt > 0) || rdt > 1) return; // ignore tab-switch / hitch spikes
+    if (!(rdt > 0) || document.hidden || rdt > 5) {slow=0;return} // ignore tab-switch / hitch spikes
     GOV.winT += rdt; GOV.winFrames++;
     if (GOV.winT < 0.5) return;
     GOV.fps = GOV.winFrames / GOV.winT; GOV.ms = 1000 / GOV.fps;
+    const interval=GOV.winT;
     GOV.winT = 0; GOV.winFrames = 0;
     govStep(GOV.fps); govBadge();
+    if(!compat&&!prompted){
+      const atFloor=GOV.idx===GOV.rungs.length-1||GOV.base*GOV.rungs[GOV.idx]<=1;
+      slow=atFloor&&GOV.cooldown<=0&&GOV.fps<24&&!document.hidden?slow+interval:0;
+      if(slow>=8)choose('当前约 '+Math.round(GOV.fps)+' 帧/秒。降低渲染分辨率后仍持续低于 24 帧/秒。',false);
+    }
   }
   const gl = renderer.getContext();
-  const floatLinearSupported = !!(renderer.capabilities?.isWebGL2 && gl.getExtension('OES_texture_float_linear'));
+  const floatLinearSupported = !compat || !!(renderer.capabilities?.isWebGL2 && gl.getExtension('OES_texture_float_linear'));
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x000000);
@@ -2784,7 +2822,7 @@ window.__fusedBoot = async (stage, tick) => {
   Object.assign(seabedMaterial.uniforms,{bsWater:{value:0},withLand:INLAND_MAP.withLand},atmoUniformsGLSL({}));
   for(const b of document.querySelectorAll('[data-sea]'))b.onclick=()=>sea.set(b.dataset.sea);
   phase=24;
-  sea.set(params.get('sea')||(params.get('life')==='0'?'nso':'bottle'));
+  sea.set(params.get('sea')||'bottle');
   function warmCoast(){
     nsoReady=true;
     foamTexture.bake(); splashFlipbook.bake();
@@ -2916,13 +2954,20 @@ window.__fusedBoot = async (stage, tick) => {
   let statTimer = 0, frames = 0;
   const waveStep = 1 / 45;
   let priorTime=24-waveStep;
+  let pendingGPU=0;
   let govLast = performance.now();
   function frame() {
+    if(failed)return;
     requestAnimationFrame(frame);
     if (FW.paused) { clock.oldTime = performance.now(); govLast = performance.now(); return; } // freeze elapsedTime too: pause must hold wind time still for screenshot probes (getDelta would advance it)
+    if(pendingGPU>=2)return;
     const govNow = performance.now();
     const rdt = (govNow - govLast) / 1000; govLast = govNow;
-    renderFrame(Math.min(clock.getDelta(), 0.05));
+    try{renderFrame(Math.min(clock.getDelta(), 0.05))}catch(e){if(compat)throw e;failure(e.message)}
+    if(!compat){
+      pendingGPU++;
+      renderer.device.queue.onSubmittedWorkDone().then(()=>pendingGPU--,e=>failure(e.message));
+    }
     govFeed(rdt);
   }
   function renderFrame(dt) {
@@ -3008,12 +3053,13 @@ window.__fusedBoot = async (stage, tick) => {
     updateVegetationVisibility(camera);
     filterSurfaces(camera);
     renderer.render(scene, camera);
+    FW.stats.submitted=FW.frameNo;
     frames++; statTimer += dt;
     if (statTimer >= 1) {
       FW.stats.fps = GOV.fps || frames / statTimer; frames = 0; statTimer = 0;
       FW.stats.calls = renderer.info.render.calls; FW.stats.tris = renderer.info.render.triangles;
       $('stats').textContent =
-        `fps ${FW.stats.fps.toFixed(1)} · WebGL2\n绘制调用 ${FW.stats.calls} · 三角 ${FW.stats.tris.toLocaleString()}\n树木实例 ${trees.count} + 烘焙混植 ${baked.count} · 草叶实例 ${grass.total.toLocaleString()}\n时段 t=${tod.t.toFixed(2)} · 太阳高 ${tod.params.sunElevation.toFixed(1)}°`;
+        `fps ${FW.stats.fps.toFixed(1)} · ${engine}\n绘制调用 ${FW.stats.calls} · 三角 ${FW.stats.tris.toLocaleString()}\n树木实例 ${trees.count} + 烘焙混植 ${baked.count} · 草叶实例 ${grass.total.toLocaleString()}\n时段 t=${tod.t.toFixed(2)} · 太阳高 ${tod.params.sunElevation.toFixed(1)}°`;
     }
   }
   FW.ready = true;

@@ -1,14 +1,15 @@
-融合世界 v5.2.4 · SDF 海岛
+融合世界 v5.2.5 · SDF 海岛
 
-fused-world-v5.2.4.html 是单文件交付版。
-fused-world-v5.2.4-test.html 是同一场景加上 15 秒计时工具。
+fused-world-v5.2.5.html 是单文件交付版。
+fused-world-v5.2.5-test.html 是同一场景加上 15 秒计时工具。
 
 iPhone 建议用 Safari 打开 https://lance-baba.github.io/fused-world/
 iOS「文件」应用的预览可能不会执行网页脚本。可将此 ZIP 下载至「文件」留存。
 电脑可使用现代浏览器打开 HTML。WebGPU 需要浏览器支持和安全上下文，可用 HTTPS 或 localhost 运行。
 
 进入测试版后点「信息」中的「测试 15 秒」，保持页面在前台。测试结束会显示平均 FPS、P95 帧时及起始和结束分辨率。
-主场景使用 WebGL2，默认海面移植自 Bottle Sea。「信息 → 海洋」可以切换到原海洋 NSO。Bottle Sea 原版是独立的 WebGPU 场景。
+主世界默认使用 WebGPU 和 Bottle Sea。动态分辨率降到底后，若帧率持续 8 秒低于 24 FPS，页面会询问是否切换到 WebGL2。只有确认后才会重新加载。设备不支持 WebGPU 或设备中断时也可选择重试或使用兼容模式。
+点「信息 → 海洋」可切换 NSO。NSO 仅支持旧海岸，切换时暂时隐藏扩展陆地。切回 Bottle Sea 可恢复。
 
 v5.2.4 从「信息 → 各地风物」切换九个新机位。轻点白鹭、梅花鹿或奶牛，观察它们的反应。轻点鱼群附近的水面，鱼会散开再聚拢。
 江南水乡 https://lance-baba.github.io/fused-world/scene.html?view=jiangnan

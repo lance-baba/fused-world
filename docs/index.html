@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
-<title>融合世界 v5.2.4 · 各地风物</title>
+<title>融合世界 v5.2.5 · 各地风物</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
@@ -66,15 +66,21 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 </head>
 <body>
 <main>
-<header><h1>融合世界 <small>v5.2.4</small></h1><nav aria-label="站点导航"><a href="roadmap.html">发展路线</a><a href="#downloads">下载文件 ↓</a></nav></header>
+<header><h1>融合世界 <small>v5.2.5</small></h1><nav aria-label="站点导航"><a href="roadmap.html">发展路线</a><a href="#downloads">下载文件 ↓</a></nav></header>
 <section>
-<a id="hero" href="scene.html?view=polder"><img src="polder.webp" width="1024" height="576" style="height:auto" alt="郁金香田后方的荷兰风车、砖屋和奶牛"><strong>走进荷兰花田　↗</strong></a>
+<a id="hero" href="scene.html?view=island&amp;v=525"><img src="gpu-sea.webp" width="700" height="410" style="height:auto" alt="WebGPU 海面与海岛石崖"><strong>进入海岛 · WebGPU　↗</strong></a>
 <div class="links">
 <a class="primary" href="scene.html?view=jiangnan">游江南水乡</a>
 <a href="scene.html?view=pagoda">看樱花与鹿</a>
 <a href="scene.html?view=overland">飞越山谷</a>
 </div>
-<p>轻点图片进入场景。在「信息 → 各地风物」切换机位，拖动环视，双指缩放。轻点动物，看它们转头回应。点一下鱼群附近的水面，等它们随波纹散开，再慢慢聚拢。</p>
+<p>主世界默认使用 WebGPU 和 Bottle Sea。动态分辨率降到底后，若帧率持续 8 秒低于 24 FPS，页面会询问是否切换到 WebGL2。只有确认后才会重新加载。设备不支持 WebGPU 或设备中断时也可选择重试或使用兼容模式。</p>
+<p style="margin-top:12px"><a href="test.html?view=island&amp;v=525">海面测速 · 15 秒 ↗</a>　<a href="gpu-island.webp">海岛竖屏实拍 ↗</a></p>
+</section>
+<section>
+<h2>WebGPU 竖屏实拍</h2>
+<div class="gallery wildlife"><figure><a href="scene.html?view=panorama&amp;v=525"><img src="gpu-panorama.webp" alt="全景"><figcaption>全景 ↗</figcaption></a></figure><figure><a href="scene.html?view=grass&amp;v=525"><img src="gpu-grass.webp" alt="草地"><figcaption>草地 ↗</figcaption></a></figure><figure><a href="scene.html?view=flight&amp;v=525"><img src="gpu-flight.webp" alt="雨中飞行"><figcaption>雨中飞行 ↗</figcaption></a></figure><figure><a href="scene.html?view=deer&amp;v=525"><img src="gpu-deer.webp" alt="鹿群"><figcaption>鹿群 ↗</figcaption></a></figure><figure><a href="scene.html?view=koi&amp;v=525"><img src="gpu-koi.webp" alt="锦鲤"><figcaption>锦鲤 ↗</figcaption></a></figure><figure><a href="scene.html?view=shoal&amp;v=525"><img src="gpu-shoal.webp" alt="海鱼"><figcaption>海鱼 ↗</figcaption></a></figure></div>
+<p style="margin-top:14px">轻点图片进入场景。在「信息 → 各地风物」切换机位，拖动环视，双指缩放。轻点动物，看它们转头回应。点一下鱼群附近的水面，等它们随波纹散开，再慢慢聚拢。</p>
 </section>
 <section id="regions">
 <h2>从湖边到海湾</h2>
@@ -107,7 +113,7 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 </section>
 <section>
 <h2>从浪尖到草坡</h2>
-<p>主场景使用 <a href="scene.html?view=island">Bottle Sea 三层海浪</a>。在「信息」里可以切换到<a href="scene.html?view=island&amp;sea=nso">原海洋 NSO</a>，也可查看<a href="mobile-island-clear.webp">新版海面竖屏截图</a>。牧场换回 Golden Line 的细长草叶和草穗。<a href="scene.html?life=0">查看原版布局 ↗</a>　<a href="scene.html#bottle-sea">Bottle Sea 原版 WebGPU ↗</a></p>
+<p>主场景使用 <a href="scene.html?view=island">Bottle Sea 三层海浪</a>。在「信息」里可以切换到<a href="scene.html?view=island&amp;sea=nso">原海洋 NSO</a>，也可查看<a href="gpu-island.webp">新版海面竖屏截图</a>。牧场换回 Golden Line 的细长草叶和草穗。<a href="scene.html?life=0">查看原版布局 ↗</a>　<a href="gpu-nso.webp">NSO 实拍 ↗</a></p>
 <div class="gallery wildlife">
 <figure><a href="scene.html?view=shore"><img src="mobile-shore-clear.webp" alt="浪花涌上钟楼村前的沙滩"><figcaption>岸边浪花 ↗<small>浅滩与泡沫</small></figcaption></a></figure>
 <figure><a href="scene.html?view=flight"><img src="mobile-flight-clear.webp" alt="飞机正飞向悬崖后的村港"><figcaption>空中环岛 ↗<small>跟飞与观景</small></figcaption></a></figure>
@@ -169,12 +175,12 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 <tr><td>沙滩小鸭 · 晴天</td><td>354,796</td><td>13</td></tr>
 </tbody></table>
 <p>手机计时　<a href="test.html?view=jiangnan">水乡</a> · <a href="test.html?view=deer">鹿群</a> · <a href="test.html?view=koi">锦鲤</a> · <a href="test.html?view=shoal">海鱼</a> · <a href="test.html?view=valley">山谷</a> · <a href="test.html?view=overland">内陆飞行</a> · <a href="test.html?view=island">海面</a> · <a href="test.html?view=grass">草地</a> · <a href="test.html?view=flight">飞行</a> · <a href="test.html?view=kittens">小猫</a> · <a href="test.html?view=rabbits">小兔</a> · <a href="test.html?view=ducks">小鸭</a></p>
-<p>上表为竖屏截图帧的主画面数据，统计不含阴影、海浪模拟和鱼群贴图。靠近鱼群时会多绘制一次 512 × 512 的局部贴图。真机帧率请分别打开<a href="test.html?view=mill">晴天</a>与<a href="test.html?view=mill&amp;weather=rain">阵雨</a>，待画面稳定后，点「信息」里的「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和渲染分辨率。</p>
+<p>上表为 v5.2.4 WebGL2 竖屏截图帧的主画面数据，统计不含阴影、海浪模拟和鱼群贴图。靠近鱼群时会多绘制一次 512 × 512 的局部贴图。真机帧率请分别打开<a href="test.html?view=mill">晴天</a>与<a href="test.html?view=mill&amp;weather=rain">阵雨</a>，待画面稳定后，点「信息」里的「测试 15 秒」，保持页面在前台。比较平均 FPS、P95 帧时和渲染分辨率。</p>
 </details>
 </section>
 <section>
 <h2>同机位画面对照</h2>
-<p>下方是原版和新版在同一云端浏览器的截图。固定机位、时间步长和晴天。新版使用 Bottle Sea 海面、海岸扩展和内陆丘陵，保留原图便于对照浪形、草叶和树影。下方显示画布实际差异。</p>
+<p>下方是原版和 WebGL2 兼容模式在同一云端浏览器的截图。固定机位、时间步长和晴天。新版使用 Bottle Sea 海面、海岸扩展和内陆丘陵，保留原图便于对照浪形、草叶和树影。下方显示画布实际差异。</p>
 <div class="tags" role="tablist">
 <button data-mode="panorama" role="tab" aria-selected="true">全景</button>
 <button data-mode="island" role="tab" aria-selected="false">海岛</button>
@@ -182,23 +188,24 @@ summary{cursor:pointer;color:#10656c;font-weight:600;padding:8px 0}
 </div>
 <div class="compare">
 <figure><a id="left" href="ref-panorama.png"><img id="a" width="448" style="aspect-ratio:1.6" src="ref-panorama.png" alt="原版"></a><figcaption>v5 原版</figcaption></figure>
-<figure><a id="right" href="release-panorama.png?v=524"><img id="b" width="448" style="aspect-ratio:1.6" src="release-panorama.png?v=524" alt="新版海岸"></a><figcaption>v5.2.4 海岸与丘陵</figcaption></figure>
+<figure><a id="right" href="release-panorama.png?v=525"><img id="b" width="448" style="aspect-ratio:1.6" src="release-panorama.png?v=525" alt="新版海岸"></a><figcaption>WebGL2 兼容模式</figcaption></figure>
 </div>
 <div id="count" aria-live="polite"></div>
 </section>
 <section id="downloads">
 <h2>下载文件</h2>
-<a href="fused-world-v5.2.4.zip" download>交付版和计时版 ZIP <span>2.63 MB ↓</span></a>
-<a href="scene.html?v=524" download="fused-world-v5.2.4.html">单文件 HTML <span>1.76 MB ↓</span></a>
-<a href="test.html?v=524" download="fused-world-v5.2.4-test.html">计时版 HTML <span>1.76 MB ↓</span></a>
-<a href="v5.2.4-source.zip" download>场景源码和构建工具 <span>1.33 MB ↓</span></a>
+<a href="fused-world-v5.2.5.zip" download>交付版和计时版 ZIP <span>2.31 MB ↓</span></a>
+<a href="scene.html?v=525" download="fused-world-v5.2.5.html">单文件 HTML <span>1.55 MB ↓</span></a>
+<a href="test.html?v=525" download="fused-world-v5.2.5-test.html">计时版 HTML <span>1.56 MB ↓</span></a>
+<a href="v5.2.5-source.zip" download>场景源码和构建工具 <span>1.65 MB ↓</span></a>
+<a href="fused-world-v5.2.4.zip" download>v5.2.4 各地风物 <span>2.63 MB ↓</span></a>
 <a href="fused-world-v5.2.3.zip" download>v5.2.3 山谷与海湾 <span>2.60 MB ↓</span></a>
 <a href="fused-world-v5.2.2.zip" download>v5.2.2 环岛飞行 <span>2.58 MB ↓</span></a>
 <a href="fused-world-v5.2.1.zip" download>v5.2.1 海岸小动物 <span>2.55 MB ↓</span></a>
 <a href="fused-world-v5.2.zip" download>v5.2 风车湾 <span>2.52 MB ↓</span></a>
 <a href="fused-world-v5.1.zip" download>v5.1 历史版本 <span>2.50 MB ↓</span></a>
 <a href="v5.1-proof.zip" download>v5.1 历史对照图 <span>5.73 MB ↓</span></a>
-<p>融合世界使用 WebGL2。独立的 Bottle Sea 需要浏览器支持 WebGPU。帧率数据只在本机显示。</p>
+<p>融合世界默认使用 WebGPU，手机请用新版 Safari 打开 HTTPS 页面。帧率数据只在本机显示。</p>
 <p style="margin-top:12px"><a href="https://github.com/lance-baba/fused-world">在 GitHub 查看源码和提交记录 ↗</a></p>
 </section>
 </main>
@@ -212,7 +219,7 @@ async function pair(mode){
  for(let m of modeButtons)m.setAttribute('aria-selected',String(m.dataset.mode===mode));
  const a=el('a'),b=el('b');
  a.src=el('left').href='ref-'+mode+'.png';
- b.src=el('right').href='release-'+mode+'.png?v=524';
+ b.src=el('right').href='release-'+mode+'.png?v=525';
  try{
    await Promise.all([a.decode(),b.decode()]);
    if(stamp!==generation)return;

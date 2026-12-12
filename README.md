@@ -1,6 +1,12 @@
-# 融合世界 v5.2.4 · 各地风物
+# 融合世界 v5.2.5 · WebGPU 海岛
 
-[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.2.4.zip)
+主世界默认使用 WebGPU 和 Bottle Sea。动态分辨率降到底后，若帧率持续 8 秒低于 24 FPS，页面会询问是否切换到 WebGL2。只有确认后才会重新加载。设备不支持 WebGPU 或设备中断时也可选择重试或使用兼容模式。
+
+[打开主世界](https://lance-baba.github.io/fused-world/scene.html?view=island&v=525) · [海洋计时](https://lance-baba.github.io/fused-world/test.html?view=island&v=525)
+
+![WebGPU 海岛](docs/gpu-sea.webp)
+
+[发展路线](https://lance-baba.github.io/fused-world/roadmap.html) · [完整开发框架](https://github.com/lance-baba/fused-world/blob/main/ROADMAP.md) · [手机验收页](https://lance-baba.github.io/fused-world/) · [风车湾](https://lance-baba.github.io/fused-world/scene.html?view=mill) · [海雾中的钟楼村](https://lance-baba.github.io/fused-world/scene.html?view=chapel&weather=fog) · [15 秒计时](https://lance-baba.github.io/fused-world/test.html?view=flight) · [下载两个单文件 HTML](https://lance-baba.github.io/fused-world/fused-world-v5.2.5.zip)
 
 ## 各地风物
 
@@ -41,7 +47,7 @@
 
 ## 海面和草地
 
-- 主世界继续用 WebGL2 和 Golden Line 大气。[海岛](https://lance-baba.github.io/fused-world/scene.html?view=island) 与[水边](https://lance-baba.github.io/fused-world/scene.html?view=shore) 默认使用从后发 Bottle Sea 移植的三层频谱、GPU 逆 FFT、白沫历史与水面着色。海岸场适配本场景的 SDF 主岛与滩地，倒影、浅水与风浪随光照和天气变化。原项目的船尾流、特写飞沫未接入。[原版 WebGPU 场景](https://lance-baba.github.io/fused-world/scene.html#bottle-sea) 仍可单独打开。
+- 主世界用 WebGPU 和 Golden Line 大气。[海岛](https://lance-baba.github.io/fused-world/scene.html?view=island) 与[水边](https://lance-baba.github.io/fused-world/scene.html?view=shore) 默认使用从后发 Bottle Sea 移植的三层频谱、GPU 逆 FFT、白沫历史与水面着色。海岸场适配本场景的 SDF 主岛与滩地，倒影、浅水与风浪随光照和天气变化。原项目的船尾流、特写飞沫未接入。Bottle Sea 和 NSO 共用主世界渲染器。
 - 在「信息 → 海洋」切换到[原海洋 NSO](https://lance-baba.github.io/fused-world/scene.html?view=island&sea=nso)。长波原先一直混入启动时的纹理，现按实际采样间隔轮换前后两帧，远海与近海共享纹理。两套海洋只更新当前显示的一套。
 - [牧场](https://lance-baba.github.io/fused-world/scene.html?view=pasture) 与[近景](https://lance-baba.github.io/fused-world/scene.html?view=grass) 使用 Golden Line 的草叶、草穗、图集和风场。花径留出走道，新增草丛按距离渐隐，飞行时跳过近景草叶。原有树木模型和光照轨道保留。
 
@@ -81,9 +87,9 @@
 
 v5.2.4 的云端 Chromium 竖屏截图帧为 402 × 874，DPR 1。飞行起始帧 759,095 个三角形、26 次主画面调用，海岛 268,768 个、8 次，草地 687,918 个、40 次。内陆飞行起始帧为 325,979 个、13 次，七孔石桥 317,149 个、12 次。几何统计不包含离屏阴影、波浪模拟、内存与像素着色成本。新海面每帧另有 19 次离屏绘制。鱼群进入视野且相距不足 18 米时，另绘制一张 512 × 512 局部贴图。尚无 iPhone 16 Pro 真机帧率结论。
 
-验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归保留 v5 原图哈希，并分别校验默认画面与 v5.2.4 截图、关闭内陆与 v5.2.2 截图的一致性。
+验收页保留 v5 原始参考图。在 448 × 280 晴天的同一组三个机位，新版开启海岸扩展和 Bottle Sea，页面展示实际像素差异。自动化回归保留 v5 原图哈希，并分别校验 WebGL2 兼容画面与 v5.2.4 截图、关闭内陆与 v5.2.2 截图的一致性。
 
-单文件从 v5.2.3 的 1,743,488 字节增至 1,760,510 字节。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.2.3.zip) · [v5.1 历史对照图](https://lance-baba.github.io/fused-world/v5.1-proof.zip)
+主 HTML 从 v5.2.4 的 1.76 MB 缩减到 1.55 MB。[下载上一版](https://lance-baba.github.io/fused-world/fused-world-v5.2.4.zip)
 
 ## 开发
 
@@ -106,7 +112,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory docs
 - `src/coastal-life.js` 负责新增建筑、牧场和动物的几何、光照与动画。`src/weather.js` 负责天气参数、海面散射与降雨。
 - `src/wildlife.js` 生成三组小动物，复用场景光照和阴影贴图。每组用一份关节矩阵驱动模型和投影，另画接触阴影。12 米外或离开视野时跳过绘制，6 米内启用高细节，退到 8 米外切回简化模型。各档首次使用时生成，随后复用。
 - `src/three.js`、`src/golden-line.js`、`src/ocean.js`、`src/coast.js` 提供渲染器、大气、草地、水面与海岸。
-- `src/bottle-sea.html` 是带返回入口的原生 WebGPU 页面。`src/phone-test.js` 只注入计时版。
+- `src/gpu.js` 负责原生 WebGPU 管线，`src/gpu.json` 包含预编译 WGSL。[重建材质库](tools/webgpu/README.md)。历史 Bottle Sea 源文件仅作移植参考。运行 `python3 tools/verify-webgpu.py` 检查默认渲染、海洋切换和兼容提示。
 - `docs/index.html` 和对照图是静态验收页。更新场景后重新构建，将源码及对应的 `docs/` 产物一起提交。GitHub Pages 从 `main` 分支的 `/docs` 发布。
 - `tools/import-v5/` 存放最初从两份 HTML 移植和比对的脚本，日常构建无需原始附件。详见[移植记录和验证结果](tools/import-v5/README.md)、[v5 性能分析](tools/import-v5/v5-audit.md)和 [Bottle Sea 渲染分析](tools/import-v5/bottle.md)。
 

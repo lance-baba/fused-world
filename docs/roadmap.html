@@ -98,7 +98,7 @@ footer a{padding:14px 0}
 <h1>从风车湾到灯塔</h1>
 <p>沿花径走到码头，乘船穿过海雾，在灯塔下等一场日落。这是我们想让你亲自走完的十分钟。</p>
 </header>
-<div class="current"><strong>已上线　v5.2.4</strong><p>在江南荷塘看锦鲤，到山寺看梅花鹿，穿过郁金香田去风车下的牧场。</p><a href="./">查看当前版本 ↗</a></div>
+<div class="current"><strong>已上线　v5.2.5</strong><p>在江南荷塘看锦鲤，到山寺看梅花鹿，穿过郁金香田去风车下的牧场。</p><a href="./">查看当前版本 ↗</a></div>
 <div class="grid">
 <section class="steps">
 <div class="head"><h2>接下来的六个版本</h2><span>点开查看验收条件</span></div>
@@ -120,8 +120,8 @@ footer a{padding:14px 0}
 <details><summary><span>v6.0</span>完成十分钟海岛之旅</summary>
 <p>清晨离开牧场，在钟楼村躲雨，放晴后从码头出发，拍下日落再返航。</p>
 <p><b>验收</b>全程无需打开技术面板。操作、画质、持续帧率、恢复与免登录分享均通过真机检查。</p></details>
-<div class="gpu"><h3>WebGPU 如何进入主世界？</h3>
-<p>主世界在 WebGL2 中运行 Bottle Sea 三层海浪，原版 <a href="scene.html#bottle-sea">Bottle Sea</a> 独立使用 WebGPU。先在相同机位和分辨率下试验海浪计算与绘制。画面通过对照、P95 帧时至少改善 15%、长测稳定后，再考虑默认启用。保留 WebGL2 回退。</p></div>
+<div class="gpu"><h3>渲染模式如何切换？</h3>
+<p>主世界默认使用 WebGPU 和 Bottle Sea。动态分辨率降到底后，若帧率持续 8 秒低于 24 FPS，页面会询问是否切换到 WebGL2。只有确认后才会重新加载。设备不支持 WebGPU 或设备中断时也可选择重试或使用兼容模式。</p></div>
 </section>
 <aside>
 <h2>v5.3 验收目标</h2>

@@ -3,7 +3,7 @@
   'use strict';
   const byId = id => document.getElementById(id);
   const panel = byId('panel'), canvas = byId('gl');
-  if (!panel || !canvas || location.hash === '#bottle-sea' || byId('phone-test')) return;
+  if (!panel || !canvas || byId('phone-test')) return;
   const block = document.createElement('section');
   block.innerHTML = `
     <button type="button" id="phone-test" class="on" style="display:block;width:100%;min-height:44px;margin:6px 0;font-size:14px">测试 15 秒</button>
@@ -33,7 +33,7 @@
       times.sort((a,b) => a-b);
       const p95 = times[Math.ceil(times.length*.95)-1];
       const fps = times.length*1000/(last-first);
-      note.textContent = 'WebGL2 · ' + view + ' · ' + test.conditions;
+      note.textContent = (window.__fw.renderer.isWebGPU?'WebGPU':'WebGL2')+' · ' + view + ' · ' + test.conditions;
       result.textContent = '平均 ' + fps.toFixed(1) + ' FPS · P95 ' + p95.toFixed(1) +
         ' ms\n起始像素 ' + pixels + '\n结束像素 ' + resolution() +
         '\n' + times.length + ' 帧 · ' + ((last-first)/1000).toFixed(2) + ' 秒';
@@ -49,6 +49,14 @@
   function tick(now) {
     if (!test) return;
     if (document.hidden) return stop('页面进入后台，已取消');
+    if (byId('gpuChoice').open) return stop('切换提示已打开，已取消本次测试');
+    // A busy GPU can skip RAF callbacks. Only count new scene submissions.
+    const submitted = window.__fw.stats.submitted;
+    if (submitted === test.submitted) {
+      test.frame = requestAnimationFrame(tick);
+      return;
+    }
+    test.submitted = submitted;
     if (test.first == null) test.first = now;
     else test.times.push(now-test.last);
     test.last = now;

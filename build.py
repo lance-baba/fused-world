@@ -25,11 +25,11 @@ def encode(data):
 def render():
     parts = [(SRC / name).read_bytes() for name in PARTS]
     additions = [(SRC / name).read_bytes() for name in ('regions.js', 'fish.js', 'inland.js', 'flight.js', 'bottle-water.js', 'wildlife.js', 'coastal-life.js', 'weather.js')]
-    parts[-1] = b'\n'.join([*additions, parts[-1]])
+    gpu = b'const FW_WGSL=' + (SRC / 'gpu.json').read_bytes() + b';\n' + (SRC / 'gpu.js').read_bytes()
+    parts[-1] = b'\n'.join([gpu, *additions, parts[-1]])
     trees = base64.b64encode((SRC / 'trees.bin').read_bytes())
     parts[-1] = substitute(parts[-1], b'@@TREES@@', trees)
     shell = (SRC / 'shell.html').read_bytes()
-    shell = substitute(shell, b'@@BOTTLE_SEA@@', encode((SRC / 'bottle-sea.html').read_bytes()))
     scene = substitute(shell, b'@@PAYLOAD@@', encode(b'/*@@PART@@*/'.join(parts)))
     timer = b'<script>\n' + (SRC / 'phone-test.js').read_bytes() + b'\n</script>\n'
     return scene, substitute(scene, b'</body>', timer + b'</body>')
@@ -50,16 +50,17 @@ def artifacts():
     scene, test = render()
     yield 'scene.html', scene
     yield 'test.html', test
-    yield 'fused-world-v5.2.4.zip', archive([
-        ('fused-world-v5.2.4.html', scene),
-        ('fused-world-v5.2.4-test.html', test),
+    yield 'fused-world-v5.2.5.zip', archive([
+        ('fused-world-v5.2.5.html', scene),
+        ('fused-world-v5.2.5-test.html', test),
         ('使用说明.txt', (ROOT / 'download.txt').read_bytes()),
     ])
     files = [ROOT / name for name in ('README.md', 'download.txt', 'build.py', '.gitattributes', '.gitignore')]
-    for folder in (SRC, ROOT / 'tools' / 'import-v5'):
+    files.extend(ROOT / 'tools' / name for name in ('verify-webgpu.py', 'check-governor.cjs'))
+    for folder in (SRC, ROOT / 'tools' / 'import-v5', ROOT / 'tools' / 'webgpu'):
         files.extend(sorted(f for f in folder.iterdir() if f.is_file() and
-                            f.suffix in ('.py', '.js', '.html', '.bin', '.md')))
-    yield 'v5.2.4-source.zip', archive((f.relative_to(ROOT).as_posix(), f.read_bytes()) for f in files)
+                            f.suffix in ('.py', '.js', '.html', '.bin', '.md', '.json', '.cjs')))
+    yield 'v5.2.5-source.zip', archive((f.relative_to(ROOT).as_posix(), f.read_bytes()) for f in files)
 
 
 if __name__ == '__main__':
