@@ -747,19 +747,38 @@ void main(){
   vec2 move=vec2(sin(t*1.34),cos(t*.86+seed));
   vec2 v=p.xz-heroPos.xz;
   float scare=(1.-smoothstep(.32,2.91,length(v)))*(1.-smoothstep(.91,3.1,abs(heroPos.y-p.y)));
-  p.xz+=move*.65+scare*normalize(v+.001)*1.21;
-  p.y+=.144*sin(t*2.57)+.124*cos(t*1.7)+scare*(.91+.31*sin(seed+t));
+  float flight=1.-smoothstep(.18,.81,max(weather.x,evening));
+  p.xz+=flight*(move*.65+scare*normalize(v+.001)*1.21);
+  p.y+=mix(-.38,.144*sin(t*2.57)+.124*cos(t*1.7)+scare*(.91+.31*sin(seed+t)),flight);
   float stored=(abs(paint.w)-1.)*4.;
   float u=floor(stored+.5);
   float z=(stored-u)*20.;
-  float flap=.21+sin(t*25.+sin(t*6.))*.91;
+  float flap=mix(1.25,.21+sin(t*25.+sin(t*6.))*.91,flight);
   float a=atan(cos(1.34*t),sin(.86*t+seed));
   float across=cos(flap)*sign(paint.w)*u;
-  p+=vec3(cos(a)*across+sin(a)*z,sin(flap)*u,-sin(a)*across+cos(a)*z)*.048;
-  pigment=haze(paint.rgb*(.78+u*.218),p);
+  p+=vec3(cos(a)*across+sin(a)*z,sin(flap)*u,-sin(a)*across+cos(a)*z)*.048*min(1.,flight*2.);
+  pigment=haze(mix(paint.rgb*(.78+u*.25),vec3(.21,.16,.145),.61*step(1.5,u)),p);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`,`varying vec3 pigment;
 void main(){gl_FragColor=vec4(pigment,1.);}`);
+shader('fireflies',`attribute vec4 paint;
+uniform float uTime,evening;uniform vec3 weather;
+varying vec2 st;varying float glow;
+void main(){
+  float t=uTime*(.61+paint.y*.32)+paint.x*57.;
+  vec3 p=position+vec3(sin(t)*.57,.24*sin(t*1.43)+.074*cos(t*3.1),.43*cos(t*.71));
+  float pulse=smoothstep(-.46,.95,sin(t*2.71+paint.z*9.));
+  glow=(.14+.86*pulse)*smoothstep(.31,.94,evening)*(1.-smoothstep(.05,.8,weather.x))
+       *(1.-smoothstep(9.,27.,distance(cameraPosition,p)));
+  st=vec2(sign(paint.w)*(abs(paint.w)-2.),sign(paint.w));
+  vec4 eye=viewMatrix*vec4(p,1.);
+  eye.xy+=st*(.103+.073*paint.z);
+  gl_Position=projectionMatrix*eye;
+}`,`varying vec2 st;varying float glow;
+void main(){
+  float d=dot(st,st);
+  gl_FragColor=vec4(1.,.957,.38,glow*(.41*exp(-5.*d)+.98*exp(-89.*d)));
+}`);
 shader('afterglow',`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
 `uniform vec3 tone;uniform float fade;
 void main(){gl_FragColor=vec4(tone,fade);}`);
@@ -884,4 +903,22 @@ void main(){
   float billow=texture2D(grain,st*.053+plume.y).r;
   float alpha=(1.-smoothstep(.03,1.,dot(st,st)))*plume.x*(.46+billow);
   gl_FragColor=vec4(mix(vec3(.964,.941,.874),vec3(.653,.546,.537),evening),alpha);
+}`);
+
+// Local duck wakes, restricted to a small quad per bird, above the lake.
+shader('paddles',`attribute vec4 paint;varying vec3 q;
+void main(){
+  q=paint.xyz;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+}`,`uniform float uTime;varying vec3 q;
+void main(){
+  vec2 p=q.xy;
+  float d=length(p*vec2(1.41,1.));
+  float phase=uTime*3.1+q.z;
+  float band=abs(abs(p.x)-.19-.358*p.y+.029*sin(p.y*14.-phase));
+  float crest=(1.-smoothstep(.012,.061,band))*smoothstep(-.19,.12,p.y)*(1.-smoothstep(.17,1.82,p.y));
+  float ripple=(1.-smoothstep(.31,.59,d))*smoothstep(.23,.32,d)*(.5+.48*sin(48.*d-phase));
+  float shadow=1.-smoothstep(.01,.46,d);
+  gl_FragColor=vec4(mix(vec3(.03,.124,.136),vec3(.85,.988,1.),smoothstep(.12,.37,d)),
+    .51*shadow+.57*crest+.43*ripple);
 }`);

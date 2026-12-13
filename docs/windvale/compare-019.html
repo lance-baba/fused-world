@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102d2b"><link rel="icon" href="data:,"><title>风铃群岛 · 山野来客</title>
+<style>
+*{box-sizing:border-box}
+body{background:#102d2b;color:#fff4da;margin:0 auto;font:15px/1.55 system-ui,sans-serif;max-width:1170px;padding:clamp(16px,3vw,38px) max(14px,env(safe-area-inset-right)) 2rem}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{margin-bottom:18px}
+small{color:#f8cb7d;font:600 11px system-ui;letter-spacing:3px}
+h1{font:600 clamp(23px,3vw,32px) "Songti SC",serif;margin:6px 0;letter-spacing:2px}
+a{color:#ffde93;text-decoration:none}
+header a{border:1px solid #d2b776;border-radius:36px;padding:9px 15px;font-size:14px}
+button{font:inherit;color:inherit;border:none;cursor:pointer;background:#23433c;border-radius:7px;padding:9px 7px;flex:1;white-space:nowrap}
+button[aria-pressed=true]{color:#112d2b;background:#ffdc95}
+figure{position:relative;width:100%;margin:14px auto 10px;max-height:72svh;border-radius:9px;overflow:hidden;isolation:isolate}
+img{display:block;width:100%;height:auto;max-height:72svh;object-fit:contain}
+[hidden]{display:none!important}
+nav{display:grid;grid-template-columns:repeat(6,1fr)}
+figure{background:#0a2523;touch-action:pan-y pinch-zoom}
+video{display:block;width:100%;max-height:72svh}
+figure.zoom img{transform:scale(1.68);transform-origin:50% 48%}
+aside{display:flex;align-items:center;justify-content:space-between;gap:12px}
+aside button{padding:10px 15px;font-size:14px;border-radius:30px;flex:none}
+#zoom{background:transparent;color:#ffe1a5;padding:10px 2px}
+h2{font:600 20px/1.4 "Songti SC",serif;letter-spacing:1px;margin:9px 0}
+p{margin:0;color:#c4d7c7;line-height:1.7}
+.help{margin-top:16px;font-size:13px;color:#adbfaf}
+footer{border-top:1px solid #b5d2b336;margin-top:18px;padding-top:13px;font-size:14px}
+@media(max-width:550px){nav{grid-template-columns:repeat(3,1fr);gap:6px}header a{padding:8px 12px}h1{font-size:22px}aside button{font-size:13px}}
+</style></head><body>
+<header><div><small>WINDVALE　/　v0.1.9</small><h1>风铃群岛 · 山野来客</h1></div><a href="./?v=019">进入游戏 ↗</a></header>
+<nav aria-label="选择照片"></nav>
+<figure><img id="view" src="views/cottontail-019.webp" alt="草丛中的棉尾兔" width="960" height="660">
+<video id="reel" controls playsinline muted loop preload="none" hidden src="views/wildlife-019.mp4" aria-label="山野来客游戏实景短片"></video></figure>
+<aside><button id="movie" aria-pressed="false">▶ 观看动作短片</button><button id="zoom" aria-pressed="false">放大细节 ＋</button></aside>
+<section aria-live="polite"><h2></h2><p id="hint"></p></section>
+<p class="help">游戏内打开「行旅设置 → 定格旅拍」，轻点顶部「对焦」切换附近的动物。拖动环绕，双指缩放。<br>本页为 WebGPU 测试机位实景。短片按固定时间步长逐帧录制，未测量手机帧率。</p>
+<footer><a href="windvale-0.1.9.zip">单文件包 ↓</a><a href="source-0.1.9.zip">源码包 ↓</a><a href="compare-018.html">上期 · 旅人 ↗</a></footer>
+<script>
+const slides=[
+  [
+    "cottontail",
+    "棉尾兔",
+    "启程坡 · 石柱下的花丛",
+    "站在原地等一会儿，棉尾兔会低头吃草、轮流抖耳。向花丛跑过去，看看哪一只先跳开。"
+  ],
+  [
+    "doe",
+    "母子鹿",
+    "启程坡 · 远山落日",
+    "傍晚绕到小路边，幼鹿就在母鹿身旁。惊动鹿群后，退开几步，等小鹿追上母亲。"
+  ],
+  [
+    "brood",
+    "水鸭",
+    "晴岬 · 湖湾",
+    "从晴岬往北走到浅水边。母鸭领着四只雏鸭，绿头公鸭在旁边觅食。游近它们，观察转向后的水纹。"
+  ],
+  [
+    "formation",
+    "鸥群",
+    "晴岬 · 北岸上空",
+    "两群海鸥分高低绕湖飞行。乘气流滑翔时靠近它们，留意领头鸟转向时的翼尖。"
+  ],
+  [
+    "wings",
+    "暮色",
+    "林梢 · 晚霞",
+    "在设置中切换黄昏。逆光下能看见海鸥的飞羽、短尾和喙，滑行一段后再振翅。"
+  ],
+  [
+    "warren",
+    "归巢",
+    "启程坡 · 日落之后",
+    "回到坡顶的花丛边。黄昏时蝴蝶逐渐收翅，萤火虫在草间闪烁。切换阵雨，观察小兔向树下移动。"
+  ]
+];
+const $=s=>document.querySelector(s),nav=$('nav'),figure=$('figure'),view=$('#view'),reel=$('#reel'),movie=$('#movie'),zoom=$('#zoom');
+let current=0,origin;
+function enlarge(on){
+  figure.classList.toggle('zoom',on);
+  zoom.setAttribute('aria-pressed',on);
+  zoom.textContent=on?'恢复全景 －':'放大细节 ＋';
+}
+function select(index,play=false){
+  current=index;
+  const [key,name,title,hint]=slides[index];
+  Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-pressed',!play&&i===index));
+  enlarge(false);
+  movie.setAttribute('aria-pressed',play);
+  movie.textContent=play?'‹ 返回照片':'▶ 观看动作短片';
+  view.hidden=zoom.hidden=play;reel.hidden=!play;
+  if(play)reel.play().catch(()=>{});else{
+    reel.pause();
+    view.src='views/'+key+'-019.webp';view.alt=title+' · '+name;
+  }
+  $('h2').textContent=play?'从花丛到湖上':title;
+  $('#hint').textContent=play?'留意兔子起跳时压向后背的长耳、雏鸭跟随母鸭的水纹，以及海鸥掠过湖面时的振翅。':hint;
+}
+slides.forEach(([,name],i)=>{
+  const b=document.createElement('button');
+  b.textContent=name;b.onclick=()=>select(i);nav.appendChild(b);
+});
+zoom.onclick=()=>enlarge(!figure.classList.contains('zoom'));
+movie.onclick=()=>select(current,reel.hidden);
+figure.ontouchstart=e=>origin=e.touches.length===1?e.touches[0]:null;
+figure.ontouchend=e=>{
+  if(!reel.hidden||!origin)return;
+  const end=e.changedTouches[0],dx=end.clientX-origin.clientX;
+  if(Math.abs(dx)>Math.max(48,Math.abs(end.clientY-origin.clientY)))
+    select((current+(dx>0?-1:1)+slides.length)%slides.length);
+  origin=null;
+};
+select(0);
+</script></body></html>

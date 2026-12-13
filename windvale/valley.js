@@ -439,34 +439,6 @@ function shrines(scene,moving,save){
   }
   return b.mesh(scene);
 }
-function flock(scene,moving){
-  // Batch the 28 articulated wings into a single small dynamic buffer.
-  const g=batch(),wings=[];
-  for(let j=0;j<14;j++)for(const side of [-1,1]){
-    g.face([0,0,-.29],[side*.52,.21,-.18],[side*.88,.06,.31],[0,0,.24],0xf5f4ee);
-    g.face([side*.52,.21,-.18],[side*1.19,0,.39],[side*.88,.06,.31],null,0x303856);
-    wings.push({j,side});
-  }
-  const mesh=g.mesh(scene),{position,normal}=mesh.geometry.attributes;
-  const base=position.clone(),norm=normal.clone(),v=new V(),rot=mesh.rotation.clone();
-  const matrix=new THREE.Matrix4();
-  rot.order='YXZ';mesh.geometry.computeBoundingSphere();
-  mesh.geometry.boundingSphere.center.set(-6,29,-9);mesh.geometry.boundingSphere.radius=48;
-  moving.push(t=>{
-    let k=0;
-    for(const {j,side} of wings){
-      const a=t*.147+j*1.115,r=17+2*j;
-      rot.y=a-PI*.5;
-      rot.z=side*(.14+.41*sin(t*5+j)*max(0,sin(a*4)));
-      matrix.makeRotationFromEuler(rot).setPosition(sin(a)*r-6,19+j*1.52+sin(a*2+j)*3,cos(a)*r-9);
-      for(let n=0;n<7;n++,k++){
-        v.fromBufferAttribute(base,k).applyMatrix4(matrix);position.setXYZ(k,v.x,v.y,v.z);
-        v.fromBufferAttribute(norm,k).transformDirection(matrix);normal.setXYZ(k,v.x,v.y,v.z);
-      }
-    }
-    normal.needsUpdate=position.needsUpdate=true;
-  });
-}
 // Each season of light is baked once. Reuse the shadow casters and shader
 // when the first sunset is requested. No recurring pass over the static map.
 function bakeShadows(renderer,meshes){
@@ -504,18 +476,27 @@ function makeWorld(renderer,scene,save){
   const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops]);
   const plane=new THREE.PlaneGeometry(960,960);plane.rotateX(-PI/2);
   object(scene,plane,material('water'));
-  const grass=meadow(scene),deer=herd(scene),brush=footfalls();
-  const cascade=falls(scene);flock(scene,moving);
+  const grass=meadow(scene),deer=herd(scene,woods.roots),brush=footfalls();
+  const cascade=falls(scene),gulls=seabirds(scene),ducks=dabblers(scene);
+  const warrens=[
+    warren(scene,-2.54,51.29,-6.73,52.31,[[0,0,1,0xe6a567],[-1.29,.69,.85,0xffefd0],[-1.13,-.63,.74,0x945537]]),
+    warren(scene,-54.9,-30.36,-57.89,-31.07,[[0,0,1.07,0xc3afa2],[1,.45,.84,0xffedd8]]),
+    warren(scene,47.1,-25.3,45.82,-24.82,[[0,0,1.06,0xb85d32],[.08,-.91,.79,0xeaa750]])
+  ];
+  const rabbits=warrens.flatMap(w=>w.rabbits);
   windSeeds(scene);woodWhites(scene,moving);
   const chime=chimeWake(scene);moving.push(chime.update);
   makeField(woods.roots);
   const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade]);
   partition(scene,shops,64);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
-  return {grass,woods,climate,chime,reflect,deer,people,mills,sunlight,update(t,p,dt,scale){
+  return {grass,woods,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
     for(const person of people)person.update(p,dt,save);
-    for(const animal of deer)animal.update(p,dt);
-    brush(p,deer,people);woods.update(p);
+    const rain=uniforms.weather.value.x;
+    for(const animal of deer)animal.update(p,dt,deer);
+    for(const group of warrens)group.update(p,t,dt,rain);
+    ducks.update(p,t,dt,rain);gulls.update(p,t,dt,rain);
+    brush(p,deer,people,rabbits);woods.update(p);
     // Skip the local meadow once even the tallest ridge is out of range.
     grass.visible=p.y<46;
     const blades=grass.geometry;

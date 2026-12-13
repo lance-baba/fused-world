@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>风铃群岛 · Windvale v0.1.8</title><meta name="theme-color" content="#102f35"><link rel="icon" href="data:,">
+<title>风铃群岛 · Windvale v0.1.9</title><meta name="theme-color" content="#102f35"><link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
 :root{--gold:#ffdd96;--dark:#112c31;--t:max(16px,env(safe-area-inset-top));--l:max(17px,env(safe-area-inset-left));--r:max(17px,env(safe-area-inset-right));--b:max(19px,env(safe-area-inset-bottom));color:#fff9e9;font:15px system-ui,"PingFang SC",sans-serif}
@@ -71,6 +71,7 @@ small{color:#b7d2c5;line-height:1.7}
 #weather{gap:5px;margin:14px 0}
 #weather button{font-size:14px;padding:11px 3px}
 #weather [aria-pressed=true]{color:#172f30;background:#ffdd94;border-color:#ffdd94}
+#subject{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);padding:0 17px;min-height:44px;border:1px solid #ffedbf87;border-radius:25px;background:#102f35d9;color:var(--gold)}
 #studio,#print{position:fixed;inset:0;pointer-events:none}
 .film{position:absolute;left:50%;bottom:var(--b);transform:translateX(-50%);display:flex;align-items:center;padding:5px;border-radius:32px;background:#102f35d9;border:1px solid #ffedbf87}
 .film button,.film a{display:grid;place-items:center;color:#fff1cf;font-size:14px;pointer-events:auto;text-decoration:none;white-space:nowrap;min-width:56px;min-height:43px;padding:0 10px}
@@ -95,6 +96,7 @@ small{color:#b7d2c5;line-height:1.7}
 <button class="circle" id="jump"><svg viewBox="0 0 24 24"><path d="m2 11 10-7 10 7-10 4Zm10-7v11M6 13l6 7 6-7"/></svg><span id="jumpLabel">跳跃</span></button></div>
 </main>
 <div id="studio" hidden>
+<button id="subject" hidden></button>
 <div class="film"><button id="leave">退出</button><button id="reverse">反向</button><button id="lens">特写</button><button id="snap">拍照</button></div>
 <div id="print" hidden><img alt="风铃群岛旅拍" id="still"><div class="film"><button id="retake">返回</button><span>可长按图片保存</span><a id="save" download="Windvale.png">下载</a></div></div>
 </div>
@@ -113,7 +115,7 @@ small{color:#b7d2c5;line-height:1.7}
 <p>左侧摇杆移动，按住疾跑加速。拖动画面环视，双指缩放。朝陡坡前进可攀爬，空中再按跳跃展开风筝翼。滑翔和攀爬消耗体力，平地休息即可恢复。风车旁有金色飞絮，展开翼穿过它们就能借风升高。</p>
 <p>键盘 WASD 移动，Shift 疾跑，空格跳跃或滑翔，E 敲铃，M 地图，P 定格旅拍，Esc 返回。在已唤醒的塔下再次互动可乘风起飞。地图上可传送到已唤醒的塔。</p>
 <small id="device"></small><div class="row"><button id="backend"></button><button id="reset">重新启程</button></div>
-<small>风铃群岛 · Windvale v0.1.8<br>源自融合世界 v5.4.2 的独立探险篇</small></section>
+<small>风铃群岛 · Windvale v0.1.9<br>源自融合世界 v5.4.2 的独立探险篇</small></section>
 </article></div>
 <div id="load"><svg><use href="#rose"/></svg></div>
 <div class="veil" id="fail" hidden><article><h2>暂时无法进入</h2><p id="problem"></p><button class="wide" id="retry">重新加载</button><button class="wide" id="compat">使用 WebGL2</button></article></div>

@@ -27,6 +27,22 @@ def play(browser, base, gl):
         assert js('!!wv.renderer.isWebGPU') == (not gl)
 
     ready()
+    # The same touch control cycles through nearby subjects. The shutter
+    # must not advance the world or leave the player hidden on return.
+    start = js('wv.s.time')
+    tap('settings')
+    tap('compose')
+    assert '棉尾兔' in page.locator('#subject').text_content()
+    tap('subject')
+    tap('snap')
+    page.wait_for_function('document.querySelector("#still").naturalWidth>0')
+    assert js('!wv.traveller.mesh.visible && wv.s.time') == start
+    tap('retake')
+    for _ in range(4):
+        tap('subject')
+    assert '棉尾兔' in page.locator('#subject').text_content()
+    tap('leave')
+    assert js('wv.traveller.mesh.visible && wv.s.time') == start
     # Existing tree sites and trails, ground cover, and the active set of
     # herb patches are independent of foliage animation and render quality.
     assert js("""()=>{
@@ -369,6 +385,43 @@ def play(browser, base, gl):
     }""")
     print('Stride and grip errors (mm)', errors_mm, flush=True)
     assert errors_mm[0] < 25 and errors_mm[1] < 1
+    # End the run with a fixed-step wildlife simulation, including an
+    # approach to the first rabbit that should startle the whole group.
+    js("""()=>{
+      const {warrens,ducks,gulls,deer}=wv.world,g=warrens[0],dt=.05;
+      const p={time:wv.s.time+1,x:0,z:54,y:wv.bed(0,54)};
+      const test=(ok,msg)=>{if(!ok)throw Error(msg)};
+      const first=g.rabbits[0],dam=deer[1],fawn=deer[5];
+      test(fawn.dam===dam&&wv.world.rabbits.length===7,'family');
+      Object.assign(p,{x:first.x,z:first.z,y:wv.bed(first.x,first.z)});
+      for(let n=0;n<420;n++){
+        if(n===6)Object.assign(p,{x:1,z:61,y:wv.bed(1,61)});
+        p.time+=dt;
+        g.update(p,p.time,dt,n>=100?1:0);
+        if(n===3)test(g.rabbits.some(a=>a.mode==='flee'&&a.lift>0),'hop');
+        if(n>60)test(g.rabbits.every(a=>a.mode!=='flee'),'calm');
+      }
+      test(g.rabbits.every(a=>a.mode==='shelter'&&Math.hypot(a.x-a.cover.x,a.z-a.cover.z)<1.6),'cover');
+      const far={x:1,z:8,y:0};
+      for(let n=0;n<1100;n++){
+        p.time+=dt;
+        ducks.update(far,p.time,dt,n>800?1:0);
+        for(const a of ducks.family){
+          test(wv.bed(a.x,a.z)<-.1,'water');
+          for(const b of ducks.family)if(a!==b)
+            test(Math.hypot(a.x-b.x,a.z-b.z)>.39*(a.size+b.size),'spacing');
+        }
+      }
+      const lead=ducks.family[0];
+      test(lead.mode==='shelter','rain');
+      ducks.update({...lead,swimming:true},p.time+=dt,dt,0);
+      test(ducks.family.every(a=>a.mode==='flee'),'swimmer');
+      gulls.update(far,p.time+=dt,dt,0);
+      const bird=gulls.birds[0];
+      gulls.update({...bird},p.time+=dt,dt,0);
+      test(bird.mode==='veer'&&bird.avoid>.15,'avoid');
+    }""")
+    print('Wildlife lens, rain cover, brood spacing and avoidance OK',flush=True)
     assert not errors, errors
     page.close()
 

@@ -1,8 +1,16 @@
-# 风铃群岛 Windvale · v0.1.8
+# 风铃群岛 Windvale · v0.1.9
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=018) · [六组画面对比](https://lance-baba.github.io/fused-world/windvale/compare-018.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.8.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.8.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=019) · [六张实景与动作短片](https://lance-baba.github.io/fused-world/windvale/compare-019.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.9.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.9.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.9 山野来客
+
+- 从启程坡出发，先在石柱旁停一下。草里有三只棉尾兔，另两窝分别住在雾松林和赤陶岭。它们会低头觅食，靠近时抬头观察，受到惊吓时跳开。下雨后，小兔会靠近树下休息。
+- 幼鹿跟着母鹿活动。快速接近会惊动附近的鹿，离开后再回来看它们是否已经平静。黄昏时花丛中的蝴蝶收翅，晴朗的傍晚有萤火虫。
+- 从晴岬风铃塔往北走，留意湖上两只成鸭和四只雏鸭。游近时它们会加速避让。滑翔时可以遇到高低两群海鸥，阵雨中它们会降低飞行高度，靠得更近。
+- 打开「行旅设置 → 定格旅拍」，点顶部「对焦 · 棉尾兔」直接取景。按钮显示下一个拍摄对象，依次切换后回到旅人。相机只列出 16 米内的动物，同类优先选择最近的一只。对焦动物时隐藏旅人和风筝翼。草叶或其他动物偶尔会挡住镜头，拖动屏幕就能换角度。
+- 继续使用原有存档。[下载 v0.1.8](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.8.zip) · [旅人近景对比](https://lance-baba.github.io/fused-world/windvale/compare-018.html)
 
 ## v0.1.8 风中旅人
 
@@ -89,7 +97,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.8.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.9.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -98,11 +106,13 @@ npm install --prefix windvale --no-save --no-package-lock @webgpu/glslang@0.0.15
 python3 windvale/build.py --gpu
 ```
 
+每窝兔子共用一个动态网格，两群海鸥共用一个网格。水鸭和尾波各用一次绘制。兔群和水鸭在远处会降低更新频率，超过活动距离会暂停更新。海鸥沿两条航线飞行，鸭群在固定湖湾活动。水纹跟随每只鸭的朝向和游速变化。
+
 traveller.js 按同一组脸部截面生成下颌、眼睑和鼻梁，服装、发束与身体共用一个动态网格。跑步时按移动距离计算足踝位置，再反求髋关节和膝关节的角度。滑翔时双手与握把使用相同的躯干坐标。攀爬按坡度和距离估计落手点，岩壁装饰与手指之间仍可能有小缝隙或穿插。旅拍复用当前场景和相机，定格后只在调整取景、旋转屏幕或保存时重新渲染。
 
 atmosphere.js 在启动时生成一张 512 × 512 的周期云图，记录云顶、云底、覆盖和扰动。天空沿视线按距离采样云层，地面云影与湖面倒影使用同一张图估算遮挡。渲染比例低于 0.79 时加大采样间距。雨丝只在降雨时绘制，近处的水圈由水面着色器计算，与雨丝分别模拟。天气与积云是视觉近似。
 
-cascades.js 定义河床、落差、两条水流和岸边植物，ranges.js 生成远山、裂纹、岩台与近景岩壁，wildlife.js 负责鹿的骨架和避让，village-life.js 负责居民、摊位及上升气流。details.js 负责建筑细节、枝叶、近地植被、投影与反射。倒影使用独立低分辨率相机，随视点变化更新，水面波纹逐帧计算。水中不会映出所有动态物件。画面对比页及 WebP 截图为独立验收资料，游戏不加载它们。
+cascades.js 定义河床、落差、两条水流和岸边植物，ranges.js 生成远山、裂纹、岩台与近景岩壁，wildlife.js 负责共用骨架工具、鹿群与棉尾兔，birds.js 负责水鸭与海鸥，village-life.js 负责居民、摊位及上升气流。details.js 负责建筑细节、枝叶、近地植被、投影与反射。倒影使用独立低分辨率相机，随视点变化更新，水面波纹逐帧计算。水中不会映出所有动态物件。验收页、MP4 短片及 WebP 截图为独立验收资料，游戏不加载它们。
 
 hamlet.js 负责屋顶、磨坊、菜圃、旗饰和炊烟。铺路和窗灯共用一张 512 × 512 纹理，分别读取红色与绿色通道。窗灯的照明范围预先计算，炊烟合并绘制。工作台、工具与任务目标共享位置，村民靠近玩家时暂停工作，远处降低骨架更新频率。
 
@@ -112,7 +122,7 @@ woodland.js 根据 375 棵树的位置生成根系、蕨类、阔叶丛、落叶
 
 北岸地形与攀爬共用高度网格。瀑布采用沿水流方向展开的曲面，六个落点共用一批飞沫粒子。水流是视觉模拟，旅人可以涉水，没有冲力或冲走物体的物理效果。远山用于构成天际线。
 
-自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证树木数量、林下覆盖、草丛数量和地块剔除、天气切换与保存、雨后湿度、自动天气、北岸游泳与连续攀爬、草地恢复、黄昏投影复用、交互、攀爬、游泳、滑翔、气流、鹿群反应、送信、存档、传送与重置。帧率请以设备实测为准。
+自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证树木数量、林下覆盖、草丛数量和地块剔除、天气切换与保存、雨后湿度、自动天气、北岸游泳与连续攀爬、草地恢复、黄昏投影复用、交互、攀爬、游泳、滑翔、气流、鹿群反应、棉尾兔避雨、水鸭间距、海鸥避让、动物对焦、送信、存档、传送与重置。帧率请以设备实测为准。
 
 ```sh
 python3 windvale/check.py

@@ -149,11 +149,11 @@ function move(dt){
     abs(s.x-x)<1.46*k&&abs(s.y-y)<1.32&&abs(s.z-z-3.52*k)<1.44);
   near=goals.findIndex(a=>hypot(s.x-a.x,s.z-a.z)<4.65&&abs(s.y-bed(a.x,a.z))<2.2);
 }
-function viewRange(d,tx,ty,tz,dx,dy,dz){
+function viewRange(d,tx,ty,tz,dx,dy,dz,clearance=.29){
   let radius=d;
   for(let h=.17;h<d;h+=.15){
     const x=tx+h*dx,z=tz+h*dz;
-    if(ty+h*dy<max(.23,surface(x,z,ty)+.29)){radius=max(.14,h-.18);break}
+    if(ty+h*dy<max(min(.23,clearance),surface(x,z,ty)+clearance)){radius=max(.14,h-.18);break}
     // Window boxes and eaves extend beyond the walk collision shape.
     let blocked=false;
     for(const [cx,cz,y,k] of cottages){
@@ -178,21 +178,41 @@ function viewRange(d,tx,ty,tz,dx,dy,dz){
 // weather clock while the shutter is open. A still view costs no frames.
 let photo=null;
 const lenses=['特写','半身','全身','远景'];
+// Freeze one representative of each nearby species / age class. Keep
+// this list local to the photo session, never search every gameplay frame.
+function nearbySubjects(){
+  const near=new Map(),animals=[];
+  function add(a,height,width,up,p){
+    const y=a.y??bed(a.x,a.z),d=hypot(a.x-s.x,y-s.y,a.z-s.z);
+    if(d>16||!Number.isFinite(a.face))return;
+    animals.push({a,y:y+up*a.size,r:width*a.size*.32});
+    if(d>=(near.get(a.title)?.d??Infinity))return;
+    near.set(a.title,{a,d,height,width,p,center:new V(a.x,y+up*a.size,a.z)});
+  }
+  for(const g of world.warrens)if(g.mesh.visible)for(const a of g.rabbits)add(a,1.09,1.06,.129,.28);
+  for(const a of world.deer)if(a.mesh.visible)add(a,2.74,2.42,1.01,.071);
+  if(world.ducks.mesh.visible)for(const a of world.ducks.family)add(a,.94,1.34,.21,.16);
+  for(const a of world.gulls.birds)add(a,1.41,2.91,0,.044);
+  photo.animals=animals;
+  return [...near.values()].sort((a,b)=>a.d-b.d);
+}
 function photoView(){
   const {a,p,h}=photo;
   const focus=photo.focus;
-  traveller.head.getWorldPosition(focus);
-  focus.applyQuaternion(traveller.mesh.quaternion).add(traveller.mesh.position);
-  focus.y+=.078;
-  const wide=sstepGL(.59,2.61,h);
-  focus.lerp(photo.center,wide);
+  if(photo.subject)focus.copy(photo.subject.center);
+  else{
+    traveller.head.getWorldPosition(focus);
+    focus.applyQuaternion(traveller.mesh.quaternion).add(traveller.mesh.position);
+    focus.y+=.078;
+    focus.lerp(photo.center,sstepGL(.59,2.61,h));
+  }
   const dx=-sin(a)*cos(p),dz=cos(a)*cos(p),dy=sin(p);
-  const r=max(.46,viewRange(max(1.76,1.09*h),focus.x,focus.y,focus.z,dx,dy,dz));
+  const r=max(.46,viewRange(max(1.76,1.09*h),focus.x,focus.y,focus.z,dx,dy,dz,photo.subject?.09:.29));
   camera.position.set(focus.x+dx*r,max(.23,focus.y+dy*r),focus.z+dz*r);
   camera.lookAt(focus);
   camera.fov=min(86,360/PI*Math.atan(h/(2*r)));
   camera.updateProjectionMatrix();
-  traveller.mesh.visible=true;wing.mesh.visible=s.glide;
+  traveller.mesh.visible=!photo.subject;wing.mesh.visible=!photo.subject&&s.glide;
   world.reflect(camera,s.time,1);
   renderer.render(scene,camera);
 }
@@ -205,6 +225,10 @@ function reframe(){
 function preset(index){
   photo.lens=index;photo.manual=false;
   photo.h=[max(.668,.483/camera.aspect),1.21,2.72,max(5.15,6.37/camera.aspect)][index];
+  if(photo.subject){
+    const {a,width,height}=photo.subject;
+    photo.h=max(.41,a.size*max(height,width/camera.aspect)*[.46,.71,1,2.53][index]);
+  }
   label('lens',lenses[index]);reframe();
 }
 function magnify(factor){
@@ -499,7 +523,12 @@ function controls(){
     release();paused=true;
     const center=new V(s.x,s.y+(s.swimming?.37:s.glide?1.33:1),s.z);
     photo={a:s.face+(s.braced?.62:PI+(s.glide?-.52:.35)),p:s.glide?-.147:.035,focus:new V(),center};
-    preset(s.glide?3:s.air||s.braced||s.motion>.15?2:0);
+    photo.targets=nearbySubjects();
+    photo.original={a:photo.a,p:photo.p,lens:s.glide?3:s.air||s.braced||s.motion>.15?2:0};
+    photo.next=0;
+    el('subject').hidden=!photo.targets.length;
+    showNext();
+    preset(photo.original.lens);
     resize();
   }
   function discard(){
@@ -512,6 +541,35 @@ function controls(){
     el('studio').hidden=true;el('hud').hidden=false;
     close();resize();view();
   }
+  function showNext(){
+    label('subject','对焦 · '+(photo.targets[photo.next]?.a.title??'旅人'));
+  }
+  el('subject').onclick=()=>{
+    const target=photo.subject=photo.targets[photo.next];
+    photo.next=(photo.next+1)%(photo.targets.length+1);
+    showNext();
+    if(target){
+      photo.p=target.p;
+      const angle=target.a.face+PI;
+      const {x,y,z}=target.center;
+      // Try both cheeks before letting the lens back into a trunk.
+      photo.a=angle-.64;
+      const reach=max(1.76,1.09*target.a.size*max(target.height,target.width/camera.aspect));
+      for(const a of [angle+.64,angle-.64,angle+1.27,angle-1.27,angle]){
+        const dx=-sin(a)*cos(photo.p),dy=sin(photo.p),dz=cos(a)*cos(photo.p);
+        if(viewRange(reach,x,y,z,dx,dy,dz,.09)<reach*.78)continue;
+        if(photo.animals.some(({a:b,y:h,r})=>{
+          const u=b.x-x,v=h-y,w=b.z-z,t=u*dx+v*dy+w*dz;
+          return b!==target.a&&t>0&&t<reach+r&&u*u+v*v+w*w-t*t<r*r;
+        }))continue;
+        photo.a=a;break;
+      }
+      preset(2);
+    }else{
+      Object.assign(photo,photo.original);
+      preset(photo.lens);
+    }
+  };
   el('compose').onclick=enterPhoto;
   el('leave').onclick=leave;
   el('lens').onclick=()=>preset((photo.lens+1)%lenses.length);

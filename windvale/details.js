@@ -366,7 +366,7 @@ function pilgrimTrail(b){
 // to keep the stationary edges from crawling as the traveller walks.
 function movingShadow(renderer,body,kite,world){
   const stage=new THREE.Scene(),mat=material('silhouette');
-  const models=[body,kite,...world.mills,...world.deer.map(a=>a.mesh),...world.people.map(a=>a.mesh)];
+  const models=[body,kite,...world.mills,...world.deer.map(a=>a.mesh),...world.people.map(a=>a.mesh),...world.warrens.map(a=>a.mesh)];
   const proxies=models.map(m=>{
     const proxy=object(stage,m.geometry,mat);
     proxy.frustumCulled=false;
@@ -419,7 +419,22 @@ function woodWhites(scene,moving){
   }
   const m=object(scene,g.geometry(),material('wings'));
   m.frustumCulled=false;
-  moving.push(()=>m.visible=uniforms.heroPos.value.y<41);
+  // A separate seed stream keeps daytime species and plantings stable.
+  const sparks=batch(),f=sequence(9947);
+  for(const [cx,cz] of groups)for(let i=0;i<13;i++){
+    const x=cx+(f()-.5)*6,z=cz+(f()-.5)*4,y=bed(x,z)+.49+f()*.92;
+    if(y<1.2)continue;
+    const seed=[f(),f(),f()],pt=w=>sparks.point(x,y,z,seed,w);
+    sparks.quad(pt(-1),pt(-3),pt(1),pt(3));
+  }
+  const lights=object(scene,sparks.geometry(),material('fireflies',{transparent:true,depthWrite:false,forceSinglePass:true}));
+  lights.frustumCulled=false;lights.renderOrder=7;lights.visible=false;
+  moving.push(()=>{
+    const low=uniforms.heroPos.value.y<41;
+    const rain=uniforms.weather.value.x,late=uniforms.evening.value;
+    m.visible=low&&max(rain,late)<.82;
+    lights.visible=low&&late>.31&&rain<.8;
+  });
 }
 
 function chimeWake(scene){
@@ -522,7 +537,7 @@ function footfalls(){
       }
     }
   }
-  return (s,deer,people)=>{
+  return (s,deer,people,rabbits)=>{
     const t=s.time;
     if(t-last<.039&&abs(origin.x-s.x)<1&&abs(origin.y-s.z)<1)return;
     last=t;
@@ -530,8 +545,8 @@ function footfalls(){
     data.fill(0);
     if(!s.air&&!s.swimming&&s.y>.21)step(s,t,s.running||s.land>.3?1:.79);
     else previous.delete(s);
-    for(const group of [deer,people])for(const p of group){
-      if(abs(p.x-s.x)<10&&abs(p.z-s.z)<10)step(p,t,p.mode==='flee'?.81:.49);
+    for(const group of [deer,people,rabbits])for(const p of group){
+      if(abs(p.x-s.x)<10&&abs(p.z-s.z)<10&&!(p.lift>.06))step(p,t,group===rabbits?.61:p.mode==='flee'?.81:.49);
       else previous.delete(p);
     }
     for(let i=tracks.length-1;i>=0;i--){

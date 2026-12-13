@@ -1,13 +1,51 @@
-// A small articulated herd. Skinning into a single mesh per animal avoids
-// drawing the knees, ears, antlers and each hoof separately on mobile.
-function makeDeer(scene,x,z,size,face,stag,seed){
-  const root=new THREE.Group(),bones=[],r=sequence(seed);
+// Joints stay in local metres. Each family shares one dynamic mesh, with
+// a fixed conservative bound so that moving limbs never need a bounds pass.
+function animalRig(scene){
+  const root=new THREE.Group(),bones=[];
   function part(parent,x,y,z,paint){
     const joint=new THREE.Group();joint.position.set(x,y,z);parent.add(joint);
     const b=batch();paint(b);
     bones.push({joint,g:b.geometry()});
     return joint;
   }
+  function finish(radius){
+    const shape=new THREE.BufferGeometry(),paint=[],idx=[];
+    let length=0;
+    for(const bone of bones){
+      const {g}=bone;bone.start=length;
+      for(const i of g.index.array)idx.push(i+length);
+      paint.push(...g.attributes.paint.array);length+=g.attributes.position.count;
+    }
+    const positions=new THREE.BufferAttribute(new Float32Array(3*length),3);
+    const normals=new THREE.BufferAttribute(new Float32Array(3*length),3);
+    shape.setAttribute('position',positions);shape.setAttribute('normal',normals);
+    shape.setAttribute('paint',new THREE.Float32BufferAttribute(paint,4));shape.setIndex(idx);
+    const mesh=object(scene,shape);
+    if(radius){
+      shape.computeBoundingSphere();
+      shape.boundingSphere.center.set(0,0,0);shape.boundingSphere.radius=radius;
+    }else mesh.frustumCulled=false;
+    function skin(){
+      root.updateMatrixWorld(true);
+      for(const {joint,g,start} of bones){
+        const v=g.attributes.position.array,n=g.attributes.normal.array,m=joint.matrixWorld.elements;
+        for(let j=0;j<v.length;j+=3)for(let k=0;k<3;k++){
+          const i=start*3+j+k;
+          positions.array[i]=v[j]*m[k]+v[j+1]*m[k+4]+v[j+2]*m[k+8]+m[k+12];
+          normals.array[i]=n[j]*m[k]+n[j+1]*m[k+4]+n[j+2]*m[k+8];
+        }
+      }
+      positions.needsUpdate=normals.needsUpdate=true;
+    }
+    return {mesh,skin};
+  }
+  return {root,part,finish};
+}
+
+// A small articulated herd. Skinning into a single mesh per animal avoids
+// drawing the knees, ears, antlers and each hoof separately on mobile.
+function makeDeer(scene,x,z,size,face,stag,seed){
+  const {root,part,finish}=animalRig(scene),r=sequence(seed),young=size<.65;
   const hide=stag?0xb36432:0xd48647,umber=0x793f27,buff=0xffe1a2,tip=0x322324;
   const body=part(root,0,.94,0,b=>{
     b.orb(0,0,0,.242,.297,.609,hide,3,13);
@@ -51,6 +89,7 @@ function makeDeer(scene,x,z,size,face,stag,seed){
       }
     }
   });
+  if(young)head.scale.setScalar(1.19);
   const ears=[-1,1].map(side=>part(head,side*.096,.091,.024,b=>{
     b.lathe(0,0,0,[[0,.027,.018],[.093,.058,.038],[.215,.007,.004]],7,umber,3);
     b.face([-.044,.079,-.031],[0,.186,-.017],[.043,.079,-.032],[0,.026,-.029],0xffc895,3);
@@ -68,35 +107,12 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     const foot=part(shin,0,-.47,0,b=>b.orb(0,-.014,-.017,.046,.045,.077,tip,3));
     legs.push({hip,shin,foot,end,side});
   }
-  const shape=new THREE.BufferGeometry(),paint=[],idx=[];
-  let length=0;
-  for(const bone of bones){
-    const {g}=bone;bone.start=length;
-    for(const i of g.index.array)idx.push(i+length);
-    paint.push(...g.attributes.paint.array);length+=g.attributes.position.count;
-  }
-  const positions=new THREE.BufferAttribute(new Float32Array(3*length),3);
-  const normals=new THREE.BufferAttribute(new Float32Array(3*length),3);
-  shape.setAttribute('position',positions);shape.setAttribute('normal',normals);
-  shape.setAttribute('paint',new THREE.Float32BufferAttribute(paint,4));shape.setIndex(idx);
-  const mesh=object(scene,shape);mesh.frustumCulled=false;mesh.scale.setScalar(size);
+  const {mesh,skin}=finish();mesh.scale.setScalar(size);
   const shadow=object(scene,new THREE.PlaneGeometry(1.55,2.24),material('animalShade',{
     transparent:true,depthWrite:false,forceSinglePass:true
   }));
   shadow.scale.setScalar(size);shadow.frustumCulled=false;
-  function skin(){
-    root.updateMatrixWorld(true);
-    for(const {joint,g,start} of bones){
-      const v=g.attributes.position.array,n=g.attributes.normal.array,m=joint.matrixWorld.elements;
-      for(let j=0;j<v.length;j+=3)for(let k=0;k<3;k++){
-        const i=start*3+j+k;
-        positions.array[i]=v[j]*m[k]+v[j+1]*m[k+4]+v[j+2]*m[k+8]+m[k+12];
-        normals.array[i]=n[j]*m[k]+n[j+1]*m[k+4]+n[j+2]*m[k+8];
-      }
-    }
-    positions.needsUpdate=normals.needsUpdate=true;
-  }
-  const home={x,z},deer={x,z,mesh,mode:'graze'},offset=r()*TAU;
+  const home={x,z},deer={x,z,mesh,mode:'graze',size,face,title:young?'斑鹿幼崽':stag?'雄鹿':'母鹿',home,alert:0},offset=r()*TAU;
   let speed=0,cycle=0,alarm=0,grazing=0,lastPose=-1,lastTurn=0,escape=face;
   function clear(u,v){
     const y=bed(u,v);
@@ -106,16 +122,36 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     }
     return true;
   }
-  deer.update=(s,dt)=>{
+  deer.update=(s,dt,herd)=>{
     const distance=hypot(s.x-x,s.z-z,s.y-bed(x,z)),t=s.time;
     shadow.visible=mesh.visible=distance<42;
-    if(!mesh.visible)return;
-    const away=Math.atan2(x-s.x,s.z-z),toHome=Math.atan2(home.x-x,z-home.z);
-    if(distance<(s.running?6.3:3.15)&&alarm<=.1){alarm=2.22;escape=away}
+    if(!mesh.visible){deer.alert=0;return}
+    const away=Math.atan2(x-s.x,s.z-z);
+    // Only a direct fright is relayed, so the herd cannot keep amplifying
+    // its own alarm. Calves follow a fixed adult, even after a chase.
+    const danger=distance<(s.running?6.3:3.15);
+    deer.alert=max(0,deer.alert-dt);
+    let neighbour=null;
+    if(herd)for(const d of herd){
+      if(d!==deer&&d.alert>.2&&hypot(x-d.x,z-d.z)<7.6){neighbour=d;break}
+    }
+    if(danger)deer.alert=.69;
+    if((danger||neighbour)&&alarm<=.1){
+      alarm=young?1.7:2.22;escape=danger?away:neighbour.escape+(young?-.21:.36);
+    }
     alarm=max(0,alarm-dt);
-    const returnHome=distance>8.1&&hypot(x-home.x,z-home.z)>1.4;
-    deer.mode=alarm?'flee':distance<6.3?'watch':returnHome?'return':'graze';
-    let wish=alarm?escape:returnHome?toHome:face,target=alarm?4.96:returnHome?1.23:0;
+    const dam=deer.dam,rain=uniforms.weather.value.x;
+    const follow=dam&&hypot(dam.x-x,dam.z-z)>2.04;
+    const shelter=rain>.51&&deer.cover&&!dam;
+    const dest=follow?dam:shelter?deer.cover:home;
+    const gap=hypot(dest.x-x,dest.z-z);
+    const returning=!dam&&distance>8.1&&gap>1.4;
+    const watch=distance<6.3;
+    deer.mode=alarm?'flee':follow?'follow':watch?'watch':shelter?'shelter':returning?'return':'graze';
+    const seek=follow||(!watch&&(shelter?gap>.8:returning));
+    let wish=alarm?escape:seek?Math.atan2(dest.x-x,z-dest.z):face;
+    let target=alarm?4.96:seek?(follow?min(4.8,gap*.98):1.23):0;
+    deer.escape=escape;
     const turn=angle=>Math.atan2(sin(angle-face),cos(angle-face));
     if(target>0){
       const options=[0,.56,-.56,1.12,-1.12,1.73,-1.73,2.44,-2.44,PI];
@@ -128,7 +164,7 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     speed+=(target-speed)*(1-exp(-dt*6.1));
     const step=min(.21,dt*speed),nx=x+sin(face)*step,nz=z-cos(face)*step;
     if(step>.00001&&clear(nx,nz)){x=nx;z=nz;cycle+=step/(size*(speed>2?2.04:1.21))}
-    deer.x=x;deer.z=z;
+    deer.x=x;deer.z=z;deer.face=face;
     if(distance>17&&t-lastPose<.083)return;
     const elapsed=t-lastPose;lastPose=t;
     const y=bed(x,z),c=cos(face),a=sin(face),moving=min(1,speed/1.13);
@@ -139,9 +175,9 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     const eat=deer.mode==='graze'?sstepGL(-.6,.16,sin(.88*t+offset)):0;
     grazing+=(eat-grazing)*(1-exp(-elapsed*4.6));
     neck.rotation.x=-1.985*grazing-.12*moving+.044*sin(t*2.1+offset);
-    head.rotation.x=1.27*grazing+.075*sin(t*4.5+offset);
+    head.rotation.x=-.22*rain+1.27*grazing+.075*sin(t*4.5+offset);
     head.rotation.y=deer.mode==='watch'?clamp(turn(away+PI),-.97,.97):.184*sin(t*1.7+offset);
-    ears.forEach((e,i)=>{e.rotation.z=(i?1:-1)*(-.87+.37*max(0,cos(t*4+i+offset))**14)});
+    ears.forEach((e,i)=>{e.rotation.z=(i?1:-1)*(-.87+.44*rain+.37*max(0,cos(t*4+i+offset))**14)});
     tail.rotation.x=.35*sin(t*3+offset)+.73*moving;
     for(const {hip,shin,foot,end,side} of legs){
       const phase=(cycle+(side===1?.5:0)+(end===1?(speed>2?.18:.5):0))%1;
@@ -162,8 +198,132 @@ function makeDeer(scene,x,z,size,face,stag,seed){
   };
   return deer;
 }
-function herd(scene){
-  return [[2.03,49.2,1.04,-1.27,true],[-2.98,46.9,.77,.85,false],
-    [-58,-37,.87,-.54,false],[54,-27.8,1.08,1.75,true],[-4,-94,.94,-2.4,false]]
+function herd(scene,trees){
+  const deer=[[2.03,49.2,1.04,-1.27,true],[-2.98,46.9,.77,.85,false],
+    [-58,-37,.87,-.54,false],[54,-27.8,1.08,1.75,true],[-4,-94,.94,-2.4,false],[-2.43,48.37,.57,2.38,false]]
     .map(([x,z,h,a,stag],i)=>makeDeer(scene,x,z,h,a,stag,4391+i*517));
+  deer[5].dam=deer[1];
+  for(const d of deer){
+    let closest=15;
+    for(const [x,z] of trees){
+      const gap=hypot(x-d.x,z-d.z);
+      if(gap>closest||gap<2||abs(bed(x,z)-bed(d.x,d.z))>3.6)continue;
+      const u=x+1.9*(d.x-x)/gap,v=z+1.9*(d.z-z)/gap;
+      if(bed(u,v)>.8){
+        d.cover={x:u,z:v};closest=gap;
+      }
+    }
+  }
+  return deer;
+}
+
+// The animal groups use the same -Z forward axis as the courier.
+function bearing(a,b){return Math.atan2(b.x-a.x,a.z-b.z)}
+function steer(a,b,limit){
+  return a+clamp(Math.atan2(sin(b-a),cos(b-a)),-limit,limit);
+}
+function warren(scene,x,z,coverX,coverZ,coats){
+  const {root,part,finish}=animalRig(scene),ground=bed(x,z),cream=0xffebc8;
+  const rabbits=coats.map(([u,v,size,fur],i)=>{
+    const a={x:x+u,z:z+v,face:2.3+i*.68,size,title:'棉尾兔',mode:'graze',lift:0};
+    a.home={x:a.x,z:a.z};a.cover={x:coverX+u*.74,z:coverZ+v*.72};
+    const under=blend(fur,cream,.75),dark=tint(fur,.64);
+    const body=part(root,0,0,0,b=>{
+      b.orb(0,.005,.036,.157,.181,.237,fur,3,12);
+      b.orb(0,-.05,-.066,.131,.145,.134,under,3,9);
+      b.orb(0,.017,.249,.072,.077,.071,cream,3,8);
+    });
+    body.scale.setScalar(size);
+    const head=part(body,0,.133,-.145,b=>{
+      b.orb(0,0,0,.142,.147,.135,fur,3,13);
+      b.orb(0,-.03,-.079,.119,.092,.091,under,3,10);
+      for(const s of [-1,1]){
+        b.orb(s*.039,-.051,-.142,.046,.039,.04,cream,3,7);
+        b.orb(s*.095,.011,-.093,.026,.032,.023,0x40252a,3,10);
+        b.orb(s*.099,.02,-.113,.009,.009,.005,ivory,4,6);
+        b.orb(s*.11,-.026,-.082,.02,.01,.019,0xde8868,3,6);
+        for(let j=0;j<2;j++)b.rod([s*.052,-.053,-.167],[s*.155,-.071+j*.037,-.183],.0018,ivory,.0003,3);
+      }
+      b.orb(0,-.031,-.18,.018,.012,.012,0xbb6052,3);
+    });
+    const limbs=[-1,1].map(s=>{
+      const ear=part(head,.06*s,.087,.034,b=>{
+        b.lathe(0,0,0,[[0,.024,.021],[.115,.049,.032],[.209,.042,.027],[.25,.025,.017],[.267,.003,.002]],8,fur,3);
+        b.lathe(0,0,-.019,[[.038,.003,.011],[.118,.029,.018],[.2,.026,.015],[.242,.003,.006]],7,0xf39a88,3);
+      });
+      const leg=part(body,s*.097,-.016,.095,b=>{
+        b.orb(0,-.063,0,.084,.115,.112,fur,3,8);
+        b.orb(0,-.164,-.056,.057,.042,.117,under,3,8);
+      });
+      const paw=part(body,s*.062,-.056,-.126,b=>{
+        b.orb(0,-.05,0,.038,.083,.045,dark,3);
+        b.orb(0,-.122,-.027,.044,.037,.069,under,3);
+      });
+      return {ear,leg,paw,s};
+    });
+    let next=1.6+i*.93,hop=0,span=0,sx,sz,ex,ez,flight,heading;
+    function free(px,pz){
+      if(hypot(px-x,pz-z)>6.1||bed(px,pz)<.71||abs(bed(px,pz)-bed(a.x,a.z))>.48)return false;
+      for(const p of barriers)if(abs(px-p.x)<p.r+.24&&hypot(px-p.x,pz-p.z)<p.r+.24)return false;
+      return !rabbits.some(b=>b!==a&&hypot(px-b.x,pz-b.z)<.58);
+    }
+    a.update=(p,t,dt,rain,alarm)=>{
+      const d=hypot(a.x-p.x,a.z-p.z,bed(a.x,a.z)-p.y);
+      const flee=alarm>0||d<(p.running?4.7:2.13);
+      const goal=rain>.42?a.cover:a.home,gap=hypot(a.x-goal.x,a.z-goal.z);
+      next-=dt;
+      if(hop<=0&&(next<=0||flee)){
+        const seek=gap>(rain>.42?.57:1.22);
+        const az=flee?bearing(p,a):seek?bearing(a,goal):t*1.86+i*2.4;
+        const dist=flee?1.11:seek?.78:.39;
+        if(flee||seek||rain<.42)for(const offset of [0,.61,-.61,1.23,-1.23,1.95,-1.95]){
+          const angle=az+offset,bx=a.x+dist*sin(angle),bz=a.z-dist*cos(angle);
+          if(!free(bx,bz))continue;
+          sx=a.x;sz=a.z;ex=bx;ez=bz;heading=angle;
+          flight=flee?.34:seek?.245:.16;span=hop=flee?.38:.455;
+          break;
+        }
+        next=flee?.51:seek?.59:2.76+1.34*sin(t+i);
+      }
+      if(hop>0){
+        hop=max(0,hop-dt);
+        const f=1-hop/span,progress=sstepGL(.12,.96,f);
+        a.face=steer(a.face,heading,dt*14);
+        a.x=mix(sx,ex,progress);a.z=mix(sz,ez,progress);
+        a.lift=4*flight*progress*(1-progress);
+      }
+      a.mode=hop>0?(flee?'flee':'hop'):rain>.42?'shelter':d<3.24?'watch':'graze';
+      const lift=a.lift/.34,phase=t*2.1+i*2.42;
+      const nibble=a.mode==='graze'?sstepGL(.12,.74,sin(phase*.63)):0;
+      const rest=a.mode==='shelter'?.075:0;
+      const tilt=hop>0?.36*sin(TAU*(1-hop/span)):0;
+      const y=bed(a.x,a.z);
+      a.y=y+size*(.215-rest)+a.lift;
+      body.position.set(a.x-x,a.y-ground,a.z-z);
+      body.rotation.set(tilt-.19*nibble,-a.face,0,'YXZ');
+      head.rotation.set(.083*cos(phase)-.91*nibble+.044*sin(23*t)*nibble,
+        a.mode==='watch'?clamp(steer(a.face,bearing(a,p),PI)-a.face,-.89,.89)*-1:.23*sin(phase*.7),.08*sin(phase));
+      for(const {s,ear,leg,paw} of limbs){
+        ear.rotation.x=.22+.12*cos(phase+s)+.87*lift+.57*rain;
+        ear.rotation.z=-s*(.26+.31*max(0,cos(phase*2+s))**10);
+        leg.rotation.x=-.79*lift; paw.rotation.x=.87*lift+.32*nibble;
+      }
+    };
+    return a;
+  });
+  const {mesh,skin}=finish(9);
+  mesh.position.set(x,ground,z);
+  let alarm=0,last=-1;
+  function update(p,t,dt,rain){
+    const distance=hypot(p.x-x,p.z-z,p.y-ground);
+    mesh.visible=distance<30;
+    if(!mesh.visible){last=-1;return}
+    if(last>=0&&distance>12&&t-last<.075)return;
+    const elapsed=min(.12,last<0?dt:t-last);last=t;
+    alarm=max(0,alarm-elapsed);
+    if(rabbits.some(a=>hypot(a.x-p.x,a.z-p.z,bed(a.x,a.z)-p.y)<(p.running?4.7:2.13)))alarm=.76;
+    for(const a of rabbits)a.update(p,t,elapsed,rain,alarm);
+    skin();
+  }
+  return {rabbits,mesh,update};
 }
