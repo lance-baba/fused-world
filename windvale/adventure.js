@@ -276,6 +276,7 @@ function move(dt){
   }
   // A side entry cannot move the traveller into the stone above the arch.
   if(vaultBlock(nx,s.y,nz,1.85)&&abs(nx+24)<1.86&&s.y+1.85>vaultCeiling(nx,nz)){nx=x;nz=z}
+  if(cabinWall(nx,nz)){if(!cabinWall(x,nz))nx=x;else nz=z}
   if(s.depth&&archStone(nx,s.y,nz,.56)){
     if(!archStone(x,s.y,nz,.56))nx=x;
     else if(!archStone(nx,s.y,z,.56))nz=z;
@@ -359,6 +360,7 @@ function viewRange(d,tx,ty,tz,dx,dy,dz,clearance=.29){
   for(let h=.17;h<d;h+=.15){
     const x=tx+h*dx,z=tz+h*dz;
     const y=ty+h*dy;
+    if(cabinWall(x,z)&&y<bed(plot.x,plot.z)+4.7){radius=max(.14,h-.18);break}
     if(submerged()&&(bed(x,z)>-.52||archStone(x,y,z,.23))){radius=max(.14,h-.18);break}
     if(y<max(s.depth?-40:min(.23,clearance),lensFloor(x,z,y,ty,clearance)+clearance)){radius=max(.14,h-.18);break}
     if((cave||x>=-109&&x<=-82&&abs(z-brook(x))<5&&y<soffit(x,z))&&hillSolid(x,y,z,.19)){radius=max(.14,h-.2);break}

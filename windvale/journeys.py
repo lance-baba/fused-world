@@ -66,6 +66,15 @@ ok(trip().count===3,'melody');go(points[3]);act();act();
 ok(p.coins===31&&p.pattern&&p.maps===1&&!trip(),'reward');
 press('前往石阵');ok(trip().points[0].x!==points[0].x,'next');
 """
+cases[31]="""
+open(4);press('回到');act();press('搭建');ok(!p.cabin,'no wood');
+open(1);press('买入 香杉木');press('买入 香杉木');
+open(4);press('搭建');press('制作长椅');press('挪动');
+press('买麦种');press('播种');leave();frame(.08);shot();
+ok(p.cabin&&p.seat===2&&p.crop===1,'build');
+walk('KeyW',1.6);ok(s.z>21.3,'wall');tick(61);
+open(4);press('收割');ok(p.wheat===3&&p.harvests===1&&!p.crop,'harvest');
+"""
 run="""async (code)=>{
  const {s,purse:p,frame,advance:tick}=wv,trip=()=>wv.trip,$=id=>document.getElementById(id);
  const ok=(v,t)=>{if(!v)throw Error(t+' '+JSON.stringify([s.x,s.y,s.z,$('goal').textContent,$('entries').textContent]))};
@@ -106,6 +115,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
         if '--survey' in sys.argv:
             print(d.evaluate('''()=>{let a=[];for(let z=-50;z<=65;z+=5)a.push([z,...Array.from({length:20},(_,j)=>Math.round(wv.bed(j*5-55,z)))]);return a.map(l=>l.join(' ')).join("\\n")}'''))
         for n,case in cases.items():
+            if "--one" in sys.argv and n<latest:case=case.replace("frame(.03);shot();","tick(.03);").replace("frame(.04);shot();","tick(.04);")
             coins,image=d.evaluate(run,case)
             assert not errors,errors
             if image:
