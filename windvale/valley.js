@@ -123,7 +123,10 @@ function surface(x,z,y){
   if(y>38)for(const [cx,h,cz,r] of skyRocks){
     if(y>=h-.05&&hypot(cx-x,cz-z)<r*.978)return h;
   }
-  return bed(x,z);
+  const ground=bed(x,z);
+  if(z> -46||z< -72||x< -42||x> -2)return ground;
+  if(underVault(x,z)&&y>=vaultTop(z)-.18)return vaultTop(z);
+  return max(ground,trailFloor(x,z));
 }
 const spawn={x:0,z:54};
 const grid=385,heights=new Float32Array(grid**2);
@@ -278,10 +281,12 @@ function wilds(scene,woods){
   }
   const shale=sequence(913);
   for(let i=0;i<550;i++){
-    const x=rand()*246-123,z=rand()*236-119,y=bed(x,z);
+    let x=rand()*246-123,z=rand()*236-119,y=bed(x,z);
     if(y<-.85||cottages.some(([a,b])=>abs(a-x)<4&&abs(b-z)<4)||road(x,z)<1.5||hypot(x,z-54)<6)continue;
     const h=.3+rand()**4*3;
     const pigment=blend(0x586067,0x928470,rand()),angle=rand()*6;
+    // Relocate the shoal instead of skipping its random draws.
+    if(abs(x+22)<.2&&abs(z+54)<.2){x=-19.8;z=-49;y=bed(x,z)}
     outcrop(b,x,y,z,h,h*.83,h*.82,angle,pigment,shale);
     if(h>1.36)for(let j=0;j<3;j++){
       const a=angle+TAU*j/3,u=x+h*.89*cos(a),v=z+h*.89*sin(a),w=.13+h*.154*shale();
@@ -481,7 +486,8 @@ function makeWorld(renderer,scene,save){
   const moving=[],mills=[],ground=land(scene),climate=weatherCycle(scene);
   const woods=woodland(scene),plants=wilds(scene,woods),houses=village(scene,moving,mills),gates=shrines(scene,moving,save);
   const shops=workshops(scene),people=residents(scene);
-  const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops]);
+  const grotto=hollow(scene,save);
+  const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops,grotto.shell]);
   const plane=new THREE.PlaneGeometry(960,960);plane.rotateX(-PI/2);
   object(scene,plane,material('water'));
   const grass=meadow(scene),deer=herd(scene,woods.roots),brush=footfalls();
@@ -496,13 +502,13 @@ function makeWorld(renderer,scene,save){
   windSeeds(scene);woodWhites(scene,moving);
   const chime=chimeWake(scene);moving.push(chime.update);
   makeField(woods.roots);
-  const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade]);
+  const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade,grotto.shell]);
   partition(scene,shops,64);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
-  return {grass,woods,air,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
+  return {grass,woods,air,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
     for(const person of people)person.update(p,dt,save);
     const rain=uniforms.weather.value.x;
-    air.update(p,rain);
+    air.update(p,rain);grotto.update(p,t);
     for(const animal of deer)animal.update(p,dt,deer);
     for(const group of warrens)group.update(p,t,dt,rain);
     ducks.update(p,t,dt,rain);gulls.update(p,t,dt,rain);

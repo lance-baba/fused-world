@@ -1,5 +1,5 @@
 """Play through all four goals with real input and accelerated simulation."""
-import os
+import os, json
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -27,6 +27,11 @@ def play(browser, base, gl):
         assert js('!!wv.renderer.isWebGPU') == (not gl)
 
     ready()
+    budget = json.loads(Path(__file__).with_name('quality.json').read_text())['budget']
+    stats = js('wv.renderer.info.render')
+    print('393 × 852 opening pass', stats, flush=True)
+    for key in ('calls', 'triangles'):
+        assert 0 < stats[key] <= budget[key], (key, stats[key], budget[key])
     # The same touch control cycles through nearby subjects. The shutter
     # must not advance the world or leave the player hidden on return.
     start = js('wv.s.time')
@@ -473,6 +478,53 @@ def play(browser, base, gl):
     }""")
     print('Wildlife lens, rain cover, brood spacing and avoidance OK',flush=True)
     assert not errors, errors
+    # Swim onto the pier without using the map, then try touch guidance.
+    js('wv.place({x:-3.4,z:-49.6});wv.advance(.05)')
+    assert js('wv.s.swimming')
+    page.keyboard.down('w')
+    js('wv.advance(.49)')
+    page.keyboard.up('w')
+    assert js('!wv.s.swimming && wv.s.y >= .24 && !wv.s.air')
+    tap('chart')
+    tap('path')
+    tap('action')
+    js('wv.advance(.35)')
+    page.keyboard.down('w')
+    js('wv.advance(.05)')
+    page.keyboard.up('w')
+    assert js('document.querySelector("#action").textContent==="循迹前行"')
+    # Sample the real controller at 90 Hz including the corners and the
+    # return descent. No teleports, climbing, missing floor or water dips.
+    walk = """index=>{
+      const {s,trail,advance,frame}=wv, a=trail[index];
+      for(let i=0;i<2400;i++){
+        advance(1/90);
+        if(s.air||s.swimming||s.climb||Math.abs(s.y-wv.surface(s.x,s.z,s.y))>.03)
+          throw Error('footing '+[s.x,s.y,s.z]);
+        if(Math.hypot(a.x-s.x,a.y-s.y,a.z-s.z)<.23){
+          frame(.034);
+          return document.querySelector('#action').textContent;
+        }
+      }
+      throw Error('blocked '+[s.x,s.y,s.z]);
+    }"""
+    for i, name in enumerate(('泉音','岩音','林音')):
+        tap('action')
+        assert name in js(walk, js('wv.relics[%d].index'%i))
+        tap('action')
+        assert js('wv.save.echo') == (2 << i)-1
+        assert str(i+1)+' / 3' in page.locator('#goal').text_content()
+    tap('action')
+    assert '循迹' not in js(walk,0)
+    page.reload()
+    ready()
+    assert js('wv.save.echo===7')
+    tap('settings')
+    tap('reset')
+    tap('reset')
+    assert js('wv.save.echo===0')
+    print('Pier, handover, three echoes, round trip, persistence and reset OK',flush=True)
+    assert not errors, errors
     page.close()
 
 
@@ -490,5 +542,28 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     page.locator('#settings').tap()
     assert 'WebGPU' in page.locator('#device').text_content()
     page.locator('#close').tap()
+    # The previous schema has no echo field. A direct trail entry must
+    # preserve the old quest while starting a separate collection.
+    page.evaluate("""localStorage.setItem('windvale-0.1-bells',JSON.stringify({mask:5,letter:1}))""")
+    page.goto(url+'?inspect&trail=1')
+    page.wait_for_function('window.wv',timeout=60000)
+    assert page.evaluate("wv.save.mask===5&&wv.save.letter===1&&!wv.save.echo")
+    assert page.locator('#action').text_content()=='循迹前行'
+    page.locator('#chart').tap()
+    page.locator('#path').tap()
+    assert '2 / 3' in page.locator('#goal').text_content()
+    print('Legacy save and direct trail entry OK',flush=True)
+    tag=json.loads(Path(__file__).with_name('quality.json').read_text())['version'].replace('.','')
+    for width,height in [(393,852),(852,393)]:
+        page.set_viewport_size({'width':width,'height':height})
+        for name in ('standard.html',f'compare-{tag}.html'):
+            page.goto(url+name)
+            assert page.evaluate('document.body.scrollWidth<=innerWidth')
+            assert page.evaluate('Array.from(document.links).filter(a=>a.hash).every(a=>document.getElementById(a.hash.slice(1)))')
+            if name.startswith('compare') and (root/f'views/trail-{tag}.mp4').exists():
+                assert page.evaluate('Array.from(document.images).every(i=>i.naturalWidth===960)')
+                page.evaluate('document.querySelector("video").play()')
+                page.wait_for_function('document.querySelector("video").currentTime>0',timeout=15000)
+    print('Gallery, standard and responsive layouts OK',flush=True)
     browser.close()
     server.shutdown()

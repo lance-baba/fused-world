@@ -35,7 +35,7 @@ function makeField(roots){
   for(let z=-80;z<=-53;z+=.5)for(let f=0;f<2;f++)stamp(streamPoint(f,z,0),z,f?1.56:3.1,1.1,.24,1);
   for(const {x,z} of goals)stamp(x,z,4.42,3.86,.17,1,.68);
   for(const [x,z] of [[-28,23],[-47,13],[66,-25]])stamp(x,z,4.5,4.5,.76,1,.55);
-  laneMap(stamp);
+  trailMarks(stamp);laneMap(stamp);
   uniforms.fieldMap.value=texture(data,n);
 }
 

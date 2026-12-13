@@ -1,0 +1,57 @@
+"""Compare unaffected routes in the same browser against a versioned game ZIP."""
+import base64, io, json, os, tempfile, zipfile
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from PIL import Image, ImageChops, ImageStat
+from playwright.sync_api import sync_playwright
+
+here=Path(__file__).resolve().parent
+root=here.parent/'docs/windvale'
+q=json.loads((here/'quality.json').read_text())
+ref=q['reference']
+name='windvale-'+ref['version']
+flags=['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader',
+       '--use-vulkan=swiftshader','--enable-features=Vulkan','--disable-gpu-watchdog']
+shots={
+    'slope':'wv.orbit(1.7,.12)',
+    'market':'{const p=wv.world.people[0];wv.place({x:p.x,z:p.z-.86});wv.orbit(0,.06)}',
+    'reeds':'wv.place({x:11,z:3.5});wv.orbit(1.45,.18)'
+}
+def capture(browser,url):
+    page=browser.new_page(viewport={'width':393,'height':852},has_touch=True)
+    page.goto(url+'?inspect')
+    page.wait_for_function('window.wv && wv.renderer.isWebGPU',timeout=90000)
+    images={}
+    for key,prepare in shots.items():
+        uri=page.evaluate('()=>{'+prepare+';wv.frame(.04);return wv.renderer.domElement.toDataURL()}')
+        im=Image.open(io.BytesIO(base64.b64decode(uri.split(',')[1]))).convert('RGB')
+        assert min(ImageStat.Stat(im).stddev)>8,key+' empty'
+        images[key]=im
+    page.close()
+    return images
+
+with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
+    with zipfile.ZipFile(root/(name+'.zip')) as z:
+        Path(tmp,'old.html').write_bytes(z.read(name+'.html'))
+    Path(tmp,'new.html').write_bytes((root/'index.html').read_bytes())
+    with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=tmp)) as server:
+        Thread(target=server.serve_forever,daemon=True).start()
+        url=f'http://127.0.0.1:{server.server_port}/'
+        browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=flags)
+        old,new=[capture(browser,url+k+'.html') for k in ('old','new')]
+        browser.close()
+        server.shutdown()
+    failures=[]
+    for key in shots:
+        assert old[key].size==new[key].size
+        delta=ImageChops.difference(old[key],new[key])
+        err=ImageStat.Stat(delta)
+        mae,rms=max(err.mean),max(err.rms)
+        print(key,'max channel MAE / RMS', round(mae,4),round(rms,4))
+        if mae>ref['mae'] or rms>ref['rms']:
+            failures.append(key)
+            for suffix,im in (('old',old[key]),('new',new[key]),('diff',delta)):
+                im.save(Path(tempfile.gettempdir(),f'windvale-{key}-{suffix}.png'))
+    assert not failures,('Review visual changes in temporary directory',failures)

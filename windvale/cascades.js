@@ -52,7 +52,7 @@ function falls(scene){
         row(z,channelBed(z),max(.68*sstepGL(crest-1,crest,z),last===-80?0:1-sstepGL(last,last+1.65,z)));
       }
       if(!drop)break;
-      const reach=f===0?2.5:2;
+      const reach=crest===-56?(f===0?4.36:3.97):f===0?2.5:2;
       const y=channelBed(crest);
       for(let j=1;j<=20;j++){
         const t=j/20;

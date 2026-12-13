@@ -533,6 +533,15 @@ void main(){
     result*=mix(vec3(.67,.816,.93),vec3(1.),.31+.69*shade);
     result*=mix(vec3(1.),vec3(1.063,.808,.725),evening);
   }
+  // Cool bounce from the mineral seams, with a warm pool at each gate.
+  if(P.z< -54.&&P.z> -67.&&abs(P.x+24.)<3.){
+    float aisle=smoothstep(54.,57.,-P.z)*(1.-smoothstep(64.,67.,-P.z));
+    float floorY=2.3+.49*(-P.z-56.);
+    float vault=aisle*(1.-smoothstep(4.,5.6,P.y-floorY));
+    float seam=.61+.24*sin(P.z*2.2+P.x)+.13*sin(1.73*uTime+P.z);
+    result=mix(result,result*vec3(.48,.71,.88)+vec3(.042,.236,.243)*seam,
+      vault*step(.5,abs(kind-4.)));
+  }
   gl_FragColor=vec4(haze(result,P),1.);
 }`);
 shader('understory',common+pressure+`
@@ -973,7 +982,9 @@ void main(){
   vec3 point=(fract(position+(wind*uTime-cameraPosition)/span+.5)-.5)*span;
   float d=length(point);
   opacity=.64*(.46+.54*paint.r)*smoothstep(.84,3.,d)*(1.-smoothstep(8.,10.45,d))*weather.x;
-  vec4 eye=viewMatrix*vec4(point+cameraPosition+wind*(y*.011),1.);
+  vec3 drop=point+cameraPosition;
+  if(drop.z< -56.&&drop.z> -65.05&&abs(drop.x+24.)<3.68&&drop.y<11.9+(-drop.z-56.)*.44)opacity=0.;
+  vec4 eye=viewMatrix*vec4(drop+wind*(y*.011),1.);
   eye.x+=x*(.004+.00093*d);
   gl_Position=projectionMatrix*eye;
 }`,`varying vec2 local;varying float opacity;

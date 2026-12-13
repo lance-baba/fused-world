@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>风铃群岛 · Windvale v0.1.10</title><meta name="theme-color" content="#102f35"><link rel="icon" href="data:,">
+<title>风铃群岛 · Windvale v@@VERSION@@</title><meta name="theme-color" content="#102f35"><link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
 :root{--gold:#ffdd96;--dark:#112c31;--t:max(16px,env(safe-area-inset-top));--l:max(17px,env(safe-area-inset-left));--r:max(17px,env(safe-area-inset-right));--b:max(19px,env(safe-area-inset-bottom));color:#fff9e9;font:15px system-ui,"PingFang SC",sans-serif}
@@ -65,8 +65,8 @@ small{color:#b7d2c5;line-height:1.7}
 .dialogue article{width:min(520px,100%);padding:20px 24px}
 .dialogue h2{font-size:20px;margin-bottom:9px}
 #words{color:#fff4d9;font-size:16px;margin-right:5px}
-#errand,#reply{color:var(--gold);background:#85562026}
-#errand{margin:0 0 7px;font-size:13px;letter-spacing:.3px}
+#path,#errand,#reply{color:var(--gold);background:#85562026}
+#path,#errand{margin:0 0 7px;font-size:13px;letter-spacing:.3px}
 @media(max-width:420px){#notice{font-size:16px;letter-spacing:.5px}}
 #weather{gap:5px;margin:14px 0}
 #weather button{font-size:14px;padding:11px 3px}
@@ -105,7 +105,7 @@ small{color:#b7d2c5;line-height:1.7}
 <section id="chat" hidden><h2 id="speaker"></h2><p id="words"></p>
 <div class="row"><button id="later">稍后再说</button><button id="reply">告别</button></div></section>
 <section id="atlas"><h2>群岛手记</h2><canvas id="map" width="688" height="555"></canvas>
-<p id="story"></p><button id="errand" class="wide"></button><div id="pins"></div><button id="home" class="wide">返回启程坡</button></section>
+<p id="story"></p><button id="errand" class="wide"></button><button id="path" class="wide"></button><div id="pins"></div><button id="home" class="wide">返回启程坡</button></section>
 <section id="config" hidden><h2>行旅设置</h2>
 <div class="row"><button id="music">音乐 · 关</button><button id="effects">音效 · 关</button></div><label class="row">音量<input type="range" min="0" max="100" id="volume" value="46"></label>
 <div class="row"><button id="dusk">切换黄昏</button><button id="quality">画质 · 自动</button></div>
@@ -115,7 +115,7 @@ small{color:#b7d2c5;line-height:1.7}
 <p>左侧摇杆移动，按住疾跑加速。拖动画面环视，双指缩放。朝陡坡前进可攀爬，空中再按跳跃展开风筝翼。滑翔和攀爬消耗体力，平地休息即可恢复。风车旁有金色飞絮，展开翼穿过它们就能借风升高。</p>
 <p>键盘 WASD 移动，Shift 疾跑，空格跳跃或滑翔，E 敲铃，M 地图，P 定格旅拍，Esc 返回。在已唤醒的塔下再次互动可乘风起飞。地图上可传送到已唤醒的塔。</p>
 <small id="device"></small><div class="row"><button id="backend"></button><button id="reset">重新启程</button></div>
-<small>风铃群岛 · Windvale v0.1.10<br>源自融合世界 v5.4.2 的独立探险篇</small></section>
+<small>风铃群岛 · Windvale v@@VERSION@@<br>源自融合世界 v5.4.2 的独立探险篇</small></section>
 </article></div>
 <div id="load"><svg><use href="#rose"/></svg></div>
 <div class="veil" id="fail" hidden><article><h2>暂时无法进入</h2><p id="problem"></p><button class="wide" id="retry">重新加载</button><button class="wide" id="compat">使用 WebGL2</button></article></div>

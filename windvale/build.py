@@ -1,12 +1,16 @@
 """Windvale only. Build into docs/windvale without rebuilding the parent release."""
 import gzip,base64,json,subprocess,shutil,tempfile,sys,os,zipfile,io
 from pathlib import Path
+import guard, pages
 
 here=Path(__file__).resolve().parent
 base=here.parent
 out=base/'docs/windvale'
 engine=[base/'src'/f for f in ['three.js','gpu.js','sound.js']]
-local=[here/f for f in ['shaders.js','valley.js','ranges.js','cascades.js','atmosphere.js','woodland.js','details.js','traveller.js','wildlife.js','birds.js','hamlet.js','village-life.js','adventure.js']]
+q=json.loads((here/'quality.json').read_text())
+version=q['version']
+local=guard.manifest(here,q)
+checking='--check' in sys.argv or '--public' in sys.argv
 def compile_gpu():
     tools=base/'tools/webgpu'
     modules=Path(os.environ.get('WIND_MODULES',here/'node_modules')).resolve()
@@ -17,7 +21,8 @@ def compile_gpu():
         code=local[0].read_text()+'\nconsole.log(JSON.stringify(Object.values(programs)))'
         (work/'shaders.json').write_bytes(subprocess.check_output(['node','-'],input=code.encode()))
         subprocess.run([sys.executable,'convert.py'],cwd=work,check=True)
-        shutil.copy(work/'gpu.json',here/'bank.json')
+        if checking:guard.require((work/'gpu.json').read_bytes()==(here/'bank.json').read_bytes(),'stale bank')
+        else:shutil.copy(work/'gpu.json',here/'bank.json')
 def archive(files):
     stream=io.BytesIO()
     with zipfile.ZipFile(stream,'w') as z:
@@ -29,11 +34,29 @@ if '--gpu' in sys.argv:compile_gpu()
 code='const FW_WGSL='+ (here/'bank.json').read_text()+';\n'
 code+='\n'.join(p.read_text() for p in engine)
 code+='\n;(()=>{\n'+'\n'.join(p.read_text() for p in local)+'\n})();'
+if checking:guard.materials(here,code)
 payload=base64.b64encode(gzip.compress(code.encode(),compresslevel=9,mtime=0))
-html=(here/'shell.html').read_bytes().replace(b'@@PAYLOAD@@',payload)
-files=engine+local+[here/p for p in ('build.py','bank.json','shell.html','README.md','check.py')]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
-out.mkdir(parents=True,exist_ok=True)
-for name,data in [('index.html',html),('windvale-0.1.10.zip',archive([('windvale-0.1.10.html',html),('README.md',(here/'README.md').read_bytes())])),('source-0.1.10.zip',archive((str(p.relative_to(base)),p.read_bytes()) for p in files))]:
-    if '--check' in sys.argv:assert (out/name).read_bytes()==data,name
+html=(here/'shell.html').read_bytes().replace(b'@@PAYLOAD@@',payload).replace(b'@@VERSION@@',version.encode())
+readme=(here/'README.md').read_bytes()
+guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
+files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
+                                   'shell.html','README.md','check.py','capture.py','reference.py')]
+files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
+offline=archive([(f'windvale-{version}.html',html),('README.md',readme)])
+source=archive((str(p.relative_to(base)),p.read_bytes()) for p in files)
+for key,data in [('html',html),('offline',offline),('source',source)]:
+    guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')
+products={'index.html':html,f'windvale-{version}.zip':offline,f'source-{version}.zip':source}
+products.update(pages.publish(q,(here/'STANDARD.md').read_text()))
+if not checking:out.mkdir(parents=True,exist_ok=True)
+for name,data in products.items():
+    if checking:guard.require((out/name).read_bytes()==data,'stale output: '+name)
     else:(out/name).write_bytes(data)
     print(name,len(data))
+if '--reference' in sys.argv:
+    subprocess.run([sys.executable,str(here/'reference.py')],check=True)
+if '--play' in sys.argv:
+    subprocess.run([sys.executable,str(here/'check.py')],check=True)
+if '--media' in sys.argv or '--public' in sys.argv:
+    names=guard.media(q,out)
+    if '--public' in sys.argv:guard.public(q,out,list(products)+names)

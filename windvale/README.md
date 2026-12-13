@@ -1,8 +1,16 @@
-# 风铃群岛 Windvale · v0.1.10
+# 风铃群岛 Windvale · v0.1.11
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0110) · [六组同机位对比与风景短片](https://lance-baba.github.io/fused-world/windvale/compare-0110.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.10.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.10.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0111) · [六处实景和全程短片](https://lance-baba.github.io/fused-world/windvale/compare-0111.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.11.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.11.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.11 水帘秘径
+
+[直接到北岸栈桥](https://lance-baba.github.io/fused-world/windvale/?v=0111&trail=1) · [制作与验收标准](https://lance-baba.github.io/fused-world/windvale/standard.html) · [上期实景](https://lance-baba.github.io/fused-world/windvale/compare-0110.html)
+
+- 在群岛手记里点「水帘秘径」到达栈桥。点「循迹前行」沿水幕后方进入萤石洞，再下到隐谷的星环遗迹。到达回音处点「聆听」，再继续走。终点可以循迹返回。拖动摇杆即可接管，手记中可停止引导。
+- 也能从双瀑东侧的湖里游上桥，自由探索。三处回音可分次收集，与三座塔和送信互不影响。集齐后星环开始旋转、舒张，重新启程会清空全部进度。引导仅沿栈道行进，离开路线后需要自己回到栈道或重新从入口出发。
+- 新增内容先读 STANDARD.md 并在 quality.json 填写制作卡。日常构建使用 Python 3.12，核验还需 Node.js。发布前运行 python3 windvale/build.py --check --play --reference --media。完整步骤与录制方法见标准。独立源码包默认可构建游戏。重建实景媒体请运行两条 capture.py 命令。跨版验收需在 docs/windvale 中另放 [参考版单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.10.zip) 和 [参考版源码包](https://lance-baba.github.io/fused-world/windvale/source-0.1.10.zip)。
 
 ## v0.1.10 风过山谷
 
@@ -88,7 +96,7 @@
 
 向陡坡行走会自动攀爬，进入深水会游泳。疾跑、攀爬和滑翔要消耗体力，减速休息能恢复。空中展开翼后自动前进，可以拖动镜头转向。在已唤醒的塔下再次互动可以起飞，快到最高点时展开翼。
 
-地图可切换目标，也能传送至已唤醒的塔。风铃、送信与青瓷翼进度保存在当前浏览器本地，刷新后从启程坡出发。设置中的“重新启程”需要点两次才会清除本作进度。浏览器禁用本地存储时仅本次游玩有效。
+地图可切换目标，也能传送至已唤醒的塔。风铃、秘径回音、送信与青瓷翼进度保存在当前浏览器本地，刷新后从启程坡出发。设置中的“重新启程”需要点两次才会清除本作进度。浏览器禁用本地存储时仅本次游玩有效。
 
 右上设置可以开启音乐和音效、切换黄昏和天气、调整音量和画质。默认尝试原生 WebGPU，低帧率时会提示切换。WebGL2 需要主动选择。手机推荐用新版 Safari 打开 HTTPS 链接，文件管理器的预览可能无法运行脚本。
 
@@ -104,7 +112,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.10.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.11.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
