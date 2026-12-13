@@ -49,6 +49,7 @@ function resize(){
   if(photo){if(!photo.manual)preset(photo.lens);else reframe()}
 }
 function place(p){
+  stopTrip();
   renderer?.clearWake?.();renderer?.resetHistory?.();
   walkingTo=null;
   boom=Infinity;focusLift=track=0;
@@ -74,6 +75,7 @@ function restHere(){
   sound.cue('stone');hud();
 }
 function action(){
+  if(trip&&!paused){trip.act?.();hud();return}
   if(s.air||paused||s.vault)return;
   const rune=stoneHere();
   if(rune>=0){readStone(rune);return}
@@ -132,6 +134,7 @@ function skyLanding(){
   yaw=PI;pitch=.245;aim=3;hud();
 }
 function jump(){
+  if(!paused&&trip?.jump?.())return;
   if(paused||s.vault)return;
   if(s.swimming){toggleDive();return}
   visit=null;ridgeWalk=false;
@@ -204,18 +207,20 @@ function move(dt){
     if(hypot(dx,dz)>.04)s.draft=null;
     else rideWind(s,dt);
   }
+  if(trip?.stationary)dx=dz=0;
   const push=clamp(hypot(dx,dz),0,1);
   s.time+=dt;s.land=max(0,s.land-3.84*dt);s.ring=max(0,s.ring-1.43*dt);
   if(s.energy<.001){exhausted=true;s.glide=false}
   if(s.energy>.25)exhausted=false;
   const boost=(sprint||k('ShiftLeft')||k('ShiftRight'))&&!exhausted;
   s.running=!!(boost&&push&&!s.air&&!s.swimming);
-  const dir=s.draft?s.draft.heading:push>.04?yaw+Math.atan2(dx,dz):s.glide?yaw:s.face;
+  const flight=trip?.fly?.(dt,dx,boost);
+  const dir=flight?yaw:s.draft?s.draft.heading:push>.04?yaw+Math.atan2(dx,dz):s.glide?yaw:s.face;
   const turn=Math.atan2(sin(dir-s.face),cos(dir-s.face));
   s.bank+=(clamp(turn*1.58,-1,1)-s.bank)*(1-exp(-dt*6));
   s.face+=turn*(1-exp(-dt*(s.glide?5:17)));
   const x=s.x,z=s.z,prevY=s.y;
-  const speed=s.glide?10.6:s.swimming?3.35:s.running?8.5:4.55;
+  const speed=flight?flight.speed:s.glide?10.6:s.swimming?3.35:s.running?8.5:4.55;
   const travel=dt*speed*(s.glide?1:push);
   let vx=sin(dir)*travel,vz=-cos(dir)*travel;
   if(s.draft){vx=s.draft.px-x;vz=s.draft.pz-z}
@@ -291,7 +296,8 @@ function move(dt){
   if(!was&&!s.air&&s.y-ground>.13){s.air=true;s.climb=false}
   if(s.air){
     const lift=s.glide?risingAir(nx,s.y,nz):0;
-    if(!s.draft)s.vy=clamp(s.vy+dt*((s.glide?-7:-17.2)+lift*36),s.glide?-1.64:-28,s.glide?10:24);
+    if(flight)s.vy=flight.sink;
+    else if(!s.draft)s.vy=clamp(s.vy+dt*((s.glide?-7:-17.2)+lift*36),s.glide?-1.64:-28,s.glide?10:24);
     s.y+=s.vy*dt;
     if(nx< -13&&nz>5&&nz<14)for(const [a,b,h,k] of shopSites){
       if(abs(nx-a)>3.1*k||abs(nz-b)>2.63*k||prevY>h+3.1*k)continue;
@@ -334,6 +340,7 @@ function move(dt){
   const drain=s.glide?(save.letter===2?.066:.085)*(1-.91*risingAir(nx,s.y,nz)):s.climb&&!exhausted?.125:s.running?.071:0;
   s.energy=clamp(s.energy+(drain?-drain:s.air?0:.226)*dt,0,1);
   s.motion+=(min(1,distance/(dt*speed)) -s.motion)*(1-exp(-dt*14));
+  journeyStep(dt);
   if(save.seek[1]>0&&save.seek[1]<4)tread();
   porch=s.air||s.swimming?-1:cottages.findIndex(([x,z,y,k])=>
     abs(s.x-x)<1.46*k&&abs(s.y-y)<1.32&&abs(s.z-z-3.52*k)<1.44);
@@ -549,6 +556,7 @@ function hud(){
   el('stamina').style.transform='scaleX('+s.energy+')';
   el('stamina').style.background=exhausted?'#ffad56':'#aeffbb';
   el('notice').hidden=notice<=0;
+  journeyHud();
 }
 let wetLens=0;
 function frame(dt){
@@ -566,7 +574,7 @@ function frame(dt){
     s.gradeWalk=clamp(ahead/.65,-.7,.7);
     s.edge=1-sstepGL(-2,-.57,ahead);
   }else s.gradeWalk=s.edge=0;
-  traveller.pose(s,dt);wing(s);view(dt);
+  traveller.pose(s,dt);wing(s);view(dt);journeyDraw(dt);
   if((s.depth>0&&s.depth<1)||wetLens){
     wetLens=1-sstepGL(0,.37,abs(s.depth-.61));
     el('crossing').style.opacity=wetLens*.96;
@@ -712,9 +720,11 @@ async function start(){
   else if(['bread','tea'].includes(args.get('shop')))visitShop(args.get('shop')==='tea'?1:0);
   else if(args.get('ridge')==='1')enterRidge();else if(args.get('wind')==='1'&&save.echo===7)toCourt();else if(args.get('trail')==='1'||args.get('wind')==='1')enterTrail();else place(spawn);
   await prepared;
-  controls(args);traveller.pose(s,1);frame(1/60);
+  loadPurse();controls(args);traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
-  if(args.has('inspect'))window.wv={get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  const page=Number(args.get('play'))-27;
+  if(chapters[page])showBook(page);
+  if(args.has('inspect'))window.wv={steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();clock.wake(last);clock.submitted(renderer.device?.queue);requestAnimationFrame(loop)}
@@ -851,7 +861,11 @@ function controls(args){
     panel.hidden=true;paused=false;release();resumeClock();label('reset','重新启程');
     document.activeElement?.blur();
   }
+  backToWorld=close;
+  showBook=(id=-1,text='')=>{open('bookPage');pageOf(id,text)};
+  el('bag').onclick=()=>showBook(trip?.id);
   function open(tab){
+    el('bookPage').hidden=tab!=='bookPage';
     release();world.wind.mute();paused=true;panel.hidden=false;
     el('chat').hidden=tab!=='chat';panel.classList.toggle('dialogue',tab==='chat');
     el('atlas').hidden=tab!=='atlas';el('config').hidden=tab!=='config';
@@ -1010,7 +1024,7 @@ function controls(args){
   };
   el('reset').onclick=e=>{
     if(e.currentTarget.textContent==='重新启程'){e.currentTarget.textContent='确认清除进度';return}
-    save.roots=0;save.spark=false;world.delve.reset();
+    resetJourney();save.roots=0;save.spark=false;world.delve.reset();
     save.gifts=0;world.fair.reset();world.climate.cancelShower();
     Object.assign(save,readPages({}));
     save.tastes=0;for(const inn of world.inns)inn.started=null;
@@ -1095,6 +1109,7 @@ function controls(args){
     }
     if(e.code==='KeyP'&&!paused&&!e.repeat&&!e.ctrlKey&&!e.metaKey){enterPhoto();return}
     if(e.code==='Escape'&&paused){close();return}
+    if(e.code==='KeyB'&&!e.repeat){paused?close():showBook(trip?.id);return}
     if(e.code==='KeyM'&&!e.repeat){paused?close():open('atlas');return}
     if(paused||e.ctrlKey||e.metaKey||e.altKey)return;
     keys.add(e.code);

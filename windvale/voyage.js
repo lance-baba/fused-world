@@ -1,0 +1,120 @@
+// Registered chapters share the same transaction and activity boundaries.
+const chapters=[],fields={},events=[],items={},purse={},journeyKey='windvale-voyage';
+let trip=null,bookPage=-1,showBook,backToWorld,volatile=false,locked=false,bookNote='';
+function chapter(title,subtitle,render){
+  const id=chapters.length;
+  chapters.push({title,subtitle,render});
+  return id;
+}
+function field(id,initial=0,limit=9999999,read){
+  fields[id]=v=>read?read(v):Number.isSafeInteger(v)&&v>=0&&v<=limit?v:initial;
+}
+function loadPurse(reset){
+  let data={};
+  if(!reset)try{
+    const raw=JSON.parse(localStorage.getItem(journeyKey));
+    locked=raw?.schema>1;
+    if(raw?.schema===1)data=raw;
+  }catch{volatile=true}
+  for(const [k,read] of Object.entries(fields))purse[k]=read(data[k]);
+}
+function bank(){
+  if(!locked)try{localStorage.setItem(journeyKey,JSON.stringify({...purse,schema:1}))}
+  catch{volatile=true}
+}
+field('coins',12);
+function item(key,name,value){
+  items[key]={name,value};
+  field(key,0,999);
+}
+function exchange(delta,extra={}){
+  const next={...extra};
+  for(const [k,n] of Object.entries(delta)){
+    const v=purse[k]+n;
+    if(!fields[k]||!Number.isSafeInteger(v)||v<0||fields[k](v)!==v)return false;
+    next[k]=v;
+  }
+  if(typeof packLoad==='function'&&packLoad(next)>packLimit())return false;
+  Object.assign(purse,next);bank();return true;
+}
+function resetJourney(){
+  stopTrip();loadPurse(true);bank();
+  for(const e of events)e.reset?.();
+}
+function stopTrip(){
+  const previous=trip;
+  trip=null;
+  previous?.stop?.();
+  el('meter').hidden=true;
+}
+function arrive(x,z,angle=0){
+  place({x,z:z-3.6});
+  yaw=s.face=angle;pitch=.2;
+}
+function travel(run){
+  stopTrip();
+  backToWorld();
+  const next=run();
+  if(next)trip=next;
+  hud();
+}
+function distanceTo(p){return hypot(s.x-p.x,s.z-p.z)}
+function pointTo(p,title){
+  label('dest',title);label('range',Math.ceil(distanceTo(p))+' m');
+  el('heading').hidden=false;
+  el('bearing').style.transform='rotate('+(Math.atan2(p.x-s.x,s.z-p.z)-yaw)+'rad)';
+}
+function journeyHud(){
+  if(!trip)return;
+  el('heading').hidden=true;el('rest').hidden=true;
+  const prompt=trip.hud();
+  el('action').hidden=!prompt;
+  if(prompt)label('action',prompt);
+}
+function journeyStep(dt){
+  trip?.step?.(dt);
+  for(const e of events)e.step?.(dt);
+}
+function journeyDraw(dt){
+  trip?.draw?.(dt);
+  for(const e of events)e.draw?.(dt);
+}
+function entry(text,fn,style=''){
+  const button=document.createElement('button');
+  button.className='wide '+style;button.textContent=text;button.onclick=fn;
+  el('entries').append(button);
+  return button;
+}
+function note(text){
+  const p=document.createElement('p');p.textContent=text;el('entries').append(p);
+}
+function again(text){showBook(bookPage,text)}
+function pageOf(id=-1,text=''){
+  bookPage=id;
+  const page=chapters[id];
+  label('bookTitle',page?.title||'行旅 · 行囊');
+  label('balance','◇ '+purse.coins+' 枚风币'+(locked||volatile?' · 仅本次有效':''));
+  el('entries').replaceChildren();
+  label('bookNote',text);
+  if(page){
+    entry('‹  全部玩法',()=>showBook(),'indexLink');
+    page.render();
+    if(trip?.id===id)entry('结束本次活动',()=>{stopTrip();backToWorld();hud()});
+  }else{
+    if(trip)entry('结束 · '+chapters[trip.id].title,()=>{stopTrip();backToWorld();hud()},'on');
+    for(const [i,c] of chapters.entries()){
+      const b=entry(c.title,()=>showBook(i),'tile');
+      const hint=document.createElement('small');hint.textContent=c.subtitle;b.append(hint);
+    }
+  }
+}
+function marker(c=0xffc955){
+  const g=batch();
+  g.lathe(0,0,0,[[-.31,0],[0,.18],[.13,.13],[.33,0]],6,c);
+  g.ring(0,.01,0,.33,.016,0xffecaa,0,16);
+  const m=g.mesh(scene);m.visible=false;return m;
+}
+function beacon(m,p,h=1.55){
+  m.visible=true;m.position.set(p.x,(p.y??bed(p.x,p.z))+h+.12*sin(s.time*3),p.z);
+  m.rotation.y=-yaw;
+}

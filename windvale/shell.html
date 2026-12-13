@@ -89,6 +89,14 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 #pages .entry{display:flex;gap:14px;align-items:center;font-size:13px;line-height:1.8}
 .entry b{font-size:17px;letter-spacing:2px}
 .entry canvas{width:61px;height:61px}
+#entries button{white-space:normal;min-height:44px;text-align:left;padding-inline:14px}
+#entries .tile{display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 17px serif;color:#ffdc97}
+.tile small{font:13px system-ui;color:#c6deda}
+#entries .indexLink{border:0;padding:0;color:#a8e2ce;background:none}
+#balance{color:#ffdc97}#bookNote{margin-top:9px;color:#9df0d5}
+#meter{position:absolute;bottom:calc(var(--b) + 83px);left:50%;transform:translateX(-50%);height:12px;width:min(46vw,280px);border-radius:9px;border:2px solid #132b36;background:#243134}
+@media(max-height:470px){#meter{bottom:calc(var(--b) + 43px)}}
+@media(max-width:374px){nav{gap:4px}nav .circle{width:40px;height:40px}#quest strong{font-size:16px}#goal{max-width:135px}}
 </style></head><body>
 <svg style="position:absolute;width:0;height:0"><defs>
 <symbol id="rose" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15"/><path d="M24 1 29 19 47 24 29 29 24 47 19 29 1 24 19 19Z" fill="#174d51"/><path d="m24 10 3 12 11 2-11 2-3 12-3-12-11-2 11-2Z" fill="currentColor"/><path d="m9 9 4 4m22 22 4 4M9 39l4-4m22-22 4-4"/></symbol>
@@ -97,7 +105,7 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 <main id="hud">
 <button id="quest" aria-label="探索进度"><svg><use href="#rose"/></svg><span><strong>风铃群岛</strong><span id="goal">唤醒风铃　0 / 3</span></span></button>
 <div id="heading"><span id="bearing">↑</span><span id="dest"></span><span id="range"></span></div>
-<nav><button class="circle" id="chart" aria-label="地图"><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg></button><button class="circle" aria-label="设置" id="settings"><svg viewBox="0 0 24 24"><path d="M4 6h10m4 0h2M4 12h2m5 0h9M4 18h11m4 0h1"/><circle cx="16" cy="6" r="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button></nav>
+<div hidden id="meter"></div><nav><button class="circle" id="bag" aria-label="行囊与玩法"><svg viewBox="0 0 24 24"><path d="M9 6V3h6v3M5 10Q5 6 9 6h6q4 0 4 4v10H5ZM5 11h14M10 11v3h4v-3"/></svg></button><button class="circle" id="chart" aria-label="地图"><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg></button><button class="circle" aria-label="设置" id="settings"><svg viewBox="0 0 24 24"><path d="M4 6h10m4 0h2M4 12h2m5 0h9M4 18h11m4 0h1"/><circle cx="16" cy="6" r="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button></nav>
 <div id="notice" hidden></div><div id="pad"><div id="knob"></div></div>
 <div id="energy" hidden><div id="stamina"></div></div>
 <button id="rest" hidden></button><button id="action" hidden></button>
@@ -111,6 +119,7 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 </div>
 <div class="veil" id="panel" hidden><article>
 <button class="close" aria-label="返回" id="close">×</button>
+<section hidden id="bookPage"><h2 id="bookTitle"></h2><small id="balance"></small><div id="bookNote" role="status"></div><div id="entries"></div></section>
 <section id="chat" hidden><h2 id="speaker"></h2><p id="words"></p>
 <div class="row"><button id="later">稍后再说</button><button id="reply">告别</button></div></section>
 <section id="atlas"><h2>群岛手记</h2><canvas id="map" width="688" height="555"></canvas>

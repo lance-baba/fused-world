@@ -1,0 +1,82 @@
+"""Cumulative chapter checks against the actual single-file build."""
+import base64,json,os,sys,subprocess,tempfile,zipfile
+from functools import partial
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+here=Path(__file__).resolve().parent
+root=here.parent/'docs/windvale'
+release=json.loads((here/'quality.json').read_text())['version']
+latest=int(release.split('.')[-1])
+flags=['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader',
+       '--use-vulkan=swiftshader','--enable-features=Vulkan','--disable-gpu-watchdog']
+cases={}
+cases[27]="""
+open(0);press('晴岬顺风');frame(.03);shot();
+key('KeyA',true);tick(2);key('KeyA',false);
+ok(trip().result.includes('错过')&&p.coins===12,'miss');
+wv.jump();tick(8);ok(p.best0>0&&p.coins===27,'record');
+wv.action();tick(8);ok(p.coins===27&&p.trail0.length>50,'ghost');
+open(0);press('青岚折线');
+const inputs=[-.24,-.41,-.18,.49,.63,.38,-.36,-.58];
+for(let j=0;j<inputs.length;j++){
+  wv.steer(inputs[j]);
+  for(let k=0;k<115&&!trip().result&&s.z>trip().gates[j].z;k++)tick(1/90);
+}
+wv.steer(0);
+ok(p.best1&&p.coins===42,'slalom '+JSON.stringify([s.x,s.y,s.z,trip().result]));
+"""
+run="""async (code)=>{
+ const {s,purse:p,frame,advance:tick}=wv,trip=()=>wv.trip,$=id=>document.getElementById(id);
+ const ok=(v,t)=>{if(!v)throw Error(t+' '+JSON.stringify([s.x,s.y,s.z,$('goal').textContent,$('entries').textContent]))};
+ const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
+ const press=t=>{
+   const b=[...$('entries').querySelectorAll('button')].find(b=>b.textContent.includes(t));
+   ok(b&&!b.disabled,'missing '+t);b.click();
+ };
+ const open=i=>{
+   if(!$('panel').hidden)$('close').click();
+   $('bag').click();
+   if(!$('entries').querySelector('.tile'))press('全部玩法');
+   $('entries').querySelectorAll('.tile')[i].click();
+ };
+ const act=()=>wv.action(),leave=()=>$('close').click();
+ const walk=(code,t)=>{key(code,true);tick(t);key(code,false)};
+ let image;
+ const shot=()=>{image=wv.renderer.domElement.toDataURL();ok(image.length>10000,'canvas')};
+ eval(code);
+ return [p.coins,image];
+}"""
+with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=root)) as server, sync_playwright() as pw:
+    Thread(target=server.serve_forever,daemon=True).start()
+    b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=flags)
+    for gl in ([True] if '--one' in sys.argv else [False,True]):
+        d=b.new_page(viewport={'width':320,'height':470},has_touch=True)
+        errors=[]
+        d.on('pageerror',lambda e:errors.append(str(e)))
+        d.on('console',lambda m:errors.append(m.text[:350]) if m.type=='error' else None)
+        d.add_init_script("if(!localStorage.getItem('windvale-0.1-bells'))localStorage.setItem('windvale-0.1-bells',JSON.stringify({mask:3}))")
+        d.goto(f'http://127.0.0.1:{server.server_port}/?inspect'+('&backend=webgl2' if gl else ''))
+        def ready():
+            d.wait_for_function('window.wv||document.querySelector("#problem").textContent',timeout=120000)
+            assert not d.locator('#problem').text_content(),(errors,d.locator('#problem').text_content()[:350])
+            assert d.evaluate('wv.save.mask===3')
+        ready()
+        if '--survey' in sys.argv:
+            print(d.evaluate('''()=>{let a=[];for(let z=-50;z<=65;z+=5)a.push([z,...Array.from({length:20},(_,j)=>Math.round(wv.bed(j*5-55,z)))]);return a.map(l=>l.join(' ')).join("\\n")}'''))
+        for n,case in cases.items():
+            coins,image=d.evaluate(run,case)
+            assert not errors,errors
+            if image:
+                Path(f'/tmp/chapter{n}{"gl" if gl else "gpu"}.png').write_bytes(base64.b64decode(image.split(',')[1]))
+            print('GL' if gl else 'GPU',n,'OK',coins,flush=True)
+        d.reload();ready()
+        assert d.evaluate('wv.purse.coins')==coins
+        assert d.evaluate('wv.purse.best0>0&&wv.purse.best1>0')
+        d.evaluate("document.querySelector('#settings').click();document.querySelector('#reset').click();document.querySelector('#reset').click()")
+        assert d.evaluate('!wv.save.mask&&wv.purse.coins===12&&!wv.purse.best0')
+        assert not errors,errors
+        d.close()
+    b.close();server.shutdown()

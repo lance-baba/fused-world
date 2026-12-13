@@ -6,7 +6,7 @@ import guard, pages, hashlib
 here=Path(__file__).resolve().parent
 base=here.parent
 out=base/'docs/windvale'
-engine=[base/'src'/f for f in ['three.js','sound.js']]
+engine=[here/'r170.min',base/'src/sound.js']
 q=json.loads((here/'quality.json').read_text())
 version=q['version']
 # Share the XZ dictionary across modules. Only restore known missing files.
@@ -14,7 +14,7 @@ bank=here/'bank.json'
 moduleNames=[row[0] for row in q['modules']]
 guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module names')
 compressed=engine+[here/f for f in moduleNames+['bank.json','check.py','capture.py','reference.py',
-    'measure.py','phone.html','STANDARD.md','timing.py','shell.html']]
+    'measure.py','phone.html','STANDARD.md','timing.py','shell.html','journeys.py']]
 packed=here/'sources.xz'
 if packed.exists() and any(not p.exists() for p in compressed):
     sources=json.loads(lzma.decompress(packed.read_bytes()))
@@ -251,7 +251,7 @@ payload=base64.b64encode(release_gzip(code.encode()))
 html=(here/'shell.html').read_bytes().replace(b'@@PAYLOAD@@',payload).replace(b'@@VERSION@@',version.encode())
 readme=(here/'README.md').read_bytes()
 guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
-files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
+files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','vendor.py','journeys.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
                                    'shell.html','README.md','check.py','capture.py','reference.py','measure.py','phone.html','performance.json','passes.json')]
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 offline=archive([(f'windvale-{version}.html',html),('README.md',readme)])

@@ -114,6 +114,9 @@ def publish(q, md, phone, stats):
     brand=f'<header><b>◇　风铃群岛　 WINDVALE</b><a href="./?v={tag}">开始探索</a>'
     prev=q['reference']['version']
     body=brand+'<a href="standard.html">制作标准</a></header>'
+    if 27<=int(ver.split('.')[-1])<36:
+        return {gallery:page(r['title'],body+f'<h1>v{ver} · {e(r["title"])}</h1><p>阶段存档。在线入口始终运行最新版本，批次实景与测试在最终版汇总。</p><nav><a href="windvale-{ver}.zip">离线版</a><a href="source-{ver}.zip">源码</a></nav>'),
+                'standard.html':page('制作标准',body+'<pre style="white-space:pre-wrap">'+e(md)+'</pre>')}
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
     <nav><a href="./?v={tag}&amp;shoal=cave">石窟南口 ↗</a><a href="./?v={tag}&amp;shoal=shallow">浅水观鱼 ↗</a><a href="./?v={tag}&amp;dive=1">湖底</a><a href="{start}">进入启程坡 ↗</a><a href="./?v={tag}&amp;gpu=safe">兼容 WebGPU</a><a href="./?v={tag}&amp;backend=webgl2">手选 WebGL2</a><a href="./?v={tag}&amp;taa=1">体验时域抗锯齿</a><a href="./?v={tag}&amp;lake=1">去湖里游泳</a><a href="#edges">画质对照</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
     <p>从石窟南口出发，跟着霞鳍鳟向北游。靠近荧石时，金纹鲈会躲进两侧岩缝。停在洞中央等它们探头，打开行旅设置，选「定格旅拍」，点「对焦」换鱼。洞内点「上浮」会先游出较近的洞口，拨动摇杆或点「停下」可接管。</p>
