@@ -1,8 +1,12 @@
-# 风铃群岛 Windvale · v0.1.34
+# 风铃群岛 Windvale · v0.1.35
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0134) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0134.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.34.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.34.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0135) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0135.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.35.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.35.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.35 迷雾远征
+
+右上角行囊（B） → 迷雾远征。选择轻雾或浓雾，拿得越多时间流逝越快，冒险找星核或提前撤离。东海外岛，朱旗标出返航点。
 
 ## v0.1.34 重建家园
 
@@ -256,7 +260,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.34.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.35.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

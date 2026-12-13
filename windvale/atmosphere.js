@@ -76,6 +76,7 @@ function weatherCycle(scene){
     // A short shower borrows the same wetting/drying simulation.
     // Explicit weather choices interrupt it and remain persistent.
     let [r,f]=target(age);
+    if(trip?.mist)f=max(f,trip.mist);
     if(shower>0){r=shower>6?1:0;shower=max(0,shower-dt)}
     rain+=(r-rain)*(1-exp(-dt*.72));fog+=(f-fog)*(1-exp(-dt*.62));
     wet+=(rain-wet)*(1-exp(-dt*(rain>wet?.64:.127)));

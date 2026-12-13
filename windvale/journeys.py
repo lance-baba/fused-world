@@ -101,6 +101,16 @@ act();ok(p.spire===1&&!p.wood,'beams');
 act();ok(p.spire===2&&p.coins===1,'gate');frame(.04);shot();
 act();tick(1.2);ok(!trip()&&s.air&&s.glide&&s.y>17,'launch');
 """
+cases[35]="""
+open(8);press('浓雾 22');const oldX=trip().cargo[0].x;
+go(trip().cargo[0]);act();ok(trip().goods.length===1&&!p.pearl,'temp');
+tick(18);ok(!trip()&&!p.pearl&&!p.landings,'timeout');
+press('轻雾 46');ok(trip().cargo[0].x!==oldX,'reseed');
+frame(.12);shot();
+go(trip().cargo[0]);act();act();ok(trip().goods.length===1,'once');
+go({x:144,z:-62});act();act();
+ok(p.landings===1&&p.haul===14&&p.pearl===1&&p.coins===6,'settle');
+"""
 run="""async (code)=>{
  const {s,purse:p,frame,advance:tick}=wv,trip=()=>wv.trip,$=id=>document.getElementById(id);
  const ok=(v,t)=>{if(!v)throw Error(t+' '+JSON.stringify([s.x,s.y,s.z,$('goal').textContent,$('entries').textContent]))};
@@ -126,7 +136,7 @@ run="""async (code)=>{
 with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=root)) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever,daemon=True).start()
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=flags)
-    for gl in ([True] if '--one' in sys.argv else [False,True]):
+    for gl in ([False] if '--native' in sys.argv else [True] if '--one' in sys.argv else [False,True]):
         d=b.new_page(viewport={'width':320,'height':470},has_touch=True)
         errors=[]
         d.on('pageerror',lambda e:errors.append(str(e)))
