@@ -32,73 +32,72 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
     assert q['version'] in page.title()
     tap=lambda key:page.locator('#'+key).tap(timeout=5000)
     js=page.evaluate
-    def meet(key):
-        tap('chart')
-        if not js('document.getElementById("lane").open'):tap('laneTitle')
-        tap(key)
+    def walk(*path):
+        page.keyboard.down('w')
+        js("""path=>{
+            const {s}=wv;
+            for(const [x,z] of path){
+              wv.orbit(Math.atan2(x-s.x,s.z-z),.1);
+              wv.advance(Math.hypot(s.x-x,s.z-z)/4.55);
+              if(Math.hypot(s.x-x,s.z-z)>.12)throw Error([s.x,s.z,x,z]);
+            }
+        }""",path)
+        page.keyboard.up('w')
     if movie:
         with tempfile.TemporaryDirectory() as tmp:
-            for i in range(78):
-                if i==23:tap('action')
-                data=js("""i=>{
-                  const {world,s,camera:c,traveller,renderer,scene}=wv;
-                  const f=world.fair,r=f.rabbit;
-                  const ease=t=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,t)));
-                  const pull=ease((i-22)/41),angle=-.59+.73*ease(i/66);
+            page.keyboard.down('w')
+            for i in range(84):
+                if i==30:tap('action')
+                data=js("""()=>{
+                  const {s,renderer}=wv;
+                  const z=x=>{
+                    const t=Math.min(1,Math.max(0,(x+106)/21));
+                    return 39+10*t*t*(3-2*t)+1.31*Math.exp(-.075*(x+96)**2);
+                  };
+                  wv.orbit(Math.atan2(1.3,s.z-z(s.x+1.3)),.089);
                   wv.frame(1/15);
-                  const target=window.focusHare??=c.position.clone().set(r.x,r.y+.11,r.z);
-                  target.lerp(c.position.clone().set(r.x,wv.bed(r.x,r.z)+.43,r.z),.24);
-                  const {x,y:h,z}=target;
-                  traveller.mesh.visible=false;
-                  c.position.set(x+(1.9+pull)*Math.sin(angle),h+.41+.66*pull,z+(1.9+pull)*Math.cos(angle));
-                  c.fov=39+6*pull;c.updateProjectionMatrix();c.lookAt(x,h,z);
-                  renderer.render(scene,c);
                   return renderer.domElement.toDataURL();
-                }""",i)
+                }""")
                 Path(tmp,f'{i:03}.png').write_bytes(pixels(data))
-                if i%15==0:print(i,js('[wv.world.fair.rabbit.x,wv.save.gifts]'),flush=True)
-            assert js('wv.save.gifts===1&&!wv.world.fair.basket.visible') and not errors,errors
+                if i%15==0:print(i,js('[wv.s.x,wv.s.z,wv.save.roots]'),flush=True)
+            page.keyboard.up('w')
+            assert js('wv.save.roots===1&&wv.s.x> -94') and not errors,errors
             subprocess.run(['ffmpeg','-v','error','-y','-framerate','15','-i',str(Path(tmp,'%03d.png')),
                 '-c:v','libx264','-crf','20','-profile:v','main','-pix_fmt','yuv420p','-movflags','+faststart',
                 str(dest/f'trail-{tag}.mp4')],check=True)
     else:
         for j,(key,_,_,view) in enumerate(q['release']['views']):
-            if j==1:tap('action')
-            if j==2:
-                meet('dew')
+            if j==1:
+                walk((-104,39))
                 tap('action')
-            if j==3:
-                tap('action')
-                tap('action')
+            if j==2:walk((-100,41))
+            if j==3:walk((-98.4,40.18),(-96.75,39.45))
             if j==4:
+                walk((-98.4,40.18),(-100,41),(-96,45.3),(-91,47.4),(-87,49))
                 tap('action')
-                meet('fair')
+                js('wv.advance(2);wv.frame(.016)')
+                walk((-91,47.4),(-96,45.3),(-100,41),(-98.4,40.18),(-96.75,39.45),(-96.75,36.76))
+                tap('action')
             if j==5:
-                tap('action')
-                tap('reply')
-            data=js("""([v,index])=>{
+                tap('chart')
+                if not js('document.getElementById("deep").open'):tap('rootsTitle')
+                tap('east')
+            data=js("""v=>{
               const [x,y,z,u,h,w,fov,time,dusk]=v;
               const {camera:c,traveller,wing,castHero,s,world,renderer,scene,uniforms}=wv;
-              const f=world.fair;
-              for(let n=0;n<Math.round(time*30);n++){
-                wv.advance(1/30);world.climate.update(1/30,1);
-                f.update(s,s.time,1/30);
-              }
+              wv.advance(time);
               uniforms.evening.value=dusk;world.sunlight(dusk);
               world.update(s.time,s,.001,1);traveller.pose(s,1);wing(s);castHero(s);
               traveller.mesh.visible=false;
-              const a=[{x:-41,z:29},f.rabbit,{x:-35,z:34},f.moth,f.trader,{x:-34,z:29}][index];
-              const H=index===3?a.y:wv.bed(a.x,a.z);
               c.fov=fov;c.updateProjectionMatrix();
-              c.position.set(a.x+x,H+y,a.z+z);c.lookAt(a.x+u,H+h,a.z+w);
+              c.position.set(x,y,z);c.lookAt(u,h,w);
               world.reflect(c,s.time,1);renderer.render(scene,c);
-              wv.advance(0);
               return renderer.domElement.toDataURL();
-            }""",[view,j])
-            print(key,js('[wv.save.gifts,document.querySelector("#action").textContent,wv.world.fair.open]'),flush=True)
+            }""",view)
+            print(key,js('[wv.save.roots,wv.s.x,wv.s.z,wv.renderer.info.render]'),flush=True)
             assert not errors,errors
             subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','92',str(dest/f'{key}-{tag}.webp')],
                            input=pixels(data),check=True)
-        assert js('wv.save.gifts===15')
+        assert js('wv.save.roots===7')
     b.close()
     server.shutdown()

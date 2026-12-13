@@ -146,11 +146,14 @@ function valleySound(){
     if(!quiet&&t-last<.07)return;
     last=t;quiet=false;
     bus.gain.setTargetAtTime(+el('volume').value/100,t,.04);
-    const dx=-11.6-p.x,dz=-52-p.z,d=hypot(dx,dz,p.y-1),cave=underVault(p.x,p.z)&&p.y<vaultTop(p.z);
+    const inside=underHill(p.x,p.y,p.z);
+    const x=clamp(p.x,-109,-82),z=stream(x),river=inside||hypot(x-p.x,p.z-z,p.y-bench(x))<12;
+    const dx=(river?x:-11.6)-p.x,dz=(river?z:-52)-p.z,d=hypot(dx,dz,p.y-(river?bench(x):1));
+    const cave=inside||underVault(p.x,p.z)&&p.y<vaultTop(p.z);
     const local=1-sstepGL(14,49,hypot(p.x+37,p.z+68,p.y-3));
     const panX=(dx*c.matrixWorld.elements[0]+dz*c.matrixWorld.elements[2])/max(1,d);
     pan.pan.setTargetAtTime(panX,t,.11);
-    water.setTargetAtTime(.46*exp(-d/12)*(cave?.39:1),t,.17);
+    water.setTargetAtTime(river?.26*(1-sstepGL(0,12,d))*(inside?1:.37):.46*exp(-d/12)*(cave?.39:1),t,.17);
     leaves.setTargetAtTime(p.draft?.14:local*(cave?.002:.028+.014*sin(t*1.31)),t,.2);
     if(local>.28&&!cave&&t>next&&uniforms.weather.value.x<.62){
       const cricket=uniforms.evening.value>.55;
@@ -160,6 +163,6 @@ function valleySound(){
   },step(p,kind){
     if(!ctx||!sound.enabled.effects||ctx.state!=='running')return;
     if(kind==='wood')tone(148,88,.12,.151,0);
-    if(kind==='stone'&&underVault(p.x,p.z))for(let j=1;j<4;j++)tone(208,112,.117/j,.19,.092*j);
+    if(kind==='stone'&&(underVault(p.x,p.z)||underHill(p.x,p.y,p.z)))for(let j=1;j<4;j++)tone(208,112,.117/j,.19,.092*j);
   }};
 }

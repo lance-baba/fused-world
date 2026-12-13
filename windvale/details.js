@@ -33,6 +33,7 @@ function makeField(roots){
     stamp(x,z,8.5,6.5,.19,.63,.22);
   }
   for(let z=-80;z<=-53;z+=.5)for(let f=0;f<2;f++)stamp(streamPoint(f,z,0),z,f?1.56:3.1,1.1,.24,1);
+  for(const a of hollows)stamp(a.x+a.dir*2,a.z,6,3.72,.16,1,.61);
   stamp(burrow.x,burrow.z,1.46,1.37,.29,1,.43);
   stamp(cups.x,cups.z,1.64,1.64,.13,.86,.24);
   for(const a of finds){
@@ -463,7 +464,7 @@ function chimeWake(scene){
   const halo=object(scene,glow.geometry(),mat);halo.visible=false;
   let start=-10,level=0;
   return {
-    strike(g,t){
+    halo,strike(g,t){
       level=g.y??bed(g.x,g.z);halo.position.set(g.x,level+.083,g.z);
       mat.uniforms.tone.value.set(...color(g.ink));
       start=t;

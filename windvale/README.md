@@ -1,8 +1,15 @@
-# 风铃群岛 Windvale · v0.1.16
+# 风铃群岛 Windvale · v0.1.17
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0116) · [灯市实景与演示短片](https://lance-baba.github.io/fused-world/windvale/compare-0116.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.16.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.16.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0117) · [树海暗河实景与演示短片](https://lance-baba.github.io/fused-world/windvale/compare-0117.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.17.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.17.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.17 树海下的星河
+
+[海风洞口](https://lance-baba.github.io/fused-world/windvale/?v=0117&cave=west) · [萤松洞口](https://lance-baba.github.io/fused-world/windvale/?v=0117&cave=east)
+
+- 地图里展开「树海下的星河」。从任一端入山，沿溪观察两岸。石门开启后，沿巨根背后的岔路向北走。唤醒星盘后可在手记里切换星萤。
+- 参考版为 v0.1.16。重建着色器依赖见文末。
 
 ## v0.1.16 雨歇灯市
 
@@ -153,7 +160,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.16.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.17.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

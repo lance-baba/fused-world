@@ -123,6 +123,12 @@ function surface(x,z,y){
   if(y>38)for(const [cx,h,cz,r] of skyRocks){
     if(y>=h-.05&&hypot(cx-x,cz-z)<r*.978)return h;
   }
+  if(underHill(x,y,z))return shelf(x,z);
+  // The roof over each cut reaches the arch, not the floor at its foot.
+  if((x>=-109&&x< -108&&abs(z-39)<3||x> -83&&x<=-82&&abs(z-49)<3)&&y>=soffit(x,z)){
+    const lip=x< -100?-109:-82;
+    return mix(soffit(lip,z),bed(lip+(lip===-109?1:-1),z),abs(x-lip));
+  }
   const ground=bed(x,z);
   if(x< -13&&z>5&&z<14){
     const h=shopFloor(x,z,y);
@@ -195,7 +201,7 @@ function land(scene){
     const c=blend(0xc8a46a,blend(lush,0xd98a3b,rust*.76),verge);
     g.point(x,h,z,tint(c,.96+.049*sin(x*5+z)),1);
     // The water is opaque. Keep the first band below the shore for accurate normals.
-    if(i>0&&j>0&&max(h,heights[at-grid-1],heights[at-1],heights[at-grid])>-1.8)
+    if(i>0&&j>0&&!breach(x,z)&&max(h,heights[at-grid-1],heights[at-1],heights[at-grid])>-1.8)
       g.quad(at-grid-1,at-1,at,at-grid);
     const y=(h+32)*255/128;
     map.set([floor(y),Math.round(255*(y%1)),255*verge*(1-sstepGL(.58,1.51,slope))*sstepGL(.27,1,h),255*clamp(dry+.37*rust,0,1)],4*at);
@@ -221,7 +227,7 @@ function meadow(scene){
   return m;
 }
 const barriers=[],collide=(x,z,r,h)=>barriers.push({x,z,r,top:bed(x,z)+h});
-function wilds(scene,woods){
+function wilds(scene,woods,ground){
   const b=batch(),f=batch(),leaves=leafLayer();
   const colors=[0x48884a,0x6fa936,0x859f2f,0x467f42,0x89aa3e,0xa8bd40];
   function tree(x,z,h,conifer=false){
@@ -286,6 +292,7 @@ function wilds(scene,woods){
       }
     }
   }
+  cutAprons(ground);
   const shale=sequence(913);
   for(let i=0;i<550;i++){
     let x=rand()*246-123,z=rand()*236-119,y=bed(x,z);
@@ -491,11 +498,12 @@ function makeWorld(renderer,scene,save){
   const sky=object(scene,new THREE.SphereGeometry(1,30,18),material('sky',{depthWrite:false}));
   sky.frustumCulled=false;sky.renderOrder=5;
   const moving=[],mills=[],ground=land(scene),climate=weatherCycle(scene);
-  const woods=woodland(scene),plants=wilds(scene,woods),houses=village(scene,moving,mills),gates=shrines(scene,moving,save);
+  const woods=woodland(scene),plants=wilds(scene,woods,ground),houses=village(scene,moving,mills),gates=shrines(scene,moving,save);
   const shops=workshops(scene),people=residents(scene);
   const grotto=hollow(scene,save),wind=windGarden(scene,save),grove=pineGrove(scene),ridge=ridgeScene(scene);
   const fair=makeFair(scene),inns=makeInns(scene),hunts=finds.map((a,i)=>landmarks(scene,a,i));
-  const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops,grotto.shell,wind.tree,grove.bank,ridge.frame,...hunts.map(h=>h.frame)]);
+  const delve=rootCave(scene);
+  const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops,grotto.shell,wind.tree,grove.bank,ridge.frame,delve.exterior,...hunts.map(h=>h.frame)]);
   const plane=new THREE.PlaneGeometry(960,960);plane.rotateX(-PI/2);
   object(scene,plane,material('water'));
   const grass=meadow(scene),deer=herd(scene,woods.roots),brush=footfalls();
@@ -510,11 +518,11 @@ function makeWorld(renderer,scene,save){
   windSeeds(scene);woodWhites(scene,moving,grove.perches);
   const chime=chimeWake(scene);moving.push(chime.update);
   makeField(woods.roots);
-  const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade,grotto.shell,hunts[2].frame]);
+  const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade,grotto.shell,delve.exterior,hunts[2].frame]);
   partition(scene,shops,64);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
-  return {fair,hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
-    fair.update(p,t,dt);
+  return {delve,fair,hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
+    delve.update(p,t);fair.update(p,t,dt);
     for(const h of hunts)h.update(p,t);
     for(const inn of inns)inn.update(p,t,dt);
     for(const person of people)person.update(p,dt,save);

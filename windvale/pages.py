@@ -32,10 +32,10 @@ def publish(q, md):
     brand=f'<header><b>◇　风铃群岛　 WINDVALE</b><a href="./?v={tag}">开始探索</a>'
     body=brand+'<a href="standard.html">制作标准</a></header>'
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="{start}">村南兔窝 ↗</a><a href="./?v={tag}&amp;meet=dew">雨盏花地</a><a href="./?v={tag}&amp;meet=fair">行脚商</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
-    <video playsinline muted controls preload="none" poster="views/hare-{tag}.webp" src="views/trail-{tag}.mp4"></video>
-    <p><a href="views/trail-{tag}.mp4">播放村南短片</a>　从竹筐边救出小兔，固定时间步长，未录入操作界面和声音。视频帧率与手机实测无关。</p>
-    <p>走过风车村南边的小路，雨后、黄昏再回来看看。在「群岛手记 → 村南见闻」查线索、寻访旅商。以下为游戏内固定机位，点击可看原图。</p><section>'''
+    <nav><a href="{start}">海风洞口 ↗</a><a href="./?v={tag}&amp;cave=east">萤松洞口</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <video playsinline muted controls preload="none" poster="views/coast-{tag}.webp" src="views/trail-{tag}.mp4"></video>
+    <p><a href="views/trail-{tag}.mp4">播放洞穴短片</a>　从海风洞口沿溪入山，固定时间步长，未录入操作界面和声音。视频帧率与手机实测无关。</p>
+    <p>沿溪探索山腹，留意两岸的石刻。后两处遗迹机位会透露隐藏路线。以下为游戏内固定机位，点击可看原图。</p><section>'''
     for i,(key,title,desc,_) in enumerate(r['views'],1):
         path=f'views/{key}-{tag}.webp'
         body+=f'''<figure><a href="{path}"><img src="{path}" width="960" height="660" alt="{e(title)}"></a>

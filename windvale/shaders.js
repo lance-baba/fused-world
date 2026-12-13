@@ -25,6 +25,16 @@ vec3 branchWind(vec3 p){
   return vec3(strength*.46+.041*sin(phase),.046*cos(phase)-.077*strength,-.158*strength);
 }
 `;
+// Same longitudinal profile as the underhill floor, roof and river.
+const cavernSpace=`
+vec4 cavernSection(float x){
+  float b=smoothstep(-105.,-97.,x)*(1.-smoothstep(-95.,-87.,x));
+  float z=39.+10.*smoothstep(-106.,-85.,x);
+  float north=z-3.+1.6*smoothstep(-105.,-101.,x)-11.2*smoothstep(-101.,-97.,x)*(1.-smoothstep(-96.,-91.,x));
+  float bottom=5.3+.085*(x+109.)+2.85*smoothstep(-89.,-82.,x);
+  return vec4(north,z+3.+2.*b,bottom,z+.49*sin((x+109.)*.71)+1.56*b);
+}
+`;
 const common=`
 uniform float uTime,evening;
 uniform vec3 heroPos;
@@ -279,7 +289,7 @@ void main(){
   N=mat3(modelMatrix)*normal;
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`;
-shader('solid',surfaceV,common+`
+shader('solid',surfaceV,common+cavernSpace+`
 uniform float porcelain;uniform sampler2D laneMap;
 varying vec3 P,N;
 varying vec2 cloth;
@@ -558,6 +568,40 @@ void main(){
     result+=vec3(.166,.147,.081)*bounce*(.3+.7*max(n.y,0.));
     result=mix(result,result*vec3(.48,.71,.88)+vec3(.042,.236,.243)*seam,
       vault*step(.5,abs(kind-4.)));
+  }
+  if(P.x>=-109.1&&P.x<=-81.9&&P.z>29.&&P.z<54.){
+    vec4 section=cavernSection(P.x);
+    float level=P.y-section.z;
+    float edge=min(P.z-section.x,section.y-P.z);
+    float bank=abs(P.z-section.w);
+    if(level<6.98&&edge>-.51){
+      float depth=smoothstep(0.,5.7,min(P.x+109.,-82.-P.x));
+      vec2 bedUV=vec2(P.x*.63,P.z*.78+P.y*.38);
+      vec4 grit=texture2D(grain,.19*bedUV);
+      float jadeLight=.6+.22*sin(P.x*1.46+P.z*.8)+.18*sin(P.z*2.6+uTime);
+      float amber=1./(.75+dot(P.xz-vec2(-96.75,35.2),P.xz-vec2(-96.75,35.2))*.15);
+      float glint=1.-smoothstep(0.,3.6,bank);
+      if(kind>26.5&&kind<27.5){
+        vec2 flow=vec2((P.x+uTime*1.4)*.34,(P.z-section.w)*.73);
+        vec4 threads=texture2D(grain,flow*.46+.04*grit.gb);
+        float lens=sin(18.*distance(P.xz,heroPos.xz)-7.4*uTime);
+        float stepWave=(1.-smoothstep(.1,1.28,distance(P.xz,heroPos.xz)))*(1.-smoothstep(.25,.86,abs(P.y-heroPos.y)));
+        float ripple=threads.r*.64+.36*texture2D(grain,flow*.97+.04*threads.rg).g;
+        float glaze=sin(11.*flow.y+1.8*flow.x+3.*ripple);
+        float foam=smoothstep(.75,.95,bank+.18*ripple+.05*glaze);
+        result=mix(vec3(.026,.24,.31),vec3(.17,.78,.68),.79*ripple+.17*glaze);
+        result+=vec3(.39,.62,.6)*(foam*.45+.39*smoothstep(.61,.86,ripple)+stepWave*.22*(1.+lens));
+        result+=vec3(.25,.31,.4)*pow(1.-abs(v.y),3.);
+      }else if(abs(kind-4.)>.5){
+        float strata=smoothstep(.47,.77,grit.b+.31*sin(5.3*P.y+P.x*.53+P.z*.79+grit.r*3.));
+        float facet=.58+.26*n.y+.16*abs(n.x);
+        vec3 c=result*vec3(.44,.63,.84)+base*facet*(.27+.14*strata);
+        c+=vec3(.026,.19,.215)*jadeLight*(.56+glint)*(.44+grit.g);
+        c+=vec3(.51,.26,.082)*amber*(.41+.59*facet);
+        c+=vec3(.075,.1,.16)*(1.-smoothstep(0.,3.6,distance(P,heroPos+vec3(0.,1.,0.))));
+        result=mix(result,c,depth);
+      }
+    }
   }
   if(kind>24.5&&kind<25.5){
     vec2 p=P.xz+vec2(41.5,68.7);
@@ -1002,7 +1046,7 @@ void main(){
 }`);
 // World-aligned rain volume recycled around the view. World-space endpoints
 // keep the rain independent of orbit, screen size and the player's velocity.
-shader('rainfall',`attribute vec4 paint;
+shader('rainfall',cavernSpace+`attribute vec4 paint;
 uniform float uTime;uniform vec3 weather;
 varying vec2 local;varying float opacity;
 void main(){
@@ -1018,6 +1062,10 @@ void main(){
   vec3 room=drop-(drop.x> -30.?${shopSpace[0]}:${shopSpace[1]});
   if(abs(room.x)<3.22&&abs(room.z)<2.96&&room.y<3.74)opacity=0.;
   if(drop.z< -56.&&drop.z> -65.05&&abs(drop.x+24.)<3.68&&drop.y<11.9+(-drop.z-56.)*.44)opacity=0.;
+  if(drop.x>=-109.&&drop.x<=-82.&&drop.z>29.&&drop.z<54.){
+    vec4 q=cavernSection(drop.x);
+    if(drop.z>=q.x-.25&&drop.z<=q.y+.25&&drop.y<q.z+6.7)opacity=0.;
+  }
   vec4 eye=viewMatrix*vec4(drop+wind*(y*.011),1.);
   eye.x+=x*(.004+.00093*d);
   gl_Position=projectionMatrix*eye;

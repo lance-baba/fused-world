@@ -977,6 +977,120 @@ def play(browser, base, gl):
     page.keyboard.up('w')
     assert steps>0
     print('Village walk, rain, moth, rescue, barter, revisit and clear OK',flush=True)
+    # Two mouths, a roof you can still stand on, one persistent door.
+    def book(button):
+        tap('chart')
+        if not js('document.getElementById("deep").open'):tap('rootsTitle')
+        tap(button)
+    def walk(*path):
+        page.keyboard.down('w')
+        try:
+            js("""path=>{
+              const {s}=wv;
+              for(const [x,z] of path){
+                wv.orbit(Math.atan2(x-s.x,s.z-z),.1);
+                wv.advance(Math.hypot(s.x-x,s.z-z)/4.55);
+                if(Math.hypot(x-s.x,z-s.z)>.075||s.climb||s.swimming||s.air)
+                  throw Error([s.x,s.y,s.z,x,z,s.climb,s.swimming,s.air]);
+              }
+            }""",path)
+        finally:
+            page.keyboard.up('w')
+    def seal(title):
+        assert page.locator('#action').text_content()==title
+        tap('action')
+        assert page.locator('#action').is_hidden()
+    def spin():
+        result=js("""()=>{
+          const {s,world:{delve:d},camera:c}=wv;
+          for(const pitch of [-.31,.1,.72])for(let i=0;i<36;i++){
+            wv.orbit(i*Math.PI/18,pitch);wv.view(.5);
+            const {x,y,z}=c.position;
+            if(d.blocked(x,y,z,0)||y<wv.surface(x,z,s.y))return [x,y,z,pitch,i];
+          }
+          return true;
+        }""")
+        assert result is True,result
+    page.reload()
+    ready()
+    # The north roof once broke through the sloping hillside. Check
+    # collision samples and actual vertices, excluding the portal lips.
+    assert js("""()=>{
+      const d=wv.world.delve,p=d.shell.geometry.attributes.position;
+      for(let x=-108;x<=-83;x+=.125)for(let z=29;z<=53;z+=.125){
+        const y=wv.bed(x,z);
+        if(wv.surface(x,z,y)!==y)return false;
+      }
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i);
+        if(x>=-108&&x<=-83&&p.getY(i)>wv.bed(x,p.getZ(i))-.25)return false;
+      }
+      return true;
+    }""")
+    book('hillPin')
+    assert js('document.getElementById("dest").textContent==="萤松洞口"')
+    book('east')
+    js('wv.frame(.015)')
+    walk((-87,49))
+    seal('触摸 · 叶纹')
+    assert js('wv.save.roots===2 && wv.world.delve.shut')
+    walk((-91,47.4),(-96,45.3))
+    spin()
+    tap('jump')
+    js('wv.advance(.31)')
+    assert js('wv.s.air&&wv.s.y>6.3&&wv.s.y+1.9<wv.world.delve.ceiling(wv.s.x,wv.s.z)')
+    js('wv.advance(1)')
+    assert js('!wv.s.air&&wv.s.y<7')
+    fork=[(-98.4,40.18),(-96.75,39.45)]
+    walk((-100,41),*fork)
+    page.keyboard.down('w')
+    js('wv.orbit(0,.12);wv.advance(1)')
+    page.keyboard.up('w')
+    assert js('wv.s.z>38.5&&wv.s.z<38.65&&wv.world.delve.shut')
+    spin()
+    walk(fork[0],(-100,41),(-104,39),(-113,39))
+    page.reload()
+    ready()
+    book('west')
+    walk((-104,39))
+    assert js('wv.save.roots===2')
+    seal('触摸 · 潮纹')
+    js('wv.advance(.45);wv.frame(.015)')
+    assert js('wv.save.roots===3&&wv.world.delve.shut&&wv.world.delve.gate.position.y>0')
+    js('wv.advance(1.4);wv.frame(.015)')
+    assert js('!wv.world.delve.shut&&wv.world.delve.wisp.visible')
+    walk((-100,41),*fork,(-96.75,36.76))
+    spin()
+    seal('转动星盘')
+    js('wv.orbit(0,.065);wv.frame(.02)')
+    stats=js('wv.renderer.info.render')
+    print('393 × 852 star vault pass',stats,flush=True)
+    assert 0<stats['calls']<=budget['vaultCalls'] and 0<stats['triangles']<=budget['vaultTriangles'],stats
+    assert js('wv.save.roots===7&&!wv.world.delve.wisp.visible&&wv.world.delve.spark.visible&&!wv.save.mask&&!wv.save.gifts')
+    walk(*reversed(fork),(-100,41),(-96,45.3),(-91,47.4),(-87,49),(-78,49))
+    book('spark')
+    tap('close')
+    js('wv.frame(.015)')
+    assert js('!wv.world.delve.spark.visible')
+    page.reload()
+    ready()
+    assert js('wv.save.roots===7&&!wv.save.spark')
+    book('spark')
+    tap('west')
+    js('wv.frame(.015)')
+    assert js('!wv.world.delve.shut&&wv.world.delve.spark.visible')
+    walk((-104,39),(-100,41),*fork,(-96.75,36.76))
+    assert page.locator('#action').is_hidden()
+    js('wv.place({x:-100,z:37.4});wv.advance(.1)')
+    assert js('wv.s.y>15&&Math.abs(wv.s.y-wv.bed(wv.s.x,wv.s.z))<.01')
+    assert js('wv.surface(-100,41,6)<7&&wv.surface(-100,41,16)>15')
+    tap('settings')
+    tap('reset')
+    tap('reset')
+    book('west')
+    js('wv.frame(.015)')
+    assert js('!wv.save.roots&&!wv.save.spark&&!wv.world.delve.spark.visible&&wv.world.delve.shut')
+    print('Cave crossing, roof, orbit, jump, door, star, persistence and clear OK',flush=True)
     assert not errors, errors
     page.close()
 
@@ -1007,10 +1121,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     assert '2 / 3' in page.locator('#goal').text_content()
     print('Legacy save and direct trail entry OK',flush=True)
     page.evaluate('''localStorage.setItem('windvale-0.1-bells',JSON.stringify({
-      mask:3,letter:2,seek:[5,-1,2],stars:true,gifts:8}))''')
+      mask:3,letter:2,seek:[5,-1,2],stars:true,gifts:8,roots:4,spark:true}))''')
     page.goto(url+'?inspect&seek=3')
     page.wait_for_function('window.wv',timeout=60000)
-    assert page.evaluate('wv.save.seek.join() === "5,0,0" && !wv.save.stars && !wv.save.gifts && wv.save.letter===2')
+    assert page.evaluate('wv.save.seek.join() === "5,0,0" && !wv.save.stars && !wv.save.gifts && !wv.save.roots && !wv.save.spark && wv.save.letter===2')
     assert page.locator('#action').text_content()=='采集 · 潮月莲'
     page.evaluate('''()=>{Storage.prototype.setItem=()=>{throw new Error('disabled')}}''')
     page.locator('#action').tap()
