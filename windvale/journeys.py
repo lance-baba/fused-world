@@ -57,6 +57,15 @@ hook();act();for(let i=0;i<150&&trip().phase===4;i++){
 ok(p.trout===1&&p.maxtrout>=460&&p.casts===4,'catch');
 open(1);press('卖出 霞鳍鳟');ok(p.coins===13&&!p.trout&&p.maxtrout,'sell');
 """
+cases[30]="""
+open(3);press('前往石阵');frame(.04);shot();
+const {points,order}=trip();
+go(points[order[1]]);act();ok(!trip().count,'wrong');
+for(const k of order){go(points[k]);act()}
+ok(trip().count===3,'melody');go(points[3]);act();act();
+ok(p.coins===31&&p.pattern&&p.maps===1&&!trip(),'reward');
+press('前往石阵');ok(trip().points[0].x!==points[0].x,'next');
+"""
 run="""async (code)=>{
  const {s,purse:p,frame,advance:tick}=wv,trip=()=>wv.trip,$=id=>document.getElementById(id);
  const ok=(v,t)=>{if(!v)throw Error(t+' '+JSON.stringify([s.x,s.y,s.z,$('goal').textContent,$('entries').textContent]))};
@@ -73,6 +82,7 @@ run="""async (code)=>{
  };
  const act=()=>wv.action(),leave=()=>$('close').click();
  const walk=(code,t)=>{key(code,true);tick(t);key(code,false)};
+ const go=(a,range=1)=>{for(let i=0;i<200;i++){const x=a.x-s.x,z=s.z-a.z;if(Math.hypot(x,z)<range)return;wv.orbit(Math.atan2(x,z),.18);walk("KeyW",.08)}ok(false,"blocked "+JSON.stringify(a))};
  let image;
  const shot=()=>{image=wv.renderer.domElement.toDataURL();ok(image.length>10000,'canvas')};
  eval(code);
