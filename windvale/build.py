@@ -48,12 +48,12 @@ def compute_roots(path,index):
         }
     }""")
     row[5]=module+"""
-alias Tuft=array<vec4f,5>;
+// Flat float4 streams avoid implicit Metal conversions of nested arrays.
 struct Batch { bits:vec2u, start:u32 }
-struct Camera { planes:array<vec4f,6>, count:u32, full:u32, terrain:u32, epoch:u32 }
+struct Camera { planes:array<vec4f,6>, count:u32, full:u32, terrain:u32, epoch:u32, capacity:u32 }
 @group(1) @binding(0) var<storage,read> seeds:array<vec4f>;
-@group(1) @binding(1) var<storage,read_write> roots:array<Tuft>;
-@group(1) @binding(2) var<storage,read_write> scratch:array<Tuft>;
+@group(1) @binding(1) var<storage,read_write> roots:array<vec4f>;
+@group(1) @binding(2) var<storage,read_write> scratch:array<vec4f>;
 @group(1) @binding(3) var<storage,read_write> batches:array<Batch>;
 @group(1) @binding(4) var<storage,read_write> args:array<u32>;
 @group(1) @binding(5) var<uniform> eye:Camera;
@@ -96,10 +96,12 @@ fn main(@builtin(global_invocation_id) gid:vec3u,@builtin(local_invocation_index
     if(i<eye.count){
         """+seed+""" = seeds[i];
         prepareRoot();
-        let value=Tuft("""+', '.join(names)+""");
-        if(eye.full!=0u){ roots[i]=value; }
-        else if(visible(value[0],value[1].xyz,value[2].xy)){
-            scratch[i]=value;
+        let j=i*5u;
+        if(eye.full!=0u){
+            """+'\n            '.join(f'roots[j+{k}u]={v};' for k,v in enumerate(names))+"""
+        }else if(visible("""+names[0]+','+names[1]+'.xyz,'+names[2]+""".xy)){
+            let at=3u*eye.capacity+j;
+            """+'\n            '.join(f'scratch[at+{k}u]={v};' for k,v in enumerate(names))+"""
             atomicOr(&mask[lane>>5u],1u<<(lane&31u));
         }
     }
@@ -128,18 +130,23 @@ fn packRoots(@builtin(global_invocation_id) gid:vec3u,@builtin(local_invocation_
     let tag=1u<<(lane&31u);
     if((bits&tag)!=0u){
         let slot=b.start+select(0u,countOneBits(b.bits.x),lane>=32u)+countOneBits(bits&(tag-1u));
-        roots[slot]=scratch[i];
-        // Optional TAA history is keyed by stable seed, not draw slot.
-        // Keep a contiguous stream for the following vertex stage.
-        if(eye.epoch!=0u){
-            let cap=arrayLength(&scratch)/3u;
-            var prior=scratch[cap+i];
-            if(u32(prior[4].x)+1u!=eye.epoch||any(prior[0].xz!=scratch[i][0].xz)){
-                prior[0].w=0.;
-            }
-            scratch[cap*2u+slot]=prior;
-            scratch[cap+i]=scratch[i];
-            scratch[cap+i][4].x=f32(eye.epoch);
+        let cap=eye.capacity;
+        let src=cap*3u+i*5u;
+        let dst=slot*5u;
+        for(var j=0u;j<5u;j++){roots[dst+j]=scratch[src+j];}
+        // With TAA: compact previous tips | current tufts | previous seeds.
+        // Width and seed are immutable. Reuse their slot for the frame ID.
+        if(cap!=0u){
+            let old=cap*8u+i*3u;
+            let point=scratch[old];
+            let axis=scratch[old+2u];
+            let valid=u32(axis.z)+1u==eye.epoch&&all(point.xz==scratch[src].xz);
+            scratch[slot*3u]=select(vec4f(0.),point,valid);
+            scratch[slot*3u+1u]=scratch[old+1u];
+            scratch[slot*3u+2u]=vec4f(axis.xy,scratch[src+2u].zw);
+            scratch[old]=scratch[src];
+            scratch[old+1u]=scratch[src+1u];
+            scratch[old+2u]=vec4f(scratch[src+2u].xy,f32(eye.epoch),0.);
         }
     }
 }
@@ -189,6 +196,8 @@ def pack(bank):
     for row in data.values():row[-2:]=[parts(x) for x in row[-2:]]
     return '((p,d)=>{for(const a of Object.values(d))for(const i of [5,6])a[i]=a[i].map(k=>p[k]).join("");return d})('+json.dumps(list(pool),separators=(',',':'))+','+json.dumps(data,separators=(',',':'))+')'
 code='const FW_WGSL='+pack(bank)+';\n'
+if '--metal' in sys.argv:
+    guard.metal(here,code,Path(os.environ.get('WIND_MODULES',here/'node_modules')).resolve())
 # Remove leading tabs from the bundled, pinned Three distribution.
 # Preserve its licence and multiline literals. Source ZIP stays untouched.
 def bundle(p):
@@ -251,7 +260,8 @@ for name,data in products.items():
     else:(out/name).write_bytes(data)
     print(name,len(data))
 if '--reference' in sys.argv:
-    subprocess.run([sys.executable,str(here/'reference.py')],check=True)
+    extra=[flag for flag in ('--edges','--motion') if flag in sys.argv]
+    subprocess.run([sys.executable,str(here/'reference.py'),*extra],check=True)
 if '--play' in sys.argv:
     subprocess.run([sys.executable,str(here/'check.py')],check=True)
 if '--media' in sys.argv or '--public' in sys.argv:

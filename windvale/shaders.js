@@ -840,15 +840,21 @@ void main(){
   }
   vec2 delta=p-heroPos.xz;
   float d=length(delta);
-  float behind=dot(-delta,wakeDir.xz);
-  float side=abs(dot(delta,vec2(wakeDir.z,-wakeDir.x)));
-  float trail=smoothstep(-.1,.48,behind)*(1.-smoothstep(.24,3.1,behind))*wakeDir.y;
-  float wash=abs(side-.24-.49*behind+.12*chop.y);
-  float crest=1.-smoothstep(.025,.129,wash);
-  float pulse=sin(12.*d-6.2*uTime+chop.x);
-  float contact=(1.-smoothstep(.09,.61,abs(heroPos.y)))*(1.-smoothstep(.18,1.72,d));
-  trail*=1.-waveBox.z;contact*=1.-.84*waveBox.z;
-  chop+=delta/max(.01,d)*(contact*pulse*.27+trail*.74*crest);
+  float trail=0.,crest=0.,pulse=0.,contact=0.;
+  if(d<1.72&&abs(heroPos.y)<.61){
+    contact=(1.-smoothstep(.09,.61,abs(heroPos.y)))*(1.-smoothstep(.18,1.72,d));
+    contact*=1.-.84*waveBox.z;
+    pulse=sin(12.*d-6.2*uTime+chop.x);
+  }
+  if(wakeDir.y>0.&&waveBox.z<1.){
+    float behind=dot(-delta,wakeDir.xz);
+    float side=abs(dot(delta,vec2(wakeDir.z,-wakeDir.x)));
+    trail=smoothstep(-.1,.48,behind)*(1.-smoothstep(.24,3.1,behind))*wakeDir.y;
+    float wash=abs(side-.24-.49*behind+.12*chop.y);
+    crest=1.-smoothstep(.025,.129,wash);
+    trail*=1.-waveBox.z;
+  }
+  if(contact>0.||trail>0.)chop+=delta/max(.01,d)*(contact*pulse*.27+trail*.74*crest);
   float breaking=.0;
   if(waveBox.z>0.&&resolved>0.&&depth>.02){
     vec2 local=p-waveBox.xy;
@@ -1330,3 +1336,5 @@ void main(){
 // lamps, but omit the roof, windows, costumes and metallic trim.
 shader('wood',surfaceV,surfaceHead+mineral+leafy+foliageLight+rimLight+
   'if(kind>10.5&&kind<11.5)result=mix(result,base,.32);'+lantern+bounce+finishSurface);
+// Identical GLSL vertex path for devices that cannot compile compute.
+shader('vertexGrass',programs.grass.v,programs.grass.f);

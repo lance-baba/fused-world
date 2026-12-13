@@ -88,3 +88,33 @@ def public(q,out,names):
         data=subprocess.check_output(['curl','-q','-fsSL','--max-time','50','--retry','2',url])
         require(data==(out/name).read_bytes(),'Pages mismatch: '+path)
         print('Public OK',path,flush=True)
+
+def metal(here,bank_code,modules):
+    """Exercise WGSL -> MSL lowering. An Apple compiler is still required on device."""
+    import tempfile,os
+    js=bank_code+(here/'shaders.js').read_text()+'\n'+(here/'temporal.js').read_text()+"""
+    const variants={},names=Object.keys(programs).filter(k=>!programs[k].glOnly);
+    for(const [id,,,,attrs,vert,frag] of Object.values(FW_WGSL)){
+      const name=names[id];
+      variants[name+'-vs']=vert;
+      if(frag)variants[name+'-fs']=frag;
+      const kind=attrs.tuft?'grass':name==='figure'?'joints':['wood','crown','leaves','understory'].includes(name)?'plant':null;
+      if(kind){
+        const v=motionCode({id,vert,frag},kind,true);
+        variants[name+'-motion-vs']=v.vert;variants[name+'-motion-fs']=v.frag;
+      }
+    }
+    console.log(JSON.stringify(variants))"""
+    variants=json.loads(subprocess.check_output(['node','-'],input=js.encode()))
+    variants['resolve']=(here/'temporal.js').read_text().split('createShaderModule({code:'+chr(96))[1].split(chr(96))[0]
+    variants['ripples']=(here/'ripples.js').read_text().split(chr(96))[1]
+    require('arrayLength' not in variants['roots-vs'] and 'array<array' not in variants['blades-motion-vs'],'nested grass history')
+    unique={code:name for name,code in variants.items()}
+    with tempfile.TemporaryDirectory() as tmp:
+        for code,name in unique.items():
+            Path(tmp,name+'.wgsl').write_text(code)
+            subprocess.run([modules/'.bin/naga','--metal-version','2.4',name+'.wgsl',name+'.metal'],
+                           cwd=tmp,env=dict(os.environ,NODE_NO_WARNINGS='1'),check=True)
+            source=Path(tmp,name+'.metal').read_text()
+            require(re.search(r'\b(kernel|vertex|fragment) ',source),'MSL entry missing '+name)
+    print('MSL translation only, unique modules',len(unique),flush=True)

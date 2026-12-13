@@ -1,13 +1,13 @@
 // Windvale fork of src/gpu.js at 9ee9c56. Keep the parent release frozen.
 // Native WebGPU backend for this scene's ShaderMaterial subset. Three.js
 // continues to own the scene graph, camera, animation and CPU-side geometry.
-async function makeGPU(canvas, onFailure){
+async function makeGPU(canvas, onFailure,safe){
   if(!navigator.gpu)throw Error('浏览器未提供 WebGPU，请确认使用新版浏览器和 HTTPS。');
   const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
   if(!adapter)throw Error('无法获取 WebGPU 适配器。');
   // Timestamp queries are optional. Never require them to enter the game.
   let device;
-  if(adapter.features.has('timestamp-query')){
+  if(!safe&&adapter.features.has('timestamp-query')){
     try{device=await adapter.requestDevice({requiredFeatures:['timestamp-query']})}
     catch{device=await (await navigator.gpu.requestAdapter()).requestDevice()}
   }else device=await adapter.requestDevice();
@@ -296,9 +296,9 @@ async function makeGPU(canvas, onFailure){
     'read-only-storage','storage','storage','storage','storage','uniform','read-only-storage'
   ].map((type,binding)=>({binding,visibility:4,buffer:{type}}))});
   const layout=device.createPipelineLayout({bindGroupLayouts:[fields,storage]});
-  const module=device.createShaderModule({code:roots.vert});
-  const specs=['main','scan','packRoots'].map(entryPoint=>({layout,compute:{module,entryPoint}}));
-  const view=new Float32Array(28),limits=new Uint32Array(view.buffer);
+  const module=safe?null:device.createShaderModule({label:'grass.compute',code:roots.vert});
+  const specs=safe?[]:['main','scan','packRoots'].map(entryPoint=>({label:'grass.'+entryPoint,layout,compute:{module,entryPoint}}));
+  const view=new Float32Array(32),limits=new Uint32Array(view.buffer);
   const meadow={group:fields};
   function grow(enc,mesh,cam){
     const a=mesh.geometry.attributes.sprig,n=mesh.geometry.instanceCount;
@@ -322,7 +322,7 @@ async function makeGPU(canvas, onFailure){
     if(!meadow.local[1]||meadow.track!==accumulate){
       meadow.track=accumulate;
       meadow.local[1]?.destroy();
-      meadow.local[1]=create(a.count*80*(accumulate?3:1),GPUBufferUsage.STORAGE);
+      meadow.local[1]=create(a.count*16*(accumulate?11:5),GPUBufferUsage.STORAGE);
       meadow.buffers=device.createBindGroup({layout:storage,entries:[input,...meadow.local].map(
         (buffer,binding)=>({binding,resource:{buffer}}))});
     }
@@ -331,7 +331,7 @@ async function makeGPU(canvas, onFailure){
       f.normal.toArray(view,i*4);view[i*4+3]=f.constant;
     }
     limits[24]=n;limits[25]=Number(full);limits[26]=Number(!api.skipTerrain&&aboveLand(cam.position));
-    limits[27]=accumulate&&!full?epoch:0;
+    limits[27]=epoch;limits[28]=accumulate&&!full?a.count:0;
     queue.writeBuffer(meadow.camera,0,view);
     const pass=enc.beginComputePass();
     pass.setBindGroup(0,bind(mesh,roots,cam,meadow).group);
@@ -356,6 +356,10 @@ async function makeGPU(canvas, onFailure){
       return new Uint32Array(read.getMappedRange())[0];
     }finally{read.destroy()}
   }
+  function compile(spec){
+    const result=spec.compute?device.createComputePipelineAsync(spec):device.createRenderPipelineAsync(spec);
+    return result.catch(e=>{throw Error('WebGPU 管线 '+spec.label+' · '+e.message)});
+  }
   function pipeline(p,m,{layout,signature},target,warm=false){
     const {colors,z,motion}=target;
     const key=[p.id,signature,!!current,!!motion,m.side,m.transparent,m.depthTest,m.depthWrite,m.colorWrite,z?.format,...colors.map(c=>c.format)];
@@ -375,20 +379,20 @@ async function makeGPU(canvas, onFailure){
     const outputs=colors.map(c=>({format:c.format,writeMask:m.colorWrite?15:0,blend}));
     if(motion)outputs.push({format:'rg16float',writeMask:opaque?3:0});
     const spec={label:'fw-'+p.id,layout:device.createPipelineLayout({bindGroupLayouts:layouts}),
-      vertex:{module:device.createShaderModule({code:vert}),buffers:layout},
-      fragment:{module:device.createShaderModule({code:frag}),targets:outputs},
+      vertex:{module:device.createShaderModule({label:'fw-'+p.id+'.vert',code:vert}),buffers:layout},
+      fragment:{module:device.createShaderModule({label:'fw-'+p.id+'.frag',code:frag}),targets:outputs},
       multisample:{count:current?1:4},
       primitive:{frontFace:current?'cw':'ccw',cullMode:m.side===THREE.DoubleSide?'none':m.side===THREE.BackSide?'front':'back'},
       depthStencil:z?{format:z.format,depthWriteEnabled:m.depthWrite,depthCompare:m.depthTest?'less-equal':'always',
         depthBias:m.polygonOffset?Math.round(m.polygonOffsetUnits):0,depthBiasSlopeScale:m.polygonOffset?m.polygonOffsetFactor:0}:undefined};
-    if(warm)return device.createRenderPipelineAsync(spec).then(pipe=>pipes.set(hash,{pipe,group,kind,history:layouts[1]}));
+    if(warm)return compile(spec).then(pipe=>pipes.set(hash,{pipe,group,kind,history:layouts[1]}));
     const result={pipe:device.createRenderPipeline(spec),group,kind,history:layouts[1]};pipes.set(hash,result);return result;
   }
   // Compile the common screen pipelines while JavaScript builds terrain.
   // Offscreen passes have a different target key and remain demand-driven.
   function prepare(names){
     if(!device.createRenderPipelineAsync)return;
-    const prep=device.createComputePipelineAsync&&Promise.all(specs.map(s=>device.createComputePipelineAsync(s))).then(p=>meadow.pipes=p);
+    const prep=device.createComputePipelineAsync&&Promise.all(specs.map(compile)).then(p=>meadow.pipes=p);
     return Promise.all([prep,...names.map(name=>{
       const m=material(name),p=program(m,false);
       const layout=Object.entries(p.attrs).map(([key,type],slot)=>{
@@ -468,13 +472,14 @@ async function makeGPU(canvas, onFailure){
     return b;
   }
   let waves,swimmer,delta,fresh=true;
-  const api={domElement:canvas,info,device,prepare,grassCount,fine:false,temporal:false,resetHistory(){temporal?.reset()},isWebGPU:true,autoClear:true,
+  const api={safe,domElement:canvas,info,device,prepare,grassCount,fine:false,temporal:false,resetHistory(){temporal?.reset()},isWebGPU:true,autoClear:true,
     capabilities:{maxTextureSize:device.limits.maxTextureDimension2D,getMaxAnisotropy:()=>1},
     extensions:{has:()=>false},getContext:()=>context,getRenderTarget:()=>current,setRenderTarget:rt=>{current=rt},
     clear(){clear=true},getClearColor:c=>c.copy(color),getClearAlpha:()=>alpha,setClearColor(c,a){color.set(c);alpha=a},
     getViewport:v=>v.set(0,0,canvas.width,canvas.height),getScissor:v=>v.set(0,0,canvas.width,canvas.height),
     clearWake(){fresh=true;uniforms.waveBox.value.z=0;uniforms.waveMap.value=null;swimmer=null},
     waterStep(s,dt){
+      if(safe)return;
       if(!waves&&s.swimming&&s.motion>.08)waves=lakeWaves(device,tex(uniforms.landMap.value).view);
       if(waves){swimmer=s;delta=dt}
     },
@@ -503,7 +508,7 @@ async function makeGPU(canvas, onFailure){
       if(!current&&swimmer){waves(enc,swimmer,delta,fresh);fresh=false;swimmer=null}
       if(!current){epoch=epoch%16000000+1;info.render.motionDraws=0}
       serial++;info.render.grassGroups=0;info.render.grassIndirect=false;
-      for(const mesh of list)if(mesh.geometry.attributes.sprig)grow(enc,mesh,cam);
+      for(const mesh of list)if(!safe&&mesh.geometry.attributes.sprig)grow(enc,mesh,cam);
       const colorAttachments=target.colors.map(c=>({view:c.base,resolveTarget:c.resolve,loadOp:load,storeOp:c.resolve?'discard':'store',clearValue:[color.r,color.g,color.b,alpha]}));
       if(target.motion)colorAttachments.push({view:motion.base,loadOp:'clear',storeOp:'store'});
       const timestampWrites=current?undefined:stamp();
@@ -516,7 +521,7 @@ async function makeGPU(canvas, onFailure){
         const m=mesh.material,g=mesh.geometry,n=mesh.isInstancedMesh?mesh.count:g.isInstancedBufferGeometry?g.instanceCount:1;
         const start=g.drawRange.start,count=Math.min(g.drawRange.count,(g.index||g.attributes.position).count-start);
         if(!n||count<=0)continue;
-        const bypass=!current&&m===crown&&g.cuts&&mesh.matrixWorld.equals(identity)&&!clipsHero(g.cuts,cam.position);
+        const bypass=!safe&&!current&&m===crown&&g.cuts&&mesh.matrixWorld.equals(identity)&&!clipsHero(g.cuts,cam.position);
         const p=program(bypass?g.opaque:m,!!mesh.isInstancedMesh),data=shape(mesh,p);
         const pipe=pipeline(p,m,data,target);
         if(lastPipe!==pipe){pass.setPipeline(pipe.pipe);lastPipe=pipe}

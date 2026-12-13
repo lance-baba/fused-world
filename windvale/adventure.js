@@ -649,14 +649,14 @@ function loop(t){
 async function start(){
   const args=new URLSearchParams(location.search);
   const compat=args.get('backend')==='webgl2';
-  renderer=compat?new THREE.WebGLRenderer({canvas,antialias:true,alpha:false}):await makeGPU(canvas,problem);
+  renderer=compat?new THREE.WebGLRenderer({canvas,antialias:true,alpha:false}):await makeGPU(canvas,problem,args.get('gpu')==='safe');
   let mode;
   if(!args.has('inspect'))try{mode=localStorage.getItem('windvale-fine')}catch{}
   if(renderer.isWebGPU){
-    renderer.temporal=args.has('taa')?args.get('taa')==='1':mode==='taa';
-    renderer.fine=!renderer.temporal&&mode==='on';
+    renderer.temporal=!renderer.safe&&(args.has('taa')?args.get('taa')==='1':mode==='taa');
+    renderer.fine=!renderer.safe&&!renderer.temporal&&mode==='on';
   }
-  const prepared=renderer.prepare?.(['solid','soil','wood','water','blades','leaves','understory','figure']);
+  const prepared=renderer.prepare?.(['solid','soil',renderer.safe?'crown':'wood','water',renderer.safe?'vertexGrass':'blades','leaves','understory','figure']);
   if(!args.has('inspect')&&['hd','eco'].includes(args.get('quality'))){
     auto=false;scale=args.get('quality')==='hd'?1:.7;
   }
@@ -864,7 +864,7 @@ function controls(args){
       });
     }else if(tab==='config'){
       buttonText();
-      label('device',(renderer.isWebGPU?'WebGPU':'WebGL2')+'　'+(fps?Math.round(fps)+' fps　':'')+canvas.width+' × '+canvas.height+(renderer.isWebGPU?' · 计算草地':''));
+      label('device',(renderer.isWebGPU?'WebGPU':'WebGL2')+'　'+(fps?Math.round(fps)+' fps　':'')+canvas.width+' × '+canvas.height+(renderer.safe?' · 兼容模式':renderer.isWebGPU?' · 计算草地':''));
       label('backend','切换到 '+(renderer.isWebGPU?'WebGL2':'WebGPU'));
     }
   }
@@ -906,7 +906,15 @@ function controls(args){
   panel.onclick=e=>{if(e.target===panel)close()};
   el('home').onclick=()=>{place(spawn);aim=firstGoal();close()};
   el('dusk').onclick=e=>{dusk=!dusk;e.currentTarget.textContent=dusk?'切换白昼':'切换黄昏'};
-  if(renderer.isWebGPU){
+  if(renderer.safe){
+    const normal=el('normal');
+    normal.hidden=false;
+    normal.onclick=()=>{const u=new URL(location.href);u.searchParams.delete('gpu');location.href=u};
+    try{
+      const saved=sessionStorage.getItem('windvale-gpu-error');
+      if(saved){el('log').textContent=saved;el('config').append(el('diagnostic'))}
+    }catch{}
+  }else if(renderer.isWebGPU){
     const fine=el('fine'),taa=el('taa');
     function sync(){
       label('fine','细边柔化 · '+(renderer.fine?'开':'关'));

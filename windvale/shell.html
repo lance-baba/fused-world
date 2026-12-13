@@ -59,7 +59,7 @@ input{accent-color:var(--gold);flex:1;touch-action:none}
 #pins b{margin-left:auto;font-size:13px;font-weight:400;color:#b6d2c7}
 small{color:#b7d2c5;line-height:1.7}
 #fail{z-index:10}
-#problem{overflow-wrap:anywhere;white-space:normal;user-select:text}
+#problem,#log{overflow-wrap:anywhere;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
 @media(max-width:680px){#heading{top:calc(var(--t) + 58px);font-size:12px}#heading:before,#heading:after{width:54px}#quest strong{font-size:19px}#quest svg{width:33px}#quest{gap:7px}#energy{bottom:calc(var(--b) + 2px);width:91px}#buttons{gap:7px}#pad{width:103px;height:103px;left:var(--l)}#buttons #jump{width:70px;height:70px}#buttons button{width:56px;height:56px}}
 @media(max-height:470px){#pad{height:94px;width:94px}#buttons #jump{width:67px;height:67px;margin-bottom:12px}#buttons button{width:56px;height:56px}#action{bottom:calc(var(--b) + 40px)}#rest{bottom:calc(var(--b) + 99px)}}
 .dialogue{align-items:end;padding-bottom:var(--b);background:linear-gradient(transparent 28%,#06171796)}
@@ -130,14 +130,30 @@ small{color:#b7d2c5;line-height:1.7}
 <div class="row"><button id="pacing">帧率 · 智能</button><button id="measure">测帧 · 60 秒</button></div>
 <small>智能模式最高 60 帧。停留 4 秒降至 30 帧，20 秒后降至 20 帧。自动画质持续吃紧时暂限 30 帧。测帧时保持当前分辨率，暂时解除限帧，预热 5 秒后开始统计。结果仅留在本页。</small>
 <p id="testResult" aria-live="polite"></p>
-<small id="device"></small><div class="row"><button id="backend"></button><button id="reset">重新启程</button></div>
+<small id="device"></small><button class="wide" id="normal" hidden>重试标准 WebGPU</button><div class="row"><button id="backend"></button><button id="reset">重新启程</button></div>
 <small>风铃群岛 · Windvale v@@VERSION@@<br>源自融合世界 v5.4.2 的独立探险篇</small></section>
 </article></div>
 <div id="load"><svg><use href="#rose"/></svg></div>
-<div class="veil" id="fail" hidden><article><h2>暂时无法进入</h2><p id="problem"></p><button class="wide" id="retry">重新加载</button><button class="wide" id="compat">使用 WebGL2</button></article></div>
+<div class="veil" id="fail" hidden><article><h2>暂时无法进入</h2><p id="problem"></p><button class="wide" id="retry">重新加载</button><button class="wide" id="compat">使用 WebGL2</button><details id="diagnostic"><summary>技术详情</summary><small id="log"></small></details></article></div>
 <script>
+let failed=false;
 function problem(e){
-  document.getElementById('problem').textContent=String(e.message||e).slice(0,400);
+  if(failed)return;
+  failed=true;
+  const u=new URL(location.href),q=u.searchParams;
+  const msg=String(e?.message||e),gl=q.get('backend')==='webgl2';
+  const gpu=!gl&&/shader|metal|pipeline|管线|着色器/i.test(msg);
+  const log='v@@VERSION@@ · '+(gl?'WebGL2':q.get('gpu')==='safe'?'WebGPU 兼容':'WebGPU')+'\n'+
+    (msg.length<900?msg:msg.slice(0,128)+'…\n'+msg.slice(-680));
+  if(gpu&&q.get('gpu')!=='safe'&&window===top){
+    try{sessionStorage.setItem('windvale-gpu-error',log)}catch{}
+    q.set('gpu','safe');
+    location.replace(u.href);
+    return;
+  }
+  document.querySelector('#fail article').append(document.getElementById('diagnostic'));
+  document.getElementById('log').textContent=log;
+  document.getElementById('problem').textContent=gpu?'WebGPU 着色器编译失败。可选择 WebGL2 继续游玩。':msg.slice(0,200);
   document.getElementById('fail').hidden=false;
 }
 document.getElementById('retry').onclick=()=>location.reload();

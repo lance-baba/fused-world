@@ -1,8 +1,14 @@
-# 风铃群岛 Windvale · v0.1.23
+# 风铃群岛 Windvale · v0.1.24
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0123) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0123.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.23.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.23.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0124) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0124.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.24.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.24.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.24 海风再起
+
+- [兼容 WebGPU 入口](https://lance-baba.github.io/fused-world/windvale/?v=0124&gpu=safe)。针对 iPhone 报出的 Metal 编译失败，计算草地与时域顶点阶段改用扁平缓冲，移除嵌套数组和运行时数组长度查询。保留草籽、画面比例与原有智能帧率。
+- 标准 WebGPU 遇到着色器编译错误时只自动重试一次。兼容档采用顶点草地与解析尾流，不创建计算管线、时域抗锯齿和时间戳。可在行旅设置里查看技术详情或重试标准 WebGPU。WebGL2 仍由玩家选择。[手选 WebGL2](https://lance-baba.github.io/fused-world/windvale/?v=0124&backend=webgl2)。
+- [本机对照](https://lance-baba.github.io/fused-world/windvale/compare-0124.html) · [回退 v0.1.23](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.23.zip)。源码包先执行 python3 windvale/build.py。安装下方依赖后可用 --metal 检查 Metal 源码转换。苹果硬件编译与温度需在真机上验证。
 
 ## v0.1.23 树影与风
 

@@ -1,7 +1,7 @@
 {
-  "version":"0.1.23",
+  "version":"0.1.24",
   "standard":1,
-  "reference":{"version":"0.1.22","sha256":"641b448d2969b8d61345bd2a09a6c48253905d2cc4d34ec174110091d88f5608","mae":2,"rms":8},
+  "reference":{"version":"0.1.23","sha256":"af6a35965d59843a6faf6bb02458128ab9bc1d1ef5ab92181df62ce2e7266901","mae":2,"rms":8},
   "budget":{"vaultCalls":18,"vaultTriangles":110000,"calls":46,"triangles":190000,"resident":32,"upload":[32000000,50000,500000,2100000],"html":620000,"offline":485000,"source":510000},
   "frozen":{
     "index.html":"9d99e4bf83544bb5317e9d53002b6078804a130f3b6c66fd28845757baa9261a",
@@ -38,11 +38,10 @@
     ["adventure.js","交互与相机","输入、目标、存档、旅拍和渲染调度","主线、支线、重置、横竖屏"]
   ],
   "release":{
-    "title":"树影与风","entry":"start=1",
+    "title":"海风再起","entry":"start=1",
     "cards":[
-      {"id":"shade","files":["shaders.js","backend.js","visibility.js"],"source":"原有树冠裁切、云层积分、地表与浅水着色","site":"启程坡、近树、瀑布和湖中","contact":"按整片三角形和风摆外扩保护镜头与旅人之间的遮挡","response":"转镜即时复判，倒影独立，保留晴雨和昼夜","cost":"跳过无贡献的采样和大批次无效裁切","proof":"timing.py 分段计时、九机位和全量绘制比对"},
-      {"id":"motion","files":["backend.js","temporal.js"],"source":"骨骼矩阵、叶片风摆和时域历史","site":"启程坡、行走、游泳和林地","contact":"按可见样本回查前帧，深度不连续时拒绝历史","response":"切镜、首次显现、分辨率与开关重置","cost":"仅时域档分配，原画保留四倍多重采样","proof":"时域开关、运动序列与高分辨率对照"},
-      {"id":"pace","files":["backend.js","adventure.js","shell.html"],"source":"浏览器帧间隔、可选时间戳与本地采样","site":"两后端、设置、连续移动与停留","contact":"交互恢复，后台暂停，不更改物理和存档","response":"持续负载与空闲分开计时，手选上限和测帧优先","cost":"按需异步读回，智能档控制空闲提交与持续压力","proof":"虚拟时钟、60 秒报告、手机实测入口，真机温升待测"}
+      {"id":"metal","files":["backend.js","temporal.js","adventure.js","shell.html","shaders.js","valley.js"],"source":"原有 WebGPU 计算草地、时域运动和顶点草地","site":"启程坡、林下、湖中和已保存的时域设置","contact":"保留原草籽与地形采样，按种子回读上一帧","response":"着色器编译失败时只重试一次兼容 WebGPU，WebGL2 由玩家选择","cost":"扁平存储、压缩历史，兼容档不创建计算管线","proof":"注入 Metal 编译错误、双后端、全量草地对照和时域回归，iPhone 实机待复验"},
+      {"id":"foam","files":["shaders.js"],"source":"浅水与游泳尾流","site":"湖心、浅滩和沿岸","contact":"保持水位、触水波纹和泡沫","response":"远离旅人时跳过无贡献的脉冲，保留雨天、游泳和停步","cost":"按实际影响范围计算接触光，保持采样分辨率","proof":"岸线、游泳、九机位与通道计时"}
     ],
     "views":[
       ["start","启程坡","与实际开场相同的相机位置，保留主角和接触影。",[0,25.8116,60.3735,0,25.23,54,54,0,0]],

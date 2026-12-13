@@ -19,12 +19,12 @@ function motionCode(p,kind,opaque){
     if(kind==='joints'){
       body='let before=lastPose.projectionMatrix*lastPose.viewMatrix*lastPose.modelMatrix*lastPose.frames[u32(jointSlot)]*vec4f(position,1.);';
     }else if(kind==='grass'){
-      resources+='@group(1) @binding(1) var<storage,read> past:array<array<vec4f,5>>;\n';
+      resources+='@group(1) @binding(1) var<storage,read> past:array<vec4f>;\n';
       vert=patch(vert,'fn main(@location','fn main(@builtin(instance_index) slot:u32,@location');
       // Reconstruct the previous tip with the same equation as grassBlade.
       body=`
-        let old=past[2u*(arrayLength(&past)/3u)+slot];
-        let root=old[0];let wind=old[1];let seed=old[2];let t=position.y;
+        let k=3u*slot;
+        let root=past[k];let wind=past[k+1u];let seed=past[k+2u];let t=position.y;
         let offset=wind.xy*t*t*root.w+seed.xy*(position.x*(.007+.013*seed.z)+position.z*t*root.w*(.27+.17*seed.w+.057*wind.w));
         let tip=root.xyz+vec3f(offset.x,t*root.w*(1.-wind.z),offset.y);
         let before=select(vec4f(0.),lastPose.projectionMatrix*lastPose.viewMatrix*vec4f(tip,1.),root.w>0.);`;

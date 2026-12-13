@@ -1324,6 +1324,46 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     page.locator('#action').tap()
     assert page.evaluate('wv.save.seek.join()==="5,0,1"')
     print('Corrupt progress, direct moon entry and disabled storage OK',flush=True)
+    # Inject the same class of driver rejection after successful WGSL parsing.
+    # Only the first failure may navigate. Keep the selected route and save.
+    for both in (False,True):
+        phone=browser.new_page(viewport={'width':320,'height':556},has_touch=True)
+        loads=[]
+        phone.on('framenavigated',lambda f:loads.append(f.url))
+        phone.add_init_script("""(()=>{
+          const p=GPUDevice.prototype;
+          const key="""+("'createRenderPipelineAsync'" if both else "'createComputePipelineAsync'")+""";
+          const make=p[key];
+          p[key]=function(d){
+            if(d.label==='fw-4'||d.compute?.entryPoint==='packRoots')
+              return Promise.reject(Error('Failed to compile the shader source, generated metal: #include <metal_stdlib> '+ 'template '.repeat(300)+'error: simulated failure'));
+            return make.call(this,d)
+          };
+        })()""")
+        phone.goto(url+'?inspect&lake=1&taa=1')
+        phone.wait_for_function('window.wv||document.querySelector("#problem").textContent',timeout=90000)
+        error=phone.locator('#problem').text_content()
+        assert len(loads)==2 and 'gpu=safe' in phone.url and 'lake=1' in phone.url,(loads,error)
+        if both:
+            assert 'WebGPU' in error and 'template' not in error and phone.locator('#compat').is_visible(),error
+            assert 'simulated failure' in phone.locator('#log').text_content()
+            phone.locator('#compat').tap()
+            phone.wait_for_function('window.wv',timeout=70000)
+            assert not phone.evaluate('!!wv.renderer.isWebGPU')
+        else:
+            assert not error,error
+            assert phone.evaluate("""async()=>{
+              const r=wv.renderer;
+              if(!r.isWebGPU||!r.safe||r.temporal||!wv.s.swimming)return false;
+              wv.place({x:0,z:50.4});wv.frame(.016);
+              const snapshot=()=>r.domElement.toDataURL(),a=snapshot();
+              wv.draw(true);
+              await r.device.queue.onSubmittedWorkDone();
+              return a.length>30000&&snapshot()===a&&!r.info.render.grassIndirect;
+            }""")
+            assert not phone.locator('#problem').text_content()
+        phone.close()
+    print('Metal rejection, bounded WebGPU recovery and explicit WebGL2 OK',flush=True)
     # No GPU timestamps. Inject a slow, idle 10 Hz display after the
     # cooldown. The settings must show the observed rate, not the 20 Hz cap.
     slow=browser.new_page(viewport={'width':220,'height':384},has_touch=True)
