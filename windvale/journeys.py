@@ -75,6 +75,16 @@ ok(p.cabin&&p.seat===2&&p.crop===1,'build');
 walk('KeyW',1.6);ok(s.z>21.3,'wall');tick(61);
 open(4);press('收割');ok(p.wheat===3&&p.harvests===1&&!p.crop,'harvest');
 """
+cases[32]="""
+open(1);press('买入 红果');press('买入 红果');
+open(5);press('去草坡');key('ShiftLeft',true);key('KeyW',true);frame(.14);
+key('KeyW',false);key('ShiftLeft',false);
+ok($('dest').textContent==='受惊了','fright');
+open(5);press('去草坡');walk('KeyW',.56);frame(.08);shot();
+act();act();act();ok(p.along&&p.bond===3&&!trip(),'friend');
+walk('KeyS',.42);ok(p.sniff>=1,'track');
+open(5);press('回小院');ok(!p.along,'stay');
+"""
 run="""async (code)=>{
  const {s,purse:p,frame,advance:tick}=wv,trip=()=>wv.trip,$=id=>document.getElementById(id);
  const ok=(v,t)=>{if(!v)throw Error(t+' '+JSON.stringify([s.x,s.y,s.z,$('goal').textContent,$('entries').textContent]))};

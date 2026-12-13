@@ -408,6 +408,7 @@ function nearbySubjects(){
   if(rabbits.mesh.visible)add(rabbit,1.09,1.06,.129,.28);
   if(moth.mesh.visible)add(moth,1.2,1.39,0,.1);
   for(const g of world.warrens)if(g.mesh.visible)for(const a of g.rabbits)add(a,1.09,1.06,.129,.28);
+  if(pal?.mesh.visible)add(pal,2.74,2.42,1.01,.071);
   for(const a of world.deer)if(a.mesh.visible)add(a,2.74,2.42,1.01,.071);
   if(world.ducks.mesh.visible)for(const a of world.ducks.family)add(a,.94,1.34,.21,.16);
   for(const a of world.gulls.birds)add(a,1.41,2.91,0,.044);

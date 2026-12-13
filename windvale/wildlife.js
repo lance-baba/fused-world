@@ -120,12 +120,14 @@ function makeDeer(scene,x,z,size,face,stag,seed){
   let speed=0,cycle=0,alarm=0,grazing=0,lastPose=-1,lastTurn=0,escape=face;
   function clear(u,v){
     const y=bed(u,v);
-    if(y<.5||abs(y-bed(x,z))>1.05)return false;
+    if(y<.5||abs(y-bed(x,z))>1.05||deer.partner&&cabinWall(u,v))return false;
     for(const p of barriers){
       if(abs(p.x-u)<p.r+.53&&abs(p.z-v)<p.r+.53&&hypot(p.x-u,p.z-v)<p.r+.53)return false;
     }
     return true;
   }
+  deer.hide=()=>{shadow.visible=mesh.visible=false};
+  deer.recall=(u,v)=>{deer.x=x=u;deer.z=z=v;alarm=speed=0};
   deer.update=(s,dt,herd)=>{
     const distance=hypot(s.x-x,s.z-z,s.y-bed(x,z)),t=s.time;
     shadow.visible=mesh.visible=distance<42;
@@ -133,7 +135,7 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     const away=Math.atan2(x-s.x,s.z-z);
     // Only a direct fright is relayed, so the herd cannot keep amplifying
     // its own alarm. Calves follow a fixed adult, even after a chase.
-    const danger=distance<(s.running?6.3:3.15);
+    const danger=deer.partner?deer.shy&&s.running&&distance<4.5:distance<(s.running?6.3:3.15);
     deer.alert=max(0,deer.alert-dt);
     let neighbour=null;
     if(herd)for(const d of herd){
