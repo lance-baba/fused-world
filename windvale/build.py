@@ -101,7 +101,7 @@ versions=[[prev,digest],[version,hashlib.sha256(html).hexdigest()]]
 phone=(here/'phone.html').read_text().replace('@@VERSIONS@@',json.dumps(versions))
 if checking:subprocess.run(['node','--check','-'],input=phone.split('<script>')[1].split('</script>')[0].encode(),check=True)
 report=(here/'performance.json').read_bytes()
-stats=pages.results(json.loads(report),versions)
+stats=pages.results(json.loads(report),versions,q['budget'])
 if '--public' in sys.argv:guard.require('待复测' not in stats,'Run measure.py --record for the current pair')
 if '待复测' not in stats:products['measure-'+version.replace('.','')+'.json']=report
 products.update(pages.publish(q,(here/'STANDARD.md').read_text(),phone,stats))

@@ -561,11 +561,11 @@ function frame(dt){
 function frameClock(){
   let due=0,lastInput=0,rate=0,pending=0;
   return {
-    automatic:true,
-    wake(t){lastInput=t;due=0},
+    mode:'on',
+    wake(t){lastInput=t;if(this.resting)due=0},
     accept(t,active,testing){
       if(active)lastInput=t;
-      const hz=testing||!this.automatic?0:t-lastInput>=4000?30:60;
+      const hz=testing||this.mode==='off'?0:this.mode==='30'||t-lastInput>=4000?30:60;
       if(rate!==hz){due=0;rate=hz}
       if(pending>=2||t+.65<due)return false;
       const span=hz?1000/hz:0;
@@ -578,7 +578,7 @@ function frameClock(){
       const complete=()=>pending--;
       queue.onSubmittedWorkDone().then(complete,complete);
     },
-    get resting(){return rate===30}
+    get resting(){return rate===30&&this.mode==='on'}
   };
 }
 const clock=frameClock();
@@ -624,7 +624,7 @@ async function start(){
   const args=new URLSearchParams(location.search);
   const compat=args.get('backend')==='webgl2';
   renderer=compat?new THREE.WebGLRenderer({canvas,antialias:true,alpha:false}):await makeGPU(canvas,problem);
-  const prepared=renderer.prepare?.(['solid','soil','crown','water','grass','leaves','understory']);
+  const prepared=renderer.prepare?.(['solid','soil','crown','water','grass','leaves','understory','figure']);
   resize();window.addEventListener('resize',resize);
   world=makeWorld(renderer,scene,save);
   traveller=makeTraveller(scene,(x,z)=>surface(x,z,s.y));wing=makeWing(scene);sound=createSoundscape();
@@ -876,16 +876,16 @@ function controls(){
     e.currentTarget.textContent='画质 · '+(auto?'自动':scale===1?'高清':'省电');resize();
   };
   function buttonText(){
-    label('pacing',clock.automatic?'帧率 · 智能':'帧率 · 不限');
+    label('pacing','帧率 · '+({on:'智能',off:'不限',30:'上限 30'})[clock.mode]);
     label('measure',sample?'停止测帧':'测帧 · 60 秒');
     label('testResult',sample?'测帧暂停中 · 关闭设置继续':report);
   }
   el('pacing').onclick=()=>{
-    clock.automatic=!clock.automatic;
-    try{localStorage.setItem('windvale-limit',clock.automatic?'on':'off')}catch{}
+    clock.mode=({on:'off',off:'30',30:'on'})[clock.mode];
+    try{localStorage.setItem('windvale-limit',clock.mode)}catch{}
     buttonText();
   };
-  try{clock.automatic=localStorage.getItem('windvale-limit')!=='off'}catch{}
+  try{const mode=localStorage.getItem('windvale-limit');if(['off','30'].includes(mode))clock.mode=mode}catch{}
   buttonText();
   el('measure').onclick=()=>{
     if(sample){sample=null;buttonText();return}

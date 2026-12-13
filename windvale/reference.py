@@ -21,6 +21,8 @@ shots={
     'reeds':'wv.place({x:11,z:3.5});wv.orbit(1.45,.18)',
     'water':'wv.place({x:4,z:-31.6});wv.orbit(0,.16)',
     'west':'wv.place({x:-113,z:35.4});wv.orbit(Math.PI/2,.084)',
+    'canopy':'wv.place({x:-9,z:48.4});wv.orbit(2.42,.1)',
+    'return':'wv.place({x:0,z:50.4});wv.orbit(0,.091)',
     'rain':'wv.place({x:0,z:50.4});wv.orbit(.25,.16);document.getElementById("rain").click();wv.world.climate.update(6,1)'
 }
 def capture(browser,url):

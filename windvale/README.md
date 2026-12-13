@@ -1,8 +1,16 @@
-# 风铃群岛 Windvale · v0.1.18
+# 风铃群岛 Windvale · v0.1.19
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0118) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0118.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.18.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.18.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0119) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0119.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.19.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.19.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.19 林间行旅
+
+- 林下植物按区加载，远离后回收。转镜时复用草籽位置与地形采样。主角和动物的 WebGPU 路径使用关节矩阵，动作与接触投影共用姿态。保持 WebGL2 兼容。
+- 开场林下植被驻留 21 / 96 块，地形绘制顶点从 148225 收紧到 52222，完整高度场仍参与判断岸线与落脚。开场主视角 177239 个三角形。与 v0.1.18 的九处同机位画面对照包括林下折返。
+- 「行旅设置 → 帧率」默认智能，点击可切换不限、上限 30 和智能。上限 30 适合长时间行走，不改变画质设置。测帧时暂时不限帧。
+- [手机对照两版](https://lance-baba.github.io/fused-world/windvale/compare-0119.html#phone) · [六轮实测数据](https://lance-baba.github.io/fused-world/windvale/measure-0119.json) · [回退到 v0.1.18](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.18.zip)
+- 执行 `python3 windvale/measure.py --record` 复测需要 v0.1.18 和本版的单文件包。记录软件 WebGPU 的同机结果。手机实际帧率、功耗、温升需另测。
 
 ## v0.1.18 开场性能
 

@@ -1,3 +1,38 @@
+// Rigid panels use a matrix palette on WebGPU. Keep the CPU implementation
+// for WebGL2 and unsupported materials. No joint may span two panels' data.
+function posePalette(mesh,parts,ribbons=[]){
+  if(!renderer.isWebGPU)return;
+  const g=mesh.geometry,{position,normal,paint}=g.attributes;
+  for(let i=3;i<paint.array.length;i+=4){
+    const kind=paint.array[i];
+    if(kind!==0&&kind!==3&&kind!==4&&!(kind>=20&&kind<=23))return;
+  }
+  const nodes=[...new Set(parts.map(a=>a.node))];
+  if(nodes.length>80)return;
+  const ids=new Float32Array(position.count);
+  for(const {node,p,n,offset} of parts){
+    position.array.set(p,offset);normal.array.set(n,offset);
+    ids.fill(80-nodes.length+nodes.indexOf(node),offset/3,(offset+p.length)/3);
+  }
+  g.setAttribute('jointSlot',new THREE.BufferAttribute(ids,1));
+  mesh.material=figure;
+  const frames=g.frames=new Float32Array(nodes.length*16);
+  // The scarf remains a continuous, deforming surface. Upload only its span.
+  let start=position.array.length,end=0;
+  for(const {part} of ribbons){
+    start=min(start,part.offset);end=max(end,part.offset+part.p.length);
+    part.p=position.array.subarray(part.offset,part.offset+part.p.length);
+    part.n=normal.array.subarray(part.offset,part.offset+part.n.length);
+  }
+  return ()=>{
+    for(let i=0;i<nodes.length;i++)nodes[i].matrixWorld.toArray(frames,16*i);
+    if(end){
+      position.liveStart=normal.liveStart=start*4;
+      position.patchBytes=normal.patchBytes=end*4;
+      position.needsUpdate=normal.needsUpdate=true;
+    }
+  };
+}
 // Articulated rig adapted from fused-world v5.4.2. Metres, facing local -Z.
 function makeTraveller(scene,floor,role=0,host=false,travelling=false){
   const inkRGB=color;
@@ -549,8 +584,10 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false){
   // All panels share the actor draw. Positions and normals are streamed
   // together without allocating vectors for each vertex in the hot loop.
   const xyz=pos.array,normal=norm.array;
+  const palettePose=posePalette(mesh,parts,ribbons);
   function pack(){
     rig.updateMatrixWorld(true);
+    if(palettePose){palettePose();return}
     for(const {node,p,n,offset} of parts){
       const m=node.matrixWorld.elements;
       for(let i=0,k=offset;i<p.length;i+=3,k+=3){

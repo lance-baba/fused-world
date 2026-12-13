@@ -382,11 +382,11 @@ function pilgrimTrail(b){
 // Local depth for moving silhouettes. Position the light in texel increments
 // to keep the stationary edges from crawling as the traveller walks.
 function movingShadow(renderer,body,kite,world){
-  const stage=new THREE.Scene(),mat=material('silhouette');
+  const stage=new THREE.Scene(),mat=material('silhouette'),depth=material('figureDepth');
   const models=[body,kite,...world.mills,...world.deer.map(a=>a.mesh),...world.people.map(a=>a.mesh),...world.inns.map(a=>a.rig.mesh),...world.warrens.map(a=>a.mesh),world.fair.trader.mesh,world.fair.rabbits.mesh];
   const proxies=models.map(m=>{
-    const proxy=object(stage,m.geometry,mat);
-    proxy.frustumCulled=false;
+    const proxy=object(stage,m.geometry,m.geometry.frames?depth:mat);
+    proxy.frustumCulled=world.mills.includes(m);
     return proxy;
   });
   const res=320,width=18,texel=width/res;

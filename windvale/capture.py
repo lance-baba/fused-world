@@ -34,9 +34,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
     js=page.evaluate
     if movie:
         with tempfile.TemporaryDirectory() as tmp:
+            page.keyboard.down('w')
             for i in range(60):
+                if i==21:page.keyboard.up('w')
                 data=js("""i=>{
-                  const a=.62-.62*Math.cos(i*Math.PI/59);
+                  const a=-.46+.46*Math.cos(i*Math.PI/59);
                   wv.orbit(a,.091+.075*Math.sin(i*Math.PI/59));
                   wv.frame(1/15);
                   return wv.renderer.domElement.toDataURL();

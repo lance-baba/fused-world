@@ -2,11 +2,11 @@
 // for its understory. A private random stream keeps the old paths clear.
 function woodland(scene){
   const roots=[],r=sequence(62537),scatter=sequence(1415),cells=new Map(),parts=[],size=22;
-  let g;
+  let plans;
   function plot(x,z){
     const i=floor(x/size),j=floor(z/size),key=i+64*j;
-    if(!cells.has(key))cells.set(key,batch());
-    g=cells.get(key);
+    if(!cells.has(key))cells.set(key,{x:(i+.5)*size,z:(j+.5)*size,plans:[]});
+    plans=cells.get(key).plans;
   }
   function clear(x,z,y){
     if(y<.8||road(x,z)<1.46||hypot(x,z-54)<2.1)return false;
@@ -16,7 +16,7 @@ function woodland(scene){
     return abs(y-bed(x+.51,z))+abs(y-bed(x,z+.51))<.66;
   }
   // Paint.w is flexibility, from anchored bases to fluttering tips.
-  function fern(x,y,z,h,c){
+  function fern(g,r,x,y,z,h,c){
     const turn=r()*TAU;
     for(let i=0;i<4;i++){
       const a=turn+i*2.4,u=cos(a),v=sin(a),s=h*(.64+.44*r());
@@ -40,7 +40,7 @@ function woodland(scene){
       g.tri(last,last+1,end);
     }
   }
-  function rosette(x,y,z,h,c){
+  function rosette(g,r,x,y,z,h,c){
     const offset=r()*TAU;
     for(let i=0;i<8;i++){
       const a=offset+2.4*i,u=cos(a),v=sin(a),d=h*(.53+.54*r()),b=h*(.43+.67*r());
@@ -53,7 +53,7 @@ function woodland(scene){
       }
     }
   }
-  function spire(x,y,z,h,c,grain){
+  function spire(g,r,x,y,z,h,c,grain){
     const a=r()*TAU,dx=cos(a)*h*.19,dz=sin(a)*h*.19;
     const w=grain?.009:.014;
     const k=g.point(x-w,y-.045,z,0x426333);
@@ -81,20 +81,24 @@ function woodland(scene){
       const a=scatter()*TAU,d=h*(.12+.18*scatter());
       const anchor=[x+d*cos(a),y+h*(.53+.22*scatter()),z+d*sin(a)];
       const c=rust?blend(0xda4c17,0xffcb41,scatter()):blend(0x9eb740,0xf0cb48,scatter());
-      const k=g.point(...anchor,c,-1);
-      for(let l=2;l<=6;l++)g.point(...anchor,c,-l);
-      g.quad(k,k+1,k+2,k+3);g.quad(k,k+3,k+4,k+5);
+      plans.push(g=>{
+        const k=g.point(...anchor,c,-1);
+        for(let l=2;l<=6;l++)g.point(...anchor,c,-l);
+        g.quad(k,k+1,k+2,k+3);g.quad(k,k+3,k+4,k+5);
+      });
     }
     // Flared roots follow the local slope, even on the steep side.
     for(let i=0;i<5;i++){
       const a=i*1.257+.68*r(),u=cos(a),v=sin(a),d=h*(.084+.082*r()),w=.023*h;
       const end=bed(x+u*d,z+v*d);
       if(abs(end-y)>.8)continue;
-      const k=g.point(x+.021*h*u,y+h*.08,z+.021*h*v,0x533b32);
-      g.point(x+.033*h*u-w*v,y-.12,z+.033*h*v+w*u,0x493731);
-      g.point(x+.033*h*u+w*v,y-.12,z+.033*h*v-w*u,0x493731);
-      g.point(x+u*d,end-.078,z+v*d,0x3e3c28);
-      g.tri(k,k+1,k+3);g.tri(k,k+3,k+2);
+      plans.push(g=>{
+        const k=g.point(x+.021*h*u,y+h*.08,z+.021*h*v,0x533b32);
+        g.point(x+.033*h*u-w*v,y-.12,z+.033*h*v+w*u,0x493731);
+        g.point(x+.033*h*u+w*v,y-.12,z+.033*h*v-w*u,0x493731);
+        g.point(x+u*d,end-.078,z+v*d,0x3e3c28);
+        g.tri(k,k+1,k+3);g.tri(k,k+3,k+2);
+      });
     }
     const start=r()*TAU;
     for(let j=0;j<6;j++){
@@ -102,8 +106,8 @@ function woodland(scene){
       const u=x+cos(a)*d,v=z+sin(a)*d,b=bed(u,v);
       if(!clear(u,v,b))continue;
       const s=.26+.48*r(),c=rust?blend(0xb77333,0xe4b144,r()):pine?blend(0x236851,0x83ae46,r()):blend(0x327946,0xafc947,r());
-      if(j%3===0)fern(u,b,v,s*1.27,c);
-      else rosette(u,b,v,s,c);
+      const folded=j%3===0,seed=r.reserve(folded?1+4*2:1+8*2);
+      plans.push(g=>folded?fern(g,sequence(seed),u,b,v,s*1.27,c):rosette(g,sequence(seed),u,b,v,s,c));
     }
   }
   function finish(){
@@ -116,26 +120,55 @@ function woodland(scene){
       for(let j=0;j<14;j++){
         const u=x+(r()-.5)*4.7,v=z+(r()-.5)*3.4,y=bed(u,v);
         if(!clear(u,v,y))continue;
-        spire(u,y,v,.46+.47*r(),c,!high);
+        const h=.46+.47*r(),seed=r.reserve(1);
+        plans.push(g=>spire(g,sequence(seed),u,y,v,h,c,!high));
       }
     }
-    wetland((x,z)=>{plot(x,z);return g});
+    wetland((x,z)=>{plot(x,z);return plans});
     const mat=material('understory');
-    for(const b of cells.values()){
-      const geo=b.geometry(false);
-      if(!geo.index.count)continue;
-      geo.computeBoundingSphere();geo.boundingSphere.radius+=.64;
-      parts.push(object(scene,geo,mat));
+    for(const tile of cells.values()){
+      if(!tile.plans.length)continue;
+      // Reserve the original scene order, including while the tile is cold.
+      const m=object(scene,empty,mat);m.visible=false;m.tile=tile;
+      parts.push(m);
     }
-    cells.clear();g=null;
+    cells.clear();plans=null;
+  }
+  const empty=new THREE.BufferGeometry();
+  function load(m){
+    if(m.geometry!==empty)return;
+    const b=batch();
+    for(const emit of m.tile.plans)emit(b);
+    const geo=b.geometry(false);
+    geo.computeBoundingSphere();geo.boundingSphere.radius+=.64;
+    m.geometry=geo;
   }
   function update(p){
+    let next,closest=48**2;
     for(const m of parts){
+      const tile=m.tile;
+      const dx=max(0,abs(p.x-tile.x)-size/2),dz=max(0,abs(p.z-tile.z)-size/2);
+      const d=dx*dx+dz*dz;
+      // Every centre is within 4m of its cell and its radius at most
+      // 21m (checked on the complete seed set). The last 18m is the
+      // original fade. Teleports must fill the entire visible set now.
+      if(d>54**2&&m.geometry!==empty){
+        renderer.releaseLocal?.(m.geometry);
+        m.geometry.dispose();m.geometry=empty;
+      }
+      if(m.geometry===empty){
+        if(d<=43**2)load(m);
+        else{
+          if(d<closest){closest=d;next=m}
+          m.visible=false;continue;
+        }
+      }
       const {center,radius}=m.geometry.boundingSphere;
       m.visible=center.distanceToSquared(p)<(radius+18)**2;
     }
+    if(next)load(next);
   }
-  return {roots,tree,finish,update,parts};
+  return {roots,tree,finish,update,parts,load,resident:()=>parts.filter(m=>m.geometry!==empty).length};
 }
 
 // Pockets of lit air in the gaps below the canopy. Each shaft and the
@@ -183,7 +216,7 @@ function forestLight(scene,roots){
       index.array.set(original.subarray(part.start,part.end),count);
       count+=part.end-part.start;
     }
-    index.needsUpdate=true;geometry.setDrawRange(0,count);
+    changedRange(index,count);geometry.setDrawRange(0,count);
   }
   return {mesh:m,update};
 }
@@ -192,7 +225,7 @@ function forestLight(scene,roots){
 // geometry lives in the existing near-field tiles, including the lake pads.
 function wetland(plot){
   const r=sequence(71642);
-  function rush(g,x,y,z,h){
+  function rush(g,r,x,y,z,h){
     const base=blend(0x316048,0x8aaf3e,r()),a=r()*TAU;
     for(let j=0;j<8;j++){
       const u=cos(a+j*2.4),v=sin(a+j*2.4),w=.022+.023*r();
@@ -218,7 +251,7 @@ function wetland(plot){
       }
     }
   }
-  function lily(g,x,z,k){
+  function lily(g,r,x,z,k){
     const y=.028+.023*r(),a=r()*TAU,c=blend(0x306e50,0x99b343,r());
     const pt=(x,y,z,c)=>g.point(x,y,z,c,2);
     const o=pt(x,y,z,tint(c,.63));
@@ -240,14 +273,18 @@ function wetland(plot){
     g.orb(x,y+.091,z,.044,.03,.044,0xffbb2d,2,5);
   }
   function colony(x,z,pads){
-    const g=plot(x,z);
+    const plans=plot(x,z);
     for(let j=0;j<23;j++){
       const u=x+(r()-.5)*2.65,v=z+(r()-.5)*2.65,y=bed(u,v);
       if(y<-.64||y>.46)continue;
-      if(j<11&&y>-.23&&y<.28)rush(g,u,y-.055,v,.51+.73*r());
+      if(j<11&&y>-.23&&y<.28){
+        const h=.51+.73*r(),seed=r.reserve(2+8*3);
+        plans.push(g=>rush(g,sequence(seed),u,y-.055,v,h));
+      }
       else if(y>-.093){
         const w=.068+.193*r()**2;
-        g.lathe(u,y-w*.14,v,[[-w*.77,.74*w],[.013,w,w*.74,0,0,.76],[w*.51,w*.66,w*.49,.018,0,1.15],[w*.61,0]],6,blend(0x60544a,0xb3a383,r()));
+        const c=blend(0x60544a,0xb3a383,r());
+        plans.push(g=>g.lathe(u,y-w*.14,v,[[-w*.77,.74*w],[.013,w,w*.74,0,0,.76],[w*.51,w*.66,w*.49,.018,0,1.15],[w*.61,0]],6,c));
       }
     }
     if(!pads)return;
@@ -255,7 +292,10 @@ function wetland(plot){
     for(let j=0;j<38;j++){
       const u=x+(r()-.5)*3.69,v=z+(r()-.5)*3.2,y=bed(u,v),k=.116+.151*r();
       if(y<-.83||y>-.149||used.some(([a,b,w])=>hypot(u-a,v-b)<.96*(w+k)))continue;
-      used.push([u,v,k]);lily(g,u,v,k);
+      used.push([u,v,k]);
+      const seed=r.reserve(3+12*2);
+      if(k>=.195&&r()>=.48)r();
+      plans.push(g=>lily(g,sequence(seed),u,v,k));
     }
   }
   for(const [x,z] of [[6.82,4.52],[11,6.22],[14.74,9.14],[16,12.35],[-13.3,4.3],[-19.7,.15]])colony(x,z,true);

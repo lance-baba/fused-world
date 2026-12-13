@@ -8,7 +8,7 @@ function animalRig(scene){
     bones.push({joint,g:b.geometry()});
     return joint;
   }
-  function finish(radius){
+  function finish(radius,articulated=true){
     const shape=new THREE.BufferGeometry(),paint=[],idx=[];
     let length=0;
     for(const bone of bones){
@@ -25,8 +25,12 @@ function animalRig(scene){
       shape.computeBoundingSphere();
       shape.boundingSphere.center.set(0,0,0);shape.boundingSphere.radius=radius;
     }else mesh.frustumCulled=false;
+    const palettePose=articulated&&posePalette(mesh,bones.map(({joint,g,start})=>({
+      node:joint,p:g.attributes.position.array,n:g.attributes.normal.array,offset:start*3
+    })));
     function skin(){
       root.updateMatrixWorld(true);
+      if(palettePose){palettePose();return}
       for(const {joint,g,start} of bones){
         const v=g.attributes.position.array,n=g.attributes.normal.array,m=joint.matrixWorld.elements;
         for(let j=0;j<v.length;j+=3)for(let k=0;k<3;k++){

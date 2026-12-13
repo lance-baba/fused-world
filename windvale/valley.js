@@ -3,7 +3,13 @@ const V=THREE.Vector3, PI=Math.PI,TAU=2*PI, {sin,cos,abs,min,max,hypot,floor,exp
 const clamp=(x,a,b)=>min(b,max(a,x));
 const mix=(a,b,t)=>a+(b-a)*t;
 const sstepGL=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-function sequence(seed){return ()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}}
+function sequence(seed){
+  const next=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296};
+  // Reserve draws without building any geometry. A replay uses a private
+  // stream, so visiting a different area first never changes plant sites.
+  next.reserve=count=>{const start=seed;for(let i=0;i<count;i++)next();return start};
+  return next;
+}
 const rand=sequence(77123);
 const color=c=>Array.isArray(c)?c:[(c>>16)/255,(c>>8&255)/255,(c&255)/255];
 const tint=(c,v)=>{const a=color(c);return [a[0]*v,a[1]*v,a[2]*v]};
@@ -14,7 +20,7 @@ function material(id,extra={}){
   const p=programs[id];
   return new THREE.ShaderMaterial({vertexShader:p.v,fragmentShader:p.f,uniforms,side:THREE.DoubleSide,...extra});
 }
-const solid=material('solid'),crown=material('crown');
+const solid=material('solid'),crown=material('crown'),figure=material('figure');
 function object(scene,geo,mat=solid){
   if(mat===solid&&geo.attributes.paint){
     const a=geo.attributes.paint.array;
@@ -236,6 +242,24 @@ function land(scene){
   g.setIndex(new THREE.BufferAttribute(idx.subarray(0,n),1));
   // Normals are computed once after the two portal aprons are cut.
   return object(scene,g,material('soil'));
+}
+// The simulation and landMap retain the complete height grid. The surface
+// draw and its two offscreen passes need only the vertices used by faces.
+function compactLand(g){
+  const src=g.index.array,id=new Uint32Array(g.attributes.position.count);
+  for(let i=0;i<src.length;i++)id[src[i]]=1;
+  let n=0;
+  for(let i=0;i<id.length;i++)if(id[i])id[i]=++n;
+  for(const [name,a] of Object.entries(g.attributes)){
+    const d=a.itemSize,data=new Float32Array(n*d);
+    for(let i=0,k=0;i<id.length;i++)if(id[i]){
+      for(let j=0;j<d;j++)data[k++]=a.array[i*d+j];
+    }
+    g.setAttribute(name,new THREE.BufferAttribute(data,d));
+  }
+  const ids=n<65535?new Uint16Array(src.length):new Uint32Array(src.length);
+  for(let i=0;i<src.length;i++)ids[i]=id[src[i]]-1;
+  g.setIndex(new THREE.BufferAttribute(ids,1));
 }
 function meadow(scene){
   const g=new THREE.InstancedBufferGeometry();

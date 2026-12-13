@@ -1,8 +1,8 @@
 {
-  "version":"0.1.18",
+  "version":"0.1.19",
   "standard":1,
-  "reference":{"version":"0.1.17","sha256":"d44320651e11bfa695640c898dd4678d7764062ed9ee655254b5bd632cddc572","mae":2,"rms":8},
-  "budget":{"vaultCalls":18,"vaultTriangles":110000,"calls":52,"triangles":225000,"html":620000,"offline":485000,"source":510000},
+  "reference":{"version":"0.1.18","sha256":"3dbcc4db57e7b84c54923d9291be15a93bfdbadf96683264ab98c35ebe5ec7f4","mae":2,"rms":8},
+  "budget":{"vaultCalls":18,"vaultTriangles":110000,"calls":46,"triangles":190000,"resident":32,"upload":[32000000,50000,500000,2100000],"html":620000,"offline":485000,"source":510000},
   "frozen":{
     "index.html":"9d99e4bf83544bb5317e9d53002b6078804a130f3b6c66fd28845757baa9261a",
     "scene.html":"0c6d662abca450977a99e072a29a4440add8e16eccfc63c81a2bfd1f64a52dfd",
@@ -36,10 +36,10 @@
     ["adventure.js","交互与相机","输入、目标、存档、旅拍和渲染调度","主线、支线、重置、横竖屏"]
   ],
   "release":{
-    "title":"风过启程坡","entry":"start=1",
+    "title":"林间行旅","entry":"start=1",
     "cards":[
-      {"id":"pass","files":["shaders.js","backend.js","visibility.js","details.js","valley.js","adventure.js"],"source":"从冻结版独立继承 WebGPU，新增可见性与属性共享","site":"开场、草坡、村屋、水岸、山体与倒影相机","contact":"保留碰撞、几何、镜头、原始草籽和角色动画。可见范围外再留风摆与叶片余量","response":"每个视角独立裁剪，转向和传送即时重建，重用未变索引","cost":"按可见区域提交，主画面和倒影共享顶点，动作阴影与本体只更新一次位置","proof":"开场、横移、近草、海岸、村庄和旧机位对照"},
-      {"id":"thermal","files":["adventure.js","shell.html","valley.js"],"source":"原生帧调度、类型数组和行旅设置","site":"默认入口、停留和恢复移动","contact":"帧间按实际时间推进，操作即恢复，手动可关闭节能","response":"后台与暂停不绘制，保留 WebGPU 优先及手选 WebGL2","cost":"限制排队和无操作时的重复绘制，保持同档分辨率、抗锯齿和草量","proof":"节奏测试、手机比例、像素与冷启动对照"}
+      {"id":"regions","files":["woodland.js","valley.js","underhill.js","shell.html","visibility.js","backend.js","details.js","adventure.js"],"source":"复用 22 米林下网格，保留旧随机序列","site":"开场草坡、树荫、村庄、湿地和洞外","contact":"树位、根、花草、石块及水生植物按原参数构建，保留碰撞与植被覆盖图","response":"行走时预取，传送即时补齐，离开活动区回收","cost":"保留地形双面，开场分区驻留 21 块，绘制和三角形预算从 52 次、225000 收紧到 46 次、190000，提供可选帧率上限","proof":"启程坡、湿地、村庄、远距离折返与完整画面对比"},
+      {"id":"pose","files":["backend.js","shaders.js","traveller.js","wildlife.js","birds.js","details.js","adventure.js"],"source":"沿用旅人、鸟类与动物的原始骨架、披巾和动作","site":"近景、逆光、拍摄、飞行和水面接触","contact":"保留步幅、手位、披巾形变、圆影和角色动态投影","response":"每帧同一组骨骼矩阵同时驱动本体与阴影，兼容 CPU 路径","cost":"减少动态顶点和法线整批上传，按原机位复查帧耗时","proof":"双后端、旧机位、步幅、贴地、旅拍、阴影及上传字节对照"}
     ],
     "views":[
       ["start","启程坡","与实际开场相同的相机位置，保留主角和接触影。",[0,25.8116,60.3735,0,25.23,54,54,0,0]],

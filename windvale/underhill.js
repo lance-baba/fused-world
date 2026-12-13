@@ -48,7 +48,7 @@ function cutAprons(ground){
       map[index*4]=floor(h);map[index*4+1]=Math.round((h%1)*255);
     }
   }
-  pos.needsUpdate=true;g.computeVertexNormals();uniforms.landMap.value.needsUpdate=true;
+  compactLand(g);g.computeVertexNormals();uniforms.landMap.value.needsUpdate=true;
 }
 function rootEntry(i){
   const a=hollows[i];

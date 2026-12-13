@@ -54,6 +54,37 @@ function tileZone(a,planes,eye){
   }
   return zone;
 }
+// A hidden centre does not imply a hidden mesh. Look for a complete
+// cross-section below the triangular height field. Each section includes
+// every ray from the guarded eye box to the expanded tile, even at a turn.
+const cuts=[.13,.21,.33,.48,.66,.82];
+function hiddenByLand(a,eye){
+  if(a.x< -81&&max(a.w,eye.z)>34&&min(a.z,eye.z)<54||a.v<0)return false;
+  const y=eye.y+guardShift+.14;
+  for(let k=0;k<cuts.length;k++){
+    const t=cuts[k],r=(1-t)*guardShift;
+    const x=192+(1-t)*eye.x,z=192+(1-t)*eye.z;
+    const l=floor(x+a.x*t-r),h=Math.ceil(x+a.u*t+r);
+    const b=floor(z+a.z*t-r),w=Math.ceil(z+a.w*t+r);
+    if(l<0||h>=grid||b<0||w>=grid||h-l>12||w-b>12)continue;
+    const ceiling=(1-t)*y+t*(a.v+.14);
+    if(heights[b*grid+l]<=ceiling||heights[w*grid+h]<=ceiling)continue;
+    let buried=true;
+    check:for(let j=b;j<=w;j++)for(let i=l;i<=h;i++){
+      if(heights[j*grid+i]<=ceiling){buried=false;break check}
+    }
+    if(buried)return true;
+  }
+  return false;
+}
+function aboveLand(p){
+  // Leave water views, tunnel mouths, and near-ground lenses alone.
+  if(p.y<1||abs(p.x)>189||abs(p.z)>189||p.x< -80)return false;
+  const x=floor(p.x+192),z=floor(p.z+192);
+  for(let j=z-1;j<=z+2;j++)for(let i=x-1;i<=x+2;i++)
+    if(p.y<heights[j*grid+i]+guardShift+.21)return false;
+  return true;
+}
 function passSet(scene){
   let set=passSets.get(scene);
   if(!set){
@@ -79,10 +110,11 @@ function partition(scene,mesh,size){
   // membership check is exact even after teleports or a lens change.
   const state=new Uint8Array(tiles.length),zone=new Uint8Array(tiles.length);
   let base=0,reset=true;
-  passSet(scene).jobs.push((planes,full,eye)=>{
+  passSet(scene).jobs.push((planes,full,eye,terrain)=>{
     let dirty=reset;
     for(let i=0;i<tiles.length;i++){
-      const z=zone[i]=tileZone(tiles[i],planes,eye)||(full?1:0);
+      const tile=tiles[i],zoneNow=tileZone(tile,planes,eye);
+      const z=zone[i]=full?zoneNow||1:zoneNow&&terrain&&hiddenByLand(tile,eye)?0:zoneNow;
       if((z===0)!==(state[i]===0))dirty=true;
       if(!z&&state[i]===2)reset=true;
     }
@@ -109,36 +141,53 @@ function partition(scene,mesh,size){
     reset=false;
   });
 }
-// Wrap the original seeds exactly as the vertex program does. Reject
-// wholly faded seeds and bound all remaining tips, including gusts.
+// The world coordinates of a wrapped seed are fixed between wrap events.
+// Build a conservative list of roots when the player moves, not every time
+// the lens pans. The shader still computes the actual height, wind and fade.
 function grassList(mesh){
   const g=mesh.geometry,a=g.attributes.sprig,source=a.array.slice(),data=a.array;
-  const map=uniforms.landMap.value.image.data;
-  let x,z,n,count;
+  const map=uniforms.landMap.value.image.data,field=uniforms.fieldMap.value.image.data;
+  const roots=new Float32Array(data.length),offsets=new Uint32Array(a.count);
+  let x,z,n,count,total=0;
   a.setUsage(THREE.DynamicDrawUsage);
+  function locate(p){
+    x=p.x;z=p.z;n=g.instanceCount;total=0;
+    for(let i=0;i<4*n;i+=4){
+      const span=source[i+3]<0?12:32;
+      const u=floor((x-source[i])/span+.5)*span+source[i];
+      const v=floor((z-source[i+1])/span+.5)*span+source[i+1];
+      const d2=(x-u)**2+(z-v)**2;
+      if(d2>(.494*span+.01)**2)continue;
+      // grass uses bilinear level-zero samples. Bound the tallest blade
+      // with the four texels of each map and allow for filter quantization.
+      const k=4*((floor(v)+192)*grid+floor(u)+192),l=k+4*grid;
+      const h=max(map[k+2],map[k+6],map[l+2],map[l+6]);
+      if(h<29)continue;
+      const b=4*(floor(383.5+v*2)*768+floor(383.5+u*2))+1,c=b+3072;
+      const cut=min(field[b],field[b+4],field[c],field[c+4]);
+      const height=(.128+.45*source[i+2])*(h/255)*(1-cut/255);
+      if(height*(1-sstepGL(.301*span,.494*span,Math.sqrt(d2)-.01))<.030)continue;
+      const t=total*4;
+      roots[t]=u;roots[t+1]=v;
+      roots[t+2]=min(map[k],map[k+4],map[l],map[l+4])*(128/255)-32;
+      roots[t+3]=max(map[k],map[k+4],map[l],map[l+4])*(128/255)-31.49;
+      offsets[total++]=i;
+    }
+  }
   return (planes,full,changed)=>{
     const p=uniforms.heroPos.value;
-    if(changed||p.x!==x||p.z!==z||g.instanceCount!==n){
-      x=p.x;z=p.z;n=g.instanceCount;count=0;
-      outer:for(let i=0;i<4*n;i+=4){
-        if(!full){
-          const span=source[i+3]<0?12:32;
-          const u=floor((x-source[i])/span+.5)*span+source[i];
-          const v=floor((z-source[i+1])/span+.5)*span+source[i+1];
-          if((x-u)**2+(z-v)**2>(.494*span+.01)**2)continue;
-          // Bilinear land height lies between the four texels, including
-          // quantization at the edge of an eight-bit channel.
-          const k=4*((floor(v)+192)*grid+floor(u)+192);
-          const l=k+4*grid;
-          const low=min(map[k],map[k+4],map[l],map[l+4])*.5019607843137255-32;
-          const high=max(map[k],map[k+4],map[l],map[l+4])*.5019607843137255-31.49;
-          for(let j=0;j<6;j++){
-            const f=planes[j],d=f.normal;
-            if(d.x*u+d.z*v+d.y*(d.y>0?high:low)+f.constant< -1.51)continue outer;
-          }
+    if(p.x!==x||p.z!==z||g.instanceCount!==n){locate(p);changed=true}
+    if(changed){
+      count=0;
+      if(full){count=n;data.set(source)}
+      else outer:for(let i=0;i<total;i++){
+        const t=4*i,u=roots[t],v=roots[t+1];
+        for(let j=0;j<6;j++){
+          const f=planes[j],d=f.normal;
+          if(d.x*u+d.z*v+d.y*roots[t+(d.y>0?3:2)]+f.constant< -1.51)continue outer;
         }
-        const h=4*count++;
-        data[h]=source[i];data[h+1]=source[i+1];data[h+2]=source[i+2];data[h+3]=source[i+3];
+        const h=4*count++,k=offsets[i];
+        data[h]=source[k];data[h+1]=source[k+1];data[h+2]=source[k+2];data[h+3]=source[k+3];
       }
       if(count)changedRange(a,4*count);
     }
@@ -159,7 +208,8 @@ function preparePass(stage,camera,full=false){
       4*(1-set.rotation.dot(camera.quaternion)**2)>guardTurn**2){
       set.lens.copy(camera.projectionMatrix);set.selected=full;
       set.eye.copy(camera.position);set.rotation.copy(camera.quaternion);
-      for(const job of set.jobs)job(set.frustum.planes,full,set.eye);
+      const terrain=stage===scene&&aboveLand(set.eye);
+      for(const job of set.jobs)job(set.frustum.planes,full,set.eye,terrain);
     }
   }
   if(set.meadow)set.meadow(set.frustum.planes,full,changed);

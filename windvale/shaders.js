@@ -393,6 +393,45 @@ const damp=`
 `,finishSurface=`
   gl_FragColor=vec4(haze(result,P),1.);
 }`;
+const stoneTint=`
+    // Worn stone. Broad strata get broken edges, lichen catches on ledges.
+    float strata=fract(P.y*.68+.57*marks.r+.09*fine);
+    base*=.826+.172*marks.g+.127*fine+.072*smoothstep(.38,.41,strata);
+`;
+const costume=`
+  if(kind>2.5&&kind<3.5){
+    float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
+    float edge=smoothstep(-.38,.48,dot(n,sun));
+    result+=mix(vec3(.12,.204,.264),vec3(.57,.415,.164),edge)*rim;
+    result+=base*vec3(.119,.141,.124)*max(0.,-n.y);
+    result=mix(result,result*vec3(.83,.87,1.04),.37*(1.-edge));
+  }
+  if(kind>19.5&&kind<22.5){
+    // Warm skylight on skin, clean pigment around the eyes and a broad
+    // blue-violet sheen across the swept hair. Never shade the pupils as metal.
+    float facing=clamp(dot(n,v),0.,1.);
+    float direct=smoothstep(-.43,.53,dot(n,sun))*shade;
+    float fill=.24+.76*direct;
+    if(kind<20.5){
+      vec3 cool=mix(vec3(.675,.554,.621),vec3(.865,.685,.613),.5+.5*n.y);
+      result=base*mix(cool,vec3(1.13,1.065,.949),fill);
+      result+=vec3(.175,.079,.054)*pow(1.-facing,3.);
+    }else if(kind<21.5){
+      result=base*(.832+.203*direct);
+    }else{
+      float shine=pow(max(dot(n,normalize(sun+v)),0.),9.);
+      result=base*(.69+.46*direct)+vec3(.097,.116,.172)*shine*shade;
+      result+=mix(vec3(.08,.154,.203),vec3(.51,.303,.152),direct)*pow(1.-facing,3.);
+    }
+    result*=mix(vec3(1.),vec3(1.045,.805,.746),evening);
+  }
+  if(kind>22.5&&kind<23.5){
+    float fold=smoothstep(-.21,.48,dot(n,sun))*shade;
+    result=base*mix(vec3(.603,.514,.594),vec3(1.095,1.047,.974),fold);
+    result+=vec3(.193,.103,.057)*pow(1.-clamp(dot(n,v),0.,1.),3.);
+    result*=mix(vec3(1.),vec3(1.,.76,.676),evening);
+  }
+`;
 const props=`
   if(kind>15.5&&kind<16.5){
     vec2 bark=vec2(P.x*.76+P.z*.58,P.y*.134);
@@ -416,9 +455,7 @@ const props=`
     base*=.66+.34*smoothstep(.14,1.23,P.y+.39*marks.r);
     n=normalize(n+vec3(marks.r-.5,fracture.a-.53,marks.g-.5)*.23);
   }else if(kind<.5){
-    // Worn stone. Broad strata get broken edges, lichen catches on ledges.
-    float strata=fract(P.y*.68+.57*marks.r+.09*fine);
-    base*=.826+.172*marks.g+.127*fine+.072*smoothstep(.38,.41,strata);
+`+stoneTint+`
   }else if(kind<2.5){
     // Cut a sightline through foliage when the orbit camera enters a crown.
     vec3 toHero=heroPos+vec3(0.,1.2,0.)-cameraPosition;
@@ -469,38 +506,7 @@ const props=`
     float through=pow(max(.0,dot(-v,sun)),3.);
     result+=base*vec3(.79,.64,.15)*through*(.55+.45*fine);
   }
-  if(kind>2.5&&kind<3.5){
-    float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
-    float edge=smoothstep(-.38,.48,dot(n,sun));
-    result+=mix(vec3(.12,.204,.264),vec3(.57,.415,.164),edge)*rim;
-    result+=base*vec3(.119,.141,.124)*max(0.,-n.y);
-    result=mix(result,result*vec3(.83,.87,1.04),.37*(1.-edge));
-  }
-  if(kind>19.5&&kind<22.5){
-    // Warm skylight on skin, clean pigment around the eyes and a broad
-    // blue-violet sheen across the swept hair. Never shade the pupils as metal.
-    float facing=clamp(dot(n,v),0.,1.);
-    float direct=smoothstep(-.43,.53,dot(n,sun))*shade;
-    float fill=.24+.76*direct;
-    if(kind<20.5){
-      vec3 cool=mix(vec3(.675,.554,.621),vec3(.865,.685,.613),.5+.5*n.y);
-      result=base*mix(cool,vec3(1.13,1.065,.949),fill);
-      result+=vec3(.175,.079,.054)*pow(1.-facing,3.);
-    }else if(kind<21.5){
-      result=base*(.832+.203*direct);
-    }else{
-      float shine=pow(max(dot(n,normalize(sun+v)),0.),9.);
-      result=base*(.69+.46*direct)+vec3(.097,.116,.172)*shine*shade;
-      result+=mix(vec3(.08,.154,.203),vec3(.51,.303,.152),direct)*pow(1.-facing,3.);
-    }
-    result*=mix(vec3(1.),vec3(1.045,.805,.746),evening);
-  }
-  if(kind>22.5&&kind<23.5){
-    float fold=smoothstep(-.21,.48,dot(n,sun))*shade;
-    result=base*mix(vec3(.603,.514,.594),vec3(1.095,1.047,.974),fold);
-    result+=vec3(.193,.103,.057)*pow(1.-clamp(dot(n,v),0.,1.),3.);
-    result*=mix(vec3(1.),vec3(1.,.76,.676),evening);
-  }
+`+costume+`
   if(kind>3.5&&kind<4.5)result=base*(1.+.09*sin(3.5*uTime+P.y));
   if(kind>11.5&&kind<12.5){
     float u=clamp((abs(cloth.x)-.05)/2.78,0.,1.);
@@ -928,6 +934,36 @@ void main(){
 }`);
 shader('silhouette',`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
 `void main(){float d=gl_FragCoord.z;gl_FragColor=vec4(floor(d*255.)/255.,fract(d*255.),0.,1.);}`,true);
+// Every animated vertex belongs to exactly one joint. Keep the
+// original object-space geometry and share its pose with the shadow.
+const palette=`
+attribute float jointSlot;
+uniform mat4 frames[80];
+`;
+shader('figure',palette+`
+attribute vec4 paint;
+varying vec3 P,N;
+varying vec4 hue;
+void main(){
+  mat4 frame=frames[int(jointSlot)];
+  vec3 point=(frame*vec4(position,1.)).xyz;
+  hue=paint;
+  P=(modelMatrix*vec4(point,1.)).xyz;
+  N=mat3(modelMatrix)*(mat3(frame)*normal);
+  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+}`,surfaceHead.replace('varying vec2 cloth;','')+`
+  if(kind<.5){
+`+stoneTint+`
+  }
+  vec3 result=light(base,n,P,shade);
+`+damp+costume+`
+  if(kind>3.5&&kind<4.5)result=base*(1.+.09*sin(3.5*uTime+P.y));
+`+lantern+bounce+finishSurface);
+shader('figureDepth',palette+`
+void main(){
+  vec3 point=(frames[int(jointSlot)]*vec4(position,1.)).xyz;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
+}`,programs.silhouette.f,true);
 shader('wings',common+`
 attribute vec4 paint;
 varying vec3 pigment;

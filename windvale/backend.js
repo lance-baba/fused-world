@@ -158,10 +158,11 @@ async function makeGPU(canvas, onFailure){
     }
     if(item.version!==a.version){
       const data=a.array;
-      const bytes=a.liveBytes??data.byteLength;
+      const next=item.version>=0&&item.version+1===a.version;
+      const bytes=a.patchBytes&&next?a.patchBytes:a.liveBytes??data.byteLength;
       // A previously invisible draw can miss updates. In that case
       // refresh the entire live span before using its cached buffer.
-      const start=item.version+1===a.version?(a.liveStart||0)&~3:0;
+      const start=next?(a.liveStart||0)&~3:0;
       if(Math.ceil(bytes/4)*4>data.byteLength){
         const copy=new Uint8Array(Math.ceil(bytes/4)*4);
         copy.set(new Uint8Array(data.buffer,data.byteOffset,bytes));
@@ -231,9 +232,9 @@ async function makeGPU(canvas, onFailure){
     return Promise.all(names.map(name=>{
       const m=material(name),p=program(m,false);
       const layout=Object.entries(p.attrs).map(([key,type],slot)=>{
-        const n=Number(type.slice(-1));
+        const n=type==='float'?1:Number(type.slice(-1));
         return {arrayStride:key==='uv'?0:n*4,stepMode:key==='sprig'?'instance':'vertex',
-          attributes:[{shaderLocation:slot,offset:0,format:'float32x'+n}]};
+          attributes:[{shaderLocation:slot,offset:0,format:n===1?'float32':'float32x'+n}]};
       });
       const signature=layout.map(a=>a.arrayStride).join('.');
       return pipeline(p,m,{layout,signature},{colors:[{format:screen}],z:{format:'depth24plus'}},true);
@@ -242,7 +243,7 @@ async function makeGPU(canvas, onFailure){
   const identity=new THREE.Matrix4();
   let serial=0;
   function bind(mesh,p,cam,pipe){
-    const key=mesh.matrixWorld.equals(identity)?mesh.material:mesh;
+    const key=!mesh.geometry.frames&&mesh.matrixWorld.equals(identity)?mesh.material:mesh;
     let groups=bindings.get(key);
     if(!groups)bindings.set(key,groups=new Map());
     let b=groups.get(pipe);
@@ -255,13 +256,20 @@ async function makeGPU(canvas, onFailure){
     b.serial=serial;
     const u=mesh.material.uniforms;
     mesh.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,mesh.matrixWorld);
-    const fixed={projectionMatrix:cam.projectionMatrix,viewMatrix:cam.matrixWorldInverse,modelMatrix:mesh.matrixWorld,
+    const fixed={frames:mesh.geometry.frames,projectionMatrix:cam.projectionMatrix,viewMatrix:cam.matrixWorldInverse,modelMatrix:mesh.matrixWorld,
       cameraPosition:cam.position,modelViewMatrix:mesh.modelViewMatrix,normalMatrix:normal.getNormalMatrix(mesh.modelViewMatrix),
       toneMappingExposure:api.toneMappingExposure};
+    let start=0;
     for(const [name,offset,type,count] of p.uniforms){
       const value=fixed[name]??u[name]?.value;
       if(value==null)continue;
-      if(type==='int')b.int[offset]=Number(value);
+      if(name==='frames'){
+        // Joint slots occupy the tail of the palette. Omit the unreferenced
+        // prefix only if the shader bank puts this array first.
+        const head=count*16-value.length;
+        b.cpu.set(value,offset+head);
+        if(!offset)start=head;
+      }else if(type==='int')b.int[offset]=Number(value);
       else if(type==='float')b.cpu[offset]=value;
       else if(type==='mat3'){
         for(let i=0;i<9;i++)b.cpu[offset+i+Math.floor(i/3)]=value.elements[i];
@@ -275,7 +283,7 @@ async function makeGPU(canvas, onFailure){
       }else if(value.toArray)value.toArray(b.cpu,offset);
       else b.cpu.set(value,offset);
     }
-    queue.writeBuffer(b.buffer,0,b.cpu);
+    queue.writeBuffer(b.buffer,start*4,b.cpu,start);
     let dirty=!b.group;
     for(let i=0;i<p.textures.length;i++){
       const name=p.textures[i],t=u[name]?.value;
@@ -294,6 +302,14 @@ async function makeGPU(canvas, onFailure){
     setViewport(){},setScissor(){},setScissorTest(){},getScissorTest:()=>false,
     setPixelRatio:r=>ratio=r,setSize(w,h){canvas.width=Math.floor(w*ratio);canvas.height=Math.floor(h*ratio);
       canvas.style.width=w+'px';canvas.style.height=h+'px'},
+    // Only for local meshes whose attributes have no other owner.
+    releaseLocal(g){
+      for(const a of [...Object.values(g.attributes),g.index]){
+        if(!a)continue;
+        streams.get(a)?.buf.destroy();streams.delete(a);
+      }
+      geometry.delete(g);
+    },
     render(scene,cam){
       scene.updateMatrixWorld();cam.updateMatrixWorld();
       planes.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));

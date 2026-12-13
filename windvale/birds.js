@@ -51,7 +51,7 @@ function dabblers(scene){
     body.scale.setScalar(size);
     family.push({body,neck,wake,size,title:small?'雏鸭':drake?'绿头公鸭':'母鸭',x:0,y:0,z:0});
   }
-  const ducks=rig.finish(13),rings=waves.finish(13);
+  const ducks=rig.finish(13),rings=waves.finish(13,false);
   rings.mesh.material=material('paddles',{transparent:true,depthWrite:false,forceSinglePass:true});
   rings.mesh.renderOrder=2;
   const spacing=[0,.345,.219,.387,.555,.723];

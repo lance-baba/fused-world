@@ -67,23 +67,60 @@ def play(browser, base, gl):
       for(let i=0;i<120;i++)active+=Number(c.accept(i*1000/120,true,false));
       for(let i=0;i<120;i++)idle+=Number(c.accept(6000+i*1000/120,false,false));
       if(active!==60||idle!==30||!c.resting||!c.accept(7000,true,false))return false;
+      c.mode='30';
+      let limited=0;
+      for(let i=0;i<120;i++){
+        const t=8000+i*1000/120;
+        c.wake(t);limited+=Number(c.accept(t,true,false));
+      }
+      if(limited!==30||!c.accept(8999,true,true))return false;
       let done;
       const q={onSubmittedWorkDone:()=>new Promise(res=>done=res)};
       c.submitted(q);const first=done;c.submitted(q);
-      if(c.accept(7100,false,true))return false;
+      if(c.accept(9100,false,true))return false;
       first();await Promise.resolve();
-      done();return c.accept(7110,false,true);
+      done();return c.accept(9110,false,true);
     }""")
     tap('settings')
     tap('pacing')
     assert '不限' in page.locator('#pacing').text_content()
     tap('pacing')
+    assert '上限 30' in page.locator('#pacing').text_content()
+    tap('pacing')
+    assert '智能' in page.locator('#pacing').text_content()
     tap('measure')
     js('for(let i=0;i<4000;i++)wv.benchmarkTick(1/60)')
     tap('settings')
     assert '60.0 fps' in page.locator('#testResult').text_content()
     tap('close')
     print('Full vs culled opening identical, idle/resume, GPU queue and local sampling OK',flush=True)
+    # Check geometric limits used by the loading radius against every
+    # generated cell. Verify a return trip actually rebuilds its buffers.
+    residency=js("""()=>{
+      const {world:{woods:w},s,traveller,renderer}=wv;
+      const land=wv.scene.children.find(m=>m.geometry?.index?.count===308052);
+      const mesh=traveller.mesh.geometry;
+      if(!!mesh.frames!==!!renderer.isWebGPU||!land)return false;
+      const cells=w.resident(),p=w.parts.find(m=>m.visible),first=p.geometry;
+      let vertices=0,released=0;
+      first.addEventListener('dispose',()=>released++);
+      for(const m of w.parts){
+        w.load(m);
+        const g=m.geometry,{center:c,radius}=g.boundingSphere;
+        if(radius>21||Math.hypot(Math.max(0,Math.abs(c.x-m.tile.x)-11),
+            Math.max(0,Math.abs(c.z-m.tile.z)-11))>4)return false;
+        vertices+=g.attributes.position.count;
+      }
+      w.update({x:6,y:25,z:-75});w.update(s);
+      if(released!==1||first===p.geometry||!p.visible)return false;
+      for(const key of ['position','paint']){
+        const old=first.attributes[key].array,next=p.geometry.attributes[key].array;
+        if(old.length!==next.length||!old.every((x,i)=>x===next[i]))return false;
+      }
+      return [cells,w.parts.length,vertices,land.geometry.attributes.position.count];
+    }""")
+    print('Resident, total cells, understory and terrain vertices',residency,flush=True)
+    assert residency and 0<residency[0]<=budget['resident'] and residency[1:3]==[96,259426] and residency[3]<65535
     # The same touch control cycles through nearby subjects. The shutter
     # must not advance the world or leave the player hidden on return.
     start = js('wv.s.time')
