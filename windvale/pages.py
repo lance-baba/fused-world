@@ -32,10 +32,10 @@ def publish(q, md):
     brand=f'<header><b>◇　风铃群岛　 WINDVALE</b><a href="./?v={tag}">开始探索</a>'
     body=brand+'<a href="standard.html">制作标准</a></header>'
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="{start}">去风铃坡 ↗</a><a href="./?v={tag}&amp;seek=2">萤松林</a><a href="./?v={tag}&amp;seek=3">望月汀</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
-    <video playsinline muted controls preload="none" poster="views/bells-{tag}.webp" src="views/trail-{tag}.mp4"></video>
-    <p><a href="views/trail-{tag}.mp4">播放寻珍短片（含解法）</a>　从采花到开匣，固定时间步长，未录入操作界面和声音。视频帧率与手机实测无关。</p>
-    <p>任选一地启程，采下发光的花。卡住时打开「群岛手记 → 旅行图鉴」查看提示。集齐三枚纪念章后，试着在半空再按一次跳跃。以下为游戏内固定机位，点击可看原图。</p><section>'''
+    <nav><a href="{start}">村南兔窝 ↗</a><a href="./?v={tag}&amp;meet=dew">雨盏花地</a><a href="./?v={tag}&amp;meet=fair">行脚商</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <video playsinline muted controls preload="none" poster="views/hare-{tag}.webp" src="views/trail-{tag}.mp4"></video>
+    <p><a href="views/trail-{tag}.mp4">播放村南短片</a>　从竹筐边救出小兔，固定时间步长，未录入操作界面和声音。视频帧率与手机实测无关。</p>
+    <p>走过风车村南边的小路，雨后、黄昏再回来看看。在「群岛手记 → 村南见闻」查线索、寻访旅商。以下为游戏内固定机位，点击可看原图。</p><section>'''
     for i,(key,title,desc,_) in enumerate(r['views'],1):
         path=f'views/{key}-{tag}.webp'
         body+=f'''<figure><a href="{path}"><img src="{path}" width="960" height="660" alt="{e(title)}"></a>

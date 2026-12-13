@@ -855,6 +855,128 @@ def play(browser, base, gl):
     print('Tracking, three puzzles, interruption, stamps, wings and reset OK',flush=True)
     print('Shops, door, counter, camera, serving, weather, revisit and reset OK',flush=True)
     print('Pier, handover, three echoes, round trip, persistence and reset OK',flush=True)
+    # Lantern lane, with accelerated simulation between real touch inputs.
+    def arrive(key):
+        tap('chart')
+        if not js('document.getElementById("lane").open'):tap('laneTitle')
+        tap(key)
+        js('wv.frame(.015)')
+    def wait_lane(t):
+        js("""t=>{
+          for(let i=0;i<Math.round(t*30);i++){
+            wv.advance(1/30);wv.world.climate.update(1/30,1);
+            wv.world.fair.update(wv.s,wv.s.time,1/30);
+          }
+          wv.frame(.016);
+        }""",t)
+    def prompt(text):
+        node=page.locator('#action')
+        assert node.is_visible() and node.text_content()==text,(text,node.text_content())
+        tap('action')
+    page.reload()
+    ready()
+    assert js('wv.save.gifts===0 && !wv.world.fair.trader.mesh.visible')
+    x=js('wv.world.fair.trader.x')
+    wait_lane(2)
+    assert abs(js('wv.world.fair.trader.x')-x)>1
+    def check_stops():
+        # Sweep a full circuit including the tree at the east end of the road.
+        positions=js("""()=>{
+          const {s,camera:c,world:{fair:{trader:a}}}=wv;
+          document.getElementById('chart').click();
+          document.getElementById('lane').open=true;
+          const result=[];
+          for(let i=0;i<250;i++){
+            a.update({x:0,y:0,z:54},i*.08,.08,false);
+            document.getElementById('fair').click();
+            wv.advance(1/90);wv.view();c.updateMatrixWorld();
+            const v=c.position.clone().set(a.x,a.y+1.25,a.z).project(c);
+            result.push([a.x,c.position.distanceTo(c.position.clone().set(s.x,s.y+1.18,s.z)),Math.abs(v.x),v.y].map(x=>+x.toFixed(2)));
+          }
+          return result;
+        }""")
+        assert all(d>3 and x<.7 and abs(y)<.55 for _,d,x,y in positions),positions
+    check_stops()
+    arrive('fair')
+    x=js('wv.world.fair.trader.x')
+    wait_lane(2)
+    assert js('wv.world.fair.trader.x')==x
+    prompt('交谈 · 阿绫')
+    assert '竹筐' in page.locator('#words').text_content()
+    tap('reply')
+    assert js('!wv.save.gifts')
+    arrive('dew')
+    prompt('等一场雨')
+    wait_lane(3)
+    assert js('wv.uniforms.weather.value.x>.74 && !wv.world.fair.open && !wv.world.fair.moth.mesh.visible')
+    tap('chart')
+    tap('home')
+    wait_lane(6)
+    assert js('wv.world.fair.away&&wv.world.fair.open>.9&&!wv.world.fair.rabbits.mesh.visible')
+    arrive('dew')
+    prompt('收集花露')
+    prompt('守花到黄昏')
+    wait_lane(2.6)
+    assert js('wv.save.gifts===2 && wv.world.fair.moth.mesh.visible && wv.world.fair.still>2')
+    page.keyboard.down('d')
+    wait_lane(.28)
+    page.keyboard.up('d')
+    assert js('wv.world.fair.still<2')
+    page.keyboard.down('a')
+    wait_lane(.28)
+    page.keyboard.up('a')
+    wait_lane(3)
+    tap('settings')
+    tap('compose')
+    assert '月蛾' in page.locator('#subject').text_content()
+    tap('subject')
+    tap('leave')
+    prompt('记下月蛾翅纹')
+    assert js('wv.save.gifts===6')
+    page.reload()
+    ready()
+    assert js('wv.save.gifts===6 && !wv.world.fair.moth.mesh.visible')
+    arrive('hare')
+    wait_lane(3)
+    assert js('wv.world.fair.rabbit.penned && wv.world.fair.rabbit.x===-41 && wv.world.fair.basket.visible')
+    prompt('抬起竹筐')
+    wait_lane(1.5)
+    assert js('wv.save.gifts===7 && !wv.world.fair.basket.visible && !wv.world.fair.rabbit.penned')
+    arrive('fair')
+    prompt('交谈 · 阿绫')
+    tap('later')
+    assert js('wv.save.gifts===7')
+    prompt('交谈 · 阿绫')
+    tap('reply')
+    wait_lane(2)
+    assert js('wv.save.gifts===15 && !wv.save.mask && !wv.save.letter && !wv.save.stars')
+    page.reload()
+    ready()
+    arrive('fair')
+    prompt('交谈 · 阿绫')
+    assert '再放流萤' in page.locator('#reply').text_content()
+    tap('reply')
+    wait_lane(1)
+    assert js('wv.save.gifts===15 && wv.s.time-wv.world.fair.festival<2')
+    check_stops()
+    tap('settings')
+    tap('reset')
+    tap('reset')
+    arrive('hare')
+    assert js('!wv.save.gifts && wv.world.fair.basket.visible && wv.world.fair.rabbit.penned')
+    # The south slope is also reachable without using the dew shortcut.
+    page.keyboard.down('w')
+    steps=js("""()=>{
+      for(let i=0;i<320;i++){
+        wv.orbit(Math.atan2(-35-wv.s.x,wv.s.z-34),.3);
+        wv.advance(1/90);
+        if(document.getElementById('action').textContent==='等一场雨')return i;
+      }
+      return -1;
+    }""")
+    page.keyboard.up('w')
+    assert steps>0
+    print('Village walk, rain, moth, rescue, barter, revisit and clear OK',flush=True)
     assert not errors, errors
     page.close()
 
@@ -885,10 +1007,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     assert '2 / 3' in page.locator('#goal').text_content()
     print('Legacy save and direct trail entry OK',flush=True)
     page.evaluate('''localStorage.setItem('windvale-0.1-bells',JSON.stringify({
-      mask:3,letter:2,seek:[5,-1,2],stars:true}))''')
+      mask:3,letter:2,seek:[5,-1,2],stars:true,gifts:8}))''')
     page.goto(url+'?inspect&seek=3')
     page.wait_for_function('window.wv',timeout=60000)
-    assert page.evaluate('wv.save.seek.join() === "5,0,0" && !wv.save.stars && wv.save.letter===2')
+    assert page.evaluate('wv.save.seek.join() === "5,0,0" && !wv.save.stars && !wv.save.gifts && wv.save.letter===2')
     assert page.locator('#action').text_content()=='采集 · 潮月莲'
     page.evaluate('''()=>{Storage.prototype.setItem=()=>{throw new Error('disabled')}}''')
     page.locator('#action').tap()

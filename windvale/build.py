@@ -13,8 +13,11 @@ local=guard.manifest(here,q)
 # Keep the source ZIP compatible with ordinary unzip. The generated
 # shader cache is repetitive, so store that single entry as an XZ stream.
 bank=here/'bank.json'
-if not bank.exists() and (here/'bank.json.xz').exists():
-    bank.write_bytes(lzma.decompress((here/'bank.json.xz').read_bytes()))
+compressed=(bank,engine[0])
+for path in compressed:
+    packed=path.with_suffix(path.suffix+'.xz')
+    if not path.exists() and packed.exists():
+        path.write_bytes(lzma.decompress(packed.read_bytes()))
 checking='--check' in sys.argv or '--public' in sys.argv
 def compile_gpu():
     tools=base/'tools/webgpu'
@@ -45,7 +48,14 @@ def bundle(p):
     chunks=text.split(chr(96))
     if len(chunks)%2==0 or '\\`' in text:return text
     for i in range(0,len(chunks),2):
-        chunks[i]='\n'.join(line.lstrip('\t') for line in chunks[i].split('\n'))
+        # Only omit standalone commentary in the pinned library, outside
+        # template literals. Preserve newlines, directives and the MIT notice.
+        lines=chunks[i].split('\n')
+        # The two edge fragments may be prose surrounding inline backticks.
+        for j in range(1,len(lines)-1):
+            line=lines[j].lstrip('\t')
+            lines[j]='' if line.startswith('// ') and '@' not in line else line
+        chunks[i]='\n'.join(lines)
     return chr(96).join(chunks)
 code+='\n'.join(bundle(p) for p in engine)
 code+='\n;(()=>{\n'+'\n'.join(p.read_text() for p in local)+'\n})();'
@@ -59,7 +69,7 @@ files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','guard.py','p
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 offline=archive([(f'windvale-{version}.html',html),('README.md',readme)])
 source=archive((str(p.relative_to(base))+'.xz',lzma.compress(p.read_bytes()))
-               if p==bank else (str(p.relative_to(base)),p.read_bytes()) for p in files)
+               if p in compressed else (str(p.relative_to(base)),p.read_bytes()) for p in files)
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')
 products={'index.html':html,f'windvale-{version}.zip':offline,f'source-{version}.zip':source}

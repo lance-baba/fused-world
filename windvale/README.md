@@ -1,8 +1,15 @@
-# 风铃群岛 Windvale · v0.1.15
+# 风铃群岛 Windvale · v0.1.16
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0115) · [寻珍实景与演示短片](https://lance-baba.github.io/fused-world/windvale/compare-0115.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.15.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.15.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0116) · [灯市实景与演示短片](https://lance-baba.github.io/fused-world/windvale/compare-0116.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.16.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.16.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.16 雨歇灯市
+
+[村南兔窝](https://lance-baba.github.io/fused-world/windvale/?v=0116&meet=hare) · [雨盏花地](https://lance-baba.github.io/fused-world/windvale/?v=0116&meet=dew) · [行脚商](https://lance-baba.github.io/fused-world/windvale/?v=0116&meet=fair)
+
+- 打开地图的「村南见闻」。下过雨再回来，花开时接一滴露水，傍晚静候月蛾。留意路边的竹筐。沿小路找阿绫换灯，之后每到黄昏都可以重游灯市。
+- 参考版为 v0.1.15。源码包的 src/three.js 和 windvale/bank.json 以 XZ 无损存放，首次构建自动还原。运行包精简固定引擎里的独立行注释和缩进，保留许可。
 
 ## v0.1.15 三地寻珍
 
@@ -146,7 +153,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.15.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.16.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

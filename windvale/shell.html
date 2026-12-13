@@ -81,8 +81,8 @@ small{color:#b7d2c5;line-height:1.7}
 #still{width:100%;height:100%;min-height:0;min-width:0;object-fit:contain;touch-action:auto;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 #print span{margin:0 9px;color:#cde3d8;white-space:nowrap;font-size:12px}
 #compose{color:var(--gold);margin:0 0 12px}
-#journal{margin:12px 0;border-block:1px solid #ffdb842f}
-#journal summary{cursor:pointer;padding:12px 4px;color:var(--gold)}
+#lane,#journal{margin:12px 0;border-block:1px solid #ffdb842f}
+#lane summary,#journal summary{cursor:pointer;padding:12px 4px;color:var(--gold)}
 #pages section{border-top:1px solid #ffdb842f;padding:12px 0}
 #pages .entry{display:flex;gap:14px;align-items:center;font-size:13px;line-height:1.8}
 .entry b{font-size:17px;letter-spacing:2px}
@@ -112,6 +112,8 @@ small{color:#b7d2c5;line-height:1.7}
 <section id="chat" hidden><h2 id="speaker"></h2><p id="words"></p>
 <div class="row"><button id="later">稍后再说</button><button id="reply">告别</button></div></section>
 <section id="atlas"><h2>群岛手记</h2><canvas id="map" width="688" height="555"></canvas>
+<details id="lane"><summary id="laneTitle">村南见闻</summary><p id="news"></p><small id="notes"></small>
+<button id="toLane" class="wide">徒步追踪下一处</button><div class="row"><button id="hare">旧竹筐</button><button id="dew">雨盏花</button><button id="fair">找阿绫</button></div></details>
 <details id="journal"><summary id="book">旅行图鉴</summary><p>循地图上的花朵寻宝，集齐三枚纪念章可换上流萤星翼。</p><button class="wide" id="wear" hidden></button><div id="pages"></div></details>
 <p id="story"></p><button id="errand" class="wide"></button><div class="row"><button id="bread">麦香面包房</button><button id="tea">山茶屋</button></div><button id="ridge" class="wide">风绳岭 · 山野行者</button><button id="path" class="wide"></button><button id="summitTrip" class="wide" hidden></button><button id="bloomTrip" class="wide" hidden></button><div id="pins"></div><button id="home" class="wide">返回启程坡</button></section>
 <section id="config" hidden><h2>行旅设置</h2>

@@ -269,14 +269,15 @@ function warren(scene,x,z,coverX,coverZ,coats){
     let next=1.6+i*.93,hop=0,span=0,sx,sz,ex,ez,flight,heading;
     function free(px,pz){
       if(hypot(px-x,pz-z)>6.1||bed(px,pz)<.71||abs(bed(px,pz)-bed(a.x,a.z))>.48)return false;
-      for(const p of barriers)if(abs(px-p.x)<p.r+.24&&hypot(px-p.x,pz-p.z)<p.r+.24)return false;
+      for(const p of barriers)if(p.bottom!==Infinity&&abs(px-p.x)<p.r+.24&&hypot(px-p.x,pz-p.z)<p.r+.24)return false;
       return !rabbits.some(b=>b!==a&&hypot(px-b.x,pz-b.z)<.58);
     }
     a.update=(p,t,dt,rain,alarm)=>{
       const d=hypot(a.x-p.x,a.z-p.z,bed(a.x,a.z)-p.y);
-      const flee=alarm>0||d<(p.running?4.7:2.13);
+      const flee=!a.penned&&(alarm>0||d<(p.running?4.7:2.13));
       const goal=rain>.42?a.cover:a.home,gap=hypot(a.x-goal.x,a.z-goal.z);
       next-=dt;
+      if(a.penned){hop=0;next=.58}
       if(hop<=0&&(next<=0||flee)){
         const seek=gap>(rain>.42?.57:1.22);
         const az=flee?bearing(p,a):seek?bearing(a,goal):t*1.86+i*2.4;

@@ -38,14 +38,14 @@ function cumulusMap(grain){
 
 function weatherCycle(scene){
   const storage='windvale-weather',choices=['clear','fog','rain','auto'];
-  let mode='clear',age=0,rain=0,fog=0,wet=0;
+  let shower=0,mode='clear',age=0,rain=0,fog=0,wet=0;
   try{
     const saved=localStorage.getItem(storage);
     if(choices.includes(saved))mode=saved;
   }catch{}
   const elements=choices.map(el);
   function select(key){
-    mode=key;age=0;
+    mode=key;age=shower=0;
     for(const b of elements)b.setAttribute('aria-pressed',String(b.id===key));
   }
   for(const b of elements)b.onclick=()=>{
@@ -73,7 +73,10 @@ function weatherCycle(scene){
   }
   function update(dt,scale){
     age+=dt;
-    const [r,f]=target(age);
+    // A short shower borrows the same wetting/drying simulation.
+    // Explicit weather choices interrupt it and remain persistent.
+    let [r,f]=target(age);
+    if(shower>0){r=shower>6?1:0;shower=max(0,shower-dt)}
     rain+=(r-rain)*(1-exp(-dt*.72));fog+=(f-fog)*(1-exp(-dt*.62));
     wet+=(rain-wet)*(1-exp(-dt*(rain>wet?.64:.127)));
     uniforms.weather.value.set(rain,fog,wet);
@@ -81,5 +84,5 @@ function weatherCycle(scene){
     drops.visible=rain>.032;
     return rain>.19?'rain':'clear';
   }
-  return {update,target,get mode(){return mode}};
+  return {update,target,shower(){shower=10},cancelShower(){shower=0},get passing(){return shower>2},get mode(){return mode}};
 }

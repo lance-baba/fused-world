@@ -1,5 +1,5 @@
 // Articulated rig adapted from fused-world v5.4.2. Metres, facing local -Z.
-function makeTraveller(scene,floor,role=0,host=false){
+function makeTraveller(scene,floor,role=0,host=false,travelling=false){
   const inkRGB=color;
   let dyeKind=3;
   const rig=new THREE.Group(),parts=[],indices=[],paint=[];
@@ -214,6 +214,24 @@ function makeTraveller(scene,floor,role=0,host=false){
     sew(head,bake?trim:gold,0,0,[[.166,.147,.151],[.194,.149,.156]]);
     sew(body,bake?ivory:0x314459,0,-.071,[[-.263,.242,.139],[-.206,.224,.141],[.178,.191,.106],[.359,.16,.098]],.67);
     for(const d of [-1,1])form(body,gold,d*.123,.271,-.169,.016,.017,.009);
+  }else if(travelling){
+    // Broad reed hat with an indigo sash, side braid and loaded pannier.
+    sew(head,0xe3a24e,0,0,[[.144,.137,.144],[.178,.364,.357],[.196,.366,.356],[.304,.174,.17],[.347,.048,.05],[.35,0,0]],1,22);
+    sew(head,0x294061,0,0,[[.204,.36,.35],[.222,.331,.32]],1,22);
+    for(let j=0;j<7;j++)form(head,hair,-.102-.009*j,.083-j*.063,.084-.027*j,.049,.059,.046);
+    form(head,0xff6859,-.164,-.34,-.081,.061,.044,.061);
+    sew(body,0x48406c,0,0,[[-.39,.31,.252],[-.36,.32,.26],[-.19,.266,.22],[.11,.221,.172]],.84,16);
+    sew(body,0xe75e47,0,0,[[-.3,.311,.259],[-.272,.302,.248]],.84,16);
+    sew(body,leather,0,.285,[[-.043,0,0],[-.02,.243,.159],[.55,.312,.202],[.57,.316,.202]],.48);
+    for(let j=-1;j<=1;j++){
+      const h=.84+.107*j;
+      sew(body,[0x2cbcb2,0xd04739,0x486091][j+1],j*.194,.297,[[.54,.093,.096],[h,.093,.096],[h+.012,0,0]]);
+      for(const y of [.616,h-.036])sew(body,gold,j*.194,.297,[[y,.096,.099],[y+.023,.096,.099]]);
+    }
+    for(const d of [-1,1]){
+      braid(body,leather,[[d*.15,.21,-.154,.028],[d*.18,.46,-.123,.032],[d*.158,.54,.017,.031],[d*.18,.43,.21,.034]]);
+      form(body,gold,d*.15,.26,-.166,.032,.032,.014);
+    }
   }else if(role===1){
     sew(head,0xd09640,0,0,[[.153,.139,.14],[.162,.286,.287],[.181,.277,.273],[.196,.153,.147],
       [.261,.129,.128],[.299,.097,.097],[.31,0,0]],.92,18);

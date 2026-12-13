@@ -33,6 +33,8 @@ function makeField(roots){
     stamp(x,z,8.5,6.5,.19,.63,.22);
   }
   for(let z=-80;z<=-53;z+=.5)for(let f=0;f<2;f++)stamp(streamPoint(f,z,0),z,f?1.56:3.1,1.1,.24,1);
+  stamp(burrow.x,burrow.z,1.46,1.37,.29,1,.43);
+  stamp(cups.x,cups.z,1.64,1.64,.13,.86,.24);
   for(const a of finds){
     stamp(a.x+.78,a.z+4,.95,.95,.28,1,.42);
     stamp(a.x+a.box[0],a.z+a.box[1],1.15,.95,.16,1,.3);
@@ -378,7 +380,7 @@ function pilgrimTrail(b){
 // to keep the stationary edges from crawling as the traveller walks.
 function movingShadow(renderer,body,kite,world){
   const stage=new THREE.Scene(),mat=material('silhouette');
-  const models=[body,kite,...world.mills,...world.deer.map(a=>a.mesh),...world.people.map(a=>a.mesh),...world.inns.map(a=>a.rig.mesh),...world.warrens.map(a=>a.mesh)];
+  const models=[body,kite,...world.mills,...world.deer.map(a=>a.mesh),...world.people.map(a=>a.mesh),...world.inns.map(a=>a.rig.mesh),...world.warrens.map(a=>a.mesh),world.fair.trader.mesh,world.fair.rabbits.mesh];
   const proxies=models.map(m=>{
     const proxy=object(stage,m.geometry,mat);
     proxy.frustumCulled=false;
