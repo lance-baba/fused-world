@@ -24,7 +24,7 @@ function recallPet(x,z){
   pal.recall(x,z);pal.hide();
 }
 function meetPal(){
-  arrive(petMeadow.x,petMeadow.z+4.6);
+  arrive(petMeadow.x+1.35,petMeadow.z+4.6);
   recallPet(petMeadow.x,petMeadow.z);
   const calm=()=>pal.mode!=='flee'&&!s.running&&!s.air&&distanceTo(pal)<2.6;
   return {id:friendship,

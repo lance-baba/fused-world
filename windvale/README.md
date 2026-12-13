@@ -1,8 +1,12 @@
-# 风铃群岛 Windvale · v0.1.32
+# 风铃群岛 Windvale · v0.1.33
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0132) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0132.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.32.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.32.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0133) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0133.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.33.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.33.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.33 群岛生活
+
+右上角行囊（B） → 群岛生活。用金麦、果实、鱼或松露烹饪，可吃掉恢复体力或交给村民增加好感。风车村与赤陶岭，雨中交付加赏。
 
 ## v0.1.32 森林伙伴
 
@@ -248,7 +252,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.32.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.33.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

@@ -339,7 +339,7 @@ function move(dt){
     }
   }
   const drain=s.glide?(save.letter===2?.066:.085)*(1-.91*risingAir(nx,s.y,nz)):s.climb&&!exhausted?.125:s.running?.071:0;
-  s.energy=clamp(s.energy+(drain?-drain:s.air?0:.226)*dt,0,1);
+  s.energy=clamp(s.energy+(drain?-drain*(fed>0&&!s.glide?.5:1):s.air?0:.226)*dt,0,1);
   s.motion+=(min(1,distance/(dt*speed)) -s.motion)*(1-exp(-dt*14));
   journeyStep(dt);
   if(save.seek[1]>0&&save.seek[1]<4)tread();

@@ -85,6 +85,15 @@ act();act();act();ok(p.along&&p.bond===3&&!trip(),'friend');
 walk('KeyS',.42);ok(p.sniff>=1,'track');
 open(5);press('回小院');ok(!p.along,'stay');
 """
+cases[33]="""
+open(6);press('做麦香面包');press('做麦香面包');
+ok(p.wheat===1&&p.loaf===1,'recipe');
+press('接单');act();ok(!p.orders,'reach');
+walk('KeyW',.39);frame(.04);shot();act();act();
+ok(p.farmer===1&&p.orders===1&&!p.loaf&&wv.save.letter===0,'order');
+open(1);press('买入 红果');press('买入 红果');open(6);press('做果酱');
+press('吃掉果酱');ok(!p.jam&&s.energy===1,'meal');
+"""
 run="""async (code)=>{
  const {s,purse:p,frame,advance:tick}=wv,trip=()=>wv.trip,$=id=>document.getElementById(id);
  const ok=(v,t)=>{if(!v)throw Error(t+' '+JSON.stringify([s.x,s.y,s.z,$('goal').textContent,$('entries').textContent]))};
