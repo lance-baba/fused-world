@@ -28,6 +28,18 @@ for(let j=0;j<inputs.length;j++){
 wv.steer(0);
 ok(p.best1&&p.coins===42,'slalom '+JSON.stringify([s.x,s.y,s.z,trip().result]));
 """
+cases[28]="""
+open(1);press('去林间');frame(.03);shot();act();act();
+ok(p.wood===2&&!p.berry,'distance');
+walk('KeyW',1.12);act();walk('KeyW',.9);act();
+ok(p.sand===2&&p.berry===2&&!trip(),'trail');
+press('卖出 香杉木');press('买入 红果');ok(p.wood===1&&p.berry===3&&p.coins===41,'trade');
+for(let i=0;i<7;i++)press('买入 红果');
+ok(p.coins===17&&p.berry===9,'capacity');
+press('增加 8');ok(!p.pack&&p.coins===17,'funds');
+for(let i=0;i<9;i++)press('卖出 红果');
+press('增加 8');ok(p.pack===1&&p.coins===5,'upgrade');
+"""
 run="""async (code)=>{
  const {s,purse:p,frame,advance:tick}=wv,trip=()=>wv.trip,$=id=>document.getElementById(id);
  const ok=(v,t)=>{if(!v)throw Error(t+' '+JSON.stringify([s.x,s.y,s.z,$('goal').textContent,$('entries').textContent]))};

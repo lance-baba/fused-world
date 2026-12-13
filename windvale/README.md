@@ -1,8 +1,12 @@
-# 风铃群岛 Windvale · v0.1.27
+# 风铃群岛 Windvale · v0.1.28
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0127) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0127.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.27.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.27.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0128) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0128.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.28.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.28.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.28 旅行者的行囊
+
+右上角行囊（B） → 旅行者的行囊。采集、出售或买入物资，积攒风币可扩容。启程坡东侧，沿金标收取林野物资。
 
 十轮共用制作标准见 STANDARD.md。构建直接使用随包保留 MIT 标识的 Three.js r170 裁剪依赖。需要从仓库更新此依赖时用 esbuild 0.25.12 执行 python3 windvale/vendor.py /path/to/esbuild。新增玩法回归执行 python3 windvale/journeys.py，默认依次验证 WebGPU 和 WebGL2。阶段包可独立构建，实景和原游戏全量回归在批次交付版汇总。
 
@@ -228,7 +232,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.27.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.28.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
