@@ -744,7 +744,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false){
       .936-.15*s.land-m*(.044+.018*run)-step*(.019+.031*run):.936-.058*swing*swing-.125*s.land;
     rig.position.y+=(height-rig.position.y)*(walk&&m>.2?1:follow);
     rig.position.z+=((climb?.52-.9*sin(tilt):0)-rig.position.z)*follow;
-    rot(rig,swim?-.69-.4*m:s.glide?-.072+(s.draft?.078*sin(t*2.3):0):climb?-tilt:0,0,-turn*(s.glide?.31:.104));
+    rot(rig,swim?mix(-.69-.4*m,-1.34-.16*m+(s.tilt||0),sstepGL(0,1.4,s.depth||0)):s.glide?-.072+(s.draft?.078*sin(t*2.3):0):climb?-tilt:0,0,-turn*(s.glide?.31:.104));
     body.position.y=.004*sin(t*2);
     const ease=!swim&&!air&&!a?1-m:0;
     const work=s.work||0;
@@ -756,7 +756,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false){
     body.position.z=.004*ease*sin(t*1.45);
     rot(body,swim||s.glide?0:climb?-.054:air?-.14:-.146*work-(role?.145*m:drive)-.31*s.land+.018*sin(t*2),
       s.glide?0:climb?-.086*sin(phase):swing*.17+ease*.067*sin(.76*t+.74),-weight);
-    rot(head,swim?.68:climb?.38+tilt*.6:s.glide?.08:.05+.71*drive-.31*work+.043*sin(t*2.7)*ease-.41*balance-.17*checkStrap,
+    rot(head,swim?.68+.31*sstepGL(0,1.4,s.depth||0):climb?.38+tilt*.6:s.glide?.08:.05+.71*drive-.31*work+.043*sin(t*2.7)*ease-.41*balance-.17*checkStrap,
       .058*sin(t)+ease*.121*sin(.88*t+1.1)-(s.glance||0)-turn*.31-.093*swing,weight+.078*turn);
     needle.rotation.z=-s.face;
     rot(charm,.074+.18*swing,0,.21+.27*sin(phase+.85)*m+.36*turn+.33*s.land);
@@ -797,6 +797,13 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false){
         const stroke=t*1.9+phase*.255;
         shoulder=.68+.76*m+.39*Math.cos(stroke);spread=1.07+.46*Math.sin(stroke);
         curl=.36+.31*Math.cos(stroke);hand=-.27;
+        if(s.depth){
+          const f=sstepGL(0,1.4,s.depth),beat=2.1*t+phase*.34;
+          leg=mix(leg,side*(.13+.15*m)*sin(beat*2),f);
+          bend=mix(bend,.16+.14*side*cos(beat*2),f);
+          shoulder=mix(shoulder,2.14+.74*cos(beat),f);
+          spread=mix(spread,.72+.58*sin(beat),f);
+        }
       }else if(s.glide){
         leg=-.305+side*.154+.085*sin(t*2+side);bend=.57+.133*side+.102*cos(2*t);
         hold(limb);

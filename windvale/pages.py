@@ -92,8 +92,13 @@ def timings(report,versions):
         if min(a,b)<=0:raise ValueError('Missing pass '+label)
         rows.append(f'<tr><td>{label}</td><td>{a:.2f}</td><td>{b:.2f}</td></tr>')
     tag=versions[1][0].replace('.','')
+    dive=report['runs'][versions[1][0]]['dive']
+    if len(dive)!=5:raise ValueError('Incomplete dive timing')
+    for key,title in [('benthos','湖床与水草'),('diver','旅人'),('motes','气泡与悬粒'),('window','水面与散射')]:
+        ms=median(row[key] for row in dive)
+        rows.append(f'<tr><td>水下 · {title}</td><td>—</td><td>{ms:.2f}</td></tr>')
     return f"""<h2 id="timing">时间花在哪里</h2>
-    <p>在 {e(report['device'])} 下，用实验性 WebGPU 时间戳测量材质批次，单位为毫秒。各机位预热一帧，再取五帧中位数。坡地的林木、岩石和花草按同一组比较。云层和着色器内的阴影采样计入各自材质。湖心转镜时单列倒影更新。</p>
+    <p>在 {e(report['device'])} 下，用实验性 WebGPU 时间戳测量材质批次，单位为毫秒。各机位预热一帧，再取五帧中位数。水下为本版新增的 5.2 米悬停机位，旧版无此项。坡地的林木、岩石和花草按同一组比较。云层和着色器内的阴影采样计入各自材质。湖心转镜时单列倒影更新。</p>
     <table><thead><tr><th>区域与阶段</th><th>v{versions[0][0]}</th><th>v{versions[1][0]}</th></tr></thead><tbody>{''.join(rows)}</tbody></table>
     <p>分段插入时间戳会影响调度，结果有波动，各行不能直接加成整帧。上表只列部分批次。<a href="passes-{tag}.json">下载全部分段记录</a></p>"""
 
@@ -107,11 +112,13 @@ def publish(q, md, phone, stats):
     prev=q['reference']['version']
     body=brand+'<a href="standard.html">制作标准</a></header>'
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="{start}">进入启程坡 ↗</a><a href="./?v={tag}&amp;gpu=safe">兼容 WebGPU</a><a href="./?v={tag}&amp;backend=webgl2">手选 WebGL2</a><a href="./?v={tag}&amp;taa=1">体验时域抗锯齿</a><a href="./?v={tag}&amp;lake=1">去湖里游泳</a><a href="#edges">画质对照</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <nav><a href="./?v={tag}&amp;dive=1">潜入青岚湖 ↗</a><a href="{start}">进入启程坡 ↗</a><a href="./?v={tag}&amp;gpu=safe">兼容 WebGPU</a><a href="./?v={tag}&amp;backend=webgl2">手选 WebGL2</a><a href="./?v={tag}&amp;taa=1">体验时域抗锯齿</a><a href="./?v={tag}&amp;lake=1">去湖里游泳</a><a href="#edges">画质对照</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <p>从水面游到深水区，点「下潜」到 5.2 米。按住「深潜」靠近湖底，松开悬停。抬头前游能升高，点「上浮」返回水面。可打开行旅设置定格旅拍。键盘用空格切换潜水、Shift 深潜。直达入口从 10.8 米处开始。</p>
+    <p><a href="views/lakebed-{tag}.webp">湖床实景</a> · <a href="views/sunpath-{tag}.webp">仰望水面</a> · <a href="./?v={tag}&amp;dive=1&amp;backend=webgl2">用 WebGL2 看水下</a></p>
     <p>如果手机出现 Metal 编译错误，游戏会自动尝试一次兼容 WebGPU。也可直接点上方兼容入口，使用顶点草地和解析水纹。兼容档暂时关闭时域、柔化和 GPU 测时。行旅设置可重试标准模式。若仍失败，请展开「技术详情」查看错误末尾。</p>
-    <p>已在软件 WebGPU 中模拟编译失败，并用 Naga 检查 Metal 源码转换。iPhone 驱动编译仍待真机复验。下方本机对照使用标准模式，旧版或新版无法运行时，可直接用兼容入口。</p>
+    <p>已在软件 WebGPU 中模拟编译失败，并用 Naga 检查 Metal 源码转换。v0.1.24 已有 iPhone 16 Pro 标准 WebGPU 运行反馈。新版潜水性能与发热仍待真机复验。下方本机对照使用标准模式，旧版或新版无法运行时，可直接用兼容入口。</p>
     <video style="max-width:536px;margin:auto" width="640" height="800" playsinline muted controls preload="none" poster="views/duet-{tag}.webp" src="views/trail-{tag}.mp4"></video>
-    <p><a href="views/trail-{tag}.mp4">播放四秒同步对照</a>　上方为默认原画，下方加了时域抗锯齿。两边都是 WebGPU，镜头、动作和时间相同。前两秒观察草叶、树梢与披巾，后两秒看水面倒影。固定时间步长录制，隐藏操作界面，无声音。短片播放速度与设备帧率无关。</p>
+    <p><a href="views/trail-{tag}.mp4">播放八秒同步对照</a>　上方为默认原画，下方加了时域抗锯齿。两边都是 WebGPU，镜头、动作和时间相同。前两秒观察草叶、树梢与披巾，再看两秒水面倒影，最后四秒下潜并抬头。实录取自游戏画布，不含界面和镜头过水的短暂水色过渡。固定时间步长录制，隐藏操作界面，无声音。短片播放速度与设备帧率无关。</p>
     <h2>移动时的画面误差</h2>
     <p>320 × 518 固定路线，边走边转镜，再停步。用相同动作和时间的 640 × 1036 画面缩小作为参照。数值越低，越接近参照。第二列误差衡量单帧差异，第三列衡量相邻两帧误差的变化，可帮助检查闪烁。</p>
     <table><thead><tr><th>WebGPU 模式</th><th>全图误差</th><th>帧间变化</th></tr></thead><tbody><tr><td>原画</td><td>5.493</td><td>7.458</td></tr><tr><td>细边柔化</td><td>5.116</td><td>6.879</td></tr><tr><td>仅镜头重投影</td><td>5.009</td><td>6.528</td></tr><tr><td>时域含运动矢量</td><td>4.978</td><td>6.481</td></tr></tbody></table>
@@ -124,12 +131,12 @@ def publish(q, md, phone, stats):
     <p>用 Safari 进入启程坡，等半分钟，打开「行旅设置」并向下滚动。点「测帧 · 60 秒」后先预热 5 秒，再开始统计。保持同一方向和画质，结束后回到设置查看首尾各 15 秒帧率、平均帧率和分辨率。支持时间戳的 WebGPU 还会显示主绘制通道的中位耗时，排除计算、倒影和后处理。P99 反映较慢的那部分帧，数值越低越好。记录只保留在当前页面。</p>
     <p>平时默认智能帧率，操作时最高 60 帧，停留四秒后最高 30 帧，二十秒后最高 20 帧。自动画质连续三次低于 43 帧时会暂限 30 帧，20 秒后恢复尝试。长时间游玩可以点两次「帧率 · 智能」，选择「上限 30」。测帧时固定当前分辨率并暂时解除限帧。此模式适合检查卡顿，评估发热请回到日常模式。</p>
     <h2>开场对照</h2>
-    <p>触水脉冲只在旅人靠近水位时计算。草地历史从每丛十个向量减到六个，满档额外缓冲从 3.07 MB 降至 1.84 MB。每丛草有 9 个顶点。WebGPU 沿视线检查整丛草的覆盖范围，只有确实被地形完全挡住时才额外剔除。相机位于洞口或贴地时保留更多余量。WebGL2 继续在顶点着色器中使用同一套公式。</p>
+    <p>水下使用独立图层，首次潜水才创建。开场仍用原来的地面与阴影。草地历史从每丛十个向量减到六个，上轮满档额外缓冲从 3.07 MB 降至 1.84 MB。每丛草有 9 个顶点。WebGPU 沿视线检查整丛草的覆盖范围，只有确实被地形完全挡住时才额外剔除。相机位于洞口或贴地时保留更多余量。WebGL2 继续在顶点着色器中使用同一套公式。</p>
     <p>两版均为 Chromium 软件 WebGPU，393 × 852，四倍抗锯齿。上版原画、本版原画、本版时域三档各启动三次，轮换顺序测试，原地和转镜各取 18 帧中位数，计时包含等待 GPU 完成。本轮云端可用算力波动明显，绝对毫秒数不能与以往验收页直接对比，亦无法代表 iPhone 的帧率、温度或功耗。</p>
     {stats}
     <p>开场、坡地、集市、湿地、湖面、洞口、林下、折返和雨天的固定画面对比均通过。默认关闭细边柔化。九处 WebGPU 机位与上版对照，单通道平均绝对误差和均方根误差均在验收线内（色值范围 0 至 255）。</p>
     <p>主画面统计不含阴影和倒影。首帧总量包含离屏绘制。写入量只统计缓冲区，排除纹理。测试方法见<a href="standard.html">制作标准</a>，可下载<a href="windvale-{prev}.zip">上版单文件</a>。两版共用原有存档格式。</p>
-    <h2>六处固定机位</h2>
+    <h2>八处固定机位</h2>
     <p>点开图片查看原图，重点看草叶、阴影、树梢和水面。</p><section>'''
     for i,(key,title,desc,_) in enumerate(r['views'],1):
         path=f'views/{key}-{tag}.webp'

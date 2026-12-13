@@ -42,15 +42,21 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
                     assert js('wv.renderer.isWebGPU&&wv.renderer.temporal')
                 js("wv.renderer.resetHistory()")
                 page.keyboard.down('w')
-                for i in range(60):
+                for i in range(120):
                     if i==20 or i==49:page.keyboard.up('w')
                     if i==30:
                         js("wv.place({x:4,z:-25.6});wv.orbit(.2,.55);wv.frame(.04)")
                         page.keyboard.down('w')
+                    if i==60:
+                        js('wv.jump()')
+                        page.keyboard.down('Shift')
+                    if i==110:page.keyboard.up('Shift')
                     data,pos=js("""i=>{
                       if(i<30)wv.orbit(.12*Math.sin(i*.09),.091+.06*Math.sin(i*.1));
-                      else wv.orbit(.2+.6*Math.sin((i-30)*.097),.49+.21*Math.sin((i-30)*.11));
+                      else if(i<60)wv.orbit(.2+.6*Math.sin((i-30)*.097),.49+.21*Math.sin((i-30)*.11));
+                      else wv.orbit(.38-1.38*(i-60)/60,.2-1.24*Math.max(0,(i-85)/35));
                       wv.frame(1/15);
+                      if(i>=70&&wv.camera.position.y>=0)throw Error('expected submerged lens');
                       return [wv.renderer.domElement.toDataURL(),
                         [wv.s.x,wv.s.y,wv.s.z,wv.s.phase,...wv.camera.matrixWorld.elements]];
                     }""",i)
@@ -76,6 +82,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
                 js("for(let k=0;k<17;k++)wv.frame(1/15)")
                 page.keyboard.up('w')
                 assert js("wv.s.swimming&&!!wv.uniforms.waveMap.value")
+            if key in ('lakebed','sunpath'):
+                js('wv.place({x:4,z:-25.6});wv.orbit(.2,.24);wv.frame(.04);wv.jump()')
+                page.keyboard.down('Shift')
+                js('wv.advance('+('4.84' if key=='lakebed' else '3.7')+');wv.frame(.04)')
+                page.keyboard.up('Shift')
+                assert js('wv.s.diving&&wv.s.depth>9')
             if j==4:
                 tap('chart')
                 if not js('document.getElementById("deep").open'):tap('rootsTitle')
@@ -94,9 +106,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
               traveller.mesh.visible=x===0||swim;traveller.contact.visible=x===0;
               c.fov=fov;c.updateProjectionMatrix();
               c.position.set(x,y,z);c.lookAt(u,h,w);
-              world.reflect(c,s.time,1);wv.draw();
+              if(!s.depth)world.reflect(c,s.time,1);wv.draw();
               return renderer.domElement.toDataURL();
-            }""",[view,key=="wake"])
+            }""",[view,key in ('wake','lakebed','sunpath')])
             print(key,js('[wv.save.roots,wv.s.x,wv.s.z,wv.renderer.info.render]'),flush=True)
             assert not errors,errors
             subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','92',str(dest/f'{key}-{tag}.webp')],

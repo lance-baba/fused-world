@@ -223,7 +223,31 @@ def runtime(p):
     return re.sub(r'^[ \t]*//[^\n]*','',text,flags=re.M)
 code+='\n;(()=>{\n'+'\n'.join(runtime(p) for p in local)+'\n})();'
 if checking:guard.materials(here,code)
-payload=base64.b64encode(gzip.compress(code.encode(),compresslevel=9,mtime=0))
+def release_gzip(raw):
+    # The public format stays gzip. Spend extra CPU offline, not at launch.
+    import ctypes as c, ctypes.util
+    name=c.util.find_library('deflate')
+    guard.require(name,'Install libdeflate (release 1.23) before building')
+    lib=c.CDLL(name)
+    ptr=c.c_void_p
+    lib.libdeflate_alloc_compressor.argtypes=[c.c_int]
+    lib.libdeflate_alloc_compressor.restype=ptr
+    lib.libdeflate_free_compressor.argtypes=[ptr]
+    lib.libdeflate_free_compressor.restype=None
+    compress=lib.libdeflate_gzip_compress
+    compress.argtypes=[ptr,ptr,c.c_size_t,ptr,c.c_size_t]
+    compress.restype=c.c_size_t
+    buf=c.create_string_buffer(len(raw))
+    ctx=lib.libdeflate_alloc_compressor(12)
+    guard.require(ctx,'compressor allocation')
+    try:
+        size=compress(ctx,raw,len(raw),buf,len(buf))
+        packed=buf.raw[:size]
+        guard.require(size and gzip.decompress(packed)==raw,'gzip round trip')
+        return packed
+    finally:
+        lib.libdeflate_free_compressor(ctx)
+payload=base64.b64encode(release_gzip(code.encode()))
 html=(here/'shell.html').read_bytes().replace(b'@@PAYLOAD@@',payload).replace(b'@@VERSION@@',version.encode())
 readme=(here/'README.md').read_bytes()
 guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')

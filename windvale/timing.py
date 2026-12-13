@@ -82,14 +82,20 @@ console.log(JSON.stringify(Object.keys(programs).filter(k=>!programs[k].glOnly))
         page.goto(f'http://127.0.0.1:{server.server_port}/{name}.html?inspect')
         page.wait_for_function('window.wv||document.querySelector("#problem").textContent',timeout=90000)
         assert not page.locator('#problem').text_content(),page.locator('#problem').text_content()
-        for site,setup in [('hill','wv.frame(.04)'),('lake','wv.place({x:4,z:-25.6});wv.orbit(.2,.55);wv.frame(.04)'),('turn','wv.frame(.04)')]:
+        route=[('hill','wv.frame(.04)'),('lake','wv.place({x:4,z:-25.6});wv.orbit(.2,.55);wv.frame(.04)'),('turn','wv.frame(.04)')]
+        if ver==q['version']:
+            route.append(('dive','wv.jump();wv.advance(2.3);wv.orbit(.2,.16);wv.frame(.05)'))
+        for site,setup in route:
             page.evaluate(setup)
             rows=[]
             for i in range(6):
                 if site=='turn':page.evaluate('wv.orbit('+str(.2+.28*(i%2))+',.55)')
                 data=page.evaluate('sampleGPU()')
                 if i:rows.append(data)
-            assert all('undefined' not in r and 'compute' in r and 'soil' in r for r in rows)
+            if site=='dive':
+                assert all(set(r)=={'window','motes','diver','benthos'} for r in rows),rows
+            else:
+                assert all('undefined' not in r and 'compute' in r and 'soil' in r for r in rows)
             if site=='turn':assert all('reflect' in r for r in rows)
             sites[site]=rows
             assert not page.locator('#problem').text_content()

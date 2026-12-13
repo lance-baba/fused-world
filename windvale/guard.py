@@ -98,7 +98,7 @@ def metal(here,bank_code,modules):
       const name=names[id];
       variants[name+'-vs']=vert;
       if(frag)variants[name+'-fs']=frag;
-      const kind=attrs.tuft?'grass':name==='figure'?'joints':['wood','crown','leaves','understory'].includes(name)?'plant':null;
+      const kind=attrs.tuft?'grass':['figure','diver'].includes(name)?'joints':['wood','crown','leaves','understory'].includes(name)?'plant':null;
       if(kind){
         const v=motionCode({id,vert,frag},kind,true);
         variants[name+'-motion-vs']=v.vert;variants[name+'-motion-fs']=v.frag;

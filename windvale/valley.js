@@ -592,7 +592,7 @@ function makeWorld(renderer,scene,save){
     blades.instanceCount=blades.attributes.sprig.count*(scale<.79?.75:1);
     uniforms.porcelain.value=save.letter===2?1:0;
     uniforms.uTime.value=t;uniforms.heroPos.value.set(p.x,p.y,p.z);
-    uniforms.wakeDir.value.set(sin(p.face),p.swimming?p.motion:0,-cos(p.face));
+    uniforms.wakeDir.value.set(sin(p.face),p.swimming&&(!p.depth||p.depth>.61)?p.motion:0,-cos(p.face));
     for(const f of moving)f(t);
   }};
 }

@@ -1,8 +1,15 @@
-# 风铃群岛 Windvale · v0.1.24
+# 风铃群岛 Windvale · v0.1.25
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0124) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0124.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.24.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.24.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0125) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0125.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.25.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.25.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.25 潜入青岚湖
+
+- [直接到水下](https://lance-baba.github.io/fused-world/windvale/?v=0125&dive=1)从 10.8 米处开始。[从湖面出发](https://lance-baba.github.io/fused-world/windvale/?v=0125&lake=1)可完整体验下潜和上浮。水深超过 3 米后点「下潜」，到 5.2 米或近底处悬停。按住「深潜」靠近湖床，松开悬停，抬头前游能缓慢升高。点「上浮」回到水面，游向浅岸时也会自动上浮。
+- 湖床沿用岸线高程。水草随流摆动，光斑与视距随水深、天气和时间变化。抬头看波纹下的折射光窗，可定格旅拍。水下为首期游览，天空和远处散射为近似效果，尚无鱼群、呼吸限制或水下任务。
+- v0.1.24 在用户 iPhone 16 Pro 上确认以标准 WebGPU 正常进入。行旅设置现在显示最近有效帧率，避免把单次长间隔误读为 0 fps。默认智能帧率与画质选项不变。v0.1.25 仍需真机复测。
+- [实景与性能对照](https://lance-baba.github.io/fused-world/windvale/compare-0125.html) · [回退 v0.1.24](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.24.zip)。沿用旧存档，潜深不写入存档。
 
 ## v0.1.24 海风再起
 
@@ -184,6 +191,8 @@
 | 行走、游泳、攀坡 | 左下摇杆 | WASD 或方向键 |
 | 观察、缩放 | 拖动、双指缩放 | 拖动、滚轮 |
 | 疾跑 | 按住疾跑 | 按住 Shift |
+| 下潜或上浮 | 深水中点下潜或上浮 | 空格 |
+| 继续下沉 | 按住深潜 | 按住 Shift |
 | 跳跃、展开或收起风筝翼 | 点跳跃，空中再点 | 空格，空中再按 |
 | 敲铃、交谈、乘风起飞 | 靠近后点互动按钮 | E |
 | 定格旅拍 | 设置 → 定格旅拍 | P，Esc 返回 |
@@ -199,7 +208,7 @@
 
 本篇从融合世界 v5.4.2 的提交 `70fa1ff` 起步，复用 Three.js r170、原生 WebGPU 渲染器、声音系统及着色器编译工具，改编旅人骨架。地图、风铃建筑、风筝翼、探索规则、画面材质和界面独立实现。现阶段为单人探索短篇，战斗和完整剧情尚未开放。旧作的海洋、鱼群和飞行模式仍可在[原版页面](https://lance-baba.github.io/fused-world/)游玩。
 
-在仓库或源码包根目录使用 Python 3.12，构建产物只写入 docs/windvale。日常构建使用随附的 WGSL 库，无需联网。
+在仓库或源码包根目录使用 Python 3.12 和 libdeflate 共享库（发布环境 1.23，Debian 包 libdeflate0），构建产物只写入 docs/windvale。日常构建使用随附的 WGSL 库，无需联网。
 
 ```sh
 python3 windvale/build.py
@@ -207,7 +216,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.18.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.25.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

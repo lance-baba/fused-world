@@ -1324,6 +1324,122 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     page.locator('#action').tap()
     assert page.evaluate('wv.save.seek.join()==="5,0,1"')
     print('Corrupt progress, direct moon entry and disabled storage OK',flush=True)
+    # Follow the physical lake from the surface. Never lower the camera
+    # through land, relaunch the page or advance while the shutter is open.
+    for mode in ('','&backend=webgl2','&gpu=safe','&taa=1'):
+        d=browser.new_page(viewport={'width':393,'height':852},has_touch=True)
+        errors=[]
+        d.on('pageerror',lambda e:errors.append(str(e)))
+        d.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
+        d.goto(url+'?inspect&lake=1'+mode)
+        d.wait_for_function('window.wv || document.querySelector("#problem").textContent',timeout=90000)
+        js=d.evaluate
+        assert js('wv.s.swimming&&!wv.s.depth&&!wv.scene.children.some(m=>m.layers.mask===16)')
+        assert js('!!wv.renderer.safe')==('safe' in mode)
+        assert js('!!wv.renderer.isWebGPU')==('webgl2' not in mode)
+        assert js('!!wv.renderer.temporal')==('taa' in mode)
+        before=js('JSON.stringify(wv.save)')
+        d.locator('#jump').tap()
+        assert js("""()=>{
+          const {s,advance,frame,camera:c}=wv;
+          advance(.12); frame(.01);
+          if(!s.diving||c.position.y<=0)return false;
+          advance(.25); frame(.03);
+          if(c.position.y>=0||wv.uniforms.waveMap.value)return false;
+          advance(2); frame(.06);
+          return s.depth===5.2&&s.y===-5.2&&c.position.y<0&&c.layers.mask===1;
+        }""")
+        assert d.locator('#jumpLabel').text_content()=='上浮' and d.locator('#runLabel').text_content()=='深潜'
+        d.keyboard.down('Shift')
+        info=js("""()=>{
+          wv.advance(6);wv.frame(.05);
+          return wv.renderer.info.render;
+        }""")
+        d.keyboard.up('Shift')
+        assert info['calls']==(5 if 'taa' in mode else 4) and 0<info['triangles']<65000,info
+        assert not info.get('grassGroups')
+        assert js("""()=>{
+          const {s,camera:c,bed}=wv;
+          if(s.depth<10||s.y<bed(s.x,s.z)+1.51)return false;
+          const held=s.y;
+          for(const pitch of [-1.1,-.2,.65]){
+            wv.orbit(1,pitch);wv.advance(.3);wv.frame(.04);
+            if(s.y!==held||c.position.y>=0||c.position.y<bed(c.position.x,c.position.z)+.29)return false;
+          }
+          const shot=()=>wv.renderer.domElement.toDataURL();
+          const a=shot();wv.frame(.08);
+          return a.length>50000&&a!==shot()&&wv.scene.children.filter(m=>m.layers.mask===16).length===3;
+        }""")
+        if not mode:
+            d.keyboard.press('p')
+            d.wait_for_function('!document.querySelector("#studio").hidden&&wv.camera.position.y<0&&wv.camera.fov!==61')
+            assert js('(()=>{const t=wv.s.time;wv.frame(.4);return t===wv.s.time})()')
+            d.locator('#reverse').tap()
+            d.locator('#leave').tap()
+            js('wv.frame(.03)')
+            assert js('wv.camera.position.y<0')
+        d.keyboard.press('Space')
+        assert js('(()=>{wv.advance(6);wv.frame(.04);return !wv.s.depth&&!wv.s.diving&&wv.s.swimming&&wv.camera.position.y>0})()')
+        d.locator('#jump').tap()
+        js('wv.advance(2.8);wv.orbit(0,.12);wv.frame(.04)')
+        assert js('wv.s.depth===5.2')
+        d.keyboard.down('w')
+        assert js("""()=>{
+          for(let i=0;i<160;i++){
+            wv.advance(.1);
+            if(!wv.s.swimming)break;
+            if(wv.s.depth&&wv.s.y<wv.bed(wv.s.x,wv.s.z)+1.5)return false;
+          }
+          wv.frame(.03);
+          return !wv.s.diving&&!wv.s.depth&&!wv.s.swimming&&wv.camera.position.y>0;
+        }""")
+        d.keyboard.up('w')
+        assert js('JSON.stringify(wv.save)')==before
+        assert js("""()=>{
+          wv.place({x:4,z:-25.6});wv.frame(.04);wv.jump();wv.advance(2);wv.frame(.05);
+          wv.place({x:0,z:50.4});wv.frame(.05);
+          return wv.s.depth===0&&!wv.s.diving&&wv.camera.position.y>0&&wv.scene.children.filter(m=>m.layers.mask===16).length===3;
+        }""")
+        assert not errors and not d.locator('#problem').text_content(),errors
+        print('Dive, bottom, surface, shore and teleport OK',mode,info,flush=True)
+        d.close()
+    # Deep link, touch-and-hold, reversing an ascent, rain, and the
+    # shallow-water lockout. Use the normal game controls.
+    lake=browser.new_page(viewport={'width':393,'height':852},has_touch=True)
+    lake.goto(url+'?inspect&dive=1')
+    lake.wait_for_function('window.wv',timeout=90000)
+    assert lake.evaluate('wv.s.depth===10.8&&wv.camera.position.y<0&&wv.renderer.isWebGPU')
+    run=lake.locator('#run').bounding_box()
+    lake.mouse.move(run['x']+run['width']/2,run['y']+run['height']/2)
+    lake.mouse.down()
+    lake.evaluate('wv.advance(.51)')
+    lake.mouse.up()
+    assert lake.evaluate('wv.s.depth>11.8')
+    lake.locator('#jump').tap()
+    lake.evaluate('wv.advance(.4);wv.frame(.03)')
+    lake.locator('#jump').tap()
+    assert lake.evaluate("""()=>{
+        wv.advance(2.8);wv.frame(.06);
+        if(wv.s.depth!==5.2||!wv.s.diving)return false;
+        document.querySelector('#dusk').click();
+        document.querySelector('#rain').click();
+        wv.world.climate.update(6,1);
+        wv.frame(.55);
+        return wv.uniforms.evening.value>.5&&wv.uniforms.weather.value.x>.1&&wv.camera.position.y<0;
+    }""")
+    assert lake.evaluate("""()=>{
+        for(let z=-22;z<28;z+=.1){
+          let h=wv.bed(4,z);
+          if(h< -1.3&&h> -2.2){
+            wv.place({x:4,z:z-3.6});wv.frame(.04);wv.jump();wv.advance(.5);
+            return wv.s.swimming&&!wv.s.diving&&wv.s.depth===0;
+          }
+        }
+        return false;
+    }""")
+    assert not lake.locator('#problem').text_content()
+    lake.close()
+    print('Dive entry, hold, reversal, dusk, rain and shallows OK',flush=True)
     # Inject the same class of driver rejection after successful WGSL parsing.
     # Only the first failure may navigate. Keep the selected route and save.
     for both in (False,True):
@@ -1387,6 +1503,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
         wv.resume();
         // Test time accounting in isolation from the rasterizer.
         r.render=()=>{};
+        const pace=document.querySelector('#pacing');
+        pace.click();
+        tick(4000);
+        document.querySelector('#settings').click();
+        if(!document.querySelector('#device').textContent.includes('采样中'))return 'invalid single-frame sample';
+        pace.click();pace.click();
+        document.querySelector('#close').click();
         for(let i=0;i<47;i++){
           tick(30000+i*100);
           await queue.onSubmittedWorkDone();

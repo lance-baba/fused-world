@@ -988,6 +988,41 @@ const palette=`
 attribute float jointSlot;
 uniform mat4 frames[80];
 `;
+// Underwater rays share the same light, clock and grain as the lake.
+// Absorption is strongest in red. The light path through the water and
+// the path to the eye are separate, including when looking straight up.
+const lakeLight=`
+vec3 wetLight(){
+  vec3 s=sun*vec3(.75,1.,.75);
+  return vec3(s.x,sqrt(max(.01,1.-dot(s.xz,s.xz))),s.z);
+}
+float netLight(vec3 pos){
+  vec3 l=wetLight();
+  vec2 p=(pos.xz-pos.y*l.xz/l.y)*.14;
+  vec2 a=texture2D(grain,p+uTime*vec2(.015,-.017)).rg;
+  vec2 b=texture2D(grain,p.yx*.83+.18*a+uTime*vec2(-.014,.021)).gr;
+  float d=abs(a.x-b.y+.34*(a.y-b.x));
+  return (1.-smoothstep(.005,.086,d))*(.28+.72*b.x);
+}
+vec3 waterPath(vec3 col,vec3 pos){
+  vec3 delta=pos-cameraPosition;
+  float d=length(delta);
+  vec3 ray=delta/max(.001,d);
+  float rain=weather.x;
+  float z=max(0.,-cameraPosition.y-.34*min(d,12.)*ray.y);
+  vec3 filterK=exp(-d*vec3(.115,.064,.051)*(1.+.57*rain))*(1.-smoothstep(16.,27.,d));
+  vec3 hazeK=mix(vec3(.018,.327,.412),vec3(.123,.695,.739),smoothstep(-.36,.88,ray.y));
+  hazeK*=exp(-z*vec3(.12,.046,.033))*(1.-.46*evening-.21*rain);
+  // Integrate the visible band of light along the view segment.
+  vec3 light=wetLight();
+  vec3 mid=cameraPosition+min(.54*d,7.)*ray;
+  vec2 p=mid.xz-mid.y*light.xz/light.y;
+  vec2 shafts=texture2D(grain,p*.048+vec2(uTime*.008,0.)).rg;
+  float glint=smoothstep(.47,.81,.67*shafts.g+.33*shafts.r);
+  hazeK+=vec3(.13,.24,.22)*glint*(1.-rain)*(.29+.71*max(0.,dot(ray,light)))*(1.-.63*evening);
+  return mix(hazeK,col,filterK);
+}
+`;
 shader('figure',palette+`
 attribute vec4 paint;
 varying vec3 P,N;
@@ -1338,3 +1373,165 @@ shader('wood',surfaceV,surfaceHead+mineral+leafy+foliageLight+rimLight+
   'if(kind>10.5&&kind<11.5)result=mix(result,base,.32);'+lantern+bounce+finishSurface);
 // Identical GLSL vertex path for devices that cannot compile compute.
 shader('vertexGrass',programs.grass.v,programs.grass.f);
+const deepVars=`uniform float uTime,evening;
+uniform vec3 weather,sun;
+uniform sampler2D grain;
+varying vec3 place;
+`;
+// The optical window contracts the whole sky to a cone of about 97°.
+// Outside that cone the rippled underside returns the darker lake.
+shader('window',`varying vec3 place;
+void main(){
+  place=position;
+  gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position*70.,1.);
+}`,deepVars+lakeLight+`
+void main(){
+  vec3 ray=normalize(place);
+  float path=min(32.,-cameraPosition.y/max(.004,ray.y));
+  vec3 hit=cameraPosition+path*ray;
+  vec2 uv=hit.xz;
+  vec2 a=texture2D(grain,uv*vec2(.044,.163)+uTime*vec2(.016,-.044)).rg;
+  vec2 b=texture2D(grain,uv*vec2(.117,.061)+uTime*vec2(-.024,.017)).gr;
+  vec2 wave=(a+b-1.)*(.21+.15*weather.x);
+  vec3 normalK=normalize(vec3(wave.x,-1.,wave.y));
+  float incidence=-dot(ray,normalK);
+  vec3 air=refract(ray,normalK,1.333);
+  float edge=smoothstep(.622,.707,incidence);
+  float shine=max(.0,dot(air,sun));
+  vec3 sky=mix(vec3(.79,.985,.91),vec3(.16,.74,.91),max(0.,air.y));
+  sky=mix(sky,vec3(.96,.54,.28),.65*evening);
+  float shiver=pow(shine,65.)+.69*pow(shine,9.);
+  sky=mix(sky+vec3(1.,.98,.65)*shiver,vec3(.48,.72,.77),.79*weather.x);
+  vec3 reflection=mix(vec3(.022,.27,.33),vec3(.17,.82,.73),smoothstep(.28,.75,.5*(a.r+b.g)));
+  vec3 result=mix(reflection,sky,edge);
+  result+=vec3(.36,.56,.43)*smoothstep(.53,.73,incidence)*(1.-edge);
+  vec3 c=waterPath(result,hit);
+  float sheen=smoothstep(.46,.62,incidence)*(.16+.54*edge+.63*(1.-smoothstep(.009,.068,abs(incidence-.665))));
+  c+=vec3(.62,.8,.71)*sheen*exp(-.067*path)*(1.-weather.x*.7)*(1.-evening*.44);
+  gl_FragColor=vec4(c,1.);
+}`);
+// A snapped, fixed-size lattice samples the original two-triangle bed.
+// Decorative clusters wrap as a whole beyond the visibility limit.
+shader('benthos',`attribute vec4 paint;
+uniform sampler2D landMap;
+uniform float uTime;
+varying vec3 place,ink;
+varying float kind;
+float heightAt(vec2 p){
+  return dot(textureLod(landMap,(p+192.5)/385.,0.).rg,vec2(128.,128./255.))-32.;
+}
+void main(){
+  vec3 p=position;
+  kind=paint.w;
+  ink=paint.rgb;
+  if(kind<.5){
+    p.xz+=floor(cameraPosition.xz);
+    p.y=heightAt(p.xz);
+  }else{
+    vec2 anchor=normal.xz;
+    vec2 shift=48.*floor((cameraPosition.xz-anchor)/48.+.5);
+    p.xz+=shift;
+    vec2 a=anchor+shift;
+    vec2 f=fract(a),cell=floor(a);
+    float h=heightAt(cell);
+    float m=heightAt(cell+(f.x>f.y?vec2(1.,0.):vec2(0.,1.)));
+    float y=h+(m-h)*max(f.x,f.y)+(heightAt(cell+1.)-m)*min(f.x,f.y);
+    p.x+=max(0.,kind-2.)*.24*sin(1.43*uTime+.59*a.x+.78*a.y+p.y);
+    p.y+=y;
+    if(y>-.8)p.y=1.;
+  }
+  place=p;
+  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+}`,deepVars+lakeLight+`
+varying vec3 ink;
+varying float kind;
+uniform vec3 heroPos;
+void main(){
+  vec3 p=place;
+  if(p.y>0.)discard;
+  vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+  if(dot(n,cameraPosition-p)<0.)n=-n;
+  vec2 grit=texture2D(grain,.43*p.xz+.13*p.y).rg;
+  vec2 patches=texture2D(grain,.033*p.xz).rg;
+  float f=.52*patches.x+.29*patches.y+.19*grit.y;
+  vec3 c=ink;
+  if(kind<.5){
+    c=mix(vec3(.24,.42,.36),vec3(.94,.82,.53),smoothstep(.37,.58,f));
+    float sand=sin(p.z*20.+p.x*5.+7.*patches.g+grit.r);
+    c*=.91+.078*sand+.19*grit.x;
+  }
+  vec3 l=wetLight();
+  float sunK=(1.-.77*weather.x)*(1.-.61*evening);
+  vec3 delta=p-heroPos;
+  float shade=1.-.72*exp(-2.*dot(delta.xz,delta.xz))*smoothstep(-4.,0.,delta.y);
+  vec3 light=exp(min(p.y,0.)*vec3(.064,.032,.022));
+  float caustic=netLight(p);
+  float lit=kind>1.5?.83:max(0.,dot(n,l));
+  c=c*(vec3(.27,.44,.46)+lit*sunK*.91)+vec3(.92,1.03,.67)*caustic*sunK*lit;
+  gl_FragColor=vec4(waterPath(c*shade*light,p),1.);
+}`);
+shader('motes',`attribute vec4 paint;
+uniform float uTime;
+uniform vec3 heroPos,wakeDir;
+varying vec2 speck;
+varying float fade;
+void main(){
+  speck=paint.xy;
+  vec3 p=position;
+  float ring=paint.w;
+  if(ring>.5){
+    float t=fract(uTime*.36+position.y);
+    p=heroPos+vec3(position.x+.17*sin(t*9.+position.y*11.),.24+3.5*t,position.z+.14*cos(t*7.));
+    p.xz+=wakeDir.xz*(.64-wakeDir.y*t*4.3);
+    fade=.78*smoothstep(0.,.06,t)*(1.-smoothstep(.5,1.,t));
+  }else{
+    p.y+=.083*uTime;
+    p.x+=.24*sin(uTime*.6+p.z);
+    p=cameraPosition+mod(p-cameraPosition+8.,16.)-8.;
+    fade=.59*(1.-smoothstep(3.,8.,distance(p,cameraPosition)));
+  }
+  fade*=smoothstep(-.04,.4,-p.y);
+  vec4 eye=viewMatrix*vec4(p,1.);
+  eye.xy+=speck*paint.z;
+  gl_Position=projectionMatrix*eye;
+  fade*=ring>.5?1.:-1.;
+}`,`varying vec2 speck;
+varying float fade;
+void main(){
+  float d=dot(speck,speck);
+  float rim=.82*smoothstep(.25,.71,d)+.77*exp(-21.*dot(speck+vec2(.34,-.47),speck+vec2(.34,-.47)));
+  gl_FragColor=vec4(.71,1.,.92,abs(fade)*(1.-smoothstep(.58,1.,d))*(fade>0.?rim:.8));
+}`);
+// Shared pigments for the palette and CPU-posed traveller. The land
+// pipelines keep their original shaders and their original binding cost.
+const diverInk=`uniform float uTime,evening;
+uniform vec3 weather,sun;
+uniform sampler2D grain;
+varying vec3 P,N;
+varying vec4 hue;
+`+lakeLight+`
+void main(){
+  vec3 view=normalize(cameraPosition-P);
+  vec3 n=normalize(N+vec3(.00001));
+  if(dot(view,n)<0.)n=-n;
+  vec3 k=wetLight();
+  float lit=max(.0,dot(n,k));
+  float rim=pow(1.-max(.0,dot(n,view)),3.);
+  float glow=(1.-.62*evening)*(1.-.55*weather.x);
+  vec3 gold=vec3(1.,.86,.49)*step(3.5,hue.w)*(1.-step(4.5,hue.w));
+  vec3 c=hue.rgb*(vec3(.48,.63,.74)+glow*lit*.94);
+  c+=glow*gold*(.15+.55*pow(max(.0,dot(reflect(-k,n),view)),12.));
+  c+=glow*vec3(.33,.88,.79)*(.46*rim+netLight(P)*lit*.74);
+  c*=exp(min(.0,P.y)*vec3(.029,.012,.007))*(1.-.31*evening);
+  gl_FragColor=vec4(waterPath(c,P),1.);
+}`;
+shader('diver',programs.figure.v,diverInk);
+shader('swimmer',`attribute vec4 paint;
+varying vec3 P,N;
+varying vec4 hue;
+void main(){
+  hue=paint;
+  P=(modelMatrix*vec4(position,1.)).xyz;
+  N=mat3(modelMatrix)*normal;
+  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+}`,diverInk);
