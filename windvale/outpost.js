@@ -21,7 +21,8 @@ function makeCamp(){
   const crates=[0,1,2,3,4].map(j=>({m:chestMesh(),pin:marker(j===4?0xe892ff:j>=2?0xffb443:0x87fcff)}));
   return {pole,crates};
 }
-function landfall(hard){
+function landfall(hard,fromFerry=false){
+  const returnAt=()=>fromFerry?arrive(ferry.x,ferry.z):arrive(-8,12);
   const free=packLimit()-packLoad();
   if(!free){showBook(stallsBook,'请先腾出行囊空间');return}
   arrive(outpost.x+1.4,outpost.z+1.6);
@@ -38,9 +39,9 @@ function landfall(hard){
   const near=()=>!s.air&&cargo.find(q=>q.m.visible&&distanceTo(q)<2);
   const port=()=>!s.air&&distanceTo(outpost)<2.2;
   function end(info){
-    stopTrip();arrive(-8,12);showBook(misty,info);
+    stopTrip();returnAt();showBook(misty,info);
   }
-  return {id:misty,timed:true,cancel:()=>arrive(-8,12),goods,cargo,get mist(){return (hard?.56:.2)+.49*(1-min(1,left/23))},
+  return {id:misty,timed:true,cancel:returnAt,goods,cargo,get mist(){return (hard?.56:.2)+.49*(1-min(1,left/23))},
     step(dt){
       left-=dt*(1+.39*goods.length);
       if(left<=0||distanceTo(outpost)>39)end('错过末班船 · 未带回货物');

@@ -22,7 +22,7 @@ ol,ul{{padding-left:1.4em}}li{{margin:.55em 0}}video,img{{border-radius:12px;wid
 table{{width:100%;border-collapse:collapse;font-size:clamp(13px,3.65vw,16px);font-variant-numeric:tabular-nums}}
 th,td{{padding:9px 3px;border-bottom:1px solid #b1d8bd33;text-align:right}}th:first-child,td:first-child{{text-align:left}}th{{color:#ffdc9a}}
 section{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr));gap:28px 20px;margin:28px auto}}
-figure{{margin:0}}figcaption{{margin:.65em .3em}}figcaption span{{display:block;color:#cadaD0;font-size:.94em}}footer{{margin-top:3em}}
+.roam{{grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}}figure{{margin:0}}figcaption{{margin:.65em .3em}}figcaption span{{display:block;color:#cadaD0;font-size:.94em}}footer{{margin-top:3em}}
 </style><main id="top">{body}<footer><a href="#top">回到页首 ↑</a></footer></main></html>'''.encode()
 
 def results(report, versions, budget):
@@ -120,9 +120,14 @@ def publish(q, md, phone, stats):
         cards.append(f'''<figure><a href="./?v={tag}&amp;play={n}"><img src="{path}" width="960" height="660" alt="{e(title)}"></a>
         <figcaption><small>0.1.{n}　</small><a href="./?v={tag}&amp;play={n}">{e(title)} ↗</a>
         <span>{e(hint)}</span><small><a href="{path}">看原图</a>　<a href="windvale-0.1.{n}.zip">本阶段单文件</a>　<a href="source-0.1.{n}.zip">源码</a></small></figcaption></figure>''')
+    fields=''.join(f'<figure><a href="views/field-{key}-{tag}.webp"><img class="handheld" src="views/field-{key}-{tag}.webp" width="393" height="852" alt="{name}"></a><figcaption>{name}</figcaption></figure>' for key,name in [('path','启程坡 · 靠近采集'),('lake','原地垂钓 · 抬竿看漂'),('bag','背包 · 选择鱼获加工')])
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="./?v={tag}&amp;play=27">上手追风者 ↗</a><a href="{start}">自由探索</a><a href="#tour">十章玩法</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
-    <p>点右上角的行囊或按 B 打开玩法。第一次可以从追风者赚风币，采集木料建小屋。下面每张图都通往当前版本的对应章节。各阶段下载保留当时的实现。手机横竖屏都可以玩。</p>
+    <nav><a href="{start}">从启程坡出发 ↗</a><a href="#roam">看竖屏实测</a><a href="#tour">十章玩法</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <p>先沿小路走。红果在身前偏右，木料和晶砂在下一个坡口。走到青岚湖岸就能拿竿，手指按提示蓄力、抛竿，沉漂后点提竿，按住收线，张力到红区前松手。往旁边走就能收竿。</p>
+    <h2 id="roam">不打开旅记，从出发到第一条鱼</h2>
+    <section class="roam">{fields}</section>
+    <p>以上为 Chromium 的 393 × 852 竖屏操作实景。背包会显示品种、重量纪录、售价和可做的料理。走到村东的小院能搭屋，田边可以播种、施肥和收割。试试把金麦做成面包，和鱼汤一起带到灶边上桌。游戏进度保存在本站的浏览器里。</p>
+    <p>朝坡边跳起，再点跳跃展开翼。左右连续盘旋，按住俯冲提速，放手拉起，摇杆后拉减速。启程坡东面的两面旗可直接进入计时赛。背包里的旅记保留沿途指引和旧版快捷入口。以下章节卡片直接打开当前版旅记，下载链接保留各阶段原文件。</p>
     <p>十章连续测试从旧主线存档出发，核对失败、重试、收益、物品消耗、刷新与清档。WebGPU 和 WebGL2 使用同一路线。测试环境为桌面 Chromium 软件渲染，不能据此判断真实玩家是否愿意反复挑战。</p>
     <h2 id="tour">十章玩法</h2><section>{''.join(cards)}</section>
     <h2>双后端复验</h2>
@@ -133,12 +138,12 @@ def publish(q, md, phone, stats):
     <p><a href="views/trail-{tag}.mp4">播放八秒同步对照</a>　上方为默认原画，下方加了时域抗锯齿。两边都是 WebGPU，镜头、动作和时间相同。前四秒看穿环与俯冲，后四秒看沉星任务中的穿洞和解印。实录取自游戏画布，不含界面。固定时间步长录制，隐藏操作界面，无声音。短片播放速度与设备帧率无关。</p>
     <h2>移动时的画面误差</h2>
     <p>320 × 518 固定路线，边走边转镜，再停步。用相同动作和时间的 640 × 1036 画面缩小作为参照。数值越低，越接近参照。第二列误差衡量单帧差异，第三列衡量相邻两帧误差的变化，可帮助检查闪烁。</p>
-    <table><thead><tr><th>WebGPU 模式</th><th>全图误差</th><th>帧间变化</th></tr></thead><tbody><tr><td>原画</td><td>5.493</td><td>7.458</td></tr><tr><td>细边柔化</td><td>5.116</td><td>6.879</td></tr><tr><td>仅镜头重投影</td><td>5.009</td><td>6.528</td></tr><tr><td>时域含运动矢量</td><td>4.978</td><td>6.481</td></tr></tbody></table>
-    <p>以上为软件渲染的 RGB 均方根误差。时域处理用深度找回上一帧的对应像素。快速转头或传送后重新采样。人物和动物使用前帧关节位置，草叶按种子匹配，花草树叶按风摆回查。相比只跟踪镜头，旅人区域的帧间误差从 9.737 降到 9.587，近草从 6.992 降到 6.932。远山从 3.860 变为 3.862。水面与透明特效仍按镜头和颜色变化处理。可在「行旅设置」中开关。</p>
+    <table><thead><tr><th>WebGPU 模式</th><th>全图误差</th><th>帧间变化</th></tr></thead><tbody><tr><td>原画</td><td>5.527</td><td>7.508</td></tr><tr><td>细边柔化</td><td>5.146</td><td>6.923</td></tr><tr><td>仅镜头重投影</td><td>5.036</td><td>6.568</td></tr><tr><td>时域含运动矢量</td><td>5.005</td><td>6.521</td></tr></tbody></table>
+    <p>以上为软件渲染的 RGB 均方根误差。时域处理用深度找回上一帧的对应像素。快速转头或传送后重新采样。人物和动物使用前帧关节位置，草叶按种子匹配，花草树叶按风摆回查。相比只跟踪镜头，旅人区域的帧间误差从 9.763 降到 9.614，近草从 7.036 降到 6.977。远山从 3.860 变为 3.862。水面与透明特效仍按镜头和颜色变化处理。可在「行旅设置」中开关。</p>
     {phone}
     <h2>近草与高分辨率参照的差异</h2>
     <p>在 Chromium 软件渲染环境下，取画面下方近草区域，与宽高各两倍的 WebGPU 原画缩小后比较。RGB 三通道中最大的均方根误差越低，越接近这张参照图。结果只适用于这两个机位。</p>
-    <p>按 WebGPU 原画、WebGL2、WebGPU 柔化的顺序，开场为 6.06、5.73、5.64，坡地为 6.05、5.94、5.58。柔化默认关闭，性能表使用默认原画。</p>
+    <p>按 WebGPU 原画、WebGL2、WebGPU 柔化的顺序，开场为 6.18、5.85、5.74，坡地为 6.05、5.94、5.58。柔化默认关闭，性能表使用默认原画。</p>
     <h2>在游戏里连续测一分钟</h2>
     <p>用 Safari 进入启程坡，等半分钟，打开「行旅设置」并向下滚动。点「测帧 · 60 秒」后先预热 5 秒，再开始统计。保持同一方向和画质，结束后回到设置查看首尾各 15 秒帧率、平均帧率和分辨率。支持时间戳的 WebGPU 还会显示主绘制通道的中位耗时，排除计算、倒影和后处理。P99 反映较慢的那部分帧，数值越低越好。记录只保留在当前页面。</p>
     <p>平时默认智能帧率，操作时最高 60 帧，停留四秒后最高 30 帧，二十秒后最高 20 帧。自动画质连续三次低于 43 帧时会暂限 30 帧，20 秒后恢复尝试。长时间游玩可以点两次「帧率 · 智能」，选择「上限 30」。测帧时固定当前分辨率并暂时解除限帧。此模式适合检查卡顿，评估发热请回到日常模式。</p>
@@ -146,8 +151,8 @@ def publish(q, md, phone, stats):
     <p>水下使用独立图层，首次潜水才创建。开场仍用原来的地面与阴影。30 条鱼共用一次绘制，远离湖心时停止模拟。石窟与湖床合批，自由潜水保留原有 5 次绘制和 60354 个三角形。任务遗迹仅参与本次潜水。草地历史从每丛十个向量减到六个，上轮满档额外缓冲从 3.07 MB 降至 1.84 MB。每丛草有 9 个顶点。WebGPU 沿视线检查整丛草的覆盖范围，只有确实被地形完全挡住时才额外剔除。相机位于洞口或贴地时保留更多余量。WebGL2 继续在顶点着色器中使用同一套公式。</p>
     <p>两版均为 Chromium 软件 WebGPU，393 × 852，四倍抗锯齿。批次基准版原画、本版原画、本版时域三档各启动三次，轮换顺序测试，原地和转镜各取 18 帧中位数，计时包含等待 GPU 完成。本轮云端可用算力波动明显，绝对毫秒数不能与以往验收页直接对比，亦无法代表 iPhone 的帧率、温度或功耗。</p>
     {stats}
-    <p>开场、坡地、集市、湿地、湖面、洞口、林下、折返和雨天的固定画面对比均通过。默认关闭细边柔化。九处 WebGPU 机位与上版对照，单通道平均绝对误差和均方根误差均在验收线内（色值范围 0 至 255）。</p>
-    <p>主画面统计不含阴影和倒影。首帧总量包含离屏绘制。写入量只统计缓冲区，排除纹理。测试方法见<a href="standard.html">制作标准</a>，可下载<a href="windvale-{prev}.zip">v0.1.26 基准版</a>。主线沿用旧档，十章共用单独的成长档。</p>
+    <p>开场、坡地、集市、湿地、湖面、洞口、林下、折返和雨天的固定画面对比均通过。林地与坡口可见新增的物资，开场与折返机位的最大单通道均方根误差分别为 5.7364、5.7982。原门槛为 8。默认关闭细边柔化。九处 WebGPU 机位与上版对照，单通道平均绝对误差和均方根误差均在验收线内（色值范围 0 至 255）。</p>
+    <p>主画面统计不含阴影和倒影。首帧总量包含离屏绘制。写入量只统计缓冲区，排除纹理。测试方法见<a href="standard.html">制作标准</a>，可下载<a href="windvale-{prev}.zip">v{prev} 基准版</a>。主线沿用旧档，十章共用单独的成长档。</p>
     <h2>十二处固定机位</h2>
     <p>点开图片查看原图，前六张复看陆地和水面，后六张检查水下照明、石窟和鱼群。</p><section>'''
     for i,(key,title,desc,_) in enumerate(r['views'],1):

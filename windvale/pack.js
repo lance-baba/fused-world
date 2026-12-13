@@ -1,0 +1,100 @@
+// Render the satchel only when open. Keys are the same stable ids used by recipes.
+const divisions=['全部','食材','渔获','物资','珍宝'];
+const dishes=['loaf','jam','soup','pie','grill'];
+const fishList=catches.map(row=>row[0]);
+item('grill','炙海鱼',29);
+for(const k in items)field('box_'+k,0,999);
+field('hook',0,1);field('suppers');field('counter',0,2);
+let packType=0,selected='',storage=false;
+function division(k){
+  if(fishList.includes(k))return 2;
+  if(['berry','truffle','wheat',...dishes].includes(k))return 1;
+  return ['wood','sand','seed','bait'].includes(k)?3:4;
+}
+const art={
+  wood:'<path fill="#b76737" d="M5 28 29 6Q40 6 40 17L17 39Z"/><circle cx="11" cy="33" r="8" fill="#f6bd74"/><path d="M9 35q-4-7 4-5m6-12 13-10M16 21l8 7" fill="none"/>',
+  berry:'<path fill="#80c552" d="M22 18Q7 20 7 4Q21 4 22 15Q28 1 40 6Q38 19 22 18"/><g fill="#ed5345"><circle cx="13" cy="25" r="9"/><circle cx="31" cy="23" r="9"/><circle cx="23" cy="32" r="9"/></g><path d="M10 22l2-1m16-1 2-1m-11 11 2-1" stroke="white" stroke-width="3"/>',
+  wheat:'<path d="M8 40 34 4" stroke="#e6bb54" stroke-width="3"/><path fill="#ffcd59" d="M25 17Q24 7 35 3L34 11L26 17Q32 13 41 16Q32 24 23 21Q12 18 19 8ZM16 30Q20 21 34 25Q26 34 16 30Q6 26 11 17Z"/>',
+  soup:'<path fill="#84ddd4" d="M3 20H41Q39 39 22 39T3 20"/><ellipse cx="22" cy="20" rx="19" ry="6" fill="#f2a442"/><path d="M14 12q-5-4 1-9m7 9q6-4 0-9m12 14 6-11" stroke="#fff1ca" stroke-width="3" fill="none"/>',
+  loaf:'<path fill="#e39840" d="M4 32V20Q6 8 22 8T40 20V32Q20 41 4 32"/><path d="M10 14l4 7m3-11 5 9m5-8 4 7" stroke="#ffda87" stroke-width="4"/>',
+  jam:'<rect x="8" y="10" width="28" height="30" rx="7" fill="#b32f49"/><path d="M7 6H37V14H7ZM9 21H35V33H9Z" fill="#ffdea0"/><circle fill="#d34134" cx="22" cy="27" r="4"/>',
+  seed:'<path fill="#d8a858" d="M14 4H30L27 13Q47 40 22 40T17 13Z"/><path d="M14 13H30M22 33Q16 21 28 20Q30 31 22 33" fill="#83b64c"/>',
+  disc:'<circle cx="22" cy="22" r="18" fill="#227e86"/><circle cx="22" cy="22" r="13" fill="#164b54"/><path d="m22 8 4 10 10 4-10 4-4 10-4-10-10-4 10-4Z" fill="#f9c65a"/>',
+  pearl:'<circle fill="#b9efe6" cx="22" cy="22" r="16"/><circle fill="white" cx="16" cy="16" r="6"/>'
+};
+function miniature(k){
+  let body=art[k];
+  if(fishList.includes(k)||k==='grill'){
+    const colors=['#9adce3','#f18f66','#ecc050','#ec646f','#56d49e','#d3e3fb','#5daee4','#55cbbd','#ac90da','#e8bdaa'];
+    body='<g fill="'+(colors[fishList.indexOf(k)]||'#dd873b')+'"><path d="M19 16 27 6 33 17M5 22Q14 4 32 19L41 12 39 22 41 32 32 26Q14 40 5 22"/><path d="M16 17q4 5 0 10M24 15l1 5m4-2 1 4" fill="none" stroke="#215963"/><circle cx="12" cy="21" r="2" fill="#0a252e"/></g>';
+  }
+  if(['truffle','bait','pie'].includes(k))body='<path d="M5 29Q0 13 17 11Q34 3 39 24Q43 38 23 38Q6 40 5 29" fill="'+(k==='pie'?'#ca7b38':k==='bait'?'#c39257':'#775445')+'"/><path d="M12 24l3-3m5-3 3 3m4 8 4-6m-13 8 3-5"/>';
+  const c=({sand:'#69e9cd',gem0:'#ffbf49',gem1:'#4bceff',gem2:'#98d668',star:'#d48efa'})[k]||'#f2944a';
+  return '<svg viewBox="0 0 44 44" aria-hidden="true">'+(body||'<path fill="'+c+'" d="M4 17 14 6H30L40 17 22 40Z"/><path d="M4 17H40M14 6 22 40 30 6" fill="none"/>')+'</svg>';
+}
+function packButton(parent,text,fn,active=false){
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=fn;parent.append(b);
+  b.setAttribute('aria-pressed',active);
+  return b;
+}
+function inventory(){
+  const box=el('entries'),home=purse.cabin&&distanceTo(plot)<10&&!s.air&&!s.swimming;
+  if(!home)storage=false;
+  const key=k=>storage?'box_'+k:k;
+  const owned=Object.keys(items).filter(k=>purse[key(k)]>0);
+  const stock=owned.filter(k=>!packType||division(k)===packType);
+  if(!stock.includes(selected))selected=stock[0];
+  const line=cls=>{const n=document.createElement('div');n.className=cls;box.append(n);return n};
+  if(!owned.length&&!storage&&!packType){
+    const tools=line('kit');
+    tools.innerHTML='<span><svg viewBox="0 0 48 40"><path d="M6 35Q15 8 37 4L37 29" stroke="#eed192" stroke-width="2"/><circle cx="37" cy="27" r="3.6" fill="#ed7146"/><circle cx="12" cy="29" r="4" fill="#579590"/></svg>鱼竿</span><span><svg viewBox="0 0 48 40"><path d="M3 20 24 5 45 20 24 16Z" fill="#d88d43"/><path d="M6 20 24 35 42 20M24 5V35" stroke="#ffdd94"/></svg>风筝翼</span>';
+  }
+  const title=line('satHead');
+  title.textContent=storage?'木屋仓箱 · '+owned.length+' 种':'随身物品　'+packLoad()+' / '+packLimit();
+  if(home)packButton(title,storage?'查看背包':'打开仓箱',()=>{storage=!storage;packType=0;again('')});
+  const tabs=line('satTabs');
+  divisions.forEach((n,i)=>packButton(tabs,n,()=>{packType=i;again('')},packType===i));
+  const tray=line('tray');
+  for(const k of stock){
+    const b=packButton(tray,'',()=>{selected=k;again('')},selected===k);
+    b.className='slot';
+    b.innerHTML=miniature(k)+'<b>'+purse[key(k)]+'</b><span>'+items[k].name+'</span>';
+    b.setAttribute('aria-label',items[k].name+' × '+purse[key(k)]);
+  }
+  for(let i=stock.length;i<max(8,Math.ceil(stock.length/4)*4);i++)tray.append(document.createElement('i'));
+  const k=selected;
+  if(!k)note(storage?'这里还没存放物品。':packType?'暂未携带这类物品。':'走近路边的果丛就能采摘。靠岸拿竿，起跳后再按跳跃展开风筝翼。');
+  else{
+    const {name,value}=items[k],n=purse[key(k)],fish=catches.find(f=>f[0]===k);
+    const uses={wood:'搭屋、长椅与湖边风门',sand:'搭屋、风门与气囊',seed:'在风车村小院播种',wheat:'烘焙或搓成鱼饵',berry:'喂小杏、做果酱、随时补充体力',truffle:'与金麦一起烤松露派',bait:'装上后每次抛竿消耗一份',pearl:'加固气囊或寄售',disc:'打捞出的沉星遗物'};
+    const detail=line('detail');
+    detail.innerHTML='<strong>'+name+'</strong>　◇ '+value+' / 件<small>'+(fish?fish[5]+' · 最重 '+purse['max'+k]+' 克':uses[k]||(dishes.includes(k)?'恢复全部体力 · 奔跑攀爬消耗减半 90 秒':'收藏或寄售'))+'</small>';
+    const row=line('satOps');
+    const op=(t,delta,msg,extra,after)=>packButton(row,t,()=>{
+      if(!exchange(delta,extra))return again('请检查材料和背包余量');
+      after?.();again(msg);
+    });
+    const crate='box_'+k;
+    if(storage)op('取回一件',{[crate]:-1,[k]:1},'已取回'+name);
+    else{
+      if(dishes.includes(k)||k==='berry')op('食用',{[k]:-1},'吃掉了'+name,{},()=>{
+        if(k==='berry')s.energy=min(1,s.energy+.32);else{s.energy=1;fed=90}
+      });
+      if(fish){
+        op('炖鱼汤',{[k]:-1,soup:1},'浓汤出锅');
+        if(['mullet','bream','ray'].includes(k))op('加金麦炙烤',{[k]:-1,wheat:-1,grill:1},'炙海鱼出炉');
+      }
+      if(k==='bait')op(purse.hook?'卸下鱼饵':'装上鱼饵',{},'钓具已调整',{hook:1-purse.hook});
+      if(k==='wheat')op('制饵 ×3',{wheat:-1,bait:3},'搓好麦香饵');
+      for(const [dish,,cost] of meals)if(cost[k])op('做'+items[dish].name,{...cost,[dish]:1},'做好了'+items[dish].name);
+      if(home)op('存一件',{[k]:-1,[crate]:1},'已放入仓箱');
+      op('卖一件 +'+value,{[k]:-1,coins:value},'已寄售'+name);
+      if(n>1)op('全部寄售 +'+n*value,{[k]:-n,coins:n*value},'已寄售 '+n+' 件');
+    }
+  }
+  const bar=line('satOps');
+  packButton(bar,'买卖与扩容',()=>showBook(stallsBook));
+  packButton(bar,'鱼谱 '+catches.filter(([k])=>purse['max'+k]).length+'/'+catches.length,()=>showBook(fishing));
+  packButton(bar,'食谱与委托',()=>showBook(hearthBook));
+}

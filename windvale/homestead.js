@@ -13,9 +13,14 @@ const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
   note('物资　'+stock());
   if(!near){note('到小院后可动工。木料可在行囊采购或采集。');return}
   if(!purse.cabin){
-    entry('搭建木屋 · 2 木 + 1 砂',()=>trade({wood:-2,sand:-1},'木屋落成',{cabin:1}));
+    entry('搭建木屋 · 2 木 + 1 砂',()=>{
+      if(!exchange({wood:-2,sand:-1},{cabin:1}))return again('需要两份香杉木与一份晶砂');
+      if(cabinWall(s.x,s.z))arrive(plot.x,plot.z+3.42);
+      again('木屋落成');
+    });
     return;
   }
+  entry('整理仓箱',()=>{storage=true;packType=0;showBook(-2)});
   if(!purse.seat)entry('制作长椅 · 1 木',()=>trade({wood:-1},'已放在廊前',{seat:1}));
   else entry('挪动长椅 · '+['廊前','西窗','田边'][purse.seat-1],()=>trade({},'换个角度看看',{seat:1+purse.seat%3}));
   if(!purse.crop){
@@ -63,7 +68,9 @@ function makeCabin(){
     crop.orb(x+.12,.69,z,.092,.22,.09,0xffbe46);
   }
   const house=g.mesh(scene);house.position.set(plot.x,base,plot.z);
-  return [house,chair.mesh(scene),crop.mesh(scene)];
+  const dirt=batch();
+  for(let j=-2;j<=2;j++)dirt.box(0,-.02,j*.38,2.25,.19,.32,0x905236);
+  return [house,chair.mesh(scene),crop.mesh(scene),dirt.mesh(scene)];
 }
 function cabinWall(x,z){
   return purse.cabin&&abs(x-plot.x)<2.67&&abs(z-plot.z)<2.32&&s.y<bed(plot.x,plot.z)+4.6;
@@ -84,12 +91,13 @@ events.push({
       return;
     }
     estate??=makeCabin();
-    const [house,seat,plant]=estate;
+    const [house,seat,plant,field]=estate;field.visible=true;
     house.visible=true;seat.visible=!!purse.seat;plant.visible=!!purse.crop;
     const [dx,dz]=[[0,0],[-1.7,3.2],[-3.6,1],[2.8,4]][purse.seat];
     const x=plot.x+dx,z=plot.z+dz;
     seat.position.set(x,bed(x,z),z);
     plant.position.set(plot.x+3.7,bed(plot.x+3.7,plot.z+1),plot.z+1);
+    field.position.copy(plant.position);
     plant.scale.y=.14+.017*purse.crop;
   },
   reset(){seasonTime=0}

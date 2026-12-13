@@ -104,12 +104,18 @@ function again(text){showBook(bookPage,text)}
 function pageOf(id=-1,text=''){
   bookPage=id;
   const page=chapters[id];
-  label('bookTitle',page?.title||'行旅 · 行囊');
+  label('bookTitle',page?.title||(id===-2?'旅人的背包':'旅记 · 地点与挑战'));
+  const tabs=el('folio');tabs.replaceChildren();
+  packButton(tabs,'背包',()=>showBook(-2),id===-2);
+  packButton(tabs,'旅记',()=>showBook(),id===-1);
+  if(trip)packButton(tabs,'当前活动',()=>showBook(trip.id),id===trip.id);
   label('balance','◇ '+purse.coins+' 枚风币'+(locked||volatile?' · 仅本次有效':''));
   el('entries').replaceChildren();
   label('bookNote',text);
+  if(id===-2)return inventory();
   if(page){
     entry('‹  全部玩法',()=>showBook(),'indexLink');
+    if(!trip)guideEntry(id);
     page.render();
     if(trip?.id===id)entry('结束本次活动',abandon);
   }else{

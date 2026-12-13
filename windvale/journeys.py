@@ -134,7 +134,8 @@ run="""async (code)=>{
  const open=i=>{
    if(!$('panel').hidden)$('close').click();
    $('bag').click();
-   if(!$('entries').querySelector('.tile'))press('全部玩法');
+   if($('folio'))$('folio').children[1].click();
+   else if(!$('entries').querySelector('.tile'))press('全部玩法');
    $('entries').querySelectorAll('.tile')[i].click();
  };
  const act=()=>wv.action(),leave=()=>$('close').click();
@@ -146,10 +147,129 @@ run="""async (code)=>{
  eval(code);
  return [p.coins,image];
 }"""
+# Real free travel from the default spawn, before any chapter shortcuts.
+# The coast and the high stream are separately placed fixtures; no fishing
+# calls, inventory changes or reward writes are injected into the game.
+walkabout="""
+const main=()=>!$('action').hidden?$('action').textContent:'';
+const interact=t=>{
+ const btn=['action','extra'].map($).find(b=>!b.hidden&&b.textContent.includes(t));
+ ok(btn,'local '+t+' / '+main()+' / '+$('extra').textContent);btn.click();
+};
+const at=(x,z)=>{wv.place({x,z:z-3.6});tick(.05)};
+ok(!trip()&&$('panel').hidden,'world');
+walk('KeyW',.95);interact('红果');
+ok(!trip()&&p.berry===2&&!main().includes('红果'),'wild berry');
+walk('KeyW',.55);interact('晶砂');interact('香杉木');
+ok(p.wood===2&&p.sand===2&&!trip(),'along road');
+go({x:-10,z:9},1.15);tick(.1);
+const catchFish=(name,k)=>{
+ const x=s.x,z=s.z,spot=wv.shoreCast();
+ interact(name);
+ ok(trip()?.id===2&&s.x===x&&s.z===z,'no warp');
+ act();tick(.19);act();
+ for(let j=0;j<50&&trip().phase===2;j++)tick(.1);
+ ok(trip().phase===3,'hook');act();
+ for(let j=0;j<220&&trip().phase===4;j++){if(trip().tension<.5)act();tick(.1)}
+ ok(trip().phase===5&&p[k]===1&&p['max'+k],'fish '+k);
+ wv.jump();ok(!trip()&&!s.fishing,'stow');
+ return spot;
+};
+catchFish('湖钓','dace');
+ok($('panel').hidden,'no menu');
+at(-15.5,-69);const pool=catchFish('溪钓','loach');ok(pool.y>10&&pool.kind===2,'stream level');
+at(0,125);const sea=catchFish('海钓','mullet');
+ok(Math.cos(sea.a)<0&&sea.kind===1,'facing sea');
+interact('海钓');walk('KeyW',.12);ok(!trip()&&!s.fishing,'walk away');
+at(1.24,49.6);ok(!main().includes('红果'),'cooldown');
+tick(80);interact('红果');ok(p.berry===4,'regrow');
+$('bag').click();ok($('entries').querySelectorAll('.slot').length>=6,'slots');
+press('红果');press('做果酱');press('银线鲦');press('炖鱼汤');
+ok(p.jam&&p.soup&&!p.dace&&p.berry===2,'craft');
+leave();
+at(-13,22);interact('地基');press('搭建');leave();
+ok(p.cabin&&!p.wood,'cabin');
+$('bag').click();press('果酱');press('存一件');press('打开仓箱');
+ok(!p.jam&&p.box_jam,'store');press('取回一件');ok(p.jam&&!p.box_jam,'take');
+press('查看背包');leave();
+at(-16.6,22.2);interact('开摊');press('上桌');ok(!p.suppers&&p.soup,'no partial');leave();
+at(-13,22);interact('打理');press('买麦种');leave();
+at(-9.3,20);interact('播种');ok(p.crop===1,'field sow');
+interact('施肥');tick(41);interact('收割');ok(p.wheat===3&&!p.crop,'field harvest');
+$('bag').click();press('金麦');press('做麦香面包');leave();
+at(-16.6,22.2);interact('开摊');press('上桌');ok(p.suppers===1&&!p.soup&&!p.loaf&&p.coins===46,'sell meal');leave();
+at(-8,8.3);interact('架梁');ok(!p.spire,'no wood');
+at(0,52);wv.jump();wv.jump();walk('KeyW',.1);
+ok(s.glide,'take off');wv.jump();tick(1);
+at(0,52);wv.jump();wv.jump();s.y+=30;
+key('ShiftLeft',true);tick(1.23);key('ShiftLeft',false);
+ok(s.airspeed>16&&s.vy< -5,'dive');tick(.43);
+ok(s.vy>0,'flare '+s.vy);
+const start=s.course;wv.steer(.9);tick(.8);wv.steer(0,-1);tick(.85);wv.steer(0);
+ok(s.course-start>.8&&s.airspeed<8,'steer and brake');
+at(4.4,48.2);interact('试飞');ok(s.glide&&trip().id===0,'launch');tick(8.9);
+ok(p.best0>0,'local race '+trip()?.result);
+at(-4.6,45.5);interact('读残卷');ok(trip().id===3&&s.x===-4.6,'chart');
+at(-13.6,7.9);interact('出航');ok(trip().id===8,'ferry');
+wv.lakeTrip(true);tick(.03);interact('潜探');ok(trip()?.id===9,'seal start');
+"""
+
+def free_views(d,record):
+    tag=release.replace('.','')
+    d.set_viewport_size({'width':393,'height':852})
+    d.wait_for_function('Math.abs(wv.camera.aspect-393/852)<.001')
+    def picture(name):
+        if not record:return
+        assert d.evaluate('Math.abs(wv.camera.aspect-393/852)<.001&&wv.camera.fov===61')
+        dest=root/'views'/f'field-{name}-{tag}.webp'
+        subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','95',str(dest)],input=d.screenshot(),check=True)
+    def step(t):
+        d.keyboard.down('w')
+        d.evaluate('n=>{wv.advance(n);wv.frame(.025)}',t)
+        d.keyboard.up('w')
+    step(.78)
+    assert '红果' in d.locator('#action').inner_text()
+    picture('path')
+    d.locator('#action').tap()
+    step(.69)
+    d.locator('#action').tap()
+    d.locator('#action').tap()
+    assert d.evaluate('wv.purse.berry===2&&wv.purse.sand===2&&wv.purse.wood===2')
+    d.evaluate(run,"go({x:-10,z:9},1.15);tick(.1);frame(.04)")
+    button=d.locator('main button:visible',has_text='湖钓')
+    button.tap()
+    d.locator('#action').tap()
+    d.evaluate('wv.advance(.62)')
+    d.locator('#action').tap()
+    d.evaluate("wv.advance(.74);wv.traveller.pose(wv.s,1);wv.frame(.04)")
+    assert d.evaluate('wv.trip.phase===2')
+    picture('lake')
+    d.evaluate(run,"""for(let i=0;i<60&&trip().phase===2;i++)tick(.08);
+      act();for(let j=0;j<230&&trip().phase===4;j++){if(trip().tension<.5)act();tick(.1)}
+      ok(trip().phase===5&&p.trout,'trout');wv.jump();frame(.04)""")
+    d.locator('#bag').tap()
+    d.locator('.slot',has_text='霞鳍鳟').tap()
+    assert d.locator('.detail').is_visible()
+    picture('bag')
+    d.locator('#close').tap()
+
 def verify(d,base,n,gl,record):
     errors=[]
     d.on('pageerror',lambda e:errors.append(str(e)))
     d.on('console',lambda m:errors.append(m.text[:350]) if m.type=='error' else None)
+    if record or '--touch' in sys.argv or '--field' in sys.argv:
+        target=d.viewport_size
+        d.set_viewport_size({'width':393,'height':852})
+        d.goto(base+'?inspect'+('&backend=webgl2' if gl else ''))
+        d.wait_for_function('window.wv',timeout=160000)
+        assert d.evaluate('!wv.save.mask&&!!wv.renderer.isWebGPU')==(not gl)
+        assert d.evaluate('!wv.save.mask')
+        free_views(d,record or '--field' in sys.argv)
+        assert not errors,errors
+        print('PASS fresh touch route',flush=True)
+        if '--field' in sys.argv:return
+        d.evaluate("localStorage.removeItem('windvale-voyage')")
+        d.set_viewport_size(target)
     d.add_init_script("if(!localStorage.getItem('windvale-0.1-bells'))localStorage.setItem('windvale-0.1-bells',JSON.stringify({mask:3}))")
     d.goto(base+'?inspect'+('&backend=webgl2' if gl else ''))
     def ready():
@@ -159,6 +279,11 @@ def verify(d,base,n,gl,record):
         assert d.evaluate('wv.save.mask===3')
         assert '0.1.'+str(n) in d.title()
     ready()
+    if n>=37:
+        d.evaluate(run,walkabout)
+        print('PASS free roam, catch, satchel, cabin and wing',flush=True)
+        d.evaluate("localStorage.removeItem('windvale-voyage')")
+        d.reload();ready()
     for i,case in cases.items():
         if i>n:break
         if record:
@@ -180,16 +305,21 @@ def verify(d,base,n,gl,record):
         for width,height in ((393,852),(852,393)):
             d.set_viewport_size({'width':width,'height':height})
             d.locator('#bag').tap()
+            assert d.locator('#entries .slot').count()>0
+            assert d.evaluate("document.querySelector('#panel article').scrollWidth<=document.querySelector('#panel article').clientWidth")
+            d.locator('#folio button').nth(1).tap()
             assert d.locator('#entries .tile').count()==10
             assert d.evaluate("document.querySelector('#panel article').scrollWidth<=document.querySelector('#panel article').clientWidth")
             d.locator('#entries .tile').last.tap()
             assert d.locator('#bookTitle').text_content()=='沉没的文明'
             d.locator('#close').tap()
         d.keyboard.press('b')
+        d.locator('#folio button').nth(1).tap()
         d.locator('#entries .tile').first.tap()
         d.locator('#entries .on').first.tap()
         assert d.evaluate('wv.s.glide&&wv.trip.id===0')
         d.locator('#bag').tap()
+        d.locator('#folio button').nth(2).tap()
         d.get_by_text('结束本次活动',exact=True).tap()
         assert d.evaluate('!wv.trip')
     d.evaluate("document.querySelector('#settings').click();document.querySelector('#reset').click();document.querySelector('#reset').click()")

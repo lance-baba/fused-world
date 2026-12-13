@@ -24,16 +24,17 @@ function makeGate(){
   return [foundation,beam,light].map(g=>{const m=g.mesh(scene);m.position.set(windGate.x,y,windGate.z);return m});
 }
 events.push({draw(){
-  if(distanceTo(windGate)>44||(!purse.spire&&trip?.id!==restoration)){
+  if(distanceTo(windGate)>44||(!purse.spire&&trip?.id!==restoration&&distanceTo(windGate)>18)){
     if(ruins)ruins.forEach(m=>m.visible=false);
     return;
   }
   ruins??=makeGate();
+  ruins[0].scale.y=purse.spire?1:.46;
   ruins.forEach((m,j)=>m.visible=j<=purse.spire);
   ruins[2].position.z=windGate.z+sin(s.time*2)*.07;
 }});
-function siteTrip(){
-  arrive(windGate.x,windGate.z+4.4);
+function siteTrip(local=false){
+  if(!local)arrive(windGate.x,windGate.z+4.4);
   const close=()=>!s.air&&!s.swimming&&distanceTo(windGate)<2.1;
   return {id:restoration,
     hud(){

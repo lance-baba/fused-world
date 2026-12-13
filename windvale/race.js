@@ -21,10 +21,13 @@ const racing=chapter('追风者','穿环 · 竞速',()=>{
   });
   note('首次完赛每条路线奖励 15 风币，重飞可追逐最佳残影。');
 });
-function startCircuit(i){
+function startCircuit(i,local=false){
   const c=circuits[i],best='best'+i,path='trail'+i,ghost=purse[path];
-  arrive(c.x,c.z);
-  s.y=c.y;s.air=s.glide=true;s.vy=-1.5;pitch=.185;
+  if(!local){arrive(c.x,c.z);s.y=c.y}
+  else{stopTrail();s.y+=.16;s.energy=1;exhausted=false;s.face=yaw=Math.atan2(c.x-s.x,s.z-c.z);sound.cue('stone')}
+  const startX=s.x,startZ=s.z,startY=s.y,span=hypot(c.x-s.x,s.z-c.z);
+  let lift=local?1.55:0;
+  s.air=s.glide=true;s.vy=-1.5;pitch=.185;
   if(!flags){
     const g=batch();
     g.ring(0,0,0,1,.026,0xffba38,0,36);
@@ -43,7 +46,7 @@ function startCircuit(i){
     const a=gates[k];m.visible=!!a;
     if(a){m.position.set(a.x,a.y,a.z);m.scale.setScalar(c.r)}
   });
-  let t=0,k=0,boost=0,energy=0,trace=[],result='';
+  let t=0,k=0,boost=0,energy=0,trace=[],result='',sink=-1.52;
   function finish(won){
     if(result)return;
     if(won){
@@ -61,15 +64,24 @@ function startCircuit(i){
   return {id:racing,gates,get result(){return result},
     fly(dt,x,dive){
       if(result)return;
+      if(lift>0){
+        const phase=1-lift/1.55;
+        const rate=(phase<.5?4*phase:4*(1-phase))/1.55;
+        yaw=Math.atan2(c.x-startX,startZ-c.z);
+        pitch=mix(.07,.185,phase);
+        return {speed:span*rate,sink:(c.y-startY)*rate};
+      }
+
       yaw=mix(yaw,clamp(x,-1,1)*.68,1-exp(-6*dt));
       energy=clamp(energy+(dive?1:-.9)*dt,0,1);
       boost=max(0,boost-dt);
-      const sink=dive?-4.8:energy>.08?2.25:-1.52;
+      sink=mix(sink,dive?-4.8:energy>.08?2.25:-1.52,1-exp(-dt*11));
       pitch=mix(pitch,dive?.34:.17,dt*5);
-      return {speed:12+4.1*energy+boost*4.5,sink};
+      return {speed:12+4.1*energy+boost*4.5,sink,dip:clamp((-sink-1.52)/3.28,0,1),flare:max(0,sink/2.25)};
     },
     step(dt){
       if(result)return;
+      if(lift>0){lift=max(0,lift-dt);if(!lift){yaw=0;local=false}return}
       t+=dt;
       if(!s.glide||t>=25)return finish(false);
       if(t>=trace.length*.1)trace.push([s.x,s.y,s.z].map(v=>Math.round(v*100)/100));
@@ -89,6 +101,7 @@ function startCircuit(i){
       shade.position.y+=1.5;
     },
     hud(){
+      if(lift>0){label('goal','乘风 · 准备穿环');label('jumpLabel','重飞');return ''}
       label('goal',result||'追风　'+k+'/'+gates.length+' · '+t.toFixed(2)+' s');
       if(!result){
         pointTo(gates[k],'风环');label('runLabel','俯冲');label('jumpLabel','重飞');
@@ -100,4 +113,27 @@ function startCircuit(i){
     act(){if(result)travel(()=>startCircuit(i))},
     stop(){flags.forEach(m=>m.visible=false);shade.visible=false}
   };
+}
+
+// The free wing steers continuously. Camera orbit is a target heading,
+// never an instant change to the direction of travel.
+function clearSoar(){
+  s.airspeed=10.6;s.roll=s.dip=s.flare=s.brake=s.reserve=0;s.course=null;
+}
+function soar(dt,x,z,dive){
+  if(s.course==null)s.course=s.face;
+  const input=abs(x)<.08?0:clamp(x,-1,1);
+  s.roll=mix(s.roll,input,1-exp(-dt*7.6));
+  yaw+=s.roll*dt*1.91*(1-.25*s.dip);
+  s.course=steer(s.course,yaw,dt*(2.72-.76*s.dip));
+  const clearance=s.y-max(0,bed(s.x,s.z));
+  const diving=dive&&clearance>1.7&&!(s.tailwind>0);
+  s.brake=mix(s.brake,clamp(-z,0,1),1-exp(-dt*5.3));
+  s.dip=mix(s.dip,diving?sstepGL(1.7,5,clearance):0,1-exp(-dt*(diving?5.8:10)));
+  // A pull-up can only spend speed earned by actually descending.
+  if(diving&&s.vy<0)s.reserve=min(1,s.reserve-dt*s.vy*.18);
+  s.flare=mix(s.flare,diving?0:s.reserve,1-exp(-dt*10));
+  if(!diving)s.reserve=max(0,s.reserve-dt*.94);
+  const target=10.6+9.5*s.dip+max(0,z)*1.4-5.2*s.brake-.63*abs(s.roll);
+  s.airspeed=mix(s.airspeed,target,1-exp(-dt*(diving?2.55:s.brake>.3?4.7:1.72)));
 }

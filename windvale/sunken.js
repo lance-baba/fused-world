@@ -54,9 +54,10 @@ function ancientCourt(){
   });
   return {court:stone(g),lights};
 }
-function salvage(){
+function salvage(local=false){
   if(packLoad()>=packLimit()){showBook(stallsBook,'请先腾出一个空位');return}
-  lakeTrip(true);prepareLake();
+  if(!local)lakeTrip(true);
+  prepareLake();
   sanctuary??=ancientCourt();
   const {lights,court}=sanctuary;
   court.visible=true;lights.forEach((m,i)=>m.visible=!i);

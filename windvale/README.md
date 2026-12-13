@@ -1,15 +1,23 @@
-# 风铃群岛 Windvale · v0.1.36
+# 风铃群岛 Windvale · v0.1.37
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0136) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0136.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.36.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.36.zip)
+[自由探索](https://lance-baba.github.io/fused-world/windvale/?v=0137) · [对比与实景](https://lance-baba.github.io/fused-world/windvale/compare-0137.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.37.zip) · [源码包](https://lance-baba.github.io/fused-world/windvale/source-0.1.37.zip)
+
+## v0.1.37 沿途生活
+
+从启程坡往前走，靠近果丛、木料和晶簇会出现交互。E 使用主提示，F 使用同时出现的第二个提示。走到可达水边直接拿竿，按动作蓄力、抛竿、提竿和收线。移动或按跳跃收竿。左摇杆左右转向，空中按住疾跑俯冲，松开回升，后拉减速。原有玩法捷径保留在背包的「旅记」里。手机点右上背包，键盘按 B。
+
+拿到木料和晶砂后，向西北去村东小院。搭屋后可以在背包存取物品，在屋旁田地播种。麦子能制饵或烘焙，鱼获可炖汤，在食摊搭配面包卖给客人。食摊升级需要木料，挂灯要用外岛潮珀。地图里有位置图例。
+
+主线和成长档沿用原站点浏览器存储，清档前仍需两次确认。避免同时开启多个存档页。历史版本只作回退，回退时建议使用独立浏览器环境。
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
 
-## 从哪里开始
+## v0.1.36 历史用法与变更
 
 [直接打开追风者](https://lance-baba.github.io/fused-world/windvale/?v=0136&play=27) · [十章与历史下载](https://lance-baba.github.io/fused-world/windvale/compare-0136.html#tour) · [基准版](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.26.zip)
 
 - 自由探索不需要接任务。按 B 或点右上角行囊。活动中再点行囊可以暂停、查看说明，或从「全部玩法」去买卖、做饭。另开活动或传送会放弃当前活动的临时目标和货物。按 E 或点屏幕提示操作，移动沿用摇杆或 WASD。
-- 先试晴岬顺风，第一次通关有 15 枚风币。接着去林间采集，资源足够建屋、种麦和结识小杏。田地按前台游戏时间生长。仓库、家具自由旋转和离线挂机尚未开放，小屋是外景和院落。
+- 先试晴岬顺风，第一次通关有 15 枚风币。接着去林间采集，资源足够建屋、种麦和结识小杏。田地按前台游戏时间生长。当时尚未提供仓库、家具自由旋转和离线挂机，小屋是外景和院落。
 - 钓获按品种保存数量和最大重量，钓鱼使用独立鱼口判定。自由潜水没有时间限制。外岛远征、沉星回收仅在成功返航或出水时结算。时间按游戏模拟步长推进，非联网计时或排行榜。
 - 主线和成长保存在同一浏览器、同一站点的两份本地记录中。禁用站点存储时无法跨刷新保留。不要同时在两个页面写同一份进度。重新启程二次确认会清除两份进度。旧版不会识别后加玩法，回退建议在独立站点或浏览器环境中试用。
 - 版本号作为 play 参数的整数尾号（27 至 36）只负责打开当前版本的章节，历史版本从阶段包解压运行。完整验收页归档原始数据和实景。若使用源码压缩包，需要补齐参考版本游戏包才能复跑旧版对比。

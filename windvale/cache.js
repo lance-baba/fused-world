@@ -28,9 +28,9 @@ const hunting=chapter('遗失的藏宝图','谜语 · 藏品',()=>{
   if(trip?.id!==hunting)entry('前往石阵',()=>travel(()=>seekGem(map)),'on');
   note('已发现　'+jewels.map((n,i)=>purse.pattern&1<<i?n:'？').join('　'));
 });
-function seekGem(map){
+function seekGem(map,local=false){
   const {x,z,order,dx,prize}=map;
-  arrive(x,z+2);
+  if(!local)arrive(x,z+2);
   puzzle??={pillars:riddles.map(([, ,c])=>{
     const g=batch();
     g.lathe(0,0,0,[[-.5,.47],[.18,.39],[.29,.25],[1,.29],[1.12,.42]],6,0x606d68);

@@ -744,7 +744,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false){
       .936-.15*s.land-m*(.044+.018*run)-step*(.019+.031*run):.936-.058*swing*swing-.125*s.land;
     rig.position.y+=(height-rig.position.y)*(walk&&m>.2?1:follow);
     rig.position.z+=((climb?.52-.9*sin(tilt):0)-rig.position.z)*follow;
-    rot(rig,swim?mix(-.69-.4*m,-1.34-.16*m+(s.tilt||0),sstepGL(0,1.4,s.depth||0)):s.glide?-.072+(s.draft?.078*sin(t*2.3):0):climb?-tilt:0,0,-turn*(s.glide?.31:.104));
+    rot(rig,swim?mix(-.69-.4*m,-1.34-.16*m+(s.tilt||0),sstepGL(0,1.4,s.depth||0)):s.glide?-.072-.21*(s.dip||0)+.12*(s.flare||0)+(s.draft?.078*sin(t*2.3):0):climb?-tilt:0,0,-turn*(s.glide?.31:.104));
     body.position.y=.004*sin(t*2);
     const ease=!swim&&!air&&!a?1-m:0;
     const work=s.work||0;

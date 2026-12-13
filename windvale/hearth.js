@@ -14,6 +14,7 @@ function serviceOrder(){
 }
 let fed=0;
 const hearthBook=chapter('群岛生活','料理 · 村民',()=>{
+  if(distanceTo(kitchen)<3)marketStove();
   note('随身　'+stock());
   const {meal,guest,value}=serviceOrder();
   note('穗禾 ♥ '+purse.farmer+'　陶伯 ♥ '+purse.potter+'　·　已送 '+purse.orders+' 单');
@@ -29,9 +30,9 @@ const hearthBook=chapter('群岛生活','料理 · 村民',()=>{
   });
   if(fed>0)note('料理效果还剩 '+Math.ceil(fed)+' 秒');
 });
-function delivery(){
+function delivery(local=false){
   const {meal,guest,key,value}=serviceOrder();
-  arrive(guest.x,guest.z+4.1);
+  if(!local)arrive(guest.x,guest.z+4.1);
   const near=()=>!s.air&&hypot(s.x-guest.x,s.y-guest.y,s.z-guest.z)<2.75;
   return {id:hearthBook,
     hud(){
@@ -47,3 +48,16 @@ function delivery(){
   };
 }
 events.push({step(dt){if(fed>0)fed=max(0,fed-dt)},reset(){fed=0}});
+// A catch can be sold raw, cooked for a neighbour, or paired with the harvest.
+function marketStove(){
+  note('小院食摊 · 已招待 '+purse.suppers+' 桌　'+['篝火','木台','灯火夜市'][purse.counter]);
+  if(purse.counter<2)entry(purse.counter?'悬灯 · 潮珀与 20 币':'搭台 · 2 木与 12 币',()=>
+    trade(purse.counter?{amber:-1,coins:-20}:{wood:-2,coins:-12},'食摊已升级',{counter:purse.counter+1}));
+  const main=['soup','grill','pie'][purse.suppers%3],side=purse.suppers%2?'jam':'loaf';
+  const pay=items[main].value+items[side].value+12+8*purse.counter+(dusk?7:0);
+  entry('上桌 · '+items[main].name+' + '+items[side].name+'　+'+pay+' 币',()=>{
+    if(!exchange({[main]:-1,[side]:-1,coins:pay},{suppers:purse.suppers+1}))return again('还缺菜品 · 在背包选中食材加工');
+    ringBell(1);again('客人吃得很满意 · +'+pay+' 风币');
+  });
+  note('黄昏加赏 7 币。用海鱼和金麦做炙海鱼，任意鱼能做汤。');
+}

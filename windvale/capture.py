@@ -45,7 +45,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
                     js('''index=>{
                       document.querySelector('#bag').click();
                       const list=()=>document.querySelectorAll('#entries .tile');
-                      if(!list().length)document.querySelector('#entries .indexLink').click();
+                      if(!list().length)document.querySelectorAll('#folio button')[1].click();
                       list()[index].click();
                       document.querySelector('#entries .on').click();
                       wv.renderer.resetHistory();

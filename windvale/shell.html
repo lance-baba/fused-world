@@ -83,8 +83,8 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 #still{width:100%;height:100%;min-height:0;min-width:0;object-fit:contain;touch-action:auto;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 #print span{margin:0 9px;color:#cde3d8;white-space:nowrap;font-size:12px}
 #compose{color:var(--gold);margin:0 0 12px}
-#waterBook,#deep,#lane,#journal{margin:12px 0;border-block:1px solid #ffdb842f}
-#waterBook summary,#deep summary,#lane summary,#journal summary{cursor:pointer;padding:12px 4px;color:var(--gold)}
+#places,#waterBook,#deep,#lane,#journal{margin:12px 0;border-block:1px solid #ffdb842f}
+#places summary,#waterBook summary,#deep summary,#lane summary,#journal summary{cursor:pointer;padding:12px 4px;color:var(--gold)}
 #pages section{border-top:1px solid #ffdb842f;padding:12px 0}
 #pages .entry{display:flex;gap:14px;align-items:center;font-size:13px;line-height:1.8}
 .entry b{font-size:17px;letter-spacing:2px}
@@ -103,6 +103,40 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 #bookPage .tile:hover{border-color:var(--gold)}
 #bookPage .on{font-weight:600}
 @media(max-width:390px){#entries .tile{font-size:15px;padding-inline:9px}.tile small{font-size:12px}}
+#bookTitle{margin-bottom:4px}
+#folio,.satTabs,.satOps,.satHead{display:flex;align-items:center;gap:6px}
+#folio{margin:14px 0 8px;border-block:1px solid #f5cf802b}
+#folio button,.satTabs button,.satOps button,.satHead button{flex:1;min-height:44px;font-size:14px;color:#bcd9cb}
+#folio button[aria-pressed=true]{color:#ffe6a8;box-shadow:inset 0 -2px #ffda84}
+#entries .satHead{font:600 16px serif;justify-content:space-between;color:#ffe8b6;min-height:40px}
+#entries .satHead button{flex:0 0 auto;color:#80ead6}
+#entries .satTabs button,#entries .satOps button{padding:4px 2px;text-align:center}
+.satTabs button[aria-pressed=true]{color:#163e40;background:#f2d491;border-radius:20px}
+.tray{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.tray i,#entries .slot{background:linear-gradient(145deg,#21484a,#143437);border:1px solid #b7ddc633;border-radius:9px;aspect-ratio:1/1.09;position:relative;display:grid;place-content:center;justify-items:center;padding:0;font-size:12px}
+.tray i{background:#071f273b;border:1px solid #bbd9c51c}
+#entries .slot[aria-pressed=true]{background:radial-gradient(#706043,#264541);border-color:#ffd589;box-shadow:inset 0 0 0 2px #e8b85133;color:#fff1bb}
+.slot b{position:absolute;right:5px;top:3px;font:600 12px system-ui;text-shadow:0 1px 3px #142624}
+.slot svg{width:clamp(28px,10vw,41px);height:auto;stroke:#ffebbf;stroke-width:1.35;filter:drop-shadow(0 3px 2px #001a2266);margin-bottom:3px}
+.detail{margin:16px 0 9px;font-size:13px;color:#ebd196}
+.detail strong{font:600 18px serif;color:#ffedc6}
+.detail small{display:block;font-size:13px;margin-top:4px}
+.satOps{flex-wrap:wrap;margin-top:12px}
+#entries .satOps button{border:1px solid #87c7af66;border-radius:8px;flex:1 0 29%;font-size:13px}
+#entries .satOps button:first-child{color:#ffdf99;background:#f5d1850b}
+#entries .satOps:last-child{border-top:1px solid #93c7ac38;padding-top:10px}
+#entries .satOps:last-child button{background:none;color:#a3daca;border:0}
+#extra{position:absolute;bottom:calc(var(--b) + 186px);left:50%;transform:translateX(-50%);background:#102f35d9;border:1px solid #b7ddc693;border-radius:24px;padding:10px 18px;color:#cbffe4;font-size:14px;min-height:44px}
+#action{min-height:44px}
+#meter{bottom:calc(var(--b) + 103px);width:min(40vw,245px)}
+@media(max-height:470px){#extra{bottom:calc(var(--b) + 97px)}#meter{bottom:calc(var(--b) + 99px)}}
+@media(max-width:360px){article:has(#bookPage:not([hidden])){padding:16px}.tray{gap:4px}#entries .slot{font-size:11px}}
+#action:active,#extra:active{transform:translateX(-50%) scale(.96)}
+#action,#extra{touch-action:none}
+@media(max-width:430px){#goal{max-width:37vw;overflow-wrap:anywhere}}
+.kit{display:flex;gap:10px;margin-top:10px}
+.kit span{flex:1;display:flex;align-items:center;gap:9px;background:#1d4342;color:#ffe4af;font-size:13px;padding:6px 11px;border-radius:7px}
+.kit svg{width:36px;height:35px}
 </style></head><body>
 <svg style="position:absolute;width:0;height:0"><defs>
 <symbol id="rose" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15"/><path d="M24 1 29 19 47 24 29 29 24 47 19 29 1 24 19 19Z" fill="#174d51"/><path d="m24 10 3 12 11 2-11 2-3 12-3-12-11-2 11-2Z" fill="currentColor"/><path d="m9 9 4 4m22 22 4 4M9 39l4-4m22-22 4-4"/></symbol>
@@ -111,10 +145,10 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 <main id="hud">
 <button id="quest" aria-label="探索进度"><svg><use href="#rose"/></svg><span><strong>风铃群岛</strong><span id="goal">唤醒风铃　0 / 3</span></span></button>
 <div id="heading"><span id="bearing">↑</span><span id="dest"></span><span id="range"></span></div>
-<div hidden id="meter"></div><nav><button class="circle" id="bag" aria-label="行囊与玩法"><svg viewBox="0 0 24 24"><path d="M9 6V3h6v3M5 10Q5 6 9 6h6q4 0 4 4v10H5ZM5 11h14M10 11v3h4v-3"/></svg></button><button class="circle" id="chart" aria-label="地图"><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg></button><button class="circle" aria-label="设置" id="settings"><svg viewBox="0 0 24 24"><path d="M4 6h10m4 0h2M4 12h2m5 0h9M4 18h11m4 0h1"/><circle cx="16" cy="6" r="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button></nav>
+<div hidden id="meter"></div><nav><button class="circle" id="bag" aria-label="背包与旅记"><svg viewBox="0 0 24 24"><path d="M9 6V3h6v3M5 10Q5 6 9 6h6q4 0 4 4v10H5ZM5 11h14M10 11v3h4v-3"/></svg></button><button class="circle" id="chart" aria-label="地图"><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg></button><button class="circle" aria-label="设置" id="settings"><svg viewBox="0 0 24 24"><path d="M4 6h10m4 0h2M4 12h2m5 0h9M4 18h11m4 0h1"/><circle cx="16" cy="6" r="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button></nav>
 <div id="notice" hidden></div><div id="pad"><div id="knob"></div></div>
 <div id="energy" hidden><div id="stamina"></div></div>
-<button id="rest" hidden></button><button id="action" hidden></button>
+<button id="extra" hidden></button><button id="rest" hidden></button><button id="action" hidden></button>
 <div id="buttons"><button class="circle" id="run"><svg viewBox="0 0 24 24"><circle cx="15" cy="4" r="2"/><path d="m5 12 3-5 5 1 3 5h5M6 21l5-6 3-7m-4 6 5 2 1 5M2 16h5"/></svg><span id="runLabel">疾跑</span></button>
 <button class="circle" id="jump"><svg viewBox="0 0 24 24"><path d="m2 11 10-7 10 7-10 4Zm10-7v11M6 13l6 7 6-7"/></svg><span id="jumpLabel">跳跃</span></button></div>
 </main>
@@ -125,10 +159,11 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 </div>
 <div class="veil" id="panel" hidden><article>
 <button class="close" aria-label="返回" id="close">×</button>
-<section hidden id="bookPage"><h2 id="bookTitle"></h2><small id="balance"></small><div id="bookNote" role="status"></div><div id="entries"></div></section>
+<section hidden id="bookPage"><h2 id="bookTitle"></h2><small id="balance"></small><div id="folio"></div><div id="bookNote" role="status"></div><div id="entries"></div></section>
 <section id="chat" hidden><h2 id="speaker"></h2><p id="words"></p>
 <div class="row"><button id="later">稍后再说</button><button id="reply">告别</button></div></section>
 <section id="atlas"><h2>群岛手记</h2><canvas id="map" width="688" height="555"></canvas>
+<details id="places"><summary>沿途生活 · 地图记号</summary><p>启程坡两侧有试飞旗 ⚑ 和藏宝图 ×。小院 ⌂ 在风车村东侧，旁边是食摊 ♨。往北走能找到渡口 ⚓ 和跨湖风门 ◇。贴近水边拿竿就能钓鱼。背包里的旅记可指引方向。</p></details>
 <details id="waterBook"><summary>青岚湖 · 鱼影石窟</summary><p>浅层的银线鲦总爱结伴。跟着霞鳍鳟往深处游，穿过两排荧石，停下等金纹鲈从岩缝探头。旅拍可以对焦鱼。洞中点上浮会先游向近处洞口，拨动摇杆可接管。</p>
 <div class="row"><button id="pool">浅水观鱼</button><button id="rock">石窟南口</button></div></details>
 <details id="deep"><summary id="rootsTitle">树海下的星河</summary><p id="rootNote"></p>
@@ -144,8 +179,8 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 <button id="clear">晴朗</button><button id="fog">山雾</button><button id="rain">阵雨</button><button id="auto">自动</button></div>
 <div class="row"><button hidden id="fine"></button><button hidden id="taa"></button></div>
 <button class="wide" id="compose">定格旅拍</button>
-<p>左侧摇杆移动，按住疾跑加速。拖动画面环视，双指缩放。游到深水点下潜，按住深潜继续下沉，松开悬停，抬头前游可升高，点上浮返回。键盘用空格下潜或上浮，Shift 深潜。朝陡坡前进可攀爬，空中再按跳跃展开风筝翼。滑翔和攀爬消耗体力，平地休息即可恢复。风车旁有金色飞絮，展开翼穿过它们就能借风升高。</p>
-<p>键盘 WASD 移动，Shift 疾跑，空格跳跃或滑翔，E 敲铃，M 地图，P 定格旅拍，Esc 返回。在已唤醒的塔下再次互动可乘风起飞。地图上可传送到已唤醒的塔。</p>
+<p>左侧摇杆移动，按住疾跑加速。拖动画面环视，双指缩放。游到深水点下潜，按住深潜继续下沉，松开悬停，抬头前游可升高，点上浮返回。键盘用空格下潜或上浮，Shift 深潜。朝陡坡前进可攀爬，空中再按跳跃展开风筝翼。左右盘旋，后拉减速，按住俯冲、松手拉升。滑翔和攀爬消耗体力，平地休息即可恢复。风车旁有金色飞絮，展开翼穿过它们就能借风升高。</p>
+<p>键盘 WASD 移动，Shift 疾跑，空格跳跃或滑翔，E 交互，F 第二个提示，B 背包，M 地图，P 定格旅拍，Esc 返回。在已唤醒的塔下再次互动可乘风起飞。地图上可传送到已唤醒的塔。</p>
 <div class="row"><button id="pacing">帧率 · 智能</button><button id="measure">测帧 · 60 秒</button></div>
 <small>智能模式最高 60 帧。停留 4 秒降至 30 帧，20 秒后降至 20 帧。自动画质持续吃紧时暂限 30 帧。测帧时保持当前分辨率，暂时解除限帧，预热 5 秒后开始统计。结果仅留在本页。</small>
 <p id="testResult" aria-live="polite"></p>

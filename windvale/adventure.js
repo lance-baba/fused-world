@@ -49,7 +49,7 @@ function resize(){
   if(photo){if(!photo.manual)preset(photo.lens);else reframe()}
 }
 function place(p){
-  stopTrip();
+  stopTrip();clearSoar();fieldTarget=null;fieldPrimary=fieldSecondary=false;
   renderer?.clearWake?.();renderer?.resetHistory?.();
   walkingTo=null;
   boom=Infinity;focusLift=track=0;
@@ -77,6 +77,7 @@ function restHere(){
 function action(){
   if(trip&&!paused){trip.act?.();hud();return}
   if(s.air||paused||s.vault)return;
+  if(useField(false))return;
   const rune=stoneHere();
   if(rune>=0){readStone(rune);return}
   if(inGrotto())return;
@@ -207,6 +208,7 @@ function move(dt){
     if(hypot(dx,dz)>.04)s.draft=null;
     else rideWind(s,dt);
   }
+  if(trip?.id===fishing&&hypot(dx,dz)>.24)stopTrip();
   if(trip?.stationary)dx=dz=0;
   const push=clamp(hypot(dx,dz),0,1);
   s.time+=dt;s.land=max(0,s.land-3.84*dt);s.ring=max(0,s.ring-1.43*dt);
@@ -215,12 +217,15 @@ function move(dt){
   const boost=(sprint||k('ShiftLeft')||k('ShiftRight'))&&!exhausted;
   s.running=!!(boost&&push&&!s.air&&!s.swimming);
   const flight=trip?.fly?.(dt,dx,boost);
-  const dir=flight?yaw:s.draft?s.draft.heading:push>.04?yaw+Math.atan2(dx,dz):s.glide?yaw:s.face;
+  const cruising=s.glide&&!s.draft&&!flight;
+  if(cruising)soar(dt,dx,dz,boost);
+  else{clearSoar();if(flight){s.dip=flight.dip||0;s.flare=flight.flare||0}}
+  const dir=cruising?s.course:flight?yaw:s.draft?s.draft.heading:push>.04?yaw+Math.atan2(dx,dz):s.glide?yaw:s.face;
   const turn=Math.atan2(sin(dir-s.face),cos(dir-s.face));
-  s.bank+=(clamp(turn*1.58,-1,1)-s.bank)*(1-exp(-dt*6));
+  s.bank+=(clamp(turn*1.58+s.roll*.73,-1,1)-s.bank)*(1-exp(-dt*6));
   s.face+=turn*(1-exp(-dt*(s.glide?5:17)));
   const x=s.x,z=s.z,prevY=s.y;
-  const speed=flight?flight.speed:s.glide?10.6:s.swimming?3.35:s.running?8.5:4.55;
+  const speed=flight?flight.speed:s.glide?s.airspeed:s.swimming?3.35:s.running?8.5:4.55;
   const travel=dt*speed*(s.glide?1:push);
   let vx=sin(dir)*travel,vz=-cos(dir)*travel;
   if(s.draft){vx=s.draft.px-x;vz=s.draft.pz-z}
@@ -300,6 +305,10 @@ function move(dt){
     const lift=s.glide?risingAir(nx,s.y,nz):0;
     if(flight)s.vy=flight.sink;
     else if(s.tailwind>0&&s.glide){s.tailwind-=dt;s.vy=18}
+    else if(cruising&&!lift){
+      const target=-1.56-5.4*s.dip+4.4*s.flare+.75*s.brake-.37*abs(s.roll);
+      s.vy=mix(s.vy,target,1-exp(-dt*(s.vy>3?1.6:s.flare>.08?8:4.8)));
+    }
     else if(!s.draft)s.vy=clamp(s.vy+dt*((s.glide?-7:-17.2)+lift*36),s.glide?-1.64:-28,s.glide?10:24);
     s.y+=s.vy*dt;
     if(nx< -13&&nz>5&&nz<14)for(const [a,b,h,k] of shopSites){
@@ -326,7 +335,7 @@ function move(dt){
       s.air=s.glide=false;s.vy=0;
     }
   }
-  if(!s.glide)s.tailwind=0;
+  if(!s.glide){s.tailwind=0;clearSoar()}
   s.swimming=!s.air&&ground<-.89;
   if(!s.air)s.y=s.swimming?0:ground;
   if(s.depth||s.diving)swimDepth(dt,ground,boost);
@@ -494,9 +503,9 @@ function view(dt=1/60){
         (1-sstepGL(4.35,6,gap))*(1-sstepGL(1.52,3,abs(tx-q.x)));
     }
   }
-  const angle=yaw-.307*shoulder,elevation=pitch+.12*shoulder-.064*track;
+  const angle=yaw-.307*shoulder,elevation=pitch+.12*shoulder-.064*track+.125*s.dip-.035*s.flare;
   const lead=track*(s.running?.39:.16);
-  const range=d+lead;
+  const range=d+lead+s.dip*.9;
   const dx=-sin(angle)*cos(elevation),dz=cos(angle)*cos(elevation),dy=sin(elevation);
   const limit=viewRange(range,tx,ty,tz,dx,dy,dz);
   boom=limit<boom?limit:mix(boom,limit,1-exp(-dt*5.9));
@@ -511,7 +520,7 @@ function view(dt=1/60){
   const cy=focusY+dy*radius;
   const lensY=s.depth?diveEye(cx,cz,min(cy,max(-.14,3.8-6*s.depth))):max(.34,lensFloor(cx,cz,cy,ty,.32)+.32,cy);
   camera.position.set(cx,lensY,cz);
-  const pan=radius*shoulder*(.105+.292*tight);
+  const pan=s.fishing?min(.58,radius*.128):radius*shoulder*(.105+.292*tight);
   camera.lookAt(tx+cos(angle)*pan,focusY+.22*pan,tz+sin(angle)*pan);
 }
 function label(id,value){const node=el(id);if(node.textContent!==value)node.textContent=value}
@@ -532,7 +541,7 @@ function hud(){
   label('dest',a.title);label('range',Math.round(d)+' m');
   el('bearing').style.transform='rotate('+(Math.atan2(a.x-s.x,s.z-a.z)-yaw)+'rad)';
   el('heading').hidden=cave||inn||hunt||lane&&!walkingTo?true:course?s.z<58.37:onPeak?save.bloom:!s.draft&&guide<0&&save.done&&aim===3&&!followLetter&&!walkingTo;
-  label('runLabel',s.diving?'深潜':'疾跑');
+  label('runLabel',s.diving?'深潜':s.glide?'俯冲':'疾跑');
   label('jumpLabel',s.vault?(s.vault.a.low?'撑越':'攀登'):obstacle()?'翻越':launchReady()?'乘风':s.glide?'收翼':s.air?'滑翔':s.climb?'攀爬':s.swimming?(s.leaveRock?'停下':s.diving?'上浮':'下潜'):'跳跃');
   resident=!s.air&&!s.swimming&&world.people.find(p=>hypot(s.x-p.x,s.z-p.z,s.y-p.y)<2.66);
   const echo=echoHere();
@@ -562,7 +571,7 @@ function hud(){
   el('stamina').style.transform='scaleX('+s.energy+')';
   el('stamina').style.background=exhausted?'#ffad56':'#aeffbb';
   el('notice').hidden=notice<=0;
-  journeyHud();
+  journeyHud();fieldHud();
 }
 let wetLens=0;
 function frame(dt){
@@ -709,7 +718,11 @@ async function start(){
     auto=false;scale=args.get('quality')==='hd'?1:.7;
   }
   resize();window.addEventListener('resize',resize);
+  // Deep links can call hud() immediately. Resolve the ledger first,
+  // then build the resource index once the terrain heights exist.
+  loadPurse();
   world=makeWorld(renderer,scene,save);
+  buildField();
   traveller=makeTraveller(scene,(x,z)=>surface(x,z,s.y));wing=makeWing(scene);sound=createSoundscape();
   for(const m of [traveller.mesh,traveller.contact,wing.mesh,world.chime.halo])m.layers.enable(3);
   traveller.mesh.layers.enable(4);
@@ -726,11 +739,11 @@ async function start(){
   else if(['bread','tea'].includes(args.get('shop')))visitShop(args.get('shop')==='tea'?1:0);
   else if(args.get('ridge')==='1')enterRidge();else if(args.get('wind')==='1'&&save.echo===7)toCourt();else if(args.get('trail')==='1'||args.get('wind')==='1')enterTrail();else place(spawn);
   await prepared;
-  loadPurse();controls(args);traveller.pose(s,1);frame(1/60);
+  controls(args);traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
   const page=Number(args.get('play'))-27;
   if(chapters[page])showBook(page);
-  if(args.has('inspect'))window.wv={steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  if(args.has('inspect'))window.wv={shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();clock.wake(last);clock.submitted(renderer.device?.queue);requestAnimationFrame(loop)}
@@ -801,6 +814,9 @@ function drawMap(){
     const p=world.people[save.letter];
     label('✉',px(p.x),pz(p.z)+7,'#ffd27b',27);
   }
+  for(const [at,symbol] of [[kitchen,'♨'],[plot,'⌂'],[walkFlags[0],'⚑'],[scrollSite,'×'],[ferry,'⚓'],[windGate,'◇']])
+    label(symbol,px(at.x),pz(at.z)+5,'#ffdc95',18);
+  if(fieldTarget)label('◎',px(fieldTarget.x),pz(fieldTarget.z)+9,'#8bfbea',30);
   ctx.translate(px(s.x),pz(s.z));ctx.rotate(s.face);ctx.beginPath();
   ctx.moveTo(0,-17);ctx.lineTo(11,12);ctx.lineTo(0,7);ctx.lineTo(-11,12);ctx.closePath();
   ctx.lineWidth=4;ctx.strokeStyle='#214242';ctx.stroke();ctx.fillStyle='#fff';ctx.fill();ctx.restore();
@@ -813,6 +829,7 @@ function controls(args){
     el('knob').style.transform='translate('+touch.x*r+'px,'+-touch.y*r+'px)';
   }
   function release(){
+    trip?.reel?.(false);
     padID=null;stick();look.clear();keys.clear();sprint=false;run.classList.remove('held');
   }
   window.addEventListener('blur',release);
@@ -840,7 +857,18 @@ function controls(args){
   run.onlostpointercapture=run.onpointercancel=run.onpointerup=()=>{sprint=false;run.classList.remove('held')};
   el('jump').onpointerdown=e=>{e.preventDefault();jump()};
   el('jump').onclick=e=>{if(!e.detail)jump()};
-  el('action').onclick=action;el('rest').onclick=restHere;
+  const interact=el('action');
+  let heldSince=0,skipTap=false;
+  interact.onpointerdown=e=>{
+    if(trip?.id!==fishing||trip.phase!==4)return;
+    heldSince=performance.now();interact.setPointerCapture(e.pointerId);trip.reel(true);
+  };
+  interact.onpointerup=interact.onpointercancel=e=>{
+    skipTap=heldSince>0&&performance.now()-heldSince>205;
+    heldSince=0;trip?.reel?.(false);
+  };
+  interact.onclick=e=>{if(!skipTap||!e.detail)action();skipTap=false};
+  el('rest').onclick=restHere;
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);look.set(e.pointerId,e)};
   canvas.onpointermove=e=>{
@@ -869,7 +897,8 @@ function controls(args){
   }
   backToWorld=close;
   showBook=(id=-1,text='')=>{open('bookPage');pageOf(id,text)};
-  el('bag').onclick=()=>showBook(trip?.id);
+  el('bag').onclick=()=>showBook(-2);
+  el('extra').onclick=()=>useField(true);
   function open(tab){
     el('bookPage').hidden=tab!=='bookPage';
     release();world.wind.mute();paused=true;panel.hidden=false;
@@ -1115,13 +1144,14 @@ function controls(args){
     }
     if(e.code==='KeyP'&&!paused&&!e.repeat&&!e.ctrlKey&&!e.metaKey){enterPhoto();return}
     if(e.code==='Escape'&&paused){close();return}
-    if(e.code==='KeyB'&&!e.repeat){paused?close():showBook(trip?.id);return}
+    if(e.code==='KeyB'&&!e.repeat){paused?close():showBook(-2);return}
     if(e.code==='KeyM'&&!e.repeat){paused?close():open('atlas');return}
     if(paused||e.ctrlKey||e.metaKey||e.altKey)return;
     keys.add(e.code);
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump()}
-    if(e.code==='KeyE'&&!e.repeat)action();
+    if(e.code==='KeyE'&&!e.repeat){trip?.reel?.(true);action()}
+    if(e.code==='KeyF'&&!e.repeat)useField(true);
   });
-  window.addEventListener('keyup',e=>keys.delete(e.code));
+  window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyE')trip?.reel?.(false)});
 }
 start().catch(problem);

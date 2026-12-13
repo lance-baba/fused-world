@@ -196,9 +196,15 @@ def play(browser, base, gl):
     page.wait_for_function('document.querySelector("#still").naturalWidth>0')
     assert js('!wv.traveller.mesh.visible && wv.s.time') == start
     tap('retake')
-    for _ in range(4):
+    # The meadow now includes the free-roaming companion even before adoption.
+    # Keep every former subject and verify the extended cycle closes exactly once.
+    cycle = []
+    for _ in range(5):
+        cycle.append(page.locator('#subject').text_content())
         tap('subject')
-    assert '棉尾兔' in page.locator('#subject').text_content()
+    assert len(set(cycle))==5 and '对焦 · 小杏' in cycle and '对焦 · 旅人' in cycle, cycle
+    assert not any('棉尾兔' in title for title in cycle),cycle
+    assert '棉尾兔' in page.locator('#subject').text_content(),cycle
     tap('leave')
     assert js('wv.traveller.mesh.visible && wv.s.time') == start
     # Existing tree sites and trails, ground cover, and the active set of
@@ -1317,7 +1323,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     page.evaluate('''localStorage.setItem('windvale-0.1-bells',JSON.stringify({
       mask:3,letter:2,seek:[5,-1,2],stars:true,gifts:8,roots:4,spark:true}))''')
     page.goto(url+'?inspect&seek=3')
-    page.wait_for_function('window.wv',timeout=60000)
+    page.wait_for_function('window.wv||document.getElementById("problem").textContent',timeout=60000)
+    assert not page.locator('#problem').text_content(),page.locator('#problem').text_content()
     assert page.evaluate('wv.save.seek.join() === "5,0,0" && !wv.save.stars && !wv.save.gifts && !wv.save.roots && !wv.save.spark && wv.save.letter===2')
     assert page.locator('#action').text_content()=='采集 · 潮月莲'
     page.evaluate('''()=>{Storage.prototype.setItem=()=>{throw new Error('disabled')}}''')
@@ -1607,7 +1614,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
             assert page.evaluate('document.body.scrollWidth<=innerWidth')
             assert page.evaluate('Array.from(document.links).filter(a=>a.hash).every(a=>document.getElementById(a.hash.slice(1)))')
             if name.startswith('compare') and (root/f'views/trail-{tag}.mp4').exists():
-                assert page.evaluate('Array.from(document.images).every(i=>i.naturalWidth===960)')
+                assert page.evaluate("Array.from(document.images).every(i=>i.classList.contains('handheld')?i.naturalWidth===393&&i.naturalHeight===852:i.naturalWidth===960)&&document.querySelectorAll('img.handheld').length===3")
                 if width==393:
                     page.locator('#pair').tap()
                     page.wait_for_function('document.getElementById("trial").hidden',timeout=90000)

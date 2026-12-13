@@ -24,9 +24,11 @@ function recallPet(x,z){
   pal.title='小杏';pal.partner=true;pal.home.x=x;pal.home.z=z;
   pal.recall(x,z);pal.hide();
 }
-function meetPal(){
+function meetPal(local=false){
+  if(!local){
   arrive(petMeadow.x+1.35,petMeadow.z+4.6);
   recallPet(petMeadow.x,petMeadow.z);
+  }
   const calm=()=>pal.mode!=='flee'&&!s.running&&!s.air&&distanceTo(pal)<2.6;
   return {id:friendship,
     hud(){
@@ -55,12 +57,12 @@ events.push({
     }
   },
   draw(dt){
-    const taming=trip?.id===friendship,walking=purse.bond>=3&&purse.along;
-    const home=petHome;
+    const taming=trip?.id===friendship||purse.bond<3&&distanceTo(petMeadow)<13,walking=purse.bond>=3&&purse.along;
+    const home=taming?petMeadow:petHome;
     if(s.swimming||s.glide||abs(s.y-bed(s.x,s.z))>4||!taming&&!walking&&(purse.bond<3||distanceTo(home)>28)){
       pal?.hide();return;
     }
-    if(!pal||!taming&&!walking&&hypot(pal.home.x-home.x,pal.home.z-home.z)>1)recallPet(home.x,home.z);
+    if(!pal||!walking&&hypot(pal.home.x-home.x,pal.home.z-home.z)>1)recallPet(home.x,home.z);
     if(walking&&distanceTo(pal)>13){
       const x=s.x-1.8*sin(s.face),z=s.z+1.8*cos(s.face);
       if(bed(x,z)>.5&&!cabinWall(x,z))recallPet(x,z);
