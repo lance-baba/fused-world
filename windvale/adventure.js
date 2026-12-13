@@ -1,9 +1,9 @@
 const el=id=>document.getElementById(id),canvas=el('gl');
 const storeKey='windvale-0.1-bells',goals=[...sites,summit];
-let save={tastes:0,mask:0,done:false,letter:0,echo:0,bloom:false};
+let save={...readPages({}),tastes:0,mask:0,done:false,letter:0,echo:0,bloom:false};
 try{
   const p=JSON.parse(localStorage.getItem(storeKey));
-  if(p&&Number.isInteger(p.mask)&&p.mask>=0&&p.mask<=7)save={tastes:Number.isInteger(p.tastes)?p.tastes&3:0,bloom:p.echo===7&&p.bloom===true,echo:Number.isInteger(p.echo)&&p.echo>=0&&p.echo<=7?p.echo:0,mask:p.mask,done:p.mask===7&&p.done===true,letter:[1,2].includes(p.letter)?p.letter:0};
+  if(p&&Number.isInteger(p.mask)&&p.mask>=0&&p.mask<=7)save={...readPages(p),tastes:Number.isInteger(p.tastes)?p.tastes&3:0,bloom:p.echo===7&&p.bloom===true,echo:Number.isInteger(p.echo)&&p.echo>=0&&p.echo<=7?p.echo:0,mask:p.mask,done:p.mask===7&&p.done===true,letter:[1,2].includes(p.letter)?p.letter:0};
 }catch{}
 const write=()=>{try{localStorage.setItem(storeKey,JSON.stringify(save))}catch{}};
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,1,.065,840);
@@ -35,7 +35,7 @@ function routeStep(){
     guide+=reverseTrail?-1:1;
   }else if(hypot(s.x-a.x,s.z-a.z)>12)stopTrail();
 }
-function destination(){return s.draft?windPeak:guide>=0?trail[guide]:followLetter&&save.letter<2?world.people[save.letter]:goals[aim]}
+function destination(){return s.draft?windPeak:guide>=0?trail[guide]:walkingTo|| (followLetter&&save.letter<2?world.people[save.letter]:goals[aim])}
 function lit(i){return i===3?save.done:!!(save.mask&1<<i)}
 function message(t){label('notice',t);notice=3;el('notice').hidden=false}
 function resize(){
@@ -46,6 +46,7 @@ function resize(){
   if(photo){if(!photo.manual)preset(photo.lens);else reframe()}
 }
 function place(p){
+  walkingTo=null;
   boom=Infinity;focusLift=track=0;
   stopTrail();
   const z=p.z+(p===spawn?0:3.6);
@@ -70,6 +71,8 @@ function restHere(){
 }
 function action(){
   if(s.air||paused||s.vault)return;
+  const find=localFind();
+  if(find&&clue(find)){searchAction(find);hud();return}
   const inn=atShop();
   if(inn){shopAction(inn);hud();return}
   if(onRidge()){
@@ -290,6 +293,7 @@ function move(dt){
   const drain=s.glide?(save.letter===2?.066:.085)*(1-.91*risingAir(nx,s.y,nz)):s.climb&&!exhausted?.125:s.running?.071:0;
   s.energy=clamp(s.energy+(drain?-drain:s.air?0:.226)*dt,0,1);
   s.motion+=(min(1,distance/(dt*speed)) -s.motion)*(1-exp(-dt*14));
+  if(save.seek[1]>0&&save.seek[1]<4)tread();
   porch=s.air||s.swimming?-1:cottages.findIndex(([x,z,y,k])=>
     abs(s.x-x)<1.46*k&&abs(s.y-y)<1.32&&abs(s.z-z-3.52*k)<1.44);
   near=goals.findIndex(a=>hypot(s.x-a.x,s.z-a.z)<4.65&&abs(s.y-bed(a.x,a.z))<2.2);
@@ -449,21 +453,26 @@ function view(dt=1/60){
 }
 function label(id,value){const node=el(id);if(node.textContent!==value)node.textContent=value}
 function hud(){
+  const hunt=localFind(),prompt=hunt&&clue(hunt),n=hunt&&save.seek[hunt.id];
   const inn=atShop(),course=onRidge()||s.vault;
   const onPeak=save.echo===7&&s.y>=52&&!s.air&&hypot(s.x+46,s.z+118)<8;
   const bits=guide>=0?save.echo:save.mask;
   const count=(bits&1)+((bits>>1)&1)+((bits>>2)&1);
-  label('goal',inn?inn.title+' · '+inn.name:course?'山野行者 · 风绳岭':onPeak?(save.bloom?'云樱台 · 花铃已响':'云樱台 · 轻触花铃'):s.draft?'乘风 · 摇杆接管':guide>=0?'秘径回音　'+count+' / 3':save.done?'云冠已醒 · 自由漫游':count===3?'前往云冠':'唤醒风铃　'+count+' / 3');
+  if(hunt&&walkingTo===finds[hunt.id])walkingTo=null;
+  label('goal',hunt?hunt.title+' · '+(!n?'采集'+hunt.flower:n===4?'寻找宝匣':n===5?'✓ '+hunt.stamp:
+    hunt.id===2?(dusk?'金月升顶时定格':'靠近月晷'):(hunt.id?'追萤 ':'羽铃 ')+(n-1)+' / 3'):inn?inn.title+' · '+inn.name:walkingTo&&!course?'野外寻珍 · 徒步追踪':course?'山野行者 · 风绳岭':onPeak?(save.bloom?'云樱台 · 花铃已响':'云樱台 · 轻触花铃'):s.draft?'乘风 · 摇杆接管':guide>=0?'秘径回音　'+count+' / 3':save.done?'云冠已醒 · 自由漫游':count===3?'前往云冠':'唤醒风铃　'+count+' / 3');
   const a=course?ridgeGoal:onPeak?{x:-46,z:-120,title:'花铃'}:destination(),d=hypot(a.x-s.x,a.z-s.z);
   label('dest',a.title);label('range',Math.round(d)+' m');
   el('bearing').style.transform='rotate('+(Math.atan2(a.x-s.x,s.z-a.z)-yaw)+'rad)';
-  el('heading').hidden=inn?true:course?s.z<58.37:onPeak?save.bloom:!s.draft&&guide<0&&save.done&&aim===3&&!followLetter;
+  el('heading').hidden=inn||hunt?true:course?s.z<58.37:onPeak?save.bloom:!s.draft&&guide<0&&save.done&&aim===3&&!followLetter&&!walkingTo;
   label('jumpLabel',s.vault?(s.vault.a.low?'撑越':'攀登'):obstacle()?'翻越':launchReady()?'乘风':s.glide?'收翼':s.air?'滑翔':s.climb?'攀爬':s.swimming?'游泳':'跳跃');
   resident=!s.air&&!s.swimming&&world.people.find(p=>hypot(s.x-p.x,s.z-p.z,s.y-p.y)<2.66);
   const echo=echoHere();
   el('rest').hidden=!inn||porch<0||!!visit||s.z<inn.z+2.58*inn.k;
   if(!el('rest').hidden)label('rest',dusk?'歇到清晨':'歇到黄昏');
-  if(inn){
+  if(hunt){
+    el('action').hidden=!prompt;if(prompt)label('action',prompt);
+  }else if(inn){
     el('action').hidden=false;label('action',shopLabel(inn));
   }else if(course){
     el('action').hidden=!!s.vault;
@@ -534,7 +543,8 @@ async function start(){
   world=makeWorld(renderer,scene,save);
   traveller=makeTraveller(scene,(x,z)=>surface(x,z,s.y));wing=makeWing(scene);sound=createSoundscape();
   castHero=movingShadow(renderer,traveller.mesh,wing.mesh,world);
-  if(['bread','tea'].includes(args.get('shop')))visitShop(args.get('shop')==='tea'?1:0);
+  if(/^[123]$/.test(args.get('seek')))expedition(Number(args.get('seek'))-1);
+  else if(['bread','tea'].includes(args.get('shop')))visitShop(args.get('shop')==='tea'?1:0);
   else if(args.get('ridge')==='1')enterRidge();else if(args.get('wind')==='1'&&save.echo===7)toCourt();else if(args.get('trail')==='1'||args.get('wind')==='1')enterTrail();else place(spawn);
   controls();traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
@@ -583,7 +593,7 @@ function drawMap(){
     ctx.strokeText(text,x,y);ctx.fillText(text,x,y);
   }
   for(const [x,z] of currents)label('≋',px(x),pz(z),'#ffeeac',22);
-  label('风车村',px(-57),pz(28),'#ffead0',19);label('启程坡',px(34),pz(68),'#fff4cc',19);
+  label('风车村',px(-57),pz(28),'#ffead0',19);label('启程坡',px(0),pz(82),'#fff4cc',19);
   label('↑ N',w-48,49);label('千  帆  海',101,449,'#abd8d5',21);
   ctx.beginPath();
   for(const q of trail)ctx.lineTo(px(q.x),pz(q.z));
@@ -592,6 +602,7 @@ function drawMap(){
     ctx.beginPath();ctx.arc(px(q.x),pz(q.z),5,0,TAU);
     ctx.fillStyle=save.echo&q.bit?'#88ffde':'#fff0ac';ctx.fill();
   }
+  for(const [i,h] of finds.entries())label(save.seek[i]===5?'✧':'✿',px(h.x),pz(h.z),'#ffeb9d',24);
   label('风绳岭',px(76),pz(68),'#ffda95',18);
   if(save.echo===7)label('✧ 云樱台',px(-46),pz(-118),'#ffc7ae',18);
   label('水帘秘径',px(31),pz(-56),'#ffdd85',18);
@@ -670,17 +681,17 @@ function controls(){
     el('atlas').hidden=tab!=='atlas';el('config').hidden=tab!=='config';
     panel.firstElementChild.scrollTop=0;el('close').focus();
     if(tab==='atlas'){
-      drawMap();
+      drawMap();fieldBook(close);
       el('story').textContent=save.done?'四声和鸣，云冠重现。选择风铃塔可传送。':
         save.mask===7?'三座塔都已苏醒。去北方山顶的石门，奏响最后一音。':
         '找齐三座风铃塔，在塔下敲铃。空中再按跳跃可以滑翔，沿陡坡前进会自动攀爬。';
       label('errand',save.letter===0?'✉　麦穗来信 · 找到风车村的穗禾':save.letter===1?
-        '✉　麦穗来信 · 送往赤陶岭的陶伯':'✓　信已送达 · 已装备青瓷翼');
+        '✉　麦穗来信 · 送往赤陶岭的陶伯':'✓　信已送达 · 已获得青瓷翼');
       el('errand').disabled=save.letter===2;
       el('errand').onclick=()=>{
         if(save.letter>=2)return;
         const p=world.people[save.letter];
-        stopTrail();followLetter=true;yaw=Math.atan2(p.x-s.x,s.z-p.z);close();
+        stopTrail();walkingTo=null;followLetter=true;yaw=Math.atan2(p.x-s.x,s.z-p.z);close();
       };
       const count=relics.filter(a=>a.bit&save.echo).length;
       label('path',guide>=0?'停止秘径引导':'水帘秘径 · 从栈桥出发　'+count+' / 3');
@@ -705,10 +716,10 @@ function controls(){
       goals.forEach((g,i)=>{
         const pin=document.createElement('button'),tag=document.createElement('b');
         pin.style.color=g.css;pin.textContent=(lit(i)?'◆　':'◇　')+g.title;
-        tag.textContent=lit(i)?'传送':(!followLetter&&aim===i?'引导中':'设为目标')+'　'+Math.round(hypot(g.x-s.x,g.z-s.z))+' m';
+        tag.textContent=lit(i)?'传送':(!walkingTo&&!followLetter&&aim===i?'引导中':'设为目标')+'　'+Math.round(hypot(g.x-s.x,g.z-s.z))+' m';
         pin.append(tag);el('pins').append(pin);
         pin.onclick=()=>{
-          stopTrail();followLetter=false;
+          stopTrail();walkingTo=null;followLetter=false;
           if(i===3&&save.done)skyLanding();
           else if(lit(i)){place(g);aim=firstGoal()}
           else{aim=i;yaw=Math.atan2(g.x-s.x,s.z-g.z)}
@@ -743,7 +754,7 @@ function controls(){
     el('later').hidden=!(giving||receiving);
     el('reply').onclick=()=>{
       if(giving||receiving){
-        save.letter=giving?1:2;write();followLetter=giving;
+        save.letter=giving?1:2;write();walkingTo=null;followLetter=giving;
         if(giving){const target=world.people[1];yaw=Math.atan2(target.x-s.x,s.z-target.z)}
         if(receiving){s.energy=1;ringBell(2)}
         message(giving?'收到麦穗图样 · 前往赤陶岭':'青瓷翼 · 滑翔更省体力');
@@ -770,6 +781,7 @@ function controls(){
   };
   el('reset').onclick=e=>{
     if(e.currentTarget.textContent==='重新启程'){e.currentTarget.textContent='确认清除进度';return}
+    Object.assign(save,readPages({}));
     save.tastes=0;for(const inn of world.inns)inn.started=null;
     save.bloom=false;save.echo=0;save.mask=0;save.done=false;save.letter=0;followLetter=false;write();notice=0;el('home').click();
   };

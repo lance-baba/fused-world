@@ -81,6 +81,12 @@ small{color:#b7d2c5;line-height:1.7}
 #still{width:100%;height:100%;min-height:0;min-width:0;object-fit:contain;touch-action:auto;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 #print span{margin:0 9px;color:#cde3d8;white-space:nowrap;font-size:12px}
 #compose{color:var(--gold);margin:0 0 12px}
+#journal{margin:12px 0;border-block:1px solid #ffdb842f}
+#journal summary{cursor:pointer;padding:12px 4px;color:var(--gold)}
+#pages section{border-top:1px solid #ffdb842f;padding:12px 0}
+#pages .entry{display:flex;gap:14px;align-items:center;font-size:13px;line-height:1.8}
+.entry b{font-size:17px;letter-spacing:2px}
+.entry canvas{width:61px;height:61px}
 </style></head><body>
 <svg style="position:absolute;width:0;height:0"><defs>
 <symbol id="rose" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15"/><path d="M24 1 29 19 47 24 29 29 24 47 19 29 1 24 19 19Z" fill="#174d51"/><path d="m24 10 3 12 11 2-11 2-3 12-3-12-11-2 11-2Z" fill="currentColor"/><path d="m9 9 4 4m22 22 4 4M9 39l4-4m22-22 4-4"/></symbol>
@@ -106,6 +112,7 @@ small{color:#b7d2c5;line-height:1.7}
 <section id="chat" hidden><h2 id="speaker"></h2><p id="words"></p>
 <div class="row"><button id="later">稍后再说</button><button id="reply">告别</button></div></section>
 <section id="atlas"><h2>群岛手记</h2><canvas id="map" width="688" height="555"></canvas>
+<details id="journal"><summary id="book">旅行图鉴</summary><p>循地图上的花朵寻宝，集齐三枚纪念章可换上流萤星翼。</p><button class="wide" id="wear" hidden></button><div id="pages"></div></details>
 <p id="story"></p><button id="errand" class="wide"></button><div class="row"><button id="bread">麦香面包房</button><button id="tea">山茶屋</button></div><button id="ridge" class="wide">风绳岭 · 山野行者</button><button id="path" class="wide"></button><button id="summitTrip" class="wide" hidden></button><button id="bloomTrip" class="wide" hidden></button><div id="pins"></div><button id="home" class="wide">返回启程坡</button></section>
 <section id="config" hidden><h2>行旅设置</h2>
 <div class="row"><button id="music">音乐 · 关</button><button id="effects">音效 · 关</button></div><label class="row">音量<input type="range" min="0" max="100" id="volume" value="46"></label>

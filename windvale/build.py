@@ -37,7 +37,17 @@ def archive(files):
     return stream.getvalue()
 if '--gpu' in sys.argv:compile_gpu()
 code='const FW_WGSL='+ (here/'bank.json').read_text()+';\n'
-code+='\n'.join(p.read_text() for p in engine)
+# Remove leading tabs from the bundled, pinned Three distribution.
+# Preserve its licence and multiline literals. Source ZIP stays untouched.
+def bundle(p):
+    text=p.read_text()
+    if p.name!='three.js' or '\\\n' in text:return text
+    chunks=text.split(chr(96))
+    if len(chunks)%2==0 or '\\`' in text:return text
+    for i in range(0,len(chunks),2):
+        chunks[i]='\n'.join(line.lstrip('\t') for line in chunks[i].split('\n'))
+    return chr(96).join(chunks)
+code+='\n'.join(bundle(p) for p in engine)
 code+='\n;(()=>{\n'+'\n'.join(p.read_text() for p in local)+'\n})();'
 if checking:guard.materials(here,code)
 payload=base64.b64encode(gzip.compress(code.encode(),compresslevel=9,mtime=0))

@@ -1,8 +1,15 @@
-# 风铃群岛 Windvale · v0.1.14
+# 风铃群岛 Windvale · v0.1.15
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0114) · [六处实景和进店短片](https://lance-baba.github.io/fused-world/windvale/compare-0114.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.14.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.14.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0115) · [寻珍实景与演示短片](https://lance-baba.github.io/fused-world/windvale/compare-0115.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.15.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.15.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.15 三地寻珍
+
+[风铃坡](https://lance-baba.github.io/fused-world/windvale/?v=0115&seek=1) · [萤松林](https://lance-baba.github.io/fused-world/windvale/?v=0115&seek=2) · [望月汀](https://lance-baba.github.io/fused-world/windvale/?v=0115&seek=3)
+
+- 点击右上地图，展开群岛手记里的旅行图鉴。选「徒步追踪」跟着方位和距离走，或者直达入口。先采集入口处的花，再观察四周。需要时可单独展开提示。解开机关后还要亲自找到宝匣。三枚纪念章会解锁流萤星翼，可随时换回，不影响送信奖励。
+- 本轮参考版为 v0.1.14。独立复验时请把它的成品和源码 ZIP 放入 docs/windvale。构建只精简运行包中引擎行首缩进，源码与许可证保持完整。
 
 ## v0.1.14 麦香与山茶
 
@@ -139,7 +146,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.14.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.15.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

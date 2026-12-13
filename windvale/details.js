@@ -33,6 +33,11 @@ function makeField(roots){
     stamp(x,z,8.5,6.5,.19,.63,.22);
   }
   for(let z=-80;z<=-53;z+=.5)for(let f=0;f<2;f++)stamp(streamPoint(f,z,0),z,f?1.56:3.1,1.1,.24,1);
+  for(const a of finds){
+    stamp(a.x+.78,a.z+4,.95,.95,.28,1,.42);
+    stamp(a.x+a.box[0],a.z+a.box[1],1.15,.95,.16,1,.3);
+  }
+  for(const [u,w] of trails)stamp(finds[1].x+u,finds[1].z+w,1.71,1.71,.27,.88,.43);
   for(const {x,z} of goals)stamp(x,z,4.42,3.86,.17,1,.68);
   for(const [x,z] of [[-28,23],[-47,13],[66,-25]])stamp(x,z,4.5,4.5,.76,1,.55);
   stamp(-41.5,-68.7,2.01,2.95,.34,1,.8);

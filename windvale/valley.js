@@ -494,8 +494,8 @@ function makeWorld(renderer,scene,save){
   const woods=woodland(scene),plants=wilds(scene,woods),houses=village(scene,moving,mills),gates=shrines(scene,moving,save);
   const shops=workshops(scene),people=residents(scene);
   const grotto=hollow(scene,save),wind=windGarden(scene,save),grove=pineGrove(scene),ridge=ridgeScene(scene);
-  const inns=makeInns(scene);
-  const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops,grotto.shell,wind.tree,grove.bank,ridge.frame]);
+  const inns=makeInns(scene),hunts=finds.map((a,i)=>landmarks(scene,a,i));
+  const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops,grotto.shell,wind.tree,grove.bank,ridge.frame,...hunts.map(h=>h.frame)]);
   const plane=new THREE.PlaneGeometry(960,960);plane.rotateX(-PI/2);
   object(scene,plane,material('water'));
   const grass=meadow(scene),deer=herd(scene,woods.roots),brush=footfalls();
@@ -510,10 +510,11 @@ function makeWorld(renderer,scene,save){
   windSeeds(scene);woodWhites(scene,moving,grove.perches);
   const chime=chimeWake(scene);moving.push(chime.update);
   makeField(woods.roots);
-  const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade,grotto.shell]);
+  const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade,grotto.shell,hunts[2].frame]);
   partition(scene,shops,64);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
-  return {inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
+  return {hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
+    for(const h of hunts)h.update(p,t);
     for(const inn of inns)inn.update(p,t,dt);
     for(const person of people)person.update(p,dt,save);
     const rain=uniforms.weather.value.x;

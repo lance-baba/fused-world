@@ -736,6 +736,123 @@ def play(browser, base, gl):
     tap('reset')
     tap('reset')
     assert js('!wv.save.tastes && wv.world.inns.every(a=>a.started===null)')
+    # Real walking, menu actions and saves. Start with no transport and
+    # interrupt a partial chord, then finish the sites in a different order.
+    def journal():
+        tap('chart')
+        if not js('document.getElementById("journal").open'):tap('book')
+        assert js('document.querySelector("article").scrollWidth<=document.querySelector("article").clientWidth')
+    def seek(i):
+        nonlocal region
+        region=i
+        journal()
+        tap('seek'+str(i))
+        js('wv.frame(.011)')
+        assert js('i=>wv.world.hunts.every((a,k)=>a.frame.visible===(k===i))',i)
+    def step(u,w):
+        d=js("""([i,u,w])=>{
+          const a=wv.world.hunts[i],x=a.x+u-wv.s.x,z=wv.s.z-a.z-w;
+          wv.orbit(Math.atan2(x,z),.21);return Math.hypot(x,z);
+        }""",[region,u,w])
+        page.keyboard.down('w')
+        js('d=>wv.advance(d/4.55)',d)
+        page.keyboard.up('w')
+        assert js('!wv.s.air&&!wv.s.climb&&!wv.s.swimming')
+    region=0
+    origin=js('[wv.s.x,wv.s.z]')
+    journal()
+    assert page.locator('#wear').is_hidden()
+    tap('walk0')
+    assert js('[wv.s.x,wv.s.z]')==origin
+    assert page.locator('#dest').text_content()=='风铃坡'
+    seek(0)
+    tap('action')
+    step(3,1.3)
+    tap('action')
+    tap('action')
+    assert js('wv.save.seek')==[1,0,0]
+    tap('action')
+    step(-3,1.3)
+    tap('action')
+    page.reload()
+    ready()
+    assert js('wv.save.seek')==[3,0,0]
+    seek(1)
+    tap('action')
+    step(2.68,-.14)
+    assert js('wv.save.seek[1]')==1
+    for j,(x,z) in enumerate(((-2.79,1.48),(2.68,-.14),(.15,-2.85))):
+        step(x,z)
+        assert js('wv.save.seek[1]')==j+2
+    js('wv.advance(1);wv.frame(.01)')
+    step(-2.88,-3.43)
+    tap('action')
+    assert js('wv.save.seek')==[3,5,0]
+    seek(2)
+    tap('action')
+    step(0,2.57)
+    assert page.locator('#action').text_content()=='等到黄昏'
+    tap('action')
+    js('wv.advance(11.1-wv.s.time%7.4);wv.orbit(0,.25);wv.frame(.011)')
+    tap('action')
+    assert js('wv.save.seek[2]')==1
+    js('wv.advance(7.4-wv.s.time%7.4);wv.frame(.011)')
+    assert page.locator('#action').text_content()=='合月 · 定格'
+    tap('action')
+    assert js('wv.save.seek')==[3,5,4]
+    seek(2)
+    step(-3.2,1.8)
+    step(-2.64,-2.24)
+    tap('action')
+    assert js('!wv.save.stars && wv.save.seek[2]===5')
+    seek(0)
+    step(0,1.3)
+    tap('action')
+    js('wv.advance(1);wv.frame(.01)')
+    step(0,-2.24)
+    tap('action')
+    page.keyboard.press('e')
+    assert js('wv.save.seek.every(n=>n===5)&&wv.save.stars&&!wv.save.mask&&!wv.save.letter')
+    assert page.locator('#action').is_hidden()
+    journal()
+    assert '3 / 3' in page.locator('#book').text_content()
+    tap('wear')
+    page.reload()
+    ready()
+    assert js('wv.save.seek.every(n=>n===5)&&!wv.save.stars')
+    journal()
+    tap('wear')
+    tap('close')
+    tap('jump')
+    js('wv.advance(.23)')
+    tap('jump')
+    js('wv.frame(.02)')
+    assert js('wv.s.glide&&wv.wing.mesh.children.some(m=>m.visible)')
+    tap('settings')
+    tap('clear')
+    tap('reset')
+    tap('reset')
+    assert js('wv.save.seek.every(n=>!n)&&!wv.save.stars')
+    # Walk from both hubs without the journal. Stop on the first collect
+    # prompt so future terrain and building edits cannot seal an approach.
+    for start in ((0,54),(-17,14.1)):
+        page.keyboard.down('w')
+        paths=js("""([x,z])=>wv.world.hunts.map(h=>{
+          wv.place({x,z:z-3.6});
+          for(let n=0;n<3200;n++){
+            wv.orbit(Math.atan2(h.x+.78-wv.s.x,wv.s.z-h.z-4),.21);
+            wv.advance(1/90);
+            const action=document.querySelector('#action');
+            if(!action.hidden&&action.textContent.includes(h.flower))return n;
+          }
+          return -1;
+        })""",start)
+        page.keyboard.up('w')
+        assert min(paths)>0,(start,paths)
+        print('On foot',start,paths,flush=True)
+    tap('chart')
+    tap('home')
+    print('Tracking, three puzzles, interruption, stamps, wings and reset OK',flush=True)
     print('Shops, door, counter, camera, serving, weather, revisit and reset OK',flush=True)
     print('Pier, handover, three echoes, round trip, persistence and reset OK',flush=True)
     assert not errors, errors
@@ -761,12 +878,22 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     page.evaluate("""localStorage.setItem('windvale-0.1-bells',JSON.stringify({mask:5,letter:1}))""")
     page.goto(url+'?inspect&trail=1')
     page.wait_for_function('window.wv',timeout=60000)
-    assert page.evaluate("wv.save.mask===5&&wv.save.letter===1&&!wv.save.echo")
+    assert page.evaluate("wv.save.mask===5&&wv.save.letter===1&&!wv.save.echo&&wv.save.seek.every(n=>!n)&&!wv.save.stars")
     assert page.locator('#action').text_content()=='循迹前行'
     page.locator('#chart').tap()
     page.locator('#path').tap()
     assert '2 / 3' in page.locator('#goal').text_content()
     print('Legacy save and direct trail entry OK',flush=True)
+    page.evaluate('''localStorage.setItem('windvale-0.1-bells',JSON.stringify({
+      mask:3,letter:2,seek:[5,-1,2],stars:true}))''')
+    page.goto(url+'?inspect&seek=3')
+    page.wait_for_function('window.wv',timeout=60000)
+    assert page.evaluate('wv.save.seek.join() === "5,0,0" && !wv.save.stars && wv.save.letter===2')
+    assert page.locator('#action').text_content()=='采集 · 潮月莲'
+    page.evaluate('''()=>{Storage.prototype.setItem=()=>{throw new Error('disabled')}}''')
+    page.locator('#action').tap()
+    assert page.evaluate('wv.save.seek.join()==="5,0,1"')
+    print('Corrupt progress, direct moon entry and disabled storage OK',flush=True)
     tag=json.loads(Path(__file__).with_name('quality.json').read_text())['version'].replace('.','')
     for width,height in [(393,852),(852,393)]:
         page.set_viewport_size({'width':width,'height':height})

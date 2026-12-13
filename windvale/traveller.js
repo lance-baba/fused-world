@@ -809,13 +809,24 @@ function makeTraveller(scene,floor,role=0,host=false){
   return {mesh,pose,contact,body,head,limbs};
 }
 function makeWing(scene){
-  const b=batch();
+  const b=batch(),stars=batch();
   // Twin kite sails, bowed spar, bridle lines and two long streaming feathers.
   for(const s of [-1,1]){
     const pt=(u,t)=>[s*(u*2.78+.05),.39*(1-u*u)+.18*sin(PI*t)-.12*t,
       -.76+.96*u*u+t*(1.69-.88*u+.145*cos(PI*6*u))];
+    // Embroidered night sky, stitched along the same bowed panels.
+    const stitch=(u,t)=>{const p=pt(u,t);p[1]+=.021;return p};
+    let last;
     for(let i=0;i<12;i++){
       const a=i/12,c=(i+1)/12;
+      for(let j=1;j<4;j++){
+        const p=j/5,q=(j+1)/5;
+        stars.face(stitch(a,p),stitch(c,p),stitch(c,q),stitch(a,q),[0x17385b,0x165879,0x159b9b][j-1],3);
+      }
+      const star=stitch(a+.04,.5+.126*sin(i*1.38));star[1]+=.033;
+      if(last)stars.rod(last,star,.013,gold,.013,5,4);
+      const r=i%3?.03:.071;
+      stars.orb(...star,r,.035,r,ivory,4,6);last=star;
       for(let j=0;j<5;j++){
         const y=j/5,f=(j+1)/5;
         b.face(pt(a,y),pt(c,y),pt(c,f),pt(a,f),j===0||j===4?gold:[0xd9472c,0xe86432,0xffe69c,0x278e87][floor(i/3)],12);
@@ -834,10 +845,10 @@ function makeWing(scene){
   b.rod([0,.39,-.76],[0,.431,.145],.074,0x733923);
   b.rod([0,.431,.145],[0,.27,1.075],.074,0x733923);
   for(const z of [-.76,1.075])b.rod([-.075,z<0?.39:.27,z],[.075,z<0?.39:.27,z],.055,gold);
-  const m=b.mesh(scene);
+  const m=b.mesh(scene),threads=stars.mesh(m);
   const orientation=new THREE.Quaternion(),origin=new V(),up=new V(0,1.3,0);
   function turn(s){
-    m.visible=s.glide;
+    m.visible=s.glide;threads.visible=save.stars;
     if(!s.glide)return;
     // Both grip sockets retain their chest-space position at any bank.
     traveller.body.matrixWorld.decompose(origin,orientation,m.scale);
