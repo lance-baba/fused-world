@@ -156,6 +156,16 @@ function makeTraveller(scene,floor,role=0){
         const [x,y,z]=lid(2*u-1,1,.0035);
         return [x+side*.005*u**8,y+.005*u**8+(t-.3)*(.001+.004*sin(PI*u)),z,0x301d28];
       });
+      // Warm lower lid, a fine lash at the corner and reflected skylight.
+      patch(eye,16,1,21,(u,t)=>{
+        const [x,y,z]=lid(2*u-1,0,.0009);
+        return [x,y-.00165*t*sin(PI*u),z,blend(0xd17855,0x9e4639,u)];
+      });
+      for(let k=0;k<4;k++){
+        const [x,y,z]=lid(.97-.12*k,1,.0039);
+        braid(eye,0x2e1c2a,[[x,y+.002,z,.0015],[x+side*.0028,y+.0048,z-.001,.0008],
+          [x+side*.0047,y+.0061,z,.0001]]);
+      }
       dyeKind=21;
       form(eye,0xfffce5,side*.037,.006,-.125,.0038,.0039,.0014);
       form(eye,0xa9ffec,side*.047,-.005,-.123,.0016,.0016,.0008);
@@ -272,6 +282,12 @@ function makeTraveller(scene,floor,role=0){
         [w*.82,h*.77,.02,.022],[w,h,.028,.001]],.32);
       braid(plume,0xffdd77,[[0,0,.008,.005],[w*.59,h*.59,.028,.004],[w,h,.031,.001]]);
     }
+    for(const [w,h] of [[.096,.144],[.155,.08]]){
+      for(let j=2;j<=8;j++){
+        const k=j/10,x=k*w,y=k*h,z=.012+k*.019;
+        braid(plume,0xffda83,[[x,y,z,.0023],[x-.011,y+.018,z-.002,.0003]]);
+      }
+    }
     form(plume,gold,0,0,.017,.023,.023,.018);
   }
   dyeKind=3;
@@ -318,6 +334,15 @@ function makeTraveller(scene,floor,role=0){
     form(body,gold,0,.469,-.203,.046,.048,.012);
     form(body,0x167878,0,.469,-.213,.032,.034,.012);
     form(body,0xb6ffdc,.008,.48,-.225,.009,.012,.003);
+    for(const side of [-1,1]){
+      // Arched filigree around the scarf brooch and a twin stitch seam.
+      braid(body,0xffd376,[[0,.51,-.216,.004],[.036*side,.469,-.22,.003],[0,.427,-.216,.004]]);
+      braid(body,ivory,[[0,.49,-.225,.003],[.016*side,.47,-.226,.002],[0,.448,-.224,.003]]);
+      for(let j=0;j<17;j++){
+        const u=.03+j*.053;
+        braid(body,0xffb657,[[...wrap(side,u,.379,.003),.0017],[...wrap(side,u+.03,.379,.003),.0017]]);
+      }
+    }
     form(body,gold,0,.086,-.148,.046,.041,.012);
     form(body,0x683427,0,.086,-.158,.028,.026,.009);
     for(let j=-1;j<=1;j++)for(const side of [-1,1]){
@@ -326,7 +351,7 @@ function makeTraveller(scene,floor,role=0){
     }
   }
   const satchel=joint(body,.026,.155,.156),needle=joint(satchel,0,.142,.141);
-  const ribbons=[];
+  const ribbons=[],charm=joint(satchel,.125,.125,.12);
   if(!role){
     const jointAt=joint(body,-.127,.553,.143);
     form(jointAt,0xba3423,0,0,0,.061,.048,.051);
@@ -362,6 +387,23 @@ function makeTraveller(scene,floor,role=0){
       braid(satchel,ivory,[[.025*sin(a),.142+.025*cos(a),.139,.002],[.034*sin(a),.142+.034*cos(a),.139,.004]]);
     }
     for(const d of [-1,1])braid(needle,d===1?0xff6740:ivory,[[0,0,0,.011],[0,d*.032,0,.0001]]);
+    // Folded document wallet, piping, stitched cross-belts and a bell.
+    sew(satchel,0x633024,-.026,.104,[[-.026,.08,.017],[.058,.082,.019],[.076,.058,.017]],.45,10);
+    for(const k of [-1,1]){
+      braid(satchel,0xec9a43,[[-.026+k*.083,.06,.121,.005],[-.026,.02,.13,.007]]);
+      for(let j=0;j<5;j++){
+        const y=.131+j*.015;
+        braid(satchel,ivory,[[k*.091,y,.115,.0019],[k*.091,y+.008,.115,.0018]]);
+      }
+      for(let j=0;j<3;j++){
+        const y=.009+j*.023;
+        braid(satchel,gold,[[k*.063,y,.114,.004],[k*.103,y,.114,.004]]);
+      }
+    }
+    form(satchel,0xc93624,-.026,.013,.131,.016,.016,.006);
+    braid(charm,0xc3381b,[[0,0,0,.004],[.027,-.092,.013,.004]]);
+    sew(charm,gold,.027,.013,[[-.165,.039,.039],[-.155,.036,.036],[-.147,.03,.03],[-.101,.025,.025],[-.089,.003,.003]],1,10);
+    form(charm,jade,.027,-.169,.013,.014,.02,.014);
     // Blanket bound above the map case with two leather loops.
     const roll=joint(satchel,-.022,.268,.04);roll.rotation.z=PI/2;
     sew(roll,0x5b9784,0,0,[[-.178,.008,.008],[-.176,.052,.054],[-.151,.055,.058],[0,.048,.05],[.15,.056,.058],[.176,.05,.05],[.178,.001,.001]],1,10);
@@ -395,19 +437,20 @@ function makeTraveller(scene,floor,role=0){
     }
     form(body,0x254567,side*.137,.187,-.104,.01,.068,.008,.14);
     const arm=joint(body,side*.21,.491,0),elbow=joint(arm,0,-.301,0);
-    sew(arm,coat,0,0,[[-.327,.056,.057],[-.28,.067,.069],[-.26,.065,.063,0,.76],
+    // Round both open ends at a hinge so deep bends never expose the lining.
+    sew(arm,coat,0,0,[[-.36,0,0],[-.347,.043,.044],[-.327,.056,.057],[-.28,.067,.069],[-.26,.065,.063,0,.76],
       [-.225,.07,.071],[-.144,.073,.074],[-.04,.084,.092],[.024,.073,.08],[.055,.045,.058],[.062,.002,.003]]);
     sew(elbow,coat,0,0,[[-.218,.05,.059],[-.19,.056,.061],[-.162,.054,.061,0,.75],
-      [-.135,.061,.064],[-.043,.066,.074],[.008,.066,.068],[.04,.047,.05]]);
+      [-.135,.061,.064],[-.043,.066,.074],[.008,.066,.068],[.04,.047,.05],[.057,0,0]]);
     sew(elbow,0x843f23,0,0,[[-.242,.048,.05],[-.206,.054,.062],[-.197,.058,.063]]);
     if(role)form(elbow,skin,0,-.285,0,.036,.084,.048);
     form(elbow,skin,-side*.027,-.28,-.04,.016,.036,.018);
     const hip=joint(rig,x,-.021,0),knee=joint(hip,0,-.418,0),foot=joint(knee,0,-.406,0);
-    sew(hip,denim,0,0,[[-.46,.067,.069],[-.408,.077,.081],[-.36,.081,.088,0,.81],
+    sew(hip,denim,0,0,[[-.495,0,0],[-.483,.043,.045],[-.46,.067,.069],[-.408,.077,.081],[-.36,.081,.088,0,.81],
       [-.327,.079,.086],[-.21,.089,.095],[-.087,.099,.115],[.006,.095,.112],[.047,.049,.065]],.88);
     sew(knee,denim,0,0,[[-.352,.059,.063],[-.314,.073,.071],[-.294,.062,.063,0,.71],
       [-.264,.071,.075],[-.218,.07,.072],[-.117,.08,.085,.005],[-.04,.07,.074],
-      [-.019,.076,.082,0,.86],[.028,.074,.08],[.06,.058,.066]],.9);
+      [-.019,.076,.082,0,.86],[.028,.074,.08],[.06,.058,.066],[.075,.037,.04],[.079,0,0]],.9);
     sew(knee,leather,0,0,[[-.421,.069,.083],[-.359,.063,.075],[-.31,.068,.072],[-.302,.063,.066,0,.62]]);
     sew(foot,leather,0,-.044,[[-.065,.077,.139],[-.044,.077,.141],[-.005,.073,.133],
       [.019,.069,.116,.009],[.04,.064,.081,.039],[.064,.055,.065,.046]],.74);
@@ -415,6 +458,10 @@ function makeTraveller(scene,floor,role=0){
       [-.052,.077,.144,0,1.5]],.68);
     for(let i=0;i<3;i++)form(foot,0x926639,0,.021+i*.009,-.113+i*.017,.049,.005,.006);
     if(!role){
+      for(let j=0;j<3;j++){
+        const y=-.342+j*.031;
+        for(const k of [-1,1])braid(knee,0xf1bb70,[[k*.041,y,.065,.005],[-k*.039,y+.029,.071,.004]]);
+      }
       // Split gloves, brass cuff clasps and layered gaiters.
       sew(arm,0x164261,0,0,[[-.195,.079,.082],[-.13,.082,.087],[-.091,.087,.094]],1,10);
       for(const h of [-.192,-.165])sew(arm,gold,0,0,[[h,.084,.089],[h+.009,.084,.089]],1,10);
@@ -455,7 +502,7 @@ function makeTraveller(scene,floor,role=0){
   }));
   contact.frustumCulled=false;
   function ground(s){
-    contact.visible=!s.swimming&&!s.air&&s.y>-.02;
+    contact.visible=!s.swimming&&!s.air&&!s.vault&&s.y>-.02;
     if(!contact.visible)return;
     if(contact.position.x!==s.x||contact.position.z!==s.z||contact.rotation.y!==-s.face){
       const dx=.28*Math.cos(s.face),dz=.28*Math.sin(s.face);
@@ -526,11 +573,13 @@ function makeTraveller(scene,floor,role=0){
   function hold({arm,elbow,side},reach=null){
     if(reach===null)target.set(.393*side,.967,-.16).sub(arm.position);
     else target.set(side*(.089+.048*reach),-.065+.464*reach,-.386+.028*reach);
-
-    const d=target.length(),along=(d*d+.301**2-.282**2)/(2*d);
-    target.normalize();
     if(reach===null)pole.set(side,.02,.54);
     else pole.set(side*.68,-1,.42);
+    solveArm(arm,elbow);
+  }
+  function solveArm(arm,elbow){
+    const d=target.length(),along=(d*d+.301**2-.282**2)/(2*d);
+    target.normalize();
     pole.addScaledVector(target,-target.dot(pole)).normalize();
     upper.copy(target).multiplyScalar(along).addScaledVector(pole,Math.sqrt(max(0,.301**2-along**2)));
     arm.quaternion.setFromUnitVectors(down,upper.normalize());
@@ -538,6 +587,53 @@ function makeTraveller(scene,floor,role=0){
     elbow.quaternion.copy(arm.quaternion).invert();
     target.applyQuaternion(elbow.quaternion);
     elbow.quaternion.setFromUnitVectors(down,target);
+  }
+  // Plant the centre of each glove in world space, then solve both arm
+  // links in the animated chest frame. The same lengths are used in flight.
+  const preArm=new THREE.Quaternion(),preElbow=new THREE.Quaternion();
+  function plant({side,arm,elbow},s,v,strength){
+    const low=v.a.low;
+    preArm.copy(arm.quaternion);preElbow.copy(elbow.quaternion);
+    target.set(side*(low?.226:.26),v.top+.036-s.y,(v.lip-s.z)*v.dir-(low?0:.046));
+    body.worldToLocal(target).sub(arm.position);
+    pole.set(side*.84,-.65,1.07);
+    solveArm(arm,elbow);
+    arm.quaternion.slerp(preArm,1-strength);
+    elbow.quaternion.slerp(preElbow,1-strength);
+  }
+  function crossPose(s){
+    const v=s.vault,t=v.u,low=v.a.low;
+    const curve=(a,b)=>sstepGL(a,b,t);
+    const brace=curve(.04,.231)*(1-curve(low?.418:.55,low?.61:.735));
+    const shift=curve(0,.14)*(1-curve(.54,.97));
+    const tuck=curve(.24,.49)*(1-curve(.63,.97));
+    rig.position.set(0,.936-(low?.323:.241)*shift,0);
+    rig.rotation.set(0,0,0);
+    body.rotation.set(-(low?.83:.491)*shift-.164*tuck,0,(low?.18:.07)*tuck);
+    body.position.set(0,0,0);
+    head.rotation.set(.32*shift+.2*tuck,0,0);
+    for(const limb of limbs){
+      const {arm,elbow,hip,knee,foot,side}=limb;
+      const lead=side===1,lag=lead?0:.086;
+      const lift=curve(.12+lag,.44+lag)*(1-curve(.7+lag,.94+lag));
+      // Clear the obstacle with the knee turned out. Pull the trailing
+      // boot over last and set the sole level before extending the leg.
+      const fold=low?curve(.19+lag,.435+lag):curve(.43+lag,.63+lag);
+      const clear=fold*(1-curve(.68+lag,.94+lag));
+      const floorY=low?max(v.ground,v.top+.044*clear-(1-clear)*.83):
+        mix(v.ground,v.top+.041*clear,fold);
+      const z=(lead?-.072:.069)*lift;
+      const drop=clamp(rig.position.y-.115+s.y-floorY,.19,.821-.28*lift);
+      const bend=Math.acos(clamp((drop*drop+z*z-.418**2-.406**2)/(2*.418*.406),-1,1));
+      const angle=Math.atan2(-z,drop)+Math.atan2(.406*sin(bend),.418+.406*cos(bend));
+      hip.position.y=-.021;
+      hip.rotation.set(angle,-side*lift*1.08,0,'YXZ');
+      knee.rotation.set(-bend,0,0);
+      foot.rotation.set(bend-angle,0,0);
+      arm.rotation.set(.16+.54*tuck+(lead?.27:-.26)*(1-shift),0,side*(.19+.48*tuck));
+      elbow.rotation.set(.68+.24*shift,0,0);
+      if(brace>.001)plant(limb,s,v,brace);
+    }
   }
   let run=0,releaseArms=0;
   const next=new THREE.Group();
@@ -575,7 +671,7 @@ function makeTraveller(scene,floor,role=0){
     const weight=ease*(.022*sin(.77*t+.78)+.008*sin(1.57*t));
     const balance=walk?(s.edge||0):0,grade=walk?m*(s.gradeWalk||0):0;
     const checkStrap=walk?ease*sstepGL(.72,1,cos(.54*t+.97))*(1-balance):0;
-    const drive=walk?m*(.119+.186*run)+.27*grade-.13*balance:0;
+    const drive=walk?m*(.119+.186*run)+.27*grade-.13*balance+.24*(s.crest||0):0;
     body.position.x=weight+(s.glide?0:.018*swing);
     body.position.z=.004*ease*sin(t*1.45);
     rot(body,swim||s.glide?0:climb?-.054:air?-.14:-.146*work-(role?.145*m:drive)-.31*s.land+.018*sin(t*2),
@@ -583,6 +679,7 @@ function makeTraveller(scene,floor,role=0){
     rot(head,swim?.68:climb?.38+tilt*.6:s.glide?.08:.05+.71*drive-.31*work+.043*sin(t*2.7)*ease-.41*balance-.17*checkStrap,
       .058*sin(t)+ease*.121*sin(.88*t+1.1)-(s.glance||0)-turn*.31-.093*swing,weight+.078*turn);
     needle.rotation.z=-s.face;
+    rot(charm,.074+.18*swing,0,.21+.27*sin(phase+.85)*m+.36*turn+.33*s.land);
     rot(plume,.14*sin(t*3.7)+m*.38,0,.06*cos(t*4.43)-.2*m);
     rot(satchel,-.024+.054*swing,.032*sin(phase)*m,-.041*swing);
     const wind=uniforms.weather.value.x,flow=max(m,s.glide?1:0);
@@ -678,6 +775,7 @@ function makeTraveller(scene,floor,role=0){
         }
       }
     }
+    if(s.vault)crossPose(s);
     pack();
     mesh.position.set(s.x,s.y,s.z);mesh.rotation.y=-s.face;
     ground(s);

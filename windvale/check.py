@@ -578,6 +578,82 @@ def play(browser, base, gl):
     tap('reset')
     tap('reset')
     assert js('wv.save.echo===0&&!wv.save.bloom')
+    # Play straight through the course. Check actual joint transforms, not
+    # just the traveller's origin, including intermediate poses at 90 Hz.
+    tap('chart')
+    tap('ridge')
+    assert page.locator('#action').text_content()=='沿脊前行'
+    tap('action')
+    ridge=js("""()=>{
+      const {s,traveller:r,bridge}=wv,p=r.mesh.position.clone(),target=p.clone();
+      let count=0,previous=null,grips=0,error=0,clearance=1,load=0;
+      for(let i=0;i<740;i++){
+        wv.advance(1/90);
+        const v=s.vault;
+        if(v&&!previous)count++;
+        previous=v;
+        if(s.air||s.climb)throw Error('Lost course at '+s.z);
+        load=Math.max(load,bridge.dip);
+        if(!v)continue;
+        r.pose(s,1/90);
+        const low=v.a.low;
+        for(const {side,elbow,knee,foot} of r.limbs){
+          if(v.u>.24&&v.u<(low?.405:.54)){
+            p.set(0,-.282,0).applyMatrix4(elbow.matrixWorld);
+            target.set(side*(low?.226:.26),v.top+.036-s.y,(v.lip-s.z)*v.dir-(low?0:.046));
+            error=Math.max(error,p.distanceTo(target));grips++;
+          }
+          for(const [joint,y,z,radius] of [[knee,0,0,.096],[foot,0,0,.094],
+                                           [foot,-.094,-.159,0],[foot,-.094,.068,0]]){
+            p.set(0,y,z).applyMatrix4(joint.matrixWorld);
+            const dx=s.z+p.z-v.lip,h=s.y+p.y-v.top;
+            const free=low?Math.hypot(dx,h+.21)-.21:Math.max(dx,h);
+            clearance=Math.min(clearance,free-radius);
+          }
+        }
+      }
+      wv.frame(.016);
+      return {count,grips,error,clearance,load,dip:bridge.dip,y:s.y,z:s.z};
+    }""")
+    print('Ridge contacts and spring response',ridge,flush=True)
+    assert ridge['count']==3 and ridge['grips']>140 and ridge['error']<.001
+    assert ridge['clearance']>-.002 and .09<ridge['load']<.24 and abs(ridge['dip'])<.002
+    assert abs(ridge['y']-23.17)<.001 and 57<ridge['z']<57.15
+    tap('action')
+    assert js('wv.world.ridge.hit>0 && wv.s.ring>0')
+    tap('jump')
+    page.keyboard.down('w')
+    js('wv.advance(.66)')
+    tap('jump')
+    js('wv.frame(.04)')
+    page.keyboard.up('w')
+    assert js('wv.s.glide && wv.s.z<54.5')
+    # A manual reversal takes over the walk and plants both hands on
+    # the other side of the log. The path underneath the bridge stays open.
+    tap('chart')
+    tap('ridge')
+    tap('action')
+    # Swing the lens into the wall, then back towards the open apron.
+    assert js("""()=>{
+      wv.advance(1.7);
+      const radius=()=>Math.hypot(wv.camera.position.x-wv.s.x,wv.camera.position.z-wv.s.z);
+      wv.orbit(Math.PI,0);wv.view();
+      const close=radius();
+      wv.orbit(0,0);wv.view();
+      const first=radius();
+      for(let i=0;i<54;i++)wv.view();
+      return close<2.6&&first>close&&first-close<.8&&radius()>4;
+    }""")
+    page.keyboard.down('s')
+    js('wv.advance(.42);wv.frame(.018)')
+    assert js('wv.s.vault?.dir===-1 && wv.s.vault.a.low')
+    js('wv.advance(.98)')
+    page.keyboard.up('s')
+    assert js('!wv.s.vault && wv.s.z>73.4 && Math.abs(wv.s.y-19.72)<.001')
+    assert js("""()=>{
+      const h=wv.bed(76,63);
+      return wv.surface(76,63,h)===h&&wv.surface(76,63,22)>h+3;
+    }""")
     print('Pier, handover, three echoes, round trip, persistence and reset OK',flush=True)
     assert not errors, errors
     page.close()

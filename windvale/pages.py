@@ -32,10 +32,10 @@ def publish(q, md):
     brand=f'<header><b>◇　风铃群岛　 WINDVALE</b><a href="./?v={tag}">开始探索</a>'
     body=brand+'<a href="standard.html">制作标准</a></header>'
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="{start}">前往隐谷 ↗</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
-    <video playsinline muted controls preload="none" poster="views/blossom-{tag}.webp" src="views/trail-{tag}.mp4"></video>
-    <p><a href="views/trail-{tag}.mp4">播放乘风短片</a>　从集齐三音的存档出发，使用游戏跟随镜头和固定时间步长，未录入操作界面和声音。视频帧率与手机实测无关。</p>
-    <p>初次游玩可循迹聆听三音。抵达星环，点右下方「乘风」，松开摇杆飞往云樱台。走近花树敲响铜铃。以下为同一场景的固定机位，点击可看原图。</p><section>'''
+    <nav><a href="{start}">前往风绳岭 ↗</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <video playsinline muted controls preload="none" poster="views/grip-{tag}.webp" src="views/trail-{tag}.mp4"></video>
+    <p><a href="views/trail-{tag}.mp4">播放登岭短片</a>　用游戏跟随镜头环绕拍摄，固定时间步长，未录入操作界面和声音。视频帧率与手机实测无关。</p>
+    <p>点「沿脊前行」，旅人会撑过倒木、攀上岩台、走过绳桥。摇杆可以随时接管方向。到达山顶后，点「敲响山铃」。以下为同一场景的固定机位，点击可看原图。</p><section>'''
     for i,(key,title,desc,_) in enumerate(r['views'],1):
         path=f'views/{key}-{tag}.webp'
         body+=f'''<figure><a href="{path}"><img src="{path}" width="960" height="660" alt="{e(title)}"></a>

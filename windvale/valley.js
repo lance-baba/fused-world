@@ -124,6 +124,7 @@ function surface(x,z,y){
     if(y>=h-.05&&hypot(cx-x,cz-z)<r*.978)return h;
   }
   const ground=bed(x,z);
+  if(abs(x-ridgeX)<3&&abs(z-66)<12)return max(ground,ridgeHeight(x,z,y));
   if(z> -46||z< -72||x< -42||x> -2)return ground;
   if(underVault(x,z)&&y>=vaultTop(z)-.18)return vaultTop(z);
   return max(ground,trailFloor(x,z));
@@ -488,8 +489,8 @@ function makeWorld(renderer,scene,save){
   const moving=[],mills=[],ground=land(scene),climate=weatherCycle(scene);
   const woods=woodland(scene),plants=wilds(scene,woods),houses=village(scene,moving,mills),gates=shrines(scene,moving,save);
   const shops=workshops(scene),people=residents(scene);
-  const grotto=hollow(scene,save),wind=windGarden(scene,save),grove=pineGrove(scene);
-  const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops,grotto.shell,wind.tree,grove.bank]);
+  const grotto=hollow(scene,save),wind=windGarden(scene,save),grove=pineGrove(scene),ridge=ridgeScene(scene);
+  const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops,grotto.shell,wind.tree,grove.bank,ridge.frame]);
   const plane=new THREE.PlaneGeometry(960,960);plane.rotateX(-PI/2);
   object(scene,plane,material('water'));
   const grass=meadow(scene),deer=herd(scene,woods.roots),brush=footfalls();
@@ -507,10 +508,10 @@ function makeWorld(renderer,scene,save){
   const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade,grotto.shell]);
   partition(scene,shops,64);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
-  return {grass,woods,air,wind,grove,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
+  return {grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
     for(const person of people)person.update(p,dt,save);
     const rain=uniforms.weather.value.x;
-    air.update(p,rain);grotto.update(p,t);wind.update(p,t,dt);grove.update(p,t,dt,rain);
+    air.update(p,rain);grotto.update(p,t);wind.update(p,t,dt);grove.update(p,t,dt,rain);ridge.update(p,t);
     for(const animal of deer)animal.update(p,dt,deer);
     for(const group of warrens)group.update(p,t,dt,rain);
     ducks.update(p,t,dt,rain);gulls.update(p,t,dt,rain);

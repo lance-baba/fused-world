@@ -65,8 +65,8 @@ small{color:#b7d2c5;line-height:1.7}
 .dialogue article{width:min(520px,100%);padding:20px 24px}
 .dialogue h2{font-size:20px;margin-bottom:9px}
 #words{color:#fff4d9;font-size:16px;margin-right:5px}
-#path,#errand,#reply{color:var(--gold);background:#85562026}
-#path,#errand{margin:0 0 7px;font-size:13px;letter-spacing:.3px}
+#ridge,#path,#errand,#reply{color:var(--gold);background:#85562026}
+#ridge,#path,#errand{margin:0 0 7px;font-size:13px;letter-spacing:.3px}
 @media(max-width:420px){#notice{font-size:16px;letter-spacing:.5px}}
 #weather{gap:5px;margin:14px 0}
 #weather button{font-size:14px;padding:11px 3px}
@@ -105,7 +105,7 @@ small{color:#b7d2c5;line-height:1.7}
 <section id="chat" hidden><h2 id="speaker"></h2><p id="words"></p>
 <div class="row"><button id="later">稍后再说</button><button id="reply">告别</button></div></section>
 <section id="atlas"><h2>群岛手记</h2><canvas id="map" width="688" height="555"></canvas>
-<p id="story"></p><button id="errand" class="wide"></button><button id="path" class="wide"></button><button id="summitTrip" class="wide" hidden></button><button id="bloomTrip" class="wide" hidden></button><div id="pins"></div><button id="home" class="wide">返回启程坡</button></section>
+<p id="story"></p><button id="errand" class="wide"></button><button id="ridge" class="wide">风绳岭 · 山野行者</button><button id="path" class="wide"></button><button id="summitTrip" class="wide" hidden></button><button id="bloomTrip" class="wide" hidden></button><div id="pins"></div><button id="home" class="wide">返回启程坡</button></section>
 <section id="config" hidden><h2>行旅设置</h2>
 <div class="row"><button id="music">音乐 · 关</button><button id="effects">音效 · 关</button></div><label class="row">音量<input type="range" min="0" max="100" id="volume" value="46"></label>
 <div class="row"><button id="dusk">切换黄昏</button><button id="quality">画质 · 自动</button></div>

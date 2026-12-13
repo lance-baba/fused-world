@@ -1,8 +1,17 @@
-# 风铃群岛 Windvale · v0.1.12
+# 风铃群岛 Windvale · v0.1.13
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0112) · [六处实景和乘风短片](https://lance-baba.github.io/fused-world/windvale/compare-0112.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.12.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.12.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0113) · [六处实景和翻越短片](https://lance-baba.github.io/fused-world/windvale/compare-0113.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.13.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.13.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.13 山野行者
+
+[风绳岭](https://lance-baba.github.io/fused-world/windvale/?v=0113&ridge=1) · [制作标准](https://lance-baba.github.io/fused-world/windvale/standard.html)
+
+- 打开群岛手记，选择「风绳岭」。点「沿脊前行」可体验完整路线，或用摇杆向北走，靠近倒木和岩台中央会自动撑越或攀上。触碰摇杆可接管，已开始的翻越会先完成。走偏后可以重新选择入口。
+- 绳桥随脚步下沉，离开后回弹。登顶敲响山铃，再向前跳出崖边并展开风筝翼。路线可重复体验，无需主线进度。新动作使用已标记的支撑点，其他山体沿用自由攀爬。
+
+- 本期按 v0.1.12 复查。单独解压源码后，将 [参考成品](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.12.zip) 和 [参考源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.12.zip) 放进 docs/windvale 即可按制作标准对比。
 
 ## v0.1.12 风起隐谷
 
@@ -10,7 +19,7 @@
 
 - 第一次来先沿水帘秘径聆听三音。已有三音的存档可直接回到星环。点「乘风」，松开摇杆随上升气流抵达云樱台。中途可用摇杆或收翼接管，离开气流后需自行降落。失手可从手记返回星环重试。
 - 在花树前敲响风铃，解锁手记里的云樱台传送。轻拖屏幕俯瞰群岛，跳下边缘再开翼即可自由滑翔。主线不受影响。设置里打开音效，听洞内回声、松林和泉水。
-- 录制和跨版复查沿用制作标准。当前参考版为 v0.1.11，独立源码复测另下载 [参考成品](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.11.zip) 和 [参考源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.11.zip) 至 docs/windvale。
+- 录制和跨版复查沿用制作标准。v0.1.12 的参考版为 v0.1.11，独立源码复测另下载 [参考成品](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.11.zip) 和 [参考源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.11.zip) 至 docs/windvale。
 
 - wind.js 负责乘风轨迹、云樱台、花铃和环境声，grove.js 负责浅泉、赤狐、松鼠和林鸟。赤狐和松鼠能在设置里的「定格旅拍」中对焦。入夜时检查水边萤火，白天观察松林边蝴蝶停留与鸟群惊飞。
 - 乘风采用引导曲线，自由滑翔仍由玩家操控。动物活动集中在隐谷局部，狐狸会巡游、低头嗅探和避让。浅泉使用局部水纹与涉水脚步，深水游泳沿用湖面。旧版 [水帘秘径单文件](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.11.zip) 仍可下载。
@@ -123,7 +132,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.12.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.13.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

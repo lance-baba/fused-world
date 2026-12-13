@@ -25,48 +25,49 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
     page=b.new_page(viewport={'width':640 if movie else 960,'height':400 if movie else 660},has_touch=True)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
-    if movie:
-        page.add_init_script("localStorage.setItem('windvale-0.1-bells',JSON.stringify({mask:0,echo:7}))")
-    page.goto(f'http://127.0.0.1:{server.server_port}/?inspect&'+(q['release']['entry'] if movie else ''))
+    page.goto(f'http://127.0.0.1:{server.server_port}/?inspect&'+q['release']['entry'])
     page.wait_for_function('window.wv || document.querySelector("#problem").textContent',timeout=75000)
     assert not page.locator('#problem').text_content()
     assert page.evaluate('wv.renderer.isWebGPU')
     assert q['version'] in page.title()
+    page.locator('#action').tap()
     if movie:
-        # The camera follows the game controller throughout the ascent.
-        # The final approach and chime use the ordinary keyboard handlers.
+        # Use the in-game follow lens. Orbit out to see the weight
+        # transfer, then settle behind the traveller at the bell.
         with tempfile.TemporaryDirectory() as tmp:
             for i in range(137):
-                if i==19:page.locator('#jump').tap()
-                if i==98:page.keyboard.down('w')
-                if i==104:
-                    page.keyboard.up('w')
-                    page.locator('#action').tap(timeout=3000)
+                if i==124:page.locator('#action').tap(timeout=3000)
                 data=page.evaluate("""i=>{
-                  wv.frame(1/12);
+                  const sweep=Math.sin(Math.PI*Math.min(1,i/113));
+                  wv.orbit(-1.12*sweep,.157+.088*sweep);
+                  wv.frame(1/15);
                   return wv.renderer.domElement.toDataURL();
                 }""",i)
                 Path(tmp,f'{i:03}.png').write_bytes(pixels(data))
                 if i%12==0:print(i,page.evaluate('[wv.s.x,wv.s.y,wv.s.z]'),flush=True)
-            assert page.evaluate('wv.save.bloom') and not errors,errors
-            subprocess.run(['ffmpeg','-v','error','-y','-framerate','16','-i',str(Path(tmp,'%03d.png')),
+            assert page.evaluate('wv.world.ridge.hit>0') and not errors,errors
+            subprocess.run(['ffmpeg','-v','error','-y','-framerate','15','-i',str(Path(tmp,'%03d.png')),
                 '-c:v','libx264','-crf','19','-profile:v','main','-pix_fmt','yuv420p','-movflags','+faststart',
                 str(dest/f'trail-{tag}.mp4')],check=True)
     else:
-        page.evaluate('wv.save.echo=7;wv.frame(1.5)')
+        tick=0
         for key,_,_,view in q['release']['views']:
-            data=page.evaluate("""v=>{
+            end=round(view[7]*90)
+            assert end>=tick
+            data=page.evaluate("""([v,steps])=>{
               const [x,y,z,u,h,w,fov,time,dusk]=v;
               const {camera:c,traveller,wing,castHero,s,world,renderer,scene,uniforms}=wv;
-              wv.place({x:-34,z:-79.6});Object.assign(s,{time,phase:0,glance:0,climb:false,running:false});
+              wv.advance(steps/90);
+              if(dusk)wv.action();
               uniforms.evening.value=dusk;world.sunlight(dusk);
               world.update(s.time,s,.017,1);traveller.pose(s,1);wing(s);castHero(s);
-              traveller.mesh.visible=false;
+              traveller.mesh.visible=true;
               c.fov=fov;c.updateProjectionMatrix();
-              c.position.set(x,y,z);c.lookAt(u,h,w);
+              c.position.set(s.x+x,s.y+y,s.z+z);c.lookAt(s.x+u,s.y+h,s.z+w);
               world.reflect(c,s.time,1);renderer.render(scene,c);
               return renderer.domElement.toDataURL();
-            }""",view)
+            }""",[view,end-tick])
+            tick=end
             assert not errors,errors
             subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','92',str(dest/f'{key}-{tag}.webp')],
                            input=pixels(data),check=True)

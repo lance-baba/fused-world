@@ -14,13 +14,14 @@ let chat,followLetter=save.letter===1,resident=null;
 const keys=new Set(),touch={x:0,y:0},look=new Map();
 let flightZoom=0,padID=null,sprint=false,near=-1,porch=-1,legs=0;
 function firstGoal(){const i=sites.findIndex((v,j)=>!(save.mask&1<<j));return i<0?3:i}
+let ridgeWalk=false,boom=Infinity,focusLift=0,track=0;
 let guide=-1,pace=false,reverseTrail=false;
 function enterTrail(){
   const a=trail[0];
   place({x:a.x,z:a.z-3.6});s.y=a.y;guide=1;followLetter=false;
 }
 let stalled=0;
-function stopTrail(){guide=-1;pace=reverseTrail=false}
+function stopTrail(){guide=-1;pace=reverseTrail=ridgeWalk=false}
 function echoHere(){
   return !s.air&&!s.swimming&&relics.find(a=>!(save.echo&a.bit)&&hypot(s.x-a.x,s.y-a.y,s.z-a.z)<1.38);
 }
@@ -45,9 +46,10 @@ function resize(){
   if(photo){if(!photo.manual)preset(photo.lens);else reframe()}
 }
 function place(p){
+  boom=Infinity;focusLift=track=0;
   stopTrail();
   const z=p.z+(p===spawn?0:3.6);
-  Object.assign(s,{draft:null,edge:0,gradeWalk:0,bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,braced:false,swimming:false,glide:false,climb:false,motion:0});
+  Object.assign(s,{vault:null,crest:0,draft:null,edge:0,gradeWalk:0,bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,braced:false,swimming:false,glide:false,climb:false,motion:0});
   resident=null;flightZoom=0;yaw=0;pitch=.091;exhausted=false;legs=0;near=porch=-1;
 }
 function toCourt(){
@@ -61,7 +63,15 @@ function toBloom(){
 function launchReady(){return save.echo===7&&!s.air&&hypot(s.x+38,s.z+68.8,s.y-3.37)<1.52}
 function atBell(){return save.echo===7&&!s.air&&hypot(s.x+46,s.z+119.9,s.y-53)<3.16}
 function action(){
-  if(s.air||paused)return;
+  if(s.air||paused||s.vault)return;
+  if(onRidge()){
+    if(s.z<=58.37){
+      ridgeWalk=false;world.ridge.hit=s.time;ringBell(3);s.ring=1;
+      world.chime.strike({...ridgeGoal,y:s.y,ink:0xffd680},s.time);
+      message('山铃已响 · 从崖边跃下，再点滑翔');return;
+    }
+    ridgeWalk=!ridgeWalk;hud();return;
+  }
   const echo=echoHere();
   if(echo&&!pace){
     save.echo|=echo.bit;s.ring=1;ringBell(save.echo===7?3:relics.indexOf(echo));
@@ -106,7 +116,9 @@ function skyLanding(){
   yaw=PI;pitch=.245;aim=3;hud();
 }
 function jump(){
-  if(paused||s.swimming)return;
+  if(paused||s.swimming||s.vault)return;
+  ridgeWalk=false;
+  if(beginCross(obstacle()))return;
   pace=false;
   if(launchReady()){
     stopTrail();followLetter=false;
@@ -127,6 +139,17 @@ function move(dt){
   const k=c=>Number(keys.has(c));
   let dx=touch.x+k('KeyD')-k('KeyA')+k('ArrowRight')-k('ArrowLeft');
   let dz=touch.y+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown');
+  deckStep(dt);
+  if(hypot(dx,dz)>.04)ridgeWalk=false;
+  if(s.vault){s.time+=dt;crossStep(dt);return}
+  if(ridgeWalk){
+    if(!onRidge()||s.z<=57.13)ridgeWalk=false;
+    else{
+      const aimX=clamp((ridgeX-s.x)*.82,-.55,.55);
+      const heading=Math.atan2(aimX,1);
+      dx=.69*sin(heading-yaw);dz=.69*cos(heading-yaw);
+    }
+  }
   routeStep();
   if(hypot(dx,dz)>.04)pace=false;
   if(pace){
@@ -154,9 +177,22 @@ function move(dt){
   const travel=dt*speed*(s.glide?1:push);
   let vx=sin(dir)*travel,vz=-cos(dir)*travel;
   if(s.draft){vx=s.draft.px-x;vz=s.draft.pz-z}
+  if(abs(x-ridgeX)<2.6&&abs(z-66)<12){
+    const a=obstacle(false);
+    if(a&&abs(z-(ridgeZ-a.at))<.65&&vz*(z-(ridgeZ-a.at))<0&&abs(vz)>abs(vx)*.68&&beginCross(a)){
+      crossStep(dt);return;
+    }
+    const rise=ridgeHeight(x+vx,z+vz,s.y)-s.y;
+    if(rise>.42){
+      if(ridgeHeight(x+vx,z,s.y)>s.y+.42)vx=0;
+      if(ridgeHeight(x+vx,z+vz,s.y)>s.y+.42)vz=0;
+    }
+  }
+  const wasClimbing=s.climb;
   const up=(surface(x+vx,z+vz,s.y)-surface(x,z,s.y))/max(.0001,travel);
   s.climb=!s.air&&!s.swimming&&up>.93&&push>.04;
   if(s.climb&&s.y>38)s.climb=false;
+  s.crest=wasClimbing&&!s.climb&&push>.1?1:max(0,s.crest-3.2*dt);
   // Stopping partway up a wall keeps the pose, without changing the
   // movement, stamina or collision rules.
   s.braced=s.climb||(!s.air&&push<=.04&&s.braced);
@@ -184,6 +220,7 @@ function move(dt){
   if(vaultBlock(nx,s.y,nz,1.85)&&abs(nx+24)<1.86&&s.y+1.85>vaultCeiling(nx,nz)){nx=x;nz=z}
   s.x=nx;s.z=nz;
   const distance=hypot(nx-x,nz-z),ground=surface(nx,nz,s.y);
+  if(ridgeWalk&&distance<dt*.1)ridgeWalk=false;
   // Yield to manual control if a detour has put a wall in the way.
   if(pace){
     const a=trail[guide];
@@ -197,6 +234,10 @@ function move(dt){
     const lift=s.glide?risingAir(nx,s.y,nz):0;
     if(!s.draft)s.vy=clamp(s.vy+dt*((s.glide?-7:-17.2)+lift*36),s.glide?-1.64:-28,s.glide?10:24);
     s.y+=s.vy*dt;
+    if(belowDeck(nx,nz,prevY)){
+      const ceiling=deckY(ridgeZ-nz)-2.07;
+      if(s.y>ceiling){s.y=ceiling;s.vy=min(s.vy,0);s.glide=false}
+    }
     if(underVault(nx,nz)&&prevY<vaultTop(nz)-.18){
       const ceiling=vaultCeiling(nx,nz)-1.96;
       if(s.y>ceiling){s.y=ceiling;s.vy=min(s.vy,0);s.glide=false}
@@ -215,7 +256,7 @@ function move(dt){
     s.phase+=s.climb?3.63*hypot(distance,s.y-prevY):distance*(s.running?1.97:2.88);
     if(floor(s.phase/PI)!==legs){
       legs=floor(s.phase/PI);
-      const stepKind=s.swimming||s.y<.09||(s.y<2.23&&hypot((nx+41.5)/1.49,(nz+68.7)/2.18)<1)?'water':underVault(nx,nz)||s.y>50?'stone':
+      const stepKind=onRidge()?(s.z<65.72&&s.z>61.31?'wood':'stone'):s.swimming||s.y<.09||(s.y<2.23&&hypot((nx+41.5)/1.49,(nz+68.7)/2.18)<1)?'water':underVault(nx,nz)||s.y>50?'stone':
         Number.isFinite(trailFloor(nx,nz))?'wood':road(nx,nz)<.91?'sand':'grass';
       sound.cue(stepKind);world.wind.step(s,stepKind);
     }
@@ -227,11 +268,19 @@ function move(dt){
     abs(s.x-x)<1.46*k&&abs(s.y-y)<1.32&&abs(s.z-z-3.52*k)<1.44);
   near=goals.findIndex(a=>hypot(s.x-a.x,s.z-a.z)<4.65&&abs(s.y-bed(a.x,a.z))<2.2);
 }
+function lensFloor(x,z,y,focus,gap){
+  if(abs(x-ridgeX)<1.01&&z<=65.72&&z>61.31){
+    const deck=deckY(ridgeZ-z);
+    return y<deck-.14-gap?bed(x,z):deck;
+  }
+  return surface(x,z,focus);
+}
 function viewRange(d,tx,ty,tz,dx,dy,dz,clearance=.29){
   let radius=d;
   for(let h=.17;h<d;h+=.15){
     const x=tx+h*dx,z=tz+h*dz;
-    if(ty+h*dy<max(min(.23,clearance),surface(x,z,ty)+clearance)){radius=max(.14,h-.18);break}
+    const y=ty+h*dy;
+    if(y<max(min(.23,clearance),lensFloor(x,z,y,ty,clearance)+clearance)){radius=max(.14,h-.18);break}
     if(vaultBlock(x,ty+h*dy,z,.13)){radius=max(.14,h-.19);break}
     // Window boxes and eaves extend beyond the walk collision shape.
     let blocked=false;
@@ -317,8 +366,13 @@ function magnify(factor){
   photo.manual=true;photo.h=clamp(photo.h*factor,.41,16);
   label('lens','景别');reframe();
 }
-function view(){
-  const d=mix(zoom,max(zoom+2.15,6.47/camera.aspect),flightZoom),tx=s.x,ty=s.y+(s.swimming?.48:1.18),tz=s.z;
+function view(dt=1/60){
+  // Retract immediately at walls. Filter extension only, so the follow
+  // camera never drifts through the surface it is trying to avoid.
+  const blend=1-exp(-dt*7),moving=!!s.vault||s.climb||s.running;
+  track+=(Number(moving)-track)*blend;
+  focusLift+=((s.vault?.09:s.climb?.21:-.075*s.land)-focusLift)*blend;
+  const d=mix(zoom,max(zoom+2.15,6.47/camera.aspect),flightZoom),tx=s.x,ty=s.y+focusLift+(s.swimming?.48:1.18),tz=s.z;
   // Give the counter a little room to the right of the traveller. Orbit
   // before collision probes so the shifted camera still respects walls.
   let shoulder=0;
@@ -330,9 +384,13 @@ function view(){
         (1-sstepGL(4.35,6,gap))*(1-sstepGL(1.52,3,abs(tx-q.x)));
     }
   }
-  const angle=yaw-.307*shoulder,elevation=pitch+.12*shoulder;
+  const angle=yaw-.307*shoulder,elevation=pitch+.12*shoulder-.064*track;
+  const lead=track*(s.running?.39:.16);
+  const range=d+lead;
   const dx=-sin(angle)*cos(elevation),dz=cos(angle)*cos(elevation),dy=sin(elevation);
-  const radius=viewRange(d,tx,ty,tz,dx,dy,dz);
+  const limit=viewRange(range,tx,ty,tz,dx,dy,dz);
+  boom=limit<boom?limit:mix(boom,limit,1-exp(-dt*5.9));
+  const radius=boom;
   // When the wall presses the camera against the backpack, ease up to
   // eye height and keep the character out of the line of sight.
   const tight=!s.air&&!s.swimming?1-sstepGL(1.58,2.84,radius):0;
@@ -340,24 +398,29 @@ function view(){
   traveller.mesh.visible=radius>(tight?1.82:.74);
   if(s.glide)wing.mesh.visible=radius>1.2;
   const cx=tx+dx*radius,cz=tz+dz*radius;
-  camera.position.set(cx,max(.34,surface(cx,cz,ty)+.32,focusY+dy*radius),cz);
+  const cy=focusY+dy*radius;
+  camera.position.set(cx,max(.34,lensFloor(cx,cz,cy,ty,.32)+.32,cy),cz);
   const pan=radius*shoulder*(.105+.292*tight);
   camera.lookAt(tx+cos(angle)*pan,focusY+.22*pan,tz+sin(angle)*pan);
 }
 function label(id,value){const node=el(id);if(node.textContent!==value)node.textContent=value}
 function hud(){
+  const course=onRidge()||s.vault;
   const onPeak=save.echo===7&&s.y>=52&&!s.air&&hypot(s.x+46,s.z+118)<8;
   const bits=guide>=0?save.echo:save.mask;
   const count=(bits&1)+((bits>>1)&1)+((bits>>2)&1);
-  label('goal',onPeak?(save.bloom?'云樱台 · 花铃已响':'云樱台 · 轻触花铃'):s.draft?'乘风 · 摇杆接管':guide>=0?'秘径回音　'+count+' / 3':save.done?'云冠已醒 · 自由漫游':count===3?'前往云冠':'唤醒风铃　'+count+' / 3');
-  const a=onPeak?{x:-46,z:-120,title:'花铃'}:destination(),d=hypot(a.x-s.x,a.z-s.z);
+  label('goal',course?'山野行者 · 风绳岭':onPeak?(save.bloom?'云樱台 · 花铃已响':'云樱台 · 轻触花铃'):s.draft?'乘风 · 摇杆接管':guide>=0?'秘径回音　'+count+' / 3':save.done?'云冠已醒 · 自由漫游':count===3?'前往云冠':'唤醒风铃　'+count+' / 3');
+  const a=course?ridgeGoal:onPeak?{x:-46,z:-120,title:'花铃'}:destination(),d=hypot(a.x-s.x,a.z-s.z);
   label('dest',a.title);label('range',Math.round(d)+' m');
   el('bearing').style.transform='rotate('+(Math.atan2(a.x-s.x,s.z-a.z)-yaw)+'rad)';
-  el('heading').hidden=onPeak?save.bloom:!s.draft&&guide<0&&save.done&&aim===3&&!followLetter;
-  label('jumpLabel',launchReady()?'乘风':s.glide?'收翼':s.air?'滑翔':s.climb?'攀爬':s.swimming?'游泳':'跳跃');
+  el('heading').hidden=course?s.z<58.37:onPeak?save.bloom:!s.draft&&guide<0&&save.done&&aim===3&&!followLetter;
+  label('jumpLabel',s.vault?(s.vault.a.low?'撑越':'攀登'):obstacle()?'翻越':launchReady()?'乘风':s.glide?'收翼':s.air?'滑翔':s.climb?'攀爬':s.swimming?'游泳':'跳跃');
   resident=!s.air&&!s.swimming&&world.people.find(p=>hypot(s.x-p.x,s.z-p.z,s.y-p.y)<2.66);
   const echo=echoHere();
-  if(atBell()){
+  if(course){
+    el('action').hidden=!!s.vault;
+    label('action',s.z<=58.37?'敲响山铃':ridgeWalk?'停步':'沿脊前行');
+  }else if(atBell()){
     el('action').hidden=false;label('action',save.bloom?'再响花铃':'敲响花铃');
   }else if(guide>=0||echo){
     el('action').hidden=s.air;
@@ -386,7 +449,7 @@ function frame(dt){
     s.gradeWalk=clamp(ahead/.65,-.7,.7);
     s.edge=1-sstepGL(-2,-.57,ahead);
   }else s.gradeWalk=s.edge=0;
-  traveller.pose(s,dt);wing(s);view();
+  traveller.pose(s,dt);wing(s);view(dt);
   uniforms.evening.value+=(Number(dusk)-uniforms.evening.value)*(1-exp(-2*dt));
   world.sunlight(uniforms.evening.value);castHero(s);world.reflect(camera,s.time,scale);
   renderer.render(scene,camera);hud();
@@ -416,10 +479,10 @@ async function start(){
   world=makeWorld(renderer,scene,save);
   traveller=makeTraveller(scene,(x,z)=>surface(x,z,s.y));wing=makeWing(scene);sound=createSoundscape();
   castHero=movingShadow(renderer,traveller.mesh,wing.mesh,world);
-  if(args.get('wind')==='1'&&save.echo===7)toCourt();else if(args.get('trail')==='1'||args.get('wind')==='1')enterTrail();else place(spawn);
+  if(args.get('ridge')==='1')enterRidge();else if(args.get('wind')==='1'&&save.echo===7)toCourt();else if(args.get('trail')==='1'||args.get('wind')==='1')enterTrail();else place(spawn);
   controls();traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
-  if(args.has('inspect'))window.wv={castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  if(args.has('inspect'))window.wv={bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();requestAnimationFrame(loop)}
@@ -473,6 +536,7 @@ function drawMap(){
     ctx.beginPath();ctx.arc(px(q.x),pz(q.z),5,0,TAU);
     ctx.fillStyle=save.echo&q.bit?'#88ffde':'#fff0ac';ctx.fill();
   }
+  label('风绳岭',px(76),pz(68),'#ffda95',18);
   if(save.echo===7)label('✧ 云樱台',px(-46),pz(-118),'#ffc7ae',18);
   label('水帘秘径',px(31),pz(-56),'#ffdd85',18);
   for(const [i,p] of goals.entries()){
@@ -569,6 +633,7 @@ function controls(){
         else enterTrail();
         close();hud();
       };
+      el('ridge').onclick=()=>{enterRidge();close();hud()};
       el('summitTrip').hidden=save.echo!==7;
       label('summitTrip','星环遗迹 · 乘风起点');
       el('summitTrip').onclick=()=>{toCourt();close();hud()};
