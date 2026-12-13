@@ -39,7 +39,10 @@ def manifest(here,q):
         with zipfile.ZipFile(baseline) as archive:
             paths=set(archive.namelist())
             old=json.loads(archive.read('windvale/quality.json'))['release']['cards'] if 'windvale/quality.json' in paths else []
+            packed='windvale/sources.xz'
+            parts=json.loads(lzma.decompress(archive.read(packed))) if packed in paths else {}
             def original(path):
+                if path in parts:return parts[path].encode()
                 if path in paths:return archive.read(path)
                 if path+'.xz' in paths:return lzma.decompress(archive.read(path+'.xz'))
             changed={f for f in allowed if original('windvale/'+f)!=(here/f).read_bytes()}

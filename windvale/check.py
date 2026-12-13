@@ -75,19 +75,26 @@ def play(browser, base, gl):
       for(let i=0;i<120;i++)active+=Number(c.accept(i*1000/120,true,false));
       for(let i=0;i<120;i++)idle+=Number(c.accept(6000+i*1000/120,false,false));
       if(active!==60||idle!==30||!c.resting||!c.accept(7000,true,false))return false;
+      let quiet=0;
+      for(let i=0;i<120;i++)quiet+=Number(c.accept(28000+i*1000/120,false,false));
+      if(quiet!==20||!c.resting||!c.accept(29000,true,false))return false;
+      for(const t of [31000,33000,35000])c.observe(t,38);
+      if(!c.accept(35100,true,false)||c.hz!==30||c.resting)return false;
+      if(!c.accept(35200,true,true)||c.hz!==0)return false;
+      if(!c.accept(55200,true,false)||c.hz!==60)return false;
       c.mode='30';
       let limited=0;
       for(let i=0;i<120;i++){
-        const t=8000+i*1000/120;
+        const t=56000+i*1000/120;
         c.wake(t);limited+=Number(c.accept(t,true,false));
       }
-      if(limited!==30||!c.accept(8999,true,true))return false;
+      if(limited!==30||!c.accept(56999,true,true))return false;
       let done;
       const q={onSubmittedWorkDone:()=>new Promise(res=>done=res)};
       c.submitted(q);const first=done;c.submitted(q);
-      if(c.accept(9100,false,true))return false;
+      if(c.accept(57100,false,true))return false;
       first();await Promise.resolve();
-      done();return c.accept(9110,false,true);
+      done();return c.accept(57110,false,true);
     }""")
     tap('settings')
     tap('pacing')
@@ -96,10 +103,21 @@ def play(browser, base, gl):
     assert '上限 30' in page.locator('#pacing').text_content()
     tap('pacing')
     assert '智能' in page.locator('#pacing').text_content()
+    if not gl:
+        timing=js("""async()=>{
+          const r=wv.renderer,a=[];
+          r.timing=a;wv.draw();
+          await r.device.queue.onSubmittedWorkDone();
+          await new Promise(resolve=>setTimeout(resolve,50));
+          return [r.device.features.has('timestamp-query'),a,r.timing===null];
+        }""")
+        assert timing[2] and (not timing[0] or len(timing[1])==1 and timing[1][0]>0),timing
+        print('Optional timestamp readback',timing,flush=True)
     tap('measure')
     js('for(let i=0;i<4000;i++)wv.benchmarkTick(1/60)')
     tap('settings')
-    assert '60.0 fps' in page.locator('#testResult').text_content()
+    report=page.locator('#testResult').text_content()
+    assert '60.0 fps' in report and '60.0 → 60.0 fps' in report and ('WebGL2' if gl else 'WebGPU') in report,report
     tap('close')
     print('Full vs culled opening identical, idle/resume, GPU queue and local sampling OK',flush=True)
     # Check geometric limits used by the loading radius against every
@@ -150,14 +168,14 @@ def play(browser, base, gl):
           const q=c.quaternion.clone();
           const run=()=>{draw();return r.info.render.history};
           const size=(w,h)=>{r.setSize(w,h);return run()};
-          if(run()!==1||run()!==2)return false;
+          if(run()!==1||run()!==2||r.info.render.motionDraws<4)return false;
           c.rotateY(.002);if(run()!==3)return false;
           c.rotateY(.8);if(run()!==1)return false;
           c.quaternion.copy(q);
           if(run()!==1||size(256,432)!==1||size(393,852)!==1)return false;
           const a=r.domElement.toDataURL();
           r.temporal=false;
-          if(run()!==0||r.domElement.toDataURL()!==a)return false;
+          if(run()!==0||r.info.render.motionDraws||r.domElement.toDataURL()!==a)return false;
           r.temporal=true;return run()===1;
         }""")
         tap('fine')
@@ -1306,6 +1324,41 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     page.locator('#action').tap()
     assert page.evaluate('wv.save.seek.join()==="5,0,1"')
     print('Corrupt progress, direct moon entry and disabled storage OK',flush=True)
+    # No GPU timestamps. Inject a slow, idle 10 Hz display after the
+    # cooldown. The settings must show the observed rate, not the 20 Hz cap.
+    slow=browser.new_page(viewport={'width':220,'height':384},has_touch=True)
+    slow.add_init_script("""(()=>{
+      const request=GPUAdapter.prototype.requestDevice;
+      GPUAdapter.prototype.requestDevice=function(){return request.call(this)};
+    })()""")
+    slow.goto(url+'?inspect')
+    slow.wait_for_function('window.wv||document.getElementById("problem").textContent',timeout=90000)
+    report=slow.evaluate("""async()=>{
+      const r=wv.renderer,queue=r.device.queue;
+      if(r.device.features.has('timestamp-query'))return 'unexpected query';
+      const readings=[];
+      r.timing=readings;wv.draw();
+      await queue.onSubmittedWorkDone();
+      if(readings.length||r.timing!==null)return 'readback without support';
+      const before=r.domElement.width,raf=window.requestAnimationFrame;
+      let tick;
+      try{
+        window.requestAnimationFrame=f=>{tick=f};
+        wv.resume();
+        // Test time accounting in isolation from the rasterizer.
+        r.render=()=>{};
+        for(let i=0;i<47;i++){
+          tick(30000+i*100);
+          await queue.onSubmittedWorkDone();
+        }
+      }finally{window.requestAnimationFrame=raf}
+      if(before!==r.domElement.width)return 'idle scaling';
+      document.querySelector('#settings').click();
+      return document.querySelector('#device').textContent;
+    }""")
+    assert '10 fps' in report and not slow.locator('#problem').text_content(),report
+    print('Idle fps accounting and missing timestamps OK',report,flush=True)
+    slow.close()
     tag=json.loads(Path(__file__).with_name('quality.json').read_text())['version'].replace('.','')
     for width,height in [(393,852),(852,393)]:
         page.set_viewport_size({'width':width,'height':height})

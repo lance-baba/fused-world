@@ -4,6 +4,7 @@ const passSets=new WeakMap(),tilesByGeometry=new WeakMap();
 function tilesFor(g,span){
   if(tilesByGeometry.has(g))return tilesByGeometry.get(g);
   const pos=g.attributes.position.array,idx=g.index.array,frond=g.attributes.frond?.array;
+  const paint=g.attributes.paint?.array;
   const tiles=[],byCell=new Map(),owner=new Uint32Array(idx.length/3);
   for(let i=0;i<idx.length;i+=3){
     const k=3*idx[i],key=floor(pos[k]/span)+2048*floor(pos[k+2]/span);
@@ -13,6 +14,11 @@ function tilesFor(g,span){
       tiles.push(a);byCell.set(key,a);
     }
     owner[i/3]=a.id;a.n+=3;
+    // Include mixed faces that can interpolate through the foliage range.
+    if(paint){
+      const l=paint[idx[i]*4+3],m=paint[idx[i+1]*4+3],n=paint[idx[i+2]*4+3];
+      if(min(l,m,n)<=2.5&&max(l,m,n)>=.5)a.cut=true;
+    }
     for(let j=i;j<i+3;j++){
       const h=3*idx[j],x=pos[h],y=pos[h+1],z=pos[h+2];
       a.x=min(a.x,x);a.y=min(a.y,y);a.z=min(a.z,z);
@@ -120,6 +126,19 @@ function partition(scene,mesh,size){
   const index=new THREE.BufferAttribute(new src.index.array.constructor(src.index.count),1);
   index.setUsage(THREE.DynamicDrawUsage);g.setIndex(index);
   mesh.geometry=g;mesh.frustumCulled=false;
+  if(mesh.material===crown){
+    g.cuts=tiles.filter(a=>a.cut);
+    // Only specialise when all interpolated kinds stay in a supported
+    // band. New mixed artwork falls back to the general shader.
+    const a=g.attributes.paint.array,ids=src.index.array;
+    let eligible=true;
+    for(let i=0;i<ids.length&&eligible;i+=3){
+      const l=a[ids[i]*4+3],m=a[ids[i+1]*4+3],n=a[ids[i+2]*4+3];
+      const lo=min(l,m,n),hi=max(l,m,n);
+      eligible=hi<3.49||lo>10.51&&hi<11.49||lo>13.51&&hi<14.49||lo>15.51&&hi<16.49;
+    }
+    g.opaque=eligible?material('wood'):solid;
+  }
   // Keep the interior of the view at the front of the index buffer.
   // Until an interior tile actually leaves, only rewrite the rim. The
   // membership check is exact even after teleports or a lens change.
@@ -228,6 +247,15 @@ function preparePass(stage,camera,full=false){
     }
   }
   if(set.meadow)set.meadow(set.frustum.planes,full,changed);
+}
+// The shader cuts a tapered capsule. Its expanded AABB is conservative
+// even if the visibility set is cached. The bounds include branch motion.
+function clipsHero(tiles,eye){
+  const h=uniforms.heroPos.value,r=1.08;
+  const x=min(eye.x,h.x)-r,y=min(eye.y,h.y+1.2)-r,z=min(eye.z,h.z)-r;
+  const u=max(eye.x,h.x)+r,v=max(eye.y,h.y+1.2)+r,w=max(eye.z,h.z)+r;
+  for(const a of tiles)if(a.u>=x&&a.x<=u&&a.v>=y&&a.y<=v&&a.w>=z&&a.z<=w)return true;
+  return false;
 }
 function renderView(renderer,scene,camera,grass,full=false){
   const g=grass.geometry,n=g.instanceCount;

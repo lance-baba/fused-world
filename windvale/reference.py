@@ -46,12 +46,13 @@ def motion(browser,url):
     """Compare camera motion against the same animated scene at twice the dimensions."""
     import numpy as np
     frames={}
-    for mode in ('raw','fine','taa','double'):
+    for mode in ('raw','fine','camera','taa','double'):
         page=browser.new_page(viewport={'width':320,'height':518},has_touch=True)
-        page.goto(url+'?inspect'+('&taa=1' if mode=='taa' else ''))
+        page.goto(url+'?inspect'+('&taa=1' if mode in ('taa','camera') else ''))
         page.wait_for_function('window.wv',timeout=90000)
         if mode=='double':page.evaluate('wv.renderer.setPixelRatio(2);wv.renderer.setSize(320,518)')
         if mode=='fine':page.evaluate('wv.renderer.fine=true')
+        if mode=='camera':page.evaluate('wv.renderer.skipMotion=true')
         page.evaluate('wv.renderer.resetHistory()')
         page.keyboard.down('w')
         seq=[]
@@ -61,7 +62,7 @@ def motion(browser,url):
               wv.orbit(i*.0017,.091);wv.frame(1/30);
               return [wv.renderer.domElement.toDataURL(),wv.renderer.info.render.history]
             }""",i)
-            assert age==(i+1 if mode=='taa' else 0)
+            assert age==(i+1 if mode in ('taa','camera') else 0)
             im=Image.open(io.BytesIO(base64.b64decode(uri.split(',')[1]))).convert('RGB')
             if mode=='double':im=im.resize((320,518),Image.Resampling.BOX)
             assert im.size==(320,518) and min(ImageStat.Stat(im).stddev)>8
@@ -70,7 +71,7 @@ def motion(browser,url):
         frames[mode]=np.stack(seq[2:])
         page.close()
     result={}
-    for mode in ('raw','fine','taa'):
+    for mode in ('raw','fine','camera','taa'):
         error=frames[mode]-frames['double']
         for key,area in [('frame',error),('hills',error[:,:204]),('grass',error[:,285:]),('hero',error[:,185:375,112:206])]:
             # Subtract reference motion before differencing frames. A moving
@@ -80,6 +81,9 @@ def motion(browser,url):
             print('motion',mode,key,metrics,flush=True)
     for region in result.values():
         assert all(a<b for a,b in zip(region['taa'],region['raw'])),region
+    for key in ('frame','hero','grass'):
+        region=result[key]
+        assert region['taa'][1]<region['camera'][1],(key,region)
     return result
 
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:

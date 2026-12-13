@@ -9,7 +9,7 @@ const write=()=>{try{localStorage.setItem(storeKey,JSON.stringify(save))}catch{}
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,1,.065,840);
 const s={bank:0,land:0,ring:0,active:true,x:0,y:24,z:54,vy:0,face:0,time:0,phase:0,motion:0,air:false,running:false,swimming:false,glide:false,climb:false,energy:1};
 let renderer,castHero,world,traveller,wing,sound,aim=firstGoal(),paused=false,yaw=0,pitch=.091,zoom=6.4;
-let auto=true,scale=1,fps=0,low=0,notice=0,elapsed=0,steps=0,last=0,dusk=false,exhausted=false;
+let auto=true,idleWindow=false,scale=1,fps=0,low=0,notice=0,elapsed=0,steps=0,last=0,dusk=false,exhausted=false;
 let chat,followLetter=save.letter===1,resident=null;
 const keys=new Set(),touch={x:0,y:0},look=new Map();
 let flightZoom=0,padID=null,sprint=false,near=-1,porch=-1,legs=0;
@@ -561,13 +561,22 @@ function frame(dt){
 // Limit the number of frames in flight independently of resolution. Keep
 // sampling input at display rate. Never queue a backlog behind a slow GPU.
 function frameClock(){
-  let due=0,lastInput=0,rate=0,pending=0;
+  let due=0,lastInput=0,rate=0,pending=0,idle=false,slow=0,until=0;
   return {
     mode:'on',
-    wake(t){lastInput=t;if(this.resting)due=0},
+    reset(){until=slow=0},
+    wake(t){lastInput=t;if(idle)due=0},
+    observe(t,fps){
+      if(this.mode!=='on'||idle||t<until)return;
+      slow=fps<43?slow+1:0;
+      if(slow>=3){until=t+20000;slow=0}
+    },
     accept(t,active,testing){
       if(active)lastInput=t;
-      const hz=testing||this.mode==='off'?0:this.mode==='30'||t-lastInput>=4000?30:60;
+      const gap=t-lastInput;
+      idle=!testing&&this.mode==='on'&&gap>=4000;
+      if(testing||idle)slow=0;
+      const hz=testing||this.mode==='off'?0:idle&&gap>=20000?20:this.mode==='30'||idle||t<until?30:60;
       if(rate!==hz){due=0;rate=hz}
       if(pending>=2||t+.65<due)return false;
       const span=hz?1000/hz:0;
@@ -580,7 +589,8 @@ function frameClock(){
       const complete=()=>pending--;
       queue.onSubmittedWorkDone().then(complete,complete);
     },
-    get resting(){return rate===30&&this.mode==='on'}
+    get resting(){return idle},
+    get hz(){return rate}
   };
 }
 const clock=frameClock();
@@ -590,12 +600,18 @@ function benchmarkTick(dt){
   const ms=dt*1000;
   if(sample.warmup>0){sample.warmup-=ms;return}
   sample.times.push(ms);sample.duration+=ms;
+  if(sample.duration<=15000||!sample.n){sample.first+=ms;sample.n++}
+  if(sample.duration>=45000){sample.end+=ms;sample.k++}
   if(sample.duration<60000)return;
-  const {times,duration}=sample;
+  const {times,duration,gpu,first,end,n,k}=sample;
+  gpu.sort((a,b)=>a-b);
   times.sort((a,b)=>a-b);
   const median=1000/times[floor(times.length*.5)],p99=times[floor(times.length*.99)];
   report='60 秒 · 平均 '+(1000*times.length/duration).toFixed(1)+' fps · 中位 '+median.toFixed(1)+
-    ' fps · P99 '+p99.toFixed(1)+' ms · '+canvas.width+' × '+canvas.height;
+    ' fps · P99 '+p99.toFixed(1)+' ms · '+canvas.width+' × '+canvas.height+
+    ' · 首尾各 15 秒 '+(1000*n/first).toFixed(1)+' → '+(1000*k/end).toFixed(1)+' fps'+
+    (renderer.isWebGPU?' · WebGPU'+(renderer.temporal?' 时域':renderer.fine?' 柔化':' 原画'):' · WebGL2')+
+    (gpu.length?' · 主通道中位 '+gpu[floor(gpu.length*.5)].toFixed(2)+' ms（'+gpu.length+' 次）':'');
   sample=null;clock.wake(performance.now());
   label('testResult',report);label('measure','测帧 · 60 秒');
   message('测帧结束 · 在设置中查看');
@@ -607,14 +623,22 @@ function loop(t){
   const dt=(t-last)/1000;
   if(dt<=0){requestAnimationFrame(loop);return}
   last=t;
+  if(sample&&sample.warmup<=0&&sample.duration>=sample.next){
+    if(renderer.isWebGPU)renderer.timing=sample.gpu;
+    sample.next+=1000;
+  }
   frame(clamp(dt,.001,.067));
   clock.submitted(renderer.device?.queue);
   requestAnimationFrame(loop);
   if(sample){benchmarkTick(dt);return}
+  // A deliberate idle cadence is not a device slowdown. Never feed it
+  // into resolution changes or backend suggestions.
+  if(idleWindow!==clock.resting){idleWindow=clock.resting;steps=elapsed=0}
   steps++;elapsed+=dt;
   if(elapsed>2){
     fps=steps/elapsed;steps=elapsed=0;
-    if(auto){
+    if(auto&&!idleWindow){
+      clock.observe(t,fps);
       const next=clamp(scale+(fps<27?-.12:fps>51?.05:0),.52,1);
       if(next!==scale){scale=next;resize()}
       if(fps<23&&scale<.53)low++;else low=0;
@@ -626,7 +650,13 @@ async function start(){
   const args=new URLSearchParams(location.search);
   const compat=args.get('backend')==='webgl2';
   renderer=compat?new THREE.WebGLRenderer({canvas,antialias:true,alpha:false}):await makeGPU(canvas,problem);
-  const prepared=renderer.prepare?.(['solid','soil','crown','water','blades','leaves','understory','figure']);
+  let mode;
+  if(!args.has('inspect'))try{mode=localStorage.getItem('windvale-fine')}catch{}
+  if(renderer.isWebGPU){
+    renderer.temporal=args.has('taa')?args.get('taa')==='1':mode==='taa';
+    renderer.fine=!renderer.temporal&&mode==='on';
+  }
+  const prepared=renderer.prepare?.(['solid','soil','wood','water','blades','leaves','understory','figure']);
   if(!args.has('inspect')&&['hd','eco'].includes(args.get('quality'))){
     auto=false;scale=args.get('quality')==='hd'?1:.7;
   }
@@ -884,12 +914,9 @@ function controls(args){
       taa.setAttribute('aria-pressed',String(renderer.temporal));
     }
     fine.hidden=taa.hidden=false;
-    let mode;
-    if(!args.has('inspect'))try{mode=localStorage.getItem('windvale-fine')}catch{}
-    renderer.temporal=args.has('taa')?args.get('taa')==='1':mode==='taa';
-    renderer.fine=!renderer.temporal&&mode==='on';
     sync();
     fine.onclick=taa.onclick=e=>{
+      if(sample){sample=null;report='抗锯齿已改变，请重新测帧';buttonText()}
       const key=e.currentTarget===taa?'temporal':'fine';
       const enable=!renderer[key];
       renderer.fine=renderer.temporal=false;
@@ -903,6 +930,7 @@ function controls(args){
   }
   if(!auto)label('quality','画质 · '+(scale===1?'高清':'省电'));
   el('quality').onclick=e=>{
+    clock.reset();
     if(auto){auto=false;scale=1}
     else if(scale===1)scale=.7;
     else auto=true;
@@ -914,7 +942,7 @@ function controls(args){
     label('testResult',sample?'测帧暂停中 · 关闭设置继续':report);
   }
   el('pacing').onclick=()=>{
-    clock.mode=({on:'off',off:'30',30:'on'})[clock.mode];
+    clock.reset();clock.mode=({on:'off',off:'30',30:'on'})[clock.mode];
     try{localStorage.setItem('windvale-limit',clock.mode)}catch{}
     buttonText();
   };
@@ -922,7 +950,7 @@ function controls(args){
   buttonText();
   el('measure').onclick=()=>{
     if(sample){sample=null;buttonText();return}
-    sample={times:[],duration:0,warmup:5000};buttonText();close();
+    sample={times:[],gpu:[],first:0,n:0,end:0,k:0,next:0,duration:0,warmup:5000};buttonText();close();
   };
   el('backend').onclick=()=>{
     const u=new URL(location.href);

@@ -203,6 +203,7 @@ void main(){
   vec3 warm=mix(vec3(1.036,1.017,.965),vec3(1.17,.726,.415),evening);
   cool=mix(cool,vec3(.194,.258,.367),storm);
   warm=mix(warm,vec3(.712,.789,.856),storm);
+  float lining=.064+.32*pow(facing,9.);
   for(int i=0;i<22;i++){
     float distanceToCell=radius-130.;
     float h=distanceToCell*rise-bottom;
@@ -213,20 +214,21 @@ void main(){
     vec2 uv=cloudUV(xz);
     vec4 stack=textureLod(cloudMap,uv,lod);
     float height=stack.r+storm*(.28+.46*stack.b)+mist*.073;
-    if(height<.045||h>height*102.+29.)continue;
+    if(height<=.1||h>height*102.+29.)continue;
     vec2 turbulence=textureLod(grain,uv*6.17+drift+vec2(h*.0022,h*.0036),lod*.55).rg;
     float ripple=(turbulence.x-.5)*25.+(turbulence.y-.5)*11.+(stack.a-.5)*8.;
     float base=19.-15.*stack.g+5.*(stack.b-.5)-storm*6.;
     float edge=min(h-base+ripple*.41,12.+height*102.+ripple-h);
     float density=smoothstep(-2.,6.,edge)*smoothstep(.1,.212,height);
     density*=smoothstep(0.,4.,h)*(1.-smoothstep(109.,118.,h));
+    if(density<=0.)continue;
     float opacity=1.-exp(-density*min(1.53,radius*stepLog*.076));
     vec4 forward=textureLod(cloudMap,uv+.018*sun.xz,lod+.54);
     float depth=forward.r*102.+11.-h-23.*sun.y+storm*35.;
     float lightK=.16+.37*smoothstep(.05,.72,h/100.)+.51*(1.-smoothstep(-10.,38.,depth));
     lightK+=.36*(turbulence.x-.5)+.24*(stack.a-.5);
     vec3 tint=mix(cool,warm,smoothstep(.19,.89,lightK));
-    float silver=(1.-smoothstep(-2.,14.,edge))*(.064+.32*pow(facing,9.));
+    float silver=(1.-smoothstep(-2.,14.,edge))*lining;
     tint+=gold*(1.-storm)*silver;
     float weight=(1.-alpha)*opacity;
     sum+=weight*tint;
@@ -398,7 +400,7 @@ const stoneTint=`
     float strata=fract(P.y*.68+.57*marks.r+.09*fine);
     base*=.826+.172*marks.g+.127*fine+.072*smoothstep(.38,.41,strata);
 `;
-const costume=`
+const rimLight=`
   if(kind>2.5&&kind<3.5){
     float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
     float edge=smoothstep(-.38,.48,dot(n,sun));
@@ -406,7 +408,8 @@ const costume=`
     result+=base*vec3(.119,.141,.124)*max(0.,-n.y);
     result=mix(result,result*vec3(.83,.87,1.04),.37*(1.-edge));
   }
-  if(kind>19.5&&kind<22.5){
+`;
+const costume=rimLight+`  if(kind>19.5&&kind<22.5){
     // Warm skylight on skin, clean pigment around the eyes and a broad
     // blue-violet sheen across the swept hair. Never shade the pupils as metal.
     float facing=clamp(dot(n,v),0.,1.);
@@ -432,7 +435,7 @@ const costume=`
     result*=mix(vec3(1.),vec3(1.,.76,.676),evening);
   }
 `;
-const props=`
+const mineral=`
   if(kind>15.5&&kind<16.5){
     vec2 bark=vec2(P.x*.76+P.z*.58,P.y*.134);
     vec4 furrow=texture2D(grain,bark*.56+.061*marks.rg);
@@ -454,7 +457,8 @@ const props=`
     base=mix(base,lichen,moss*.84);
     base*=.66+.34*smoothstep(.14,1.23,P.y+.39*marks.r);
     n=normalize(n+vec3(marks.r-.5,fracture.a-.53,marks.g-.5)*.23);
-  }else if(kind<.5){
+  }else `;
+const leafy=`if(kind<.5){
 `+stoneTint+`
   }else if(kind<2.5){
     // Cut a sightline through foliage when the orbit camera enters a crown.
@@ -472,7 +476,16 @@ const props=`
     n=normalize(n+vec3(.5-leaf,.45,.5-marks.g)*.67);
     shade=.39+.61*shade;
   }
-  else if(kind>5.5&&kind<6.5){
+`;
+const foliageLight=`
+  vec3 result=light(base,n,P,shade);
+`+damp+`
+  if(kind>1.5&&kind<2.5){
+    float through=pow(max(.0,dot(-v,sun)),3.);
+    result+=base*vec3(.79,.64,.15)*through*(.55+.45*fine);
+  }
+`;
+const props=mineral+leafy+`  else if(kind>5.5&&kind<6.5){
     // Offset rows, darkened overlaps and a narrow sunlit bevel on each tile.
     vec2 tile=vec2(abs(n.x)>.51?P.z:P.x,P.y)*vec2(3.24,4.1);
     tile.x+=.5*mod(floor(tile.y),2.);
@@ -500,13 +513,7 @@ const props=`
   }else if(kind>16.5&&kind<17.5){
     base*=.891+.139*fine+.096*marks.r;
   }
-  vec3 result=light(base,n,P,shade);
-`+damp+`
-  if(kind>1.5&&kind<2.5){
-    float through=pow(max(.0,dot(-v,sun)),3.);
-    result+=base*vec3(.79,.64,.15)*through*(.55+.45*fine);
-  }
-`+costume+`
+`+foliageLight+costume+`
   if(kind>3.5&&kind<4.5)result=base*(1.+.09*sin(3.5*uTime+P.y));
   if(kind>11.5&&kind<12.5){
     float u=clamp((abs(cloth.x)-.05)/2.78,0.,1.);
@@ -540,6 +547,7 @@ const props=`
 shader('solid',surfaceV,surfaceHead+props+bounce+finishSurface);
 shader('crown',surfaceV,'#define CUT_CROWN\n'+programs.solid.f);
 shader('soil',surfaceV,surfaceHead+`
+  vec2 paving=texture2D(laneMap,.5+P.xz*(3./512.)).rg;
   {
     float lush=marks.r*.61+.29*marks.g+.1*fine;
     base*=.72+.38*lush+.168*smoothstep(.5,.52,lush);
@@ -566,11 +574,11 @@ shader('soil',surfaceV,surfaceHead+`
     base=mix(base,mulch*(.68+.57*fine),needles*grassland*.91);
     float edge=smoothstep(.1,.82,field.a);
     base*=1.-.194*edge;
-    float windGlow=front(P.xz).y*grassland*(1.-field.a)*(1.-weather.x);
+    float windGlow=grassland>0.?front(P.xz).y*grassland*(1.-field.a)*(1.-weather.x):0.;
     base+=vec3(.198,.192,.091)*windGlow*(.25+.75*shade)*(.77+.41*marks.g);
     float trail=field.b*smoothstep(.0,.42,marks.r+.19*field.b);
     base=mix(base,vec3(.694,.527,.341)*(.65+.46*fine+.28*marks.r),trail);
-    float lane=texture2D(laneMap,.5+P.xz*(3./512.)).r;
+    float lane=paving.r;
     if(lane>.014){
       vec2 paver=P.xz*vec2(1.58,2.41)+.146*marks.rg+.039*fine;
       paver.x+=.5*mod(floor(paver.y),2.);
@@ -597,7 +605,7 @@ shader('soil',surfaceV,surfaceHead+`
     result=mix(result,result*.74+airTint()*(.056+.31*grazing),film);
     result+=vec3(.24,.225,.19)*shade*film*smoothstep(.63,.82,fine);
   }
-`+damp+lantern+bounce+finishSurface);
+`+damp+lantern.replace('texture2D(laneMap,.5+P.xz*(3./512.)).g','paving.g')+bounce+finishSurface);
 shader('rapids',surfaceV,surfaceHead+`
   vec3 result=light(base,n,P,shade);
   if(kind>4.5&&kind<5.5){
@@ -842,7 +850,7 @@ void main(){
   trail*=1.-waveBox.z;contact*=1.-.84*waveBox.z;
   chop+=delta/max(.01,d)*(contact*pulse*.27+trail*.74*crest);
   float breaking=.0;
-  if(waveBox.z>0.){
+  if(waveBox.z>0.&&resolved>0.&&depth>.02){
     vec2 local=p-waveBox.xy;
     if(max(abs(local.x),abs(local.y))<8.){
       vec4 wake=textureLod(waveMap,local/16.+.5,0.);
@@ -869,7 +877,7 @@ void main(){
   float caustic=1.-smoothstep(.005,.078,abs(ripple.g-wave.r+.27*chop.x));
   // Sand showing through the shallow water meets the wet bank. A moving
   // caustic lattice fades before its individual lines become subpixel.
-  if(depth<1.7){
+  if(nearBank>0.){
     vec4 grit=textureLod(grain,p*.235+.042*chop,max(.0,log2(max(.001,footprint)*39.)));
     vec3 sand=mix(vec3(.368,.36,.205),vec3(.774,.697,.402),.65*grit.r+.35*grit.g);
     sand*=.94+.093*grit.g;
@@ -906,10 +914,13 @@ void main(){
   float mainJet=length(pool*vec2(.59,1.));
   float secondJet=length((p-pools.zw)*vec2(.9,1.12))+.5;
   float radius=min(mainJet,secondJet);
-  float bubbles=.5*ripple.r+.5*wave.y;
-  float rings=.5+.5*cos(7.3*radius-5.8*uTime+4.*chop.y);
-  float spray=(1.-smoothstep(.74,3.04,radius+.66*chop.x))*(.54+.57*bubbles);
-  spray+=.45*rings*smoothstep(.45,.69,bubbles)*(1.-smoothstep(1.7,5.8,radius));
+  float spray=0.;
+  if(radius<5.8){
+    float bubbles=.5*ripple.r+.5*wave.y;
+    float rings=.5+.5*cos(7.3*radius-5.8*uTime+4.*chop.y);
+    spray=(1.-smoothstep(.74,3.04,radius+.66*chop.x))*(.54+.57*bubbles);
+    spray+=.45*rings*smoothstep(.45,.69,bubbles)*(1.-smoothstep(1.7,5.8,radius));
+  }
   c=mix(c,vec3(.89,1.,.959),clamp(.58*rim+.96*lace+.46*breaking+spray+.79*crest*trail+
     contact*smoothstep(.81,1.,pulse)*(.41*wave.g+.13),0.,1.));
   gl_FragColor=vec4(haze(c,P),1.);
@@ -1314,3 +1325,8 @@ void main(){
   float h=max(0.,1.-dot(st,st));
   gl_FragColor=vec4(ink.rgb,min(1.,ink.a*h*h*(1.+2.7*smoothstep(.4,.84,ink.a))));
 }`);
+
+// Limited to homogeneous wilds batches. Keep the same fog, bounce and
+// lamps, but omit the roof, windows, costumes and metallic trim.
+shader('wood',surfaceV,surfaceHead+mineral+leafy+foliageLight+rimLight+
+  'if(kind>10.5&&kind<11.5)result=mix(result,base,.32);'+lantern+bounce+finishSurface);

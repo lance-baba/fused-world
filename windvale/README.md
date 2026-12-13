@@ -1,8 +1,14 @@
-# 风铃群岛 Windvale · v0.1.22
+# 风铃群岛 Windvale · v0.1.23
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0122) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0122.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.22.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.22.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0123) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0123.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.23.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.23.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.23 树影与风
+
+- [试用动态重投影](https://lance-baba.github.io/fused-world/windvale/?v=0123&taa=1)。时域档用上一帧的人物与动物姿态、风和草丛位置跟踪运动。开关在行旅设置中。保留 WebGPU 优先、四倍采样和手动 WebGL2，未扩大地图或更改存档。
+- [本机对照](https://lance-baba.github.io/fused-world/windvale/compare-0123.html#compare)。智能档在停留 4 秒和 20 秒后分别限到 30 和 20 帧。自动画质持续吃紧时短暂限帧。测帧报告含首尾帧率，支持时间戳的 WebGPU 同时记录主通道。真机发热需要单独测量。
+- [分段计时](https://lance-baba.github.io/fused-world/windvale/passes-0123.json) · [九轮记录](https://lance-baba.github.io/fused-world/windvale/measure-0123.json) · [回退 v0.1.22](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.22.zip)。独立源码包先运行 python3 windvale/build.py，从 sources.xz 还原缺少的模块、库和测试。完整流程见 STANDARD.md。
 
 ## v0.1.22 风过山脊
 

@@ -9,15 +9,19 @@ out=base/'docs/windvale'
 engine=[base/'src'/f for f in ['three.js','sound.js']]
 q=json.loads((here/'quality.json').read_text())
 version=q['version']
-# Keep the source ZIP compatible with ordinary unzip. The generated
-# shader cache and large support files are stored as XZ streams.
+# Share the XZ dictionary across modules. Only restore known missing files.
 bank=here/'bank.json'
-compressed=(bank,engine[0],here/'check.py',here/'STANDARD.md',here/'capture.py',here/'reference.py',here/'measure.py',engine[1],here/'phone.html',
-            here/'shaders.js',here/'traveller.js',here/'adventure.js',here/'valley.js')
-for path in compressed:
-    packed=path.with_suffix(path.suffix+'.xz')
-    if not path.exists() and packed.exists():
-        path.write_bytes(lzma.decompress(packed.read_bytes()))
+moduleNames=[row[0] for row in q['modules']]
+guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module names')
+compressed=engine+[here/f for f in moduleNames+['bank.json','check.py','capture.py','reference.py',
+    'measure.py','phone.html','STANDARD.md','timing.py','shell.html']]
+packed=here/'sources.xz'
+if packed.exists() and any(not p.exists() for p in compressed):
+    sources=json.loads(lzma.decompress(packed.read_bytes()))
+    for path in compressed:
+        if not path.exists():
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text(sources[str(path.relative_to(base))])
 local=guard.manifest(here,q)
 checking='--check' in sys.argv or '--public' in sys.argv
 def compute_roots(path,index):
@@ -46,7 +50,7 @@ def compute_roots(path,index):
     row[5]=module+"""
 alias Tuft=array<vec4f,5>;
 struct Batch { bits:vec2u, start:u32 }
-struct Camera { planes:array<vec4f,6>, count:u32, full:u32, terrain:u32 }
+struct Camera { planes:array<vec4f,6>, count:u32, full:u32, terrain:u32, epoch:u32 }
 @group(1) @binding(0) var<storage,read> seeds:array<vec4f>;
 @group(1) @binding(1) var<storage,read_write> roots:array<Tuft>;
 @group(1) @binding(2) var<storage,read_write> scratch:array<Tuft>;
@@ -125,6 +129,18 @@ fn packRoots(@builtin(global_invocation_id) gid:vec3u,@builtin(local_invocation_
     if((bits&tag)!=0u){
         let slot=b.start+select(0u,countOneBits(b.bits.x),lane>=32u)+countOneBits(bits&(tag-1u));
         roots[slot]=scratch[i];
+        // Optional TAA history is keyed by stable seed, not draw slot.
+        // Keep a contiguous stream for the following vertex stage.
+        if(eye.epoch!=0u){
+            let cap=arrayLength(&scratch)/3u;
+            var prior=scratch[cap+i];
+            if(u32(prior[4].x)+1u!=eye.epoch||any(prior[0].xz!=scratch[i][0].xz)){
+                prior[0].w=0.;
+            }
+            scratch[cap*2u+slot]=prior;
+            scratch[cap+i]=scratch[i];
+            scratch[cap+i][4].x=f32(eye.epoch);
+        }
     }
 }
 """
@@ -203,11 +219,12 @@ html=(here/'shell.html').read_bytes().replace(b'@@PAYLOAD@@',payload).replace(b'
 readme=(here/'README.md').read_bytes()
 guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
 files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
-                                   'shell.html','README.md','check.py','capture.py','reference.py','measure.py','phone.html','performance.json')]
+                                   'shell.html','README.md','check.py','capture.py','reference.py','measure.py','phone.html','performance.json','passes.json')]
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 offline=archive([(f'windvale-{version}.html',html),('README.md',readme)])
-source=archive((str(p.relative_to(base))+'.xz',lzma.compress(p.read_bytes(),filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':256}]))
-               if p in compressed else (str(p.relative_to(base)),p.read_bytes()) for p in files)
+bundleData=json.dumps({str(p.relative_to(base)):p.read_text() for p in compressed},ensure_ascii=False,separators=(',',':'))
+source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed]+[
+    ('windvale/sources.xz',lzma.compress(bundleData.encode(),filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':256}]))])
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')
 products={'index.html':html,f'windvale-{version}.zip':offline,f'source-{version}.zip':source}
@@ -222,9 +239,12 @@ phone=(here/'phone.html').read_text().replace('@@VERSIONS@@',json.dumps(versions
 if checking:subprocess.run(['node','--check','-'],input=phone.split('<script>')[1].split('</script>')[0].encode(),check=True)
 report=(here/'performance.json').read_bytes()
 stats=pages.results(json.loads(report),versions,q['budget'])
-if '--public' in sys.argv:guard.require('待复测' not in stats,'Run measure.py --record for the current pair')
+timestamps=(here/'passes.json').read_bytes()
+stages=pages.timings(json.loads(timestamps),versions)
+if '待复测' not in stages:products['passes-'+version.replace('.','')+'.json']=timestamps
+if '--public' in sys.argv:guard.require('待复测' not in stats+stages,'Run timing.py --record and measure.py --record for the current pair')
 if '待复测' not in stats:products['measure-'+version.replace('.','')+'.json']=report
-products.update(pages.publish(q,(here/'STANDARD.md').read_text(),phone,stats))
+products.update(pages.publish(q,(here/'STANDARD.md').read_text(),phone,stats+stages))
 if not checking:out.mkdir(parents=True,exist_ok=True)
 for name,data in products.items():
     if checking:guard.require((out/name).read_bytes()==data,'stale output: '+name)
