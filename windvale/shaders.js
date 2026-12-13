@@ -1427,7 +1427,7 @@ void main(){
   if(kind<.5){
     p.xz+=floor(cameraPosition.xz);
     p.y=heightAt(p.xz);
-  }else{
+  }else if(kind<3.5){
     vec2 anchor=normal.xz;
     vec2 shift=48.*floor((cameraPosition.xz-anchor)/48.+.5);
     p.xz+=shift;
@@ -1461,14 +1461,31 @@ void main(){
     c*=.91+.078*sand+.19*grit.x;
   }
   vec3 l=wetLight();
-  float sunK=(1.-.77*weather.x)*(1.-.61*evening);
+  vec3 arch=p-vec3(5.6,-7.,-30.);
+  float vault=(1.-smoothstep(2.4,4.46,abs(arch.z)))*(1.-smoothstep(3.3,5.,abs(arch.x)))*(1.-smoothstep(-.58,.5,arch.y));
+  float sunK=(1.-.91*vault)*(1.-.77*weather.x)*(1.-.61*evening);
   vec3 delta=p-heroPos;
   float shade=1.-.72*exp(-2.*dot(delta.xz,delta.xz))*smoothstep(-4.,0.,delta.y);
   vec3 light=exp(min(p.y,0.)*vec3(.064,.032,.022));
   float caustic=netLight(p);
   float lit=kind>1.5?.83:max(0.,dot(n,l));
   c=c*(vec3(.27,.44,.46)+lit*sunK*.91)+vec3(.92,1.03,.67)*caustic*sunK*lit;
-  gl_FragColor=vec4(waterPath(c*shade*light,p),1.);
+  if(kind>3.5){
+    vec2 rock=texture2D(grain,.15*(p.xz+p.y*vec2(.19,1.2))).rg;
+    float seam=sin(7.5*p.y+p.x*.62+2.3*rock.x+.35*p.z);
+    c=ink*mix(.42,1.51,.47+.36*n.y+.22*n.x+.27*rock.g);
+    c*=.69+.37*rock.x+.26*smoothstep(.23,.67,seam);
+    c+=vec3(.22,.62,.46)*smoothstep(.4,.81,rock.g)*max(0.,n.y);
+    c+=vec3(.35,.58,.59)*caustic*sunK;
+    if(kind>4.5)c=ink*vec3(3.5,2.,1.84)*(.95+.24*sin(2.*uTime+p.z));
+  }
+  c*=shade*light;
+  c+=vault*vec3(.013,.104,.15);
+  vec2 corner=vec2(abs(arch.x)-2.58,p.y+8.62);
+  c+=vec3(.01,.38,.31)*exp(-1.68*dot(corner,corner))*vault;
+  corner.y+=1.94;
+  c+=vec3(.59,.32,.09)*exp(-1.66*dot(corner,corner))*vault;
+  gl_FragColor=vec4(waterPath(c,p),1.);
 }`);
 shader('motes',`attribute vec4 paint;
 uniform float uTime;
@@ -1535,3 +1552,90 @@ void main(){
   N=mat3(modelMatrix)*normal;
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`,diverInk);
+// One shared pose palette, independent tail phase and banking per fish.
+// +Z is the snout. A travelling curvature wave grows towards the fork.
+shader('shoal',`attribute vec4 paint;
+uniform mat4 poses[30];
+varying vec3 place,axis,localP;
+varying vec4 marks;
+void main(){
+  mat4 m=poses[int(paint.x)];
+  vec3 f=normalize(vec3(m[1].x,m[1].z,m[1].y));
+  vec3 right=vec3(f.z,0.,-f.x);
+  vec3 up=normalize(cross(f,right));
+  float bank=clamp(.066*m[1].w,-.36,.36);
+  right=normalize(right+bank*up);up=cross(f,right);
+  mat3 basis=mat3(right,up,f);
+  vec3 p=position;
+  float t=clamp(.436-p.z,0.,1.);
+  float amp=.038+.084*m[2].y;
+  float phase=m[2].x-5.43*t;
+  float curve=.027*m[1].w+amp*sin(phase);
+  p.x+=t*t*curve;
+  p.z+=t*t*.019*abs(cos(phase));
+  if(paint.z>1.5){
+    p.y+=.048*paint.w*sin(.64*m[2].x);
+    p.x+=.033*sign(p.x)*paint.w*cos(.64*m[2].x);
+  }
+  vec3 n=normal;
+  n.z+=normal.x*t*(2.*curve-5.43*amp*t*cos(phase));
+  axis=basis*n;
+  marks=vec4(paint.yzw,m[2].z);
+  localP=position;
+  place=m[0].xyz+m[0].w*(basis*p);
+  gl_Position=projectionMatrix*viewMatrix*vec4(place,1.);
+}`,deepVars+lakeLight+`
+varying vec3 axis,localP;
+varying vec4 marks;
+void main(){
+  vec3 eye=normalize(cameraPosition-place);
+  vec3 n=normalize(axis+vec3(.00001));
+  if(dot(n,eye)<0.)n=-n;
+  float species=marks.x;
+  float h=species<.5?.098:species<1.5?.131:.188;
+  float y=localP.y/h,z=localP.z;
+  float back=smoothstep(-.39,.94,y);
+  vec3 c=mix(vec3(.93,.94,.78),vec3(.09,.36,.42),back);
+  float detail=1.-smoothstep(.002,.024,fwidth(z));
+  if(marks.y<.5){
+    if(species<.5){
+      c+=vec3(.34,.47,.61)*(1.-smoothstep(.01,.19,abs(y-.04)));
+      c*=1.-.48*(1.-smoothstep(.06,.15,abs(y-.24)));
+    }else if(species<1.5){
+      c=mix(vec3(1.,.91,.65),vec3(.19,.38,.26),back);
+      c=mix(c,vec3(1.,.32,.19),.78*(1.-smoothstep(.07,.48,abs(y-.12*sin(z*8.)))));
+      vec2 tile=vec2(z*21.,y*3.4);
+      vec2 jitter=texture2D(grain,.21*floor(tile)+marks.w).rg;
+      float spot=length(fract(tile)-.2-.61*jitter);
+      c*=1.-.81*(1.-smoothstep(.056,.168,spot))*smoothstep(-.43,.1,y);
+    }else{
+      c=mix(vec3(1.,.86,.45),vec3(.55,.48,.12),back);
+      float stripe=sin(z*49.+1.43*y*y+.33*sin(12.*y+marks.w));
+      c*=1.-.72*smoothstep(-.29,.64,stripe)*smoothstep(-.67,.39,y);
+    }
+    float gill=z-.208-.048*y*y;
+    float mask=1.-smoothstep(.18,.24,z);
+    float scale=cos(247.*z+1.57*floor(y*8.))*cos(y*26.);
+    c*=1.+.128*mask*detail*scale;
+    c*=1.-.54*(1.-smoothstep(.002,.013,abs(gill)));
+    c+=.17*(1.-smoothstep(.003,.013,abs(gill-.018)));
+    c*=1.-.89*smoothstep(.384,.424,z)*(1.-smoothstep(.018,.071,abs(y+.129-(z-.41)*1.26)));
+    vec2 iris=vec2(z-.336,localP.y-h*.167);
+    float rad=length(iris)/(.021+.047*h);
+    c=mix(c,vec3(.037,.064,.084),1.-smoothstep(1.,1.21,rad));
+    c=mix(c,vec3(1.,.78,.29),1.-smoothstep(.79,.92,rad));
+    c=mix(c,vec3(.013,.028,.043),1.-smoothstep(.48,.69,rad));
+    c+=.87*(1.-smoothstep(.001,.006,length(iris-vec2(.006,.008))));
+  }else{
+    c=species<.5?vec3(.69,.85,.81):species<1.5?vec3(.92,.44,.22):vec3(1.,.55,.076);
+    c*=.81+.17*cos(marks.z*39.)+.18*marks.z;
+    c+=.26*smoothstep(.89,1.,marks.z);
+  }
+  vec3 sunK=wetLight();
+  float flash=pow(max(.0,dot(normalize(sunK+eye),n)),26.);
+  float glitter=netLight(place);
+  c=c*(.78+.4*max(.0,dot(n,sunK)))+vec3(.51,.8,1.)*(.44*flash+.2*glitter);
+  c*=vec3(1.,1.08,1.12)*(1.-.26*evening-.17*weather.x);
+  c+=vec3(.24,.53,.61)*pow(max(0.,1.-abs(dot(n,eye))),3.);
+  gl_FragColor=vec4(waterPath(c,place),1.);
+}`);

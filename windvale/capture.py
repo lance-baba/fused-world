@@ -48,17 +48,17 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
                         js("wv.place({x:4,z:-25.6});wv.orbit(.2,.55);wv.frame(.04)")
                         page.keyboard.down('w')
                     if i==60:
-                        js('wv.jump()')
-                        page.keyboard.down('Shift')
-                    if i==110:page.keyboard.up('Shift')
+                        js('wv.lakeTrip(true);wv.renderer.resetHistory()')
+                        page.keyboard.down('w')
+                    if i==119:page.keyboard.up('w')
                     data,pos=js("""i=>{
                       if(i<30)wv.orbit(.12*Math.sin(i*.09),.091+.06*Math.sin(i*.1));
                       else if(i<60)wv.orbit(.2+.6*Math.sin((i-30)*.097),.49+.21*Math.sin((i-30)*.11));
-                      else wv.orbit(.38-1.38*(i-60)/60,.2-1.24*Math.max(0,(i-85)/35));
+                      else wv.orbit(0,.08-.08*Math.sin((i-60)*.05));
                       wv.frame(1/15);
-                      if(i>=70&&wv.camera.position.y>=0)throw Error('expected submerged lens');
+                      if(i>=60&&wv.camera.position.y>=0)throw Error('expected submerged lens');
                       return [wv.renderer.domElement.toDataURL(),
-                        [wv.s.x,wv.s.y,wv.s.z,wv.s.phase,...wv.camera.matrixWorld.elements]];
+                        [wv.s.x,wv.s.y,wv.s.z,wv.s.phase,...(i>=60?wv.school.poses:[]),...wv.camera.matrixWorld.elements]];
                     }""",i)
                     if mode=='Native':positions.append(pos)
                     else:assert positions[i]==pos,(mode,i,'camera or swimmer drift')
@@ -72,7 +72,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
                 '-filter_complex',f'[0:v]{stamp}MSAA 4x[a];[1:v]{stamp}MSAA 4x + TAA[b];[a][b]vstack',
                 '-c:v','libx264','-crf','18','-profile:v','main','-pix_fmt','yuv420p','-movflags','+faststart',
                 moviefile],check=True)
-            subprocess.run(['ffmpeg','-v','error','-y','-ss','0.6','-i',moviefile,'-frames:v','1',
+            subprocess.run(['ffmpeg','-v','error','-y','-ss','4.5','-i',moviefile,'-frames:v','1',
                 '-quality','92',str(dest/f'duet-{tag}.webp')],check=True)
     else:
         for j,(key,_,_,view) in enumerate(q['release']['views']):
@@ -88,6 +88,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
                 js('wv.advance('+('4.84' if key=='lakebed' else '3.7')+');wv.frame(.04)')
                 page.keyboard.up('Shift')
                 assert js('wv.s.diving&&wv.s.depth>9')
+            if key=='grotto':
+                js('wv.lakeTrip(true);wv.frame(.04)')
+            subject={'silver':0,'trout':17,'perch':25}.get(key)
+            if subject is not None:
+                # Coordinates are relative to the current body centre in body lengths.
+                x,y,z,size=js(f'Array.from(wv.school.poses.slice({16*subject},{16*subject+4}))')
+                view=[c*size+[x,y,z][i%3] for i,c in enumerate(view[:6])]+view[6:]
             if j==4:
                 tap('chart')
                 if not js('document.getElementById("deep").open'):tap('rootsTitle')

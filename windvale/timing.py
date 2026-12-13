@@ -83,7 +83,7 @@ console.log(JSON.stringify(Object.keys(programs).filter(k=>!programs[k].glOnly))
         page.wait_for_function('window.wv||document.querySelector("#problem").textContent',timeout=90000)
         assert not page.locator('#problem').text_content(),page.locator('#problem').text_content()
         route=[('hill','wv.frame(.04)'),('lake','wv.place({x:4,z:-25.6});wv.orbit(.2,.55);wv.frame(.04)'),('turn','wv.frame(.04)')]
-        if ver==q['version']:
+        if tuple(map(int,ver.split('.')))>=(0,1,25):
             route.append(('dive','wv.jump();wv.advance(2.3);wv.orbit(.2,.16);wv.frame(.05)'))
         for site,setup in route:
             page.evaluate(setup)
@@ -93,7 +93,9 @@ console.log(JSON.stringify(Object.keys(programs).filter(k=>!programs[k].glOnly))
                 data=page.evaluate('sampleGPU()')
                 if i:rows.append(data)
             if site=='dive':
-                assert all(set(r)=={'window','motes','diver','benthos'} for r in rows),rows
+                expected={'window','motes','diver','benthos'}
+                if ver==q['version']:expected.add('shoal')
+                assert all(set(r)==expected for r in rows),rows
             else:
                 assert all('undefined' not in r and 'compute' in r and 'soil' in r for r in rows)
             if site=='turn':assert all('reflect' in r for r in rows)

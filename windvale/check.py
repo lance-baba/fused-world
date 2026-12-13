@@ -1334,7 +1334,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
         d.goto(url+'?inspect&lake=1'+mode)
         d.wait_for_function('window.wv || document.querySelector("#problem").textContent',timeout=90000)
         js=d.evaluate
-        assert js('wv.s.swimming&&!wv.s.depth&&!wv.scene.children.some(m=>m.layers.mask===16)')
+        assert js('wv.s.swimming&&!wv.s.depth&&!wv.school&&!wv.scene.children.some(m=>m.layers.mask===16)')
         assert js('!!wv.renderer.safe')==('safe' in mode)
         assert js('!!wv.renderer.isWebGPU')==('webgl2' not in mode)
         assert js('!!wv.renderer.temporal')==('taa' in mode)
@@ -1356,7 +1356,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
           return wv.renderer.info.render;
         }""")
         d.keyboard.up('Shift')
-        assert info['calls']==(5 if 'taa' in mode else 4) and 0<info['triangles']<65000,info
+        assert info['calls']==(6 if 'taa' in mode else 5) and info['triangles']==60354+('taa' in mode)<65000,info
         assert not info.get('grassGroups')
         assert js("""()=>{
           const {s,camera:c,bed}=wv;
@@ -1368,7 +1368,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
           }
           const shot=()=>wv.renderer.domElement.toDataURL();
           const a=shot();wv.frame(.08);
-          return a.length>50000&&a!==shot()&&wv.scene.children.filter(m=>m.layers.mask===16).length===3;
+          return a.length>50000&&a!==shot()&&wv.scene.children.filter(m=>m.layers.mask===16).length===4;
         }""")
         if not mode:
             d.keyboard.press('p')
@@ -1398,8 +1398,85 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
         assert js("""()=>{
           wv.place({x:4,z:-25.6});wv.frame(.04);wv.jump();wv.advance(2);wv.frame(.05);
           wv.place({x:0,z:50.4});wv.frame(.05);
-          return wv.s.depth===0&&!wv.s.diving&&wv.camera.position.y>0&&wv.scene.children.filter(m=>m.layers.mask===16).length===3;
+          return wv.s.depth===0&&!wv.s.diving&&wv.camera.position.y>0&&wv.scene.children.filter(m=>m.layers.mask===16).length===4;
         }""")
+        # Test the real chart and shutter, then drive the passage from both ends.
+        d.locator('#chart').tap()
+        d.locator('#waterBook summary').tap()
+        d.locator('#pool').tap()
+        js('wv.frame(.04)')
+        assert js('wv.s.depth===4.3&&wv.school.pool.length===30')
+        d.keyboard.press('p')
+        assert '银线鲦' in d.locator('#subject').text_content()
+        d.locator('#subject').tap()
+        d.locator('#snap').tap()
+        d.wait_for_function('document.querySelector("#still").naturalWidth>0')
+        assert js("""()=>{
+          const {school:f,traveller:t,camera:c}=wv,a=f.poses.slice();
+          wv.frame(.25);
+          return !t.mesh.visible&&c.position.y<0&&a.every((v,i)=>f.poses[i]===v);
+        }""")
+        d.locator('#retake').tap()
+        d.locator('#leave').tap()
+        d.keyboard.press('m')
+        d.locator('#rock').tap()
+        js('wv.frame(.04)')
+        assert js('wv.s.depth===9.4&&wv.school.mesh.geometry.index.count===6372*3')
+        def swim(key,seconds):
+            d.keyboard.down(key)
+            js('wv.advance('+str(seconds)+')')
+            d.keyboard.up(key)
+        swim('w',2.25)
+        assert js("""()=>{
+          const {s,view,orbit,camera:c,archStone}=wv;
+          if(!wv.archRoute()||s.z< -30)return false;
+          for(let i=0;i<48;i++){
+            orbit(i*.39,Math.sin(i*.7));view(.15);
+            const p=c.position;
+            if(archStone(p.x,p.y,p.z,.05)||p.y<wv.bed(p.x,p.z)+.29)return false;
+          }
+          orbit(0,0);return true;
+        }""")
+        swim('d',1.4)
+        assert js('wv.s.x>7.5&&wv.s.x<7.74')
+        d.locator('#jump').tap()
+        assert js('wv.s.leaveRock===1')
+        swim('a',.55)
+        assert js('!wv.s.leaveRock&&wv.archRoute()')
+        d.locator('#jump').tap()
+        assert js('()=>{wv.advance(6);return !wv.s.depth&&wv.s.z> -26&&!wv.s.leaveRock}')
+        js('wv.lakeTrip(true)')
+        swim('w',4.4)
+        assert js('wv.s.z< -34.7&&wv.s.depth>=8.58')
+        swim('s',1)
+        assert js('wv.archRoute()&&wv.s.z< -30')
+        d.keyboard.press('Space')
+        assert js('()=>{wv.advance(6);return !wv.s.depth&&wv.s.z< -34&&!wv.s.leaveRock}')
+        if not mode:
+            assert js("""()=>{
+              const {school:{pool,update,mesh},bed,archStone}=wv;
+              if(pool.filter(a=>a.type===1).length!==9||pool.filter(a=>!a.type).length!==15)return false;
+              for(let i=0;i<3600;i++){
+                update(1/30,{x:5.6+3*Math.sin(i*.004),y:-7+3*Math.sin(i*.012),z:-23+6*Math.sin(i*.01),motion:1});
+                for(const a of pool){
+                  if(!(a.y< -1&&a.y>bed(a.x,a.z)+.9))return false;
+                  if(a.type!==2&&archStone(a.x,a.y,a.z,.52))return false;
+                  for(let j=0;j<a.id;j++){
+                    const b=pool[j];
+                    if(!(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>.38*(a.size+b.size)))return false;
+                  }
+                }
+              }
+              const a=pool[24];
+              for(let i=0;i<150;i++)update(1/30,{x:4.25,y:-9.53,z:a.homeZ,motion:1});
+              if(a.x>2.4||a.alarm<.98)return false;
+              for(let i=0;i<300;i++)update(1/30,{x:2,y:-4,z:-18,motion:0});
+              if(a.x<3.5||a.alarm)return false;
+              const phase=a.phase;update(.1,{x:80,z:10});
+              return !mesh.visible&&a.phase===phase;
+            }""")
+        assert js('JSON.stringify(wv.save)')==before
+        print('Shoal, shutter, grotto and both exits OK',mode,flush=True)
         assert not errors and not d.locator('#problem').text_content(),errors
         print('Dive, bottom, surface, shore and teleport OK',mode,info,flush=True)
         d.close()

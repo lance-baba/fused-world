@@ -1,8 +1,14 @@
-# 风铃群岛 Windvale · v0.1.25
+# 风铃群岛 Windvale · v0.1.26
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0125) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0125.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.25.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.25.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0126) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0126.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.26.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.26.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.26 青岚湖 · 鱼影石窟
+
+- [石窟南口](https://lance-baba.github.io/fused-world/windvale/?v=0126&shoal=cave)向北游入两排荧石之间，停在洞中央，等受惊的金纹鲈游出岩缝。洞内点「上浮」会沿近侧出口游出后上浮。点「停下」或拨动摇杆可接管。
+- [浅水观鱼](https://lance-baba.github.io/fused-world/windvale/?v=0126&shoal=shallow)看银线鲦结群，按住「深潜」找霞鳍鳟。两个入口也可从地图的「青岚湖 · 鱼影石窟」进入。行旅设置 → 定格旅拍 → 对焦，切换附近可见的鱼种，拖动画面和双指变焦取景。
+- 30 条淡水鱼首次入水下场景时创建，离开湖区停止更新。沿用原存档，鱼群位置不保存。本轮开放观鱼和穿洞，尚无水下任务。手机请复验首次潜水、转镜、洞内上浮、帧率与发热。[回退 v0.1.25](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.25.zip)。
 
 ## v0.1.25 潜入青岚湖
 
@@ -216,7 +222,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.25.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.26.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

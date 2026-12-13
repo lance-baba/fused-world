@@ -83,8 +83,8 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 #still{width:100%;height:100%;min-height:0;min-width:0;object-fit:contain;touch-action:auto;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 #print span{margin:0 9px;color:#cde3d8;white-space:nowrap;font-size:12px}
 #compose{color:var(--gold);margin:0 0 12px}
-#deep,#lane,#journal{margin:12px 0;border-block:1px solid #ffdb842f}
-#deep summary,#lane summary,#journal summary{cursor:pointer;padding:12px 4px;color:var(--gold)}
+#waterBook,#deep,#lane,#journal{margin:12px 0;border-block:1px solid #ffdb842f}
+#waterBook summary,#deep summary,#lane summary,#journal summary{cursor:pointer;padding:12px 4px;color:var(--gold)}
 #pages section{border-top:1px solid #ffdb842f;padding:12px 0}
 #pages .entry{display:flex;gap:14px;align-items:center;font-size:13px;line-height:1.8}
 .entry b{font-size:17px;letter-spacing:2px}
@@ -114,6 +114,8 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 <section id="chat" hidden><h2 id="speaker"></h2><p id="words"></p>
 <div class="row"><button id="later">稍后再说</button><button id="reply">告别</button></div></section>
 <section id="atlas"><h2>群岛手记</h2><canvas id="map" width="688" height="555"></canvas>
+<details id="waterBook"><summary>青岚湖 · 鱼影石窟</summary><p>浅层的银线鲦总爱结伴。跟着霞鳍鳟往深处游，穿过两排荧石，停下等金纹鲈从岩缝探头。旅拍可以对焦鱼。洞中点上浮会先游向近处洞口，拨动摇杆可接管。</p>
+<div class="row"><button id="pool">浅水观鱼</button><button id="rock">石窟南口</button></div></details>
 <details id="deep"><summary id="rootsTitle">树海下的星河</summary><p id="rootNote"></p>
 <button class="wide" id="hillPin">徒步前往洞口</button><div class="row"><button id="west">海风洞口</button><button id="east">萤松洞口</button></div><button class="wide" id="spark" hidden></button></details>
 <details id="lane"><summary id="laneTitle">村南见闻</summary><p id="news"></p><small id="notes"></small>

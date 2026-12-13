@@ -54,7 +54,7 @@ function place(p){
   boom=Infinity;focusLift=track=0;
   stopTrail();
   const z=p.z+(p===spawn?0:3.6);
-  Object.assign(s,{diving:false,depth:0,targetDepth:0,tilt:0,vault:null,crest:0,draft:null,edge:0,gradeWalk:0,bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,braced:false,swimming:false,glide:false,climb:false,motion:0});
+  Object.assign(s,{leaveRock:0,diving:false,depth:0,targetDepth:0,tilt:0,vault:null,crest:0,draft:null,edge:0,gradeWalk:0,bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,braced:false,swimming:false,glide:false,climb:false,motion:0});
   resident=null;flightZoom=0;yaw=0;pitch=.091;exhausted=false;legs=0;near=porch=-1;
 }
 function toCourt(){
@@ -156,6 +156,17 @@ function move(dt){
   const k=c=>Number(keys.has(c));
   let dx=touch.x+k('KeyD')-k('KeyA')+k('ArrowRight')-k('ArrowLeft');
   let dz=touch.y+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown');
+  if(s.leaveRock){
+    if(hypot(dx,dz)>.04)s.leaveRock=0;
+    else if(!underArch(s.x,s.z,1.09)){
+      s.leaveRock=0;s.diving=false;
+    }else{
+      const a=s.leaveRock>0?PI:0;
+      yaw=steer(yaw,a,dt*3.1);
+      pitch+=(.04-pitch)*dt*4;
+      dx=.76*sin(a-yaw);dz=.76*cos(a-yaw);
+    }
+  }
   deckStep(dt);
   if(hypot(dx,dz)>.04){ridgeWalk=false;visit=null}
   if(visit){
@@ -260,6 +271,11 @@ function move(dt){
   }
   // A side entry cannot move the traveller into the stone above the arch.
   if(vaultBlock(nx,s.y,nz,1.85)&&abs(nx+24)<1.86&&s.y+1.85>vaultCeiling(nx,nz)){nx=x;nz=z}
+  if(s.depth&&archStone(nx,s.y,nz,.56)){
+    if(!archStone(x,s.y,nz,.56))nx=x;
+    else if(!archStone(nx,s.y,z,.56))nz=z;
+    else{nx=x;nz=z}
+  }
   s.x=nx;s.z=nz;
   const distance=hypot(nx-x,nz-z),ground=surface(nx,nz,s.y);
   if(visit&&distance<dt*.1)visit=null;
@@ -336,7 +352,7 @@ function viewRange(d,tx,ty,tz,dx,dy,dz,clearance=.29){
   for(let h=.17;h<d;h+=.15){
     const x=tx+h*dx,z=tz+h*dz;
     const y=ty+h*dy;
-    if(submerged()&&bed(x,z)>-.52){radius=max(.14,h-.18);break}
+    if(submerged()&&(bed(x,z)>-.52||archStone(x,y,z,.23))){radius=max(.14,h-.18);break}
     if(y<max(s.depth?-40:min(.23,clearance),lensFloor(x,z,y,ty,clearance)+clearance)){radius=max(.14,h-.18);break}
     if((cave||x>=-109&&x<=-82&&abs(z-brook(x))<5&&y<soffit(x,z))&&hillSolid(x,y,z,.19)){radius=max(.14,h-.2);break}
     if(vaultBlock(x,ty+h*dy,z,.13)){radius=max(.14,h-.19);break}
@@ -476,7 +492,7 @@ function view(dt=1/60){
   // eye height and keep the character out of the line of sight.
   const tight=!s.air&&!s.swimming?1-sstepGL(1.58,2.84,radius):0;
   const focusY=ty+.42*tight;
-  traveller.mesh.visible=radius>(tight?1.82:.74);
+  traveller.mesh.visible=radius>(tight?1.82:submerged()?1.31:.74);
   if(s.glide)wing.mesh.visible=radius>1.2;
   const cx=tx+dx*radius,cz=tz+dz*radius;
   const cy=focusY+dy*radius;
@@ -497,14 +513,14 @@ function hud(){
   const bits=guide>=0?save.echo:save.mask;
   const count=(bits&1)+((bits>>1)&1)+((bits>>2)&1);
   if(hunt&&walkingTo===finds[hunt.id])walkingTo=null;
-  label('goal',s.depth?'潜深 · '+s.depth.toFixed(1)+' 米':cave?(save.roots===7?'星殿 · 星萤已醒':save.roots===3?'巨根以北 · 寻找星殿':'树海暗河　'+((save.roots&1)+(save.roots>>1))+' / 2'):lane?laneHint():hunt?hunt.title+' · '+(!n?'采集'+hunt.flower:n===4?'寻找宝匣':n===5?'✓ '+hunt.stamp:
+  label('goal',s.depth?(archRoute()?'鱼影石窟 · ':'潜深 · ')+s.depth.toFixed(1)+' 米':cave?(save.roots===7?'星殿 · 星萤已醒':save.roots===3?'巨根以北 · 寻找星殿':'树海暗河　'+((save.roots&1)+(save.roots>>1))+' / 2'):lane?laneHint():hunt?hunt.title+' · '+(!n?'采集'+hunt.flower:n===4?'寻找宝匣':n===5?'✓ '+hunt.stamp:
     hunt.id===2?(dusk?'金月升顶时定格':'靠近月晷'):(hunt.id?'追萤 ':'羽铃 ')+(n-1)+' / 3'):inn?inn.title+' · '+inn.name:walkingTo&&!course?'徒步追踪 · '+walkingTo.title:course?'山野行者 · 风绳岭':onPeak?(save.bloom?'云樱台 · 花铃已响':'云樱台 · 轻触花铃'):s.draft?'乘风 · 摇杆接管':guide>=0?'秘径回音　'+count+' / 3':save.done?'云冠已醒 · 自由漫游':count===3?'前往云冠':'唤醒风铃　'+count+' / 3');
   const a=course?ridgeGoal:onPeak?{x:-46,z:-120,title:'花铃'}:destination(),d=hypot(a.x-s.x,a.z-s.z);
   label('dest',a.title);label('range',Math.round(d)+' m');
   el('bearing').style.transform='rotate('+(Math.atan2(a.x-s.x,s.z-a.z)-yaw)+'rad)';
   el('heading').hidden=cave||inn||hunt||lane&&!walkingTo?true:course?s.z<58.37:onPeak?save.bloom:!s.draft&&guide<0&&save.done&&aim===3&&!followLetter&&!walkingTo;
   label('runLabel',s.diving?'深潜':'疾跑');
-  label('jumpLabel',s.vault?(s.vault.a.low?'撑越':'攀登'):obstacle()?'翻越':launchReady()?'乘风':s.glide?'收翼':s.air?'滑翔':s.climb?'攀爬':s.swimming?(s.diving?'上浮':'下潜'):'跳跃');
+  label('jumpLabel',s.vault?(s.vault.a.low?'撑越':'攀登'):obstacle()?'翻越':launchReady()?'乘风':s.glide?'收翼':s.air?'滑翔':s.climb?'攀爬':s.swimming?(s.leaveRock?'停下':s.diving?'上浮':'下潜'):'跳跃');
   resident=!s.air&&!s.swimming&&world.people.find(p=>hypot(s.x-p.x,s.z-p.z,s.y-p.y)<2.66);
   const echo=echoHere();
   el('rest').hidden=!inn||porch<0||!!visit||s.z<inn.z+2.58*inn.k;
@@ -561,7 +577,7 @@ function frame(dt){
   const cone=Math.atan(Math.tan(camera.fov*PI/360)*hypot(1,camera.aspect));
   const indoors=room&&s.z<room.z+2.08*room.k&&cos(yaw)*cos(pitch)>sin(cone);
   const cavern=buried(camera,cone);
-  if(submerged())lakeView();
+  if(submerged())lakeView(dt);
   else{
     if(cavern)camera.layers.set(3);
     else if(indoors)camera.layers.set(room.layer);
@@ -685,6 +701,7 @@ async function start(){
   traveller.mesh.layers.enable(4);
   castHero=movingShadow(renderer,traveller.mesh,wing.mesh,world);
   if(['west','east'].includes(args.get('cave')))rootEntry(Number(args.get('cave')==='east'));
+  else if(args.has('shoal'))lakeTrip(args.get('shoal')!=='shallow');
   else if(args.get('dive')==='1'){
     place({x:4,z:-25.6});yaw=.2;pitch=.24;
     Object.assign(s,{swimming:true,diving:true,depth:10.8,targetDepth:10.8,y:-10.8,face:yaw});
@@ -697,7 +714,7 @@ async function start(){
   await prepared;
   controls(args);traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
-  if(args.has('inspect'))window.wv={frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  if(args.has('inspect'))window.wv={get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();clock.wake(last);clock.submitted(renderer.device?.queue);requestAnimationFrame(loop)}
@@ -927,6 +944,8 @@ function controls(args){
   el('quest').onclick=el('chart').onclick=()=>open('atlas');
   el('settings').onclick=()=>open('config');el('close').onclick=close;
   panel.onclick=e=>{if(e.target===panel)close()};
+  el('pool').onclick=()=>{lakeTrip(false);close()};
+  el('rock').onclick=()=>{lakeTrip(true);close()};
   el('home').onclick=()=>{place(spawn);aim=firstGoal();close()};
   el('dusk').onclick=e=>{dusk=!dusk;e.currentTarget.textContent=dusk?'切换白昼':'切换黄昏'};
   if(renderer.safe){
@@ -1002,7 +1021,7 @@ function controls(args){
     release();world.wind.mute();paused=true;
     const center=new V(s.x,s.y+(s.swimming?.37:s.glide?1.33:1),s.z);
     photo={a:s.face+(s.braced?.62:PI+(s.glide?-.52:.35)),p:s.glide?-.147:.035,focus:new V(),center};
-    photo.targets=submerged()?[]:nearbySubjects();
+    photo.targets=submerged()?fishSubjects():nearbySubjects();
     photo.original={a:photo.a,p:photo.p,lens:s.glide?3:submerged()?2:s.air||s.braced||s.motion>.15?2:0};
     photo.next=0;
     el('subject').hidden=!photo.targets.length;
@@ -1034,7 +1053,7 @@ function controls(args){
       // Try both cheeks before letting the lens back into a trunk.
       photo.a=angle-.64;
       const reach=max(1.76,1.09*target.a.size*max(target.height,target.width/camera.aspect));
-      for(const a of [angle+.64,angle-.64,angle+1.27,angle-1.27,angle]){
+      for(const a of submerged()?[angle+1.35,angle-1.35,angle+.82,angle-.82,angle]:[angle+.64,angle-.64,angle+1.27,angle-1.27,angle]){
         const dx=-sin(a)*cos(photo.p),dy=sin(photo.p),dz=cos(a)*cos(photo.p);
         if(viewRange(reach,x,y,z,dx,dy,dz,.09)<reach*.78)continue;
         if(photo.animals.some(({a:b,y:h,r})=>{
