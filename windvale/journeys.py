@@ -40,6 +40,23 @@ press('增加 8');ok(!p.pack&&p.coins===17,'funds');
 for(let i=0;i<9;i++)press('卖出 红果');
 press('增加 8');ok(p.pack===1&&p.coins===5,'upgrade');
 """
+cases[29]="""
+open(2);press('南岸芦湾');act();tick(.6);act();frame(.04);shot();act();
+ok(trip().phase===5&&!p.trout,'early');
+function hook(){
+  act();tick(.67);act();
+  for(let i=0;i<44&&trip().phase===2;i++)tick(.1);
+  ok(trip().phase===3,'bite');
+}
+hook();tick(1.5);ok(trip().phase===5,'escape');
+hook();act();for(let i=0;i<5&&trip().phase===4;i++){act();tick(.16)}
+ok(trip().phase===5&&!p.trout,'snap');
+hook();act();for(let i=0;i<150&&trip().phase===4;i++){
+  if(trip().tension<.48)act();tick(.1);
+}
+ok(p.trout===1&&p.maxtrout>=460&&p.casts===4,'catch');
+open(1);press('卖出 霞鳍鳟');ok(p.coins===13&&!p.trout&&p.maxtrout,'sell');
+"""
 run="""async (code)=>{
  const {s,purse:p,frame,advance:tick}=wv,trip=()=>wv.trip,$=id=>document.getElementById(id);
  const ok=(v,t)=>{if(!v)throw Error(t+' '+JSON.stringify([s.x,s.y,s.z,$('goal').textContent,$('entries').textContent]))};

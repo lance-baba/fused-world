@@ -657,7 +657,7 @@ function benchmarkTick(dt){
 }
 function loop(t){
   if(paused||document.hidden){requestAnimationFrame(loop);return}
-  const active=s.depth!==s.targetDepth||keys.size||look.size||padID!==null||s.air||s.vault||s.draft||pace||ridgeWalk||visit||s.motion>.12;
+  const active=!!trip?.timed||s.depth!==s.targetDepth||keys.size||look.size||padID!==null||s.air||s.vault||s.draft||pace||ridgeWalk||visit||s.motion>.12;
   if(!clock.accept(t,active,!!sample)){requestAnimationFrame(loop);return}
   const dt=(t-last)/1000;
   if(dt<=0){requestAnimationFrame(loop);return}
