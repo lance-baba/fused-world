@@ -1,8 +1,14 @@
-# 风铃群岛 Windvale · v0.1.20
+# 风铃群岛 Windvale · v0.1.21
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0120) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0120.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.20.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.20.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0121) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0121.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.21.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.21.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.21 草浪与涟漪
+
+- [去湖里游泳](https://lance-baba.github.io/fused-world/windvale/?v=0121&lake=1)。推摇杆或按 W，转弯再停下，观察背后的涟漪。WebGPU 用局部波场改变水面法线和反光，岸边按深度减弱。WebGL2 沿用解析尾迹。
+- 草籽数量、抗锯齿和照明不变。WebGPU 筛选并压紧草丛，直接写入间接绘制参数。开场由 3,873 丛降到 2,143 丛。保留 WebGL2 原有的 CPU 分区筛选。尚未做逐丛遮挡测试。
+- [两版原始记录](https://lance-baba.github.io/fused-world/windvale/measure-0121.json) · [回退 v0.1.20](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.20.zip)。存档兼容。软件 WebGPU 结果仅用于复现，真机发热和流畅度需要另测。
 
 ## v0.1.20 风过草叶
 

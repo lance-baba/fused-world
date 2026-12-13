@@ -1,0 +1,214 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102c30"><title>草浪与涟漪 · 风铃群岛</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e262c;color:#f5f2df;font:16px/1.85 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:960px;margin:auto;padding:30px clamp(18px,4vw,36px) 72px}
+header{display:flex;gap:1em;flex-wrap:wrap;align-items:center;font-size:.93rem}
+b,small{color:#ecc78b;letter-spacing:.12em}b{margin-right:auto}
+h1,h2,h3{font-family:serif;line-height:1.4;text-wrap:balance}h1{font-size:clamp(29px,6vw,52px);margin:1.2em 0 .5em}
+h2{margin:2em 0 .6em;padding-top:1em;border-top:1px solid #b1d8bd44;color:#ffdc9a}
+h3{color:#9fe2ce;margin-top:1.7em}a{color:#a8edd3;text-underline-offset:4px}
+nav{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0}
+nav a{display:inline-block;border:1px solid #9fcebf66;border-radius:28px;padding:7px 16px;text-decoration:none}
+nav a:first-child{color:#10272a;background:#ffdb91}
+p,li{color:#daE7df}code{color:#ffe7bc;background:#081c21;padding:.16em .24em;border-radius:4px}
+ol,ul{padding-left:1.4em}li{margin:.55em 0}video,img{border-radius:12px;width:100%;height:auto;display:block;background:#102c30}
+table{width:100%;border-collapse:collapse;font-size:clamp(13px,3.65vw,16px);font-variant-numeric:tabular-nums}
+th,td{padding:9px 3px;border-bottom:1px solid #b1d8bd33;text-align:right}th:first-child,td:first-child{text-align:left}th{color:#ffdc9a}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr));gap:28px 20px;margin:28px auto}
+figure{margin:0}figcaption{margin:.65em .3em}figcaption span{display:block;color:#cadaD0;font-size:.94em}footer{margin-top:3em}
+</style><main id="top"><header><b>◇　风铃群岛　 WINDVALE</b><a href="./?v=0121">开始探索</a><a href="standard.html">制作标准</a></header><h1>草浪与涟漪</h1><small>V0.1.21　 /　 WEBGPU 实景</small>
+    <nav><a href="./?v=0121&amp;start=1">进入启程坡 ↗</a><a href="./?v=0121&amp;lake=1">去湖里游泳</a><a href="#edges">画质对照</a><a href="#compare">本机测帧</a><a href="windvale-0.1.21.zip">单文件包</a><a href="source-0.1.21.zip">源码包</a></nav>
+    <video style="max-width:536px;margin:auto" width="640" height="800" playsinline muted controls preload="none" poster="views/duet-0121.webp" src="views/trail-0121.mp4"></video>
+    <p><a href="views/trail-0121.mp4">播放四秒同步对照</a>　上方 WebGPU，下方 WebGL2。镜头、动作和时间相同，留意第 3 秒停止游动后，哪一部分水纹仍在向外传播。选「去湖里游泳」，推摇杆划水，松手看倒影变化。WebGPU 在身边 16 米见方的水域计算尾波，WebGL2 沿用上一版水纹。固定时间步长录制，隐藏操作界面，无声音。短片播放速度与设备帧率无关。</p>
+    <style>
+#phone{scroll-margin-top:16px}
+#phone button,#trial button{background:#ffdb91;color:#10272a;border:0;border-radius:28px;padding:12px 18px;font:inherit;line-height:1.4;cursor:pointer}
+#phone button:disabled{opacity:.5}
+#phone label{display:inline-block;margin:.5em}
+#trial{position:fixed;inset:0;background:#10272a;z-index:10;overscroll-behavior:none;touch-action:none}
+#trial iframe{position:absolute;inset:0;width:100%;height:100%;border:none;pointer-events:none}
+#trial div{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:#10272aee;border-radius:18px;font-size:14px}
+#trial button{flex-shrink:0}
+#results{white-space:pre-line;color:#ffdc9a;font-variant-numeric:tabular-nums}
+#modes{scroll-margin-top:10px}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+#tabs button{font-size:14px;padding:9px 10px}
+#tabs button[aria-pressed=false]{color:#ffe4ad;background:#254448}
+#shots{overflow:hidden;border-radius:12px}
+#shots img{border-radius:0}#shots img[hidden]{display:none}
+#shots.zoom{aspect-ratio:1.3}
+#shots.zoom img{height:100%;object-fit:cover;object-position:50% 65%;transform:scale(1.8)}
+</style>
+<div id="phone">
+<h2 id="edges">同机位看草叶和树梢</h2>
+<p>在这台设备上依次绘制新版的 WebGPU 和 WebGL2 画面。固定开场机位、时间和尺寸，画面仅留在本页。请保持屏幕方向不变。</p>
+<button id="pair" type="button">生成本机对比图</button>
+<div id="modes" hidden>
+<div id="tabs"><button>WebGPU</button><button>柔化</button><button>WebGL2</button></div>
+<div id="shots" class="zoom"></div>
+<label><input type="checkbox" id="whole"> 查看全图</label>
+</div>
+<p id="detail" role="status"></p>
+<p>柔化只在 WebGPU 下可选，会增加一次全屏绘制。进入游戏后可在行旅设置里开关。两种后端都能选择高清档。</p>
+<h2>在这台设备上对照两版</h2>
+<p>先后运行两个原版离线包，下载约 0.9 MB。请保持方向不变，测试期间会自动转动视角。可随时停止，数据只留在本页。</p>
+<button id="compare" type="button">开始本机对照</button>
+<label><input type="checkbox" id="reverse"> 新版先跑</label>
+<p role="status" id="results"></p>
+<p>两版均用 WebGPU 和相同的绘制尺寸。每版预热 5 帧，原地 24 帧，转镜 36 帧。计时从发起绘制到 GPU 队列完成，不含等待屏幕刷新。数值越小越好。建议冷却后交换顺序再试，避免第二次受发热影响。</p>
+</div>
+<div id="trial" hidden><div><span id="progress"></span><button type="button" id="stop">停止</button></div></div>
+<script>
+(()=>{
+  const versions=[["0.1.20", "a52c7daa266bf526d4a61a78e1374ec395098fdf8a02d2ff3606190ebb36b63b"], ["0.1.21", "390df5c2ba512b39d7e2529846eaa7c5b55e076e4771652a9b0f047b59980569"]];
+  const find=id=>document.getElementById(id),button=find('compare'),trial=find('trial'),progress=find('progress'),results=find('results');
+  const wait=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  const median=values=>{
+    const sorted=values.slice().sort((a,b)=>a-b),i=sorted.length/2;
+    return (sorted[i-1]+sorted[i])/2;
+  };
+  // build.py writes a standard, single-volume ZIP with the HTML first.
+  // Verify the complete uncompressed HTML before starting either build.
+  async function load([version,expected],signal){
+    const res=await fetch('windvale-'+version+'.zip',{signal});
+    if(!res.ok)throw Error('下载失败，请稍后重试');
+    const zip=await res.arrayBuffer(),d=new DataView(zip);
+    if(d.getUint32(0,true)!==0x04034b50||d.getUint16(8,true)!==8||d.getUint32(22,true)>1000000)throw Error('离线包格式不符');
+    const start=30+d.getUint16(26,true)+d.getUint16(28,true);
+    const body=zip.slice(start,start+d.getUint32(18,true));
+    const html=await new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    const digest=await crypto.subtle.digest('SHA-256',html);
+    if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==expected)
+      throw Error('版本校验失败，请刷新验收页');
+    // An srcdoc frame has no query string. Enable the existing inspect
+    // entry in memory, equivalent to loading the game with ?inspect.
+    return new TextDecoder().decode(html).replace('script.textContent=code;',
+      'script.textContent=code.replace("new URLSearchParams(location.search)","new URLSearchParams(\'inspect\')");');
+  }
+  const pair=find('pair'),modes=find('modes'),shots=find('shots');
+  find('whole').onchange=e=>shots.classList.toggle('zoom',!e.target.checked);
+  const choose=i=>{
+    [...shots.children].forEach((im,j)=>{
+      im.hidden=i!==j;
+      find('tabs').children[j].setAttribute('aria-pressed',String(i===j));
+    });
+  };
+  [...find('tabs').children].forEach((b,i)=>b.onclick=()=>choose(i));
+  pair.onclick=button.onclick=async event=>{
+    const pictures=event.currentTarget===pair;
+    const status=pictures?find('detail'):results;
+    if(pictures){shots.replaceChildren();modes.hidden=true}
+    const task=new AbortController(),signal=task.signal;
+    const cancel=()=>task.abort();
+    const check=()=>{if(signal.aborted)throw Error('已停止')};
+    const hint=()=>{if(document.hidden)cancel()};
+    document.addEventListener('visibilitychange',hint);
+    find('stop').onclick=cancel;
+    const reverse=find('reverse').checked;
+    const rows=[];
+    let pixels='';
+    pair.disabled=button.disabled=true;status.textContent='';
+    try{
+      if(!navigator.gpu||!isSecureContext)throw Error('需要在支持 WebGPU 的 HTTPS 浏览器中打开');
+      progress.textContent='正在校验离线包…';trial.hidden=false;
+      const sources=pictures?[await load(versions[1],signal)]:await Promise.all(versions.map(v=>load(v,signal)));
+      if(pictures)sources.push(sources[0].replace("Params('inspect')","Params('inspect&backend=webgl2')"));
+      for(const index of !pictures&&reverse?[1,0]:[0,1]){
+        check();
+        const name=pictures?['WebGPU','WebGL2'][index]:'v'+versions[index][0],frame=document.createElement('iframe');
+        progress.textContent=name+' · 准备中';
+        frame.title='开场对照';frame.tabIndex=-1;frame.srcdoc=sources[index];trial.prepend(frame);
+        let game;
+        try{
+          const start=performance.now();
+          while(!(game=frame.contentWindow.wv)){
+            check();
+            const issue=frame.contentDocument?.getElementById('problem')?.textContent;
+            if(issue||performance.now()-start>60000)throw Error(issue||'初始化超时');
+            await wait();
+          }
+          const {device,domElement}=game.renderer;
+          const size=()=>domElement.width+' × '+domElement.height;
+          if(!pixels)pixels=size();
+          if(pictures){
+            if(!!device!==(index===0))throw Error('渲染后端不符');
+            for(const mode of index?[2]:[0,1]){
+              check();
+              if(device)game.renderer.fine=mode===1;
+              game.draw();
+              const img=new Image();
+              img.src=domElement.toDataURL();
+              img.alt=find('tabs').children[mode].textContent+' · 开场';
+              await img.decode();
+              if(size()!==pixels)throw Error('绘制尺寸发生变化');
+              const error=frame.contentDocument.getElementById('problem').textContent;
+              if(error)throw Error(error);
+              shots.append(img);
+            }
+            continue;
+          }
+          await device.queue.onSubmittedWorkDone();
+          const times=[];
+          for(let i=-5;i<60;i++){
+            await wait();check();
+            if(size()!==pixels)throw Error('绘制尺寸有变化，请保持方向不变再测');
+            if(i<0||i%4===0)progress.textContent=name+' · '+(i<0?'预热':i<24?'原地 '+(i+1)+' / 24':'转镜 '+(i-23)+' / 36');
+            if(i>=24)game.orbit(.025*(i-23),.091);
+            const t=performance.now();
+            game.frame(1/60);
+            await device.queue.onSubmittedWorkDone();
+            if(i>=0)times.push(performance.now()-t);
+            const error=frame.contentDocument.getElementById('problem').textContent;
+            if(error)throw Error(error);
+          }
+          rows[index]=[median(times.slice(0,24)),median(times.slice(24))];
+        }finally{
+          game?.renderer.device?.destroy();
+          game?.renderer.dispose?.();
+          frame.remove();
+        }
+      }
+      check();
+      if(pictures){
+        status.textContent=pixels+' · 轻点上方按钮切换同一位置';
+        choose(0);modes.hidden=false;modes.scrollIntoView();return;
+      }
+      const report=rows.map(([a,b],i)=>'v'+versions[i][0]+'　原地 '+a.toFixed(1)+' ms　转镜 '+b.toFixed(1)+' ms');
+      results.textContent=['本机中位耗时 · '+pixels+' · '+(reverse?'新版先跑':'上版先跑'),...report].join('\n');
+    }catch(e){
+      if(pictures)shots.replaceChildren();
+      status.textContent=signal.aborted?'已停止，本次未计入结果。':'无法完成对照 · '+e.message+'。也可以在游戏内使用测帧。';
+    }finally{
+      document.removeEventListener('visibilitychange',hint);
+      trial.hidden=true;pair.disabled=button.disabled=false;
+    }
+  };
+})();
+</script>
+
+    <h2>近草与高分辨率参照的差异</h2>
+    <p>在 Chromium 软件渲染环境下，取画面下方近草区域，与宽高各两倍的 WebGPU 原画缩小后比较。RGB 三通道中最大的均方根误差越低，越接近这张参照图。结果只适用于这两个机位。</p>
+    <p>按 WebGPU 原画、WebGL2、WebGPU 柔化的顺序，开场为 6.06、5.73、5.64，坡地为 6.05、5.94、5.58。柔化默认关闭，下面的性能测试均未打开它。</p>
+    <h2>在游戏里连续测一分钟</h2>
+    <p>用 Safari 进入启程坡，等半分钟，打开「行旅设置」并向下滚动。点「测帧 · 60 秒」后先预热 5 秒，再开始统计。保持同一方向和画质，结束后回到设置查看平均帧率和分辨率。P99 反映较慢的那部分帧，数值越低越好。记录只保留在当前页面。</p>
+    <p>平时默认智能帧率，操作时最高 60 帧，停留四秒后最高 30 帧。长时间游玩可以点两次「帧率 · 智能」，选择「上限 30」。测帧时固定当前分辨率并暂时解除限帧。此模式适合检查卡顿，评估发热请回到日常模式。</p>
+    <h2>开场对照</h2>
+    <p>每丛草有 9 个顶点。WebGPU 按丛计算地形、风向、足迹和投影，筛掉无效草丛和镜头外的草，按种子原序写入绘制列表和数量。WebGL2 继续在顶点着色器中使用同一套公式。</p>
+    <p>两版均为 Chromium 软件 WebGPU，393 × 852，四倍抗锯齿。两版各启动三次，交替测试，原地和转镜各取 18 帧中位数，计时包含等待 GPU 完成。软件渲染速度无法代表 iPhone 的帧率、温度或功耗。</p>
+    <table><thead><tr><th>指标</th><th>v0.1.20</th><th>v0.1.21</th></tr></thead><tbody><tr><td>首帧完成</td><td>3.910 s</td><td>3.841 s</td></tr><tr><td>主画面绘制次数</td><td>38</td><td>38</td></tr><tr><td>主画面三角形</td><td>177,239</td><td>168,589</td></tr><tr><td>首帧总三角形</td><td>689,442</td><td>680,792</td></tr><tr><td>首帧写入</td><td>29.656 MB</td><td>29.901 MB</td></tr><tr><td>原地每帧</td><td>752.65 ms</td><td>722.45 ms</td></tr><tr><td>转镜每帧</td><td>737.35 ms</td><td>738.00 ms</td></tr><tr><td>原地 CPU 提交</td><td>3.60 ms</td><td>2.20 ms</td></tr><tr><td>转镜 CPU 提交</td><td>3.05 ms</td><td>2.35 ms</td></tr><tr><td>原地每帧写入</td><td>0.036 MB</td><td>0.036 MB</td></tr><tr><td>转镜每帧写入</td><td>0.370 MB</td><td>0.308 MB</td></tr></tbody></table>
+    <p>开场实际绘制的草丛从 3,873 减至 2,143，减少 44.7%。间接绘制数量在每帧计时结束后读取。</p>
+    <p>首帧等待时间降低1.8%。原地单帧耗时降低4.0%，转镜增加0.1%。转镜时，CPU 提交耗时变化 -0.70 ms。尚未达到百倍提速，真机发热待测。</p>
+    <p>缓冲区写入量在首帧增加0.8%，原地时增加0.4%，转镜时降低16.7%。本版转镜写入最高的一帧为 1.770 MB。这些数据只衡量传输量。</p>
+    <p><a href="measure-0121.json">查看全部六轮原始记录</a>　包含两个 HTML 文件的 SHA-256 校验值、浏览器版本和每帧采样值。</p>
+    <p>开场、坡地、集市、湿地、湖面、洞口、林下、折返和雨天的固定画面对比均通过。默认关闭细边柔化。九处 WebGPU 机位与上版的像素差均为零。</p>
+    <p>主画面统计不含阴影和倒影。首帧总量包含离屏绘制。写入量只统计缓冲区，排除纹理。测试方法见<a href="standard.html">制作标准</a>，可下载<a href="windvale-0.1.20.zip">上版单文件</a>。两版共用原有存档格式。</p>
+    <h2>六处固定机位</h2>
+    <p>点开图片查看原图，重点看草叶、阴影、树梢和水面。</p><section><figure><a href="views/start-0121.webp"><img src="views/start-0121.webp" width="960" height="660" alt="启程坡"></a>
+        <figcaption><small>01　</small>启程坡<span>与实际开场相同的相机位置，保留主角和接触影。</span></figcaption></figure><figure><a href="views/meadow-0121.webp"><img src="views/meadow-0121.webp" width="960" height="660" alt="风过近草"></a>
+        <figcaption><small>02　</small>风过近草<span>贴地检查花穗、草叶密度和树荫边缘。</span></figcaption></figure><figure><a href="views/slope-0121.webp"><img src="views/slope-0121.webp" width="960" height="660" alt="远山与林海"></a>
+        <figcaption><small>03　</small>远山与林海<span>从坡上向东，检查树梢和天际线。</span></figcaption></figure><figure><a href="views/wake-0121.webp"><img src="views/wake-0121.webp" width="960" height="660" alt="清湖尾波"></a>
+        <figcaption><small>04　</small>清湖尾波<span>从侧后方观察划水掀起的涟漪和倒影。</span></figcaption></figure><figure><a href="views/coast-0121.webp"><img src="views/coast-0121.webp" width="960" height="660" alt="海风洞口"></a>
+        <figcaption><small>05　</small>海风洞口<span>检查花草遮挡和岩拱后方的溪流。</span></figcaption></figure><figure><a href="views/river-0121.webp"><img src="views/river-0121.webp" width="960" height="660" alt="循溪"></a>
+        <figcaption><small>06　</small>循溪<span>从地表进入山腹后，检查涉水涟漪和光线。</span></figcaption></figure></section><footer><a href="#top">回到页首 ↑</a></footer></main></html>

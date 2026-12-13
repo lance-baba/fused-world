@@ -216,6 +216,6 @@ function preparePass(stage,camera,full=false){
 }
 function renderView(renderer,scene,camera,grass,full=false){
   const g=grass.geometry,n=g.instanceCount;
-  preparePass(scene,camera,full);
+  g.full=full;preparePass(scene,camera,full);
   try{renderer.render(scene,camera)}finally{g.instanceCount=n}
 }

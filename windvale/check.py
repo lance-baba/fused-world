@@ -29,11 +29,16 @@ def play(browser, base, gl):
     ready()
     budget = json.loads(Path(__file__).with_name('quality.json').read_text())['budget']
     stats = js('wv.renderer.info.render')
+    if not gl:
+        n=js('wv.renderer.grassCount()')
+        assert stats['grassIndirect'] and 0<n<3873,n
+        stats['grassTufts']=n
+        stats['triangles']+=5*n
     print('393 × 852 opening pass', stats, flush=True)
     for key in ('calls', 'triangles'):
         assert 0 < stats[key] <= budget[key], (key, stats[key], budget[key])
     if not gl:
-        assert stats['grassGroups']==61 and not js('wv.renderer.fine')
+        assert stats['grassGroups']==300 and not js('wv.renderer.fine')
     # Keep the exact seeds. The trimmed and full draws use the same
     # pose, light, reflections and render size, with no intervening tick.
     assert js("""async()=>{
@@ -358,6 +363,43 @@ def play(browser, base, gl):
           return p.task==='greet'&&gap>1.09&&gap<1.45&&(i||p.chime.visible);
         }""", i)
     print('Market counters, greetings and chime after delivery OK', flush=True)
+    if not gl:
+        assert js("""async()=>{
+          wv.place({x:11,z:3.5});wv.orbit(1.45,.18);wv.frame(.04);
+          const r=wv.renderer;
+          return r.info.render.grassIndirect&&await r.grassCount()===0;
+        }""")
+        js("wv.place({x:4,z:-25.6});wv.orbit(.2,.55);wv.frame(.04)")
+        assert js("wv.s.swimming&&!wv.uniforms.waveMap.value")
+        page.keyboard.down('w')
+        js("for(let i=0;i<6;i++)wv.frame(1/15)")
+        page.keyboard.up('w')
+        assert js("""async()=>{
+          const {renderer:r,uniforms:u,frame,place,draw}=wv,d=r.device;
+          async function sample(){
+            const b=d.createBuffer({size:131072,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+            const e=d.createCommandEncoder();
+            e.copyTextureToBuffer({texture:u.waveMap.value.texture},{buffer:b,bytesPerRow:1024},[128,128]);
+            d.queue.submit([e.finish()]);await b.mapAsync(GPUMapMode.READ);
+            // Positive half-floats are ordered by their integer bit patterns.
+            const a=new Uint16Array(b.getMappedRange());
+            let area=0;
+            for(let i=0;i<a.length;i++){
+              if((a[i]&32767)>=31744)throw Error("non-finite wave");
+              if(i%4===0&&(a[i]&32767)>5145)area++; // |height| > 1 mm
+            }
+            b.destroy();return area;
+          }
+          const active=await sample();
+          draw();const wet=r.domElement.toDataURL();
+          u.waveBox.value.z=0;draw();
+          if(wet===r.domElement.toDataURL())return false;
+          for(let i=0;i<5;i++)frame(1/15);
+          if(!active||await sample()<=active)return false;
+          place({x:4,z:-4.6});
+          return u.waveMap.value===null&&u.waveBox.value.z===0;
+        }""")
+        print('Empty indirect draw, lake wave, spreading residual and teleport reset OK',flush=True)
     # Both streams leave three rock shelves and meet the lake.
     # Walk into the shallows and climb the west bank without a teleport.
     assert js("""()=>{
@@ -421,6 +463,9 @@ def play(browser, base, gl):
     tap('close')
     js('wv.frame(6)')
     assert js('wv.world.grass.geometry.instanceCount===14400')
+    if not gl:
+        assert js('wv.renderer.info.render.grassGroups===225')
+        assert 0<js('wv.renderer.grassCount()')<=14400
     assert js('wv.uniforms.skySteps.value===8&&wv.uniforms.weather.value.x>.92&&wv.uniforms.weather.value.z>.65')
     page.reload()
     ready()

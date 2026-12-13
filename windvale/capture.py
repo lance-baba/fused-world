@@ -1,4 +1,4 @@
-"""Produce the fixed WebGPU views or the guided walk, without editing the game."""
+"""Produce the fixed WebGPU views or the lake swim, without editing the game."""
 import base64, json, os, subprocess, sys, tempfile
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -33,26 +33,46 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
     tap=lambda key:page.locator('#'+key).tap(timeout=5000)
     js=page.evaluate
     if movie:
-        js("wv.renderer.fine=true")
         with tempfile.TemporaryDirectory() as tmp:
-            page.keyboard.down('w')
-            for i in range(60):
-                if i==21:page.keyboard.up('w')
-                data=js("""i=>{
-                  const a=.53-.53*Math.cos(i*Math.PI/59);
-                  wv.orbit(a,.091+.075*Math.sin(i*Math.PI/59));
-                  wv.frame(1/15);
-                  return wv.renderer.domElement.toDataURL();
-                }""",i)
-                Path(tmp,f'{i:03}.png').write_bytes(pixels(data))
-                if i%15==0:print(i,js('wv.renderer.info.render'),flush=True)
-            assert not errors,errors
-            subprocess.run(['ffmpeg','-v','error','-y','-framerate','15','-i',str(Path(tmp,'%03d.png')),
-                '-c:v','libx264','-crf','20','-profile:v','main','-pix_fmt','yuv420p','-movflags','+faststart',
-                str(dest/f'trail-{tag}.mp4')],check=True)
+            positions=[]
+            for mode in ('WebGPU','WebGL2'):
+                if mode=='WebGL2':
+                    page.goto(page.url+'&backend=webgl2')
+                    page.wait_for_function('window.wv',timeout=75000)
+                    assert not js('!!wv.renderer.isWebGPU')
+                js("wv.place({x:4,z:-25.6});wv.orbit(.2,.55);wv.frame(.04)")
+                page.keyboard.down('w')
+                for i in range(60):
+                    if i==38:page.keyboard.up('w')
+                    data,pos=js("""i=>{
+                      const a=.2+.78*Math.sin(i*Math.PI/59);
+                      wv.orbit(a,.39+.35*Math.sin(i*Math.PI/59));
+                      wv.frame(1/15);
+                      return [wv.renderer.domElement.toDataURL(),
+                        [wv.s.x,wv.s.y,wv.s.z,wv.s.phase,...wv.camera.matrixWorld.elements]];
+                    }""",i)
+                    if mode=='WebGPU':positions.append(pos)
+                    else:assert positions[i]==pos,(mode,i,'camera or swimmer drift')
+                    Path(tmp,f'{mode}{i:03}.png').write_bytes(pixels(data))
+                    if i%15==0:print(mode,i,pos[:3],flush=True)
+                assert not errors and not page.locator('#problem').text_content(),errors
+            moviefile=str(dest/f'trail-{tag}.mp4')
+            stamp='drawtext=fontsize=22:fontcolor=white:box=1:boxcolor=0x0e262c@0.78:boxborderw=8:x=20:y=20:text='
+            subprocess.run(['ffmpeg','-v','error','-y','-framerate','15','-i',str(Path(tmp,'WebGPU%03d.png')),
+                '-framerate','15','-i',str(Path(tmp,'WebGL2%03d.png')),
+                '-filter_complex',f'[0:v]{stamp}WebGPU[a];[1:v]{stamp}WebGL2[b];[a][b]vstack',
+                '-c:v','libx264','-crf','18','-profile:v','main','-pix_fmt','yuv420p','-movflags','+faststart',
+                moviefile],check=True)
+            subprocess.run(['ffmpeg','-v','error','-y','-ss','1.8','-i',moviefile,'-frames:v','1',
+                '-quality','92',str(dest/f'duet-{tag}.webp')],check=True)
     else:
         for j,(key,_,_,view) in enumerate(q['release']['views']):
-            if j==3:js('wv.place({x:-24.3,z:12.05})')
+            if key=='wake':
+                js("wv.place({x:4,z:-25.6});wv.orbit(.2,.55);wv.frame(.04)")
+                page.keyboard.down('w')
+                js("for(let k=0;k<17;k++)wv.frame(1/15)")
+                page.keyboard.up('w')
+                assert js("wv.s.swimming&&!!wv.uniforms.waveMap.value")
             if j==4:
                 tap('chart')
                 if not js('document.getElementById("deep").open'):tap('rootsTitle')
@@ -62,18 +82,18 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
                 js('wv.advance(9/4.55)')
                 page.keyboard.up('w')
                 tap('action')
-            data=js("""v=>{
+            data=js("""([v,swim])=>{
               const [x,y,z,u,h,w,fov,time,dusk]=v;
               const {camera:c,traveller,wing,castHero,s,world,renderer,scene,uniforms}=wv;
               wv.advance(time);
               uniforms.evening.value=dusk;world.sunlight(dusk);
               world.update(s.time,s,.001,1);traveller.pose(s,1);wing(s);castHero(s);
-              traveller.mesh.visible=x===0;traveller.contact.visible=x===0;
+              traveller.mesh.visible=x===0||swim;traveller.contact.visible=x===0;
               c.fov=fov;c.updateProjectionMatrix();
               c.position.set(x,y,z);c.lookAt(u,h,w);
               world.reflect(c,s.time,1);wv.draw();
               return renderer.domElement.toDataURL();
-            }""",view)
+            }""",[view,key=="wake"])
             print(key,js('[wv.save.roots,wv.s.x,wv.s.z,wv.renderer.info.render]'),flush=True)
             assert not errors,errors
             subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','92',str(dest/f'{key}-{tag}.webp')],

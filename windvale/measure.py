@@ -23,14 +23,20 @@ probe="""()=>{
   wrap(GPUQueue.prototype,'writeBuffer',(b,i,a,off=0,size)=>{
     bytes+=(size??(a.length??a.byteLength)-off)*(a.BYTES_PER_ELEMENT||1);
   });
+  window.directGrass=0;
   for(const key of ['draw','drawIndexed'])
-    wrap(GPURenderPassEncoder.prototype,key,(n,m=1)=>{tris+=n*m/3});
+    wrap(GPURenderPassEncoder.prototype,key,(n,m=1)=>{if(n===15&&m>1)window.directGrass=m;tris+=n*m/3});
   window.readWork=()=>{const result=[bytes,tris];bytes=tris=0;return result};
 }"""
 measure="""async()=>{
   const {renderer:r}=wv,queue=r.device.queue;
   await queue.onSubmittedWorkDone();
-  const ms=performance.now(),init=readWork(),{calls,triangles}=r.info.render;
+  const ms=performance.now(),init=readWork(),{calls}=r.info.render;
+  // Sample the indirect count only after timestamps, never inside frame().
+  const count=async()=>r.grassCount?await r.grassCount():0;
+  const grass=await count(),triangles=r.info.render.triangles+5*grass;
+  init[1]+=5*grass;
+  const firstGrass=r.grassCount?grass:window.directGrass;
   const samples=[];
   for(let i=0;i<14;i++){
     if(i>=8)wv.orbit(.04*(i-7),.091);
@@ -38,9 +44,11 @@ measure="""async()=>{
     wv.frame(1/60);
     const submit=performance.now()-t;
     await queue.onSubmittedWorkDone();
-    samples.push([performance.now()-t,submit,...readWork()]);
+    const frame=[performance.now()-t,submit,...readWork()];
+    frame[3]+=5*await count();
+    samples.push(frame);
   }
-  return {ms,init,calls,triangles,samples,width:r.domElement.width,height:r.domElement.height};
+  return {ms,init,calls,triangles,grass:firstGrass,samples,width:r.domElement.width,height:r.domElement.height};
 }"""
 
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p, ThreadingHTTPServer(

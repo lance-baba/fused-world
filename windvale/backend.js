@@ -71,6 +71,7 @@ async function makeGPU(canvas, onFailure){
   }
   function tex(t,isDepth=false){
     if(!t)return isDepth?emptyDepth:empty;
+    if(t.localSurface)return t;
     let entry=texCache.get(t);
     if(entry?.target)return entry;
     if(entry&&entry.version===t.version)return entry;
@@ -260,32 +261,60 @@ async function makeGPU(canvas, onFailure){
   const roots=program(material('roots'),false);
   const fields=resources(roots,GPUShaderStage.COMPUTE);
   const storage=device.createBindGroupLayout({entries:[
-    {binding:0,visibility:4,buffer:{type:'read-only-storage'}},
-    {binding:1,visibility:4,buffer:{type:'storage'}}
-  ]});
-  const computeSpec={layout:device.createPipelineLayout({bindGroupLayouts:[fields,storage]}),
-    compute:{module:device.createShaderModule({code:roots.vert})}};
+    'read-only-storage','storage','storage','storage','storage','uniform'
+  ].map((type,binding)=>({binding,visibility:4,buffer:{type}}))});
+  const layout=device.createPipelineLayout({bindGroupLayouts:[fields,storage]});
+  const module=device.createShaderModule({code:roots.vert});
+  const specs=['main','scan','packRoots'].map(entryPoint=>({layout,compute:{module,entryPoint}}));
+  const view=new Float32Array(28),limits=new Uint32Array(view.buffer);
   const meadow={group:fields};
   function grow(enc,mesh,cam){
     const a=mesh.geometry.attributes.sprig,n=mesh.geometry.instanceCount;
     if(!n)return;
-    if(!meadow.pipe)meadow.pipe=device.createComputePipeline(computeSpec);
+    const groups=Math.ceil(n/64),full=mesh.geometry.full;
+    meadow.pipes??=specs.map(s=>device.createComputePipeline(s));
     const input=stream(a,GPUBufferUsage.STORAGE);
     if(meadow.input!==input){
-      meadow.output?.destroy();
-      meadow.output=create(a.count*80,GPUBufferUsage.STORAGE|GPUBufferUsage.VERTEX);
-      meadow.buffers=device.createBindGroup({layout:storage,entries:[
-        {binding:0,resource:{buffer:input}},{binding:1,resource:{buffer:meadow.output}}
-      ]});
+      for(const buf of meadow.local||[])buf.destroy();
+      const use=GPUBufferUsage.STORAGE;
+      meadow.local=[
+        meadow.output=create(a.count*80,use|GPUBufferUsage.VERTEX),
+        create(a.count*80,use),create(Math.ceil(a.count/64)*16,use),
+        meadow.args=create(20,use|GPUBufferUsage.INDIRECT|GPUBufferUsage.COPY_SRC),
+        meadow.camera=create(view.byteLength,GPUBufferUsage.UNIFORM)
+      ];
+      meadow.buffers=device.createBindGroup({layout:storage,entries:[input,...meadow.local].map(
+        (buffer,binding)=>({binding,resource:{buffer}}))});
       meadow.input=input;
     }
+    for(let i=0;i<6;i++){
+      const f=planes.planes[i];
+      f.normal.toArray(view,i*4);view[i*4+3]=f.constant;
+    }
+    limits[24]=n;limits[25]=Number(full);
+    queue.writeBuffer(meadow.camera,0,view);
     const pass=enc.beginComputePass();
-    pass.setPipeline(meadow.pipe);
     pass.setBindGroup(0,bind(mesh,roots,cam,meadow));
     pass.setBindGroup(1,meadow.buffers);
-    pass.dispatchWorkgroups(Math.ceil(n/64));
+    for(let i=0;i<(full?1:3);i++){
+      pass.setPipeline(meadow.pipes[i]);
+      pass.dispatchWorkgroups(i===1?1:groups);
+    }
     pass.end();
-    info.render.grassGroups=Math.ceil(n/64);
+    info.render.grassGroups=groups;
+    info.render.grassIndirect=!full;
+  }
+  // Inspection only. The game never waits on an instance count.
+  async function grassCount(){
+    if(!info.render.grassIndirect)return 0;
+    const read=device.createBuffer({size:4,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+    try{
+      const enc=device.createCommandEncoder();
+      enc.copyBufferToBuffer(meadow.args,4,read,0,4);
+      queue.submit([enc.finish()]);
+      await read.mapAsync(GPUMapMode.READ);
+      return new Uint32Array(read.getMappedRange())[0];
+    }finally{read.destroy()}
   }
   function pipeline(p,m,{layout,signature},target,warm=false){
     const {colors,z}=target;
@@ -308,7 +337,7 @@ async function makeGPU(canvas, onFailure){
   // Offscreen passes have a different target key and remain demand-driven.
   function prepare(names){
     if(!device.createRenderPipelineAsync)return;
-    const prep=device.createComputePipelineAsync?.(computeSpec).then(pipe=>meadow.pipe=pipe);
+    const prep=device.createComputePipelineAsync&&Promise.all(specs.map(s=>device.createComputePipelineAsync(s))).then(p=>meadow.pipes=p);
     return Promise.all([prep,...names.map(name=>{
       const m=material(name),p=program(m,false);
       const layout=Object.entries(p.attrs).map(([key,type],slot)=>{
@@ -375,11 +404,17 @@ async function makeGPU(canvas, onFailure){
       ...b.views.map((resource,i)=>({binding:i+1,resource}))]});
     return b.group;
   }
-  const api={domElement:canvas,info,device,prepare,fine:false,isWebGPU:true,autoClear:true,
+  let waves,swimmer,delta,fresh=true;
+  const api={domElement:canvas,info,device,prepare,grassCount,fine:false,isWebGPU:true,autoClear:true,
     capabilities:{maxTextureSize:device.limits.maxTextureDimension2D,getMaxAnisotropy:()=>1},
     extensions:{has:()=>false},getContext:()=>context,getRenderTarget:()=>current,setRenderTarget:rt=>{current=rt},
     clear(){clear=true},getClearColor:c=>c.copy(color),getClearAlpha:()=>alpha,setClearColor(c,a){color.set(c);alpha=a},
     getViewport:v=>v.set(0,0,canvas.width,canvas.height),getScissor:v=>v.set(0,0,canvas.width,canvas.height),
+    clearWake(){fresh=true;uniforms.waveBox.value.z=0;uniforms.waveMap.value=null;swimmer=null},
+    waterStep(s,dt){
+      if(!waves&&s.swimming&&s.motion>.08)waves=lakeWaves(device,tex(uniforms.landMap.value).view);
+      if(waves){swimmer=s;delta=dt}
+    },
     setViewport(){},setScissor(){},setScissorTest(){},getScissorTest:()=>false,
     setPixelRatio:r=>ratio=r,setSize(w,h){canvas.width=Math.floor(w*ratio);canvas.height=Math.floor(h*ratio);
       canvas.style.width=w+'px';canvas.style.height=h+'px'},
@@ -402,7 +437,8 @@ async function makeGPU(canvas, onFailure){
       });
       list.sort((a,b)=>Number(a.material.transparent)-Number(b.material.transparent)||a.renderOrder-b.renderOrder);
       const enc=device.createCommandEncoder(),load=clear||api.autoClear||!current?'clear':'load';
-      serial++;info.render.grassGroups=0;
+      if(!current&&swimmer){waves(enc,swimmer,delta,fresh);fresh=false;swimmer=null}
+      serial++;info.render.grassGroups=0;info.render.grassIndirect=false;
       for(const mesh of list)if(mesh.geometry.attributes.sprig)grow(enc,mesh,cam);
       const pass=enc.beginRenderPass({colorAttachments:target.colors.map(c=>({view:c.base,resolveTarget:c.resolve,loadOp:load,storeOp:c.resolve?'discard':'store',clearValue:[color.r,color.g,color.b,alpha]})),
         depthStencilAttachment:target.z?{view:target.z.base,depthLoadOp:load,depthClearValue:1,depthStoreOp:current?.depthTexture?'store':'discard'}:undefined});
@@ -418,9 +454,14 @@ async function makeGPU(canvas, onFailure){
         if(lastPipe!==pipe){pass.setPipeline(pipe.pipe);lastPipe=pipe}
         pass.setBindGroup(0,bind(mesh,p,cam,pipe));
         data.blocks.forEach((b,i)=>pass.setVertexBuffer(i,b.buf));
-        if(g.index){pass.setIndexBuffer(data.index,data.format);pass.drawIndexed(count,n,start)}
-        else pass.draw(count,n,start);
-        info.render.calls++;info.render.triangles+=n*count/3;
+        info.render.calls++;
+        if(g.index){
+          pass.setIndexBuffer(data.index,data.format);
+          if(p.attrs.tuft&&info.render.grassIndirect){pass.drawIndexedIndirect(meadow.args,0);continue}
+          pass.drawIndexed(count,n,start);
+        }else pass.draw(count,n,start);
+        // Direct triangles only. Diagnostics add five per indirect tuft.
+        info.render.triangles+=n*count/3;
       }
       pass.end();
       if(target.present){

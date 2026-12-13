@@ -776,7 +776,8 @@ void main(){
 }`,true);
 shader('water',`varying vec3 P;
 void main(){P=position;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,common+`
-uniform sampler2D landMap,mirrorMap;
+uniform sampler2D landMap,mirrorMap,waveMap;
+uniform vec3 waveBox;
 uniform vec4 pools;
 uniform mat4 mirrorVP;
 uniform vec3 wakeDir;
@@ -838,7 +839,18 @@ void main(){
   float crest=1.-smoothstep(.025,.129,wash);
   float pulse=sin(12.*d-6.2*uTime+chop.x);
   float contact=(1.-smoothstep(.09,.61,abs(heroPos.y)))*(1.-smoothstep(.18,1.72,d));
+  trail*=1.-waveBox.z;contact*=1.-.84*waveBox.z;
   chop+=delta/max(.01,d)*(contact*pulse*.27+trail*.74*crest);
+  float breaking=.0;
+  if(waveBox.z>0.){
+    vec2 local=p-waveBox.xy;
+    if(max(abs(local.x),abs(local.y))<8.){
+      vec4 wake=textureLod(waveMap,local/16.+.5,0.);
+      float gain=waveBox.z*resolved*smoothstep(.02,.31,depth);
+      chop-=gain*4.25*wake.ba;
+      breaking=gain*smoothstep(.012,.047,wake.r)*smoothstep(.02,.119,length(wake.ba));
+    }
+  }
   vec3 N=normalize(vec3(chop.x*.22,1.,chop.y*.21));
   vec3 R=reflect(-V,N);
   float fresnel=pow(1.-clamp(dot(N,V),0.,1.),3.);
@@ -898,7 +910,7 @@ void main(){
   float rings=.5+.5*cos(7.3*radius-5.8*uTime+4.*chop.y);
   float spray=(1.-smoothstep(.74,3.04,radius+.66*chop.x))*(.54+.57*bubbles);
   spray+=.45*rings*smoothstep(.45,.69,bubbles)*(1.-smoothstep(1.7,5.8,radius));
-  c=mix(c,vec3(.89,1.,.959),clamp(.58*rim+.96*lace+spray+.79*crest*trail+
+  c=mix(c,vec3(.89,1.,.959),clamp(.58*rim+.96*lace+.46*breaking+spray+.79*crest*trail+
     contact*smoothstep(.81,1.,pulse)*(.41*wave.g+.13),0.,1.));
   gl_FragColor=vec4(haze(c,P),1.);
 }`);

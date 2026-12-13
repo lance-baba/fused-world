@@ -29,18 +29,80 @@ def compute_roots(path,index):
     seed=re.search(r'(\w+) = sprig;',entry)[1]
     guard.require(len(names)==5 and 'fn prepareRoot()' in module,'unexpected root layout')
     row[5]=module+"""
+alias Tuft=array<vec4f,5>;
+struct Batch { bits:vec2u, start:u32 }
+struct Camera { planes:array<vec4f,6>, count:u32, full:u32 }
 @group(1) @binding(0) var<storage,read> seeds:array<vec4f>;
-@group(1) @binding(1) var<storage,read_write> roots:array<array<vec4f,5>>;
+@group(1) @binding(1) var<storage,read_write> roots:array<Tuft>;
+@group(1) @binding(2) var<storage,read_write> scratch:array<Tuft>;
+@group(1) @binding(3) var<storage,read_write> batches:array<Batch>;
+@group(1) @binding(4) var<storage,read_write> args:array<u32>;
+@group(1) @binding(5) var<uniform> eye:Camera;
+var<workgroup> mask:array<atomic<u32>,2>;
+
+// Bound every vertex, including wind, lean and the flanking blades.
+// The vertical and horizontal displacements both have t in [0,1].
+fn visible(root:vec4f,wind:vec3f,across:vec2f)->bool{
+    let h=root.w;
+    if(h==0.){return false;}
+    for(var j=0u;j<6u;j++){
+        let f=eye.planes[j];
+        let extent=max(0.,f.y*(1.-wind.z)*h)+max(0.,dot(f.xz,wind.xy)*h)
+           +abs(dot(f.xz,across))*(.05+.50*h);
+        if(dot(f.xyz,root.xyz)+f.w+extent < -.01){return false;}
+    }
+    return true;
+}
 @compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) gid:vec3u){
+fn main(@builtin(global_invocation_id) gid:vec3u,@builtin(local_invocation_index) lane:u32){
     let i=gid.x;
-    if(i>=arrayLength(&seeds)){return;}
-    """+seed+""" = seeds[i];
-    prepareRoot();
-    roots[i]=array<vec4f,5>("""+', '.join(names)+""");
+    if(i<eye.count){
+        """+seed+""" = seeds[i];
+        prepareRoot();
+        let value=Tuft("""+', '.join(names)+""");
+        if(eye.full!=0u){ roots[i]=value; }
+        else if(visible(value[0],value[1].xyz,value[2].xy)){
+            scratch[i]=value;
+            atomicOr(&mask[lane>>5u],1u<<(lane&31u));
+        }
+    }
+    workgroupBarrier();
+    if(lane==0u){
+        batches[i>>6u].bits=vec2u(atomicLoad(&mask[0]),atomicLoad(&mask[1]));
+    }
+}
+// One short prefix scan. The indirect draw cannot depend on which
+// workgroup reached an atomic counter first (coplanar grass edges).
+@compute @workgroup_size(1)
+fn scan(){
+    var n=0u;
+    for(var j=0u;j<(eye.count+63u)/64u;j++){
+        let hits=countOneBits(batches[j].bits);
+        batches[j].start=n;
+        n+=hits.x+hits.y;
+    }
+    args[0]=15u;args[1]=n;args[2]=0u;args[3]=0u;args[4]=0u;
+}
+@compute @workgroup_size(64)
+fn packRoots(@builtin(global_invocation_id) gid:vec3u,@builtin(local_invocation_index) lane:u32){
+    let i=gid.x;
+    let b=batches[i>>6u];
+    let bits=b.bits[lane>>5u];
+    let tag=1u<<(lane&31u);
+    if((bits&tag)!=0u){
+        let slot=b.start+select(0u,countOneBits(b.bits.x),lane>=32u)+countOneBits(bits&(tag-1u));
+        roots[slot]=scratch[i];
+    }
 }
 """
     row[6]=''
+    # Canonicalize the generated bank before archiving as well as bundling.
+    def canonical(m):
+        ids={}
+        return re.sub(r'\b_e\d+\b',lambda var:'_e'+str(ids.setdefault(var[0],len(ids))),m[0])
+    for entry in bank.values():
+        for i in (5,6):
+            entry[i]=re.sub(r'^fn .*?(?=^fn |\Z)',canonical,entry[i],flags=re.M|re.S)
     path.write_text(json.dumps(bank,separators=(',',':')))
 
 def compile_gpu():
@@ -71,12 +133,7 @@ def pack(bank):
     # are local to each function and vary between otherwise equal bodies.
     pool={}
     def parts(text):
-        out=[]
-        for body in re.split(r'(?=^fn )',text,flags=re.M):
-            names={}
-            body=re.sub(r'\b_e\d+\b',lambda m:'_e'+str(names.setdefault(m[0],len(names))),body)
-            out.append(pool.setdefault(body,len(pool)))
-        return out
+        return [pool.setdefault(body,len(pool)) for body in re.split(r'(?=^fn )',text,flags=re.M)]
     data=json.loads(bank.read_text())
     for row in data.values():row[-2:]=[parts(x) for x in row[-2:]]
     return '((p,d)=>{for(const a of Object.values(d))for(const i of [5,6])a[i]=a[i].map(k=>p[k]).join("");return d})('+json.dumps(list(pool),separators=(',',':'))+','+json.dumps(data,separators=(',',':'))+')'

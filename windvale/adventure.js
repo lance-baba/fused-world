@@ -49,6 +49,7 @@ function resize(){
   if(photo){if(!photo.manual)preset(photo.lens);else reframe()}
 }
 function place(p){
+  renderer?.clearWake?.();
   walkingTo=null;
   boom=Infinity;focusLift=track=0;
   stopTrail();
@@ -551,6 +552,7 @@ function frame(dt){
   if(cavern)camera.layers.set(3);
   else if(indoors)camera.layers.set(room.layer);
   else world.reflect(camera,s.time,scale);
+  renderer.waterStep?.(s,dt);
   renderView(renderer,scene,camera,world.grass);
   if(indoors||cavern)camera.layers.set(0);
   hud();
@@ -634,6 +636,7 @@ async function start(){
   for(const m of [traveller.mesh,traveller.contact,wing.mesh,world.chime.halo])m.layers.enable(3);
   castHero=movingShadow(renderer,traveller.mesh,wing.mesh,world);
   if(['west','east'].includes(args.get('cave')))rootEntry(Number(args.get('cave')==='east'));
+  else if(args.get('lake')==='1'){place({x:4,z:-25.6});yaw=.2;pitch=.55}
   else if(lanternSites.includes(args.get('meet')))meetWho(args.get('meet'));
   else if(/^[123]$/.test(args.get('seek')))expedition(Number(args.get('seek'))-1);
   else if(['bread','tea'].includes(args.get('shop')))visitShop(args.get('shop')==='tea'?1:0);

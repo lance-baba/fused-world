@@ -14,7 +14,7 @@ const rand=sequence(77123);
 const color=c=>Array.isArray(c)?c:[(c>>16)/255,(c>>8&255)/255,(c&255)/255];
 const tint=(c,v)=>{const a=color(c);return [a[0]*v,a[1]*v,a[2]*v]};
 const blend=(a,b,t)=>{a=color(a);b=color(b);return [mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)]};
-const uniforms={porcelain:{value:0},fieldMap:{value:null},mirrorMap:{value:null},mirrorVP:{value:new THREE.Matrix4()},wakeDir:{value:new V()},uTime:{value:0},evening:{value:0},heroPos:{value:new V()},
+const uniforms={waveBox:{value:new V()},waveMap:{value:null},porcelain:{value:0},fieldMap:{value:null},mirrorMap:{value:null},mirrorVP:{value:new THREE.Matrix4()},wakeDir:{value:new V()},uTime:{value:0},evening:{value:0},heroPos:{value:new V()},
   landMap:{value:null},grain:{value:null},shadowTex:{value:null},sunMatrix:{value:new THREE.Matrix4()}};
 function material(id,extra={}){
   const p=programs[id];
@@ -573,7 +573,7 @@ function makeWorld(renderer,scene,save){
   makeField(woods.roots);
   const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade,grotto.shell,delve.exterior,hunts[2].frame]);
   partition(scene,shops,64);partition(scene,gates,64);partition(scene,grotto.shell,64);
-  partition(scene,cascade,64);passSet(scene).meadow=grassList(grass);
+  partition(scene,cascade,64);if(!renderer.isWebGPU)passSet(scene).meadow=grassList(grass);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
   return {delve,fair,hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
     delve.update(p,t);fair.update(p,t,dt);
