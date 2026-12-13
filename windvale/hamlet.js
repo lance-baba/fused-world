@@ -56,7 +56,7 @@ function roofCraft(b,pt,k,index,roof,trim,block,pole){
     }
   }
   // Knocker, hinges and lintel paint. The ridge villages use turquoise bands.
-  for(const h of [.49,2.35]){
+  if(!shopSites.includes(cottages[index]))for(const h of [.49,2.35]){
     block(-.487,h,2.65,.362,.071,.05,0x313843);
     for(const x of [-.58,-.38])b.orb(...pt(x,h,2.691),.026,.025,.018,brass,3,4);
   }

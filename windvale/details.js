@@ -81,10 +81,14 @@ function carpentry(b,x,y,z,k,roof,index){
   const pt=(u,v,w)=>[x+k*u,y+k*v,z+k*w];
   const block=(u,v,w,a,h,d,c=wood,m=8)=>b.box(...pt(u,v,w),a*k,h*k,d*k,c,0,m);
   const pole=(a,d,w,c=wood)=>b.rod(pt(...a),pt(...d),w*k,c,w*k,5,8);
+  const shop=shopSites.includes(cottages[index]);
+  if(shop)storefront(block,index);
+  else{
   block(0,.85,0,5.93,5,4.68,0x908979,9);
   block(0,2.656,0,5.94,3.466,4.74,index>=6?0xfcc685:ivory,7);
-  roofCraft(b,pt,k,index,roof,trim,block,pole);
   block(0,1.1,0,6.08,.18,4.85);
+  }
+  roofCraft(b,pt,k,index,roof,trim,block,pole);
   block(0,3.84,0,6.11,.2,4.9);
   block(0,4.301,0,6.04,.175,4.83);
   for(const s of [-1,1]){
@@ -136,6 +140,7 @@ function carpentry(b,x,y,z,k,roof,index){
       }
     }
   }
+  if(!shop){
   block(0,1.44,2.446,1.42,2.82,.19);
   for(let j=-2;j<=2;j++)block(j*.224,1.44,2.536,.215,2.49,.07,tint(trim,.95+.17*r()));
   for(const h of [.49,2.35])block(0,h,2.594,1.2,.11,.08,oak);
@@ -144,6 +149,7 @@ function carpentry(b,x,y,z,k,roof,index){
   block(0,1.99,2.662,.043,.46,.034,wood);
   block(0,1.99,2.662,.45,.044,.034,wood);
   b.orb(...pt(.394,1.19,2.64),.077,.087,.07,gold,3);
+  }
   for(let j=0;j<2;j++)block(0,.073-j*.089,2.79+j*.436,1.94+.27*j,.186,.524,stone,9);
   b.face(pt(-1,3.39,2.38),pt(1,3.39,2.38),pt(1,2.93,3.18),pt(-1,2.93,3.18),roof,6);
   block(0,2.91,3.18,2.14,.102,.113);
@@ -367,7 +373,7 @@ function pilgrimTrail(b){
 // to keep the stationary edges from crawling as the traveller walks.
 function movingShadow(renderer,body,kite,world){
   const stage=new THREE.Scene(),mat=material('silhouette');
-  const models=[body,kite,...world.mills,...world.deer.map(a=>a.mesh),...world.people.map(a=>a.mesh),...world.warrens.map(a=>a.mesh)];
+  const models=[body,kite,...world.mills,...world.deer.map(a=>a.mesh),...world.people.map(a=>a.mesh),...world.inns.map(a=>a.rig.mesh),...world.warrens.map(a=>a.mesh)];
   const proxies=models.map(m=>{
     const proxy=object(stage,m.geometry,mat);
     proxy.frustumCulled=false;

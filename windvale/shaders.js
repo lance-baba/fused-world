@@ -1,5 +1,8 @@
 // GLSL is the single source for native WebGPU and the explicit WebGL2 option.
 // Colours in this game are authored in display space, like a gouache palette.
+// Ground anchors in the same order as the two shop interiors.
+const shopSites=[[-17,10,2.12],[-42,9,3.1]];
+const shopSpace=shopSites.map(([x,z,h])=>`vec3(${x}.,${h},${z}.)`);
 const programs={};
 function shader(name,v,f,rt=false){ programs[name]={v,f,d:{},i:false,rt}; }
 const breeze=`// All plants use the same travelling front, with quicker flutter on top.
@@ -533,6 +536,18 @@ void main(){
     result*=mix(vec3(.67,.816,.93),vec3(1.),.31+.69*shade);
     result*=mix(vec3(1.),vec3(1.063,.808,.725),evening);
   }
+  // Warm bounce under the rafters, independent of the outdoor shadow map.
+  if(P.z>6.5&&P.z<12.6&&P.x< -14.){
+    vec3 q=P-(P.x> -30.?${shopSpace[0]}:${shopSpace[1]});
+    if(abs(q.x)<2.77&&abs(q.z)<2.14&&q.y>0.&&q.y<3.55){
+      vec3 delta=q-vec3(1.82,1.,-1.42);
+      float ember=(.78+.07*sin(uTime*7.)+.04*cos(uTime*13.))/(.63+dot(delta,delta));
+      float lamps=1.-smoothstep(0.,2.1,length(q-vec3(0.,2.24,-.32)));
+      float lightPool=.06+ember*.71+.16*lamps+.064*evening;
+      if(abs(kind-18.)>.5&&abs(kind-4.)>.5)
+        result=mix(result,base*vec3(.87,.79,.76),.30)+base*lightPool*vec3(.93,.56,.25);
+    }
+  }
   // Cool bounce from the mineral seams, with a warm pool at each gate.
   if(P.z< -54.&&P.z> -67.&&abs(P.x+24.)<3.){
     float aisle=smoothstep(54.,57.,-P.z)*(1.-smoothstep(64.,67.,-P.z));
@@ -1000,6 +1015,8 @@ void main(){
   float d=length(point);
   opacity=.64*(.46+.54*paint.r)*smoothstep(.84,3.,d)*(1.-smoothstep(8.,10.45,d))*weather.x;
   vec3 drop=point+cameraPosition;
+  vec3 room=drop-(drop.x> -30.?${shopSpace[0]}:${shopSpace[1]});
+  if(abs(room.x)<3.22&&abs(room.z)<2.96&&room.y<3.74)opacity=0.;
   if(drop.z< -56.&&drop.z> -65.05&&abs(drop.x+24.)<3.68&&drop.y<11.9+(-drop.z-56.)*.44)opacity=0.;
   vec4 eye=viewMatrix*vec4(drop+wind*(y*.011),1.);
   eye.x+=x*(.004+.00093*d);

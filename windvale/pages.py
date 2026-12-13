@@ -32,10 +32,10 @@ def publish(q, md):
     brand=f'<header><b>◇　风铃群岛　 WINDVALE</b><a href="./?v={tag}">开始探索</a>'
     body=brand+'<a href="standard.html">制作标准</a></header>'
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="{start}">前往风绳岭 ↗</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
-    <video playsinline muted controls preload="none" poster="views/grip-{tag}.webp" src="views/trail-{tag}.mp4"></video>
-    <p><a href="views/trail-{tag}.mp4">播放登岭短片</a>　用游戏跟随镜头环绕拍摄，固定时间步长，未录入操作界面和声音。视频帧率与手机实测无关。</p>
-    <p>点「沿脊前行」，旅人会撑过倒木、攀上岩台、走过绳桥。摇杆可以随时接管方向。到达山顶后，点「敲响山铃」。以下为同一场景的固定机位，点击可看原图。</p><section>'''
+    <nav><a href="{start}">走进面包房 ↗</a><a href="./?v={tag}&amp;shop=tea">拜访山茶屋</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <video playsinline muted controls preload="none" poster="views/baker-{tag}.webp" src="views/trail-{tag}.mp4"></video>
+    <p><a href="views/trail-{tag}.mp4">播放进店短片</a>　从街道走到柜台，跟随麦芽看一炉新面包出炉，固定时间步长，未录入操作界面和声音。视频帧率与手机实测无关。</p>
+    <p>点「走进麦香面包房」，和麦芽交谈，请她烤一份面包。等她端上托盘再尝一口。从群岛手记前往山茶屋，另一位店主岚青会为你沏茶。以下为两家小店的固定机位，点击可看原图。</p><section>'''
     for i,(key,title,desc,_) in enumerate(r['views'],1):
         path=f'views/{key}-{tag}.webp'
         body+=f'''<figure><a href="{path}"><img src="{path}" width="960" height="660" alt="{e(title)}"></a>

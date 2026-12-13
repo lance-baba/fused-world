@@ -151,8 +151,9 @@ def play(browser, base, gl):
     tap('home')
     # In the narrow lane, a wall used to cover the whole view behind the player.
     js("wv.place({x:-17,z:10.5});wv.orbit(.3,.07);wv.s.energy=.21;wv.frame(.02)")
-    assert page.locator('#action').text_content() == '歇到清晨'
-    tap('action')
+    assert page.locator('#rest').text_content() == '歇到清晨'
+    assert '走进' in page.locator('#action').text_content()
+    tap('rest')
     assert js('wv.s.energy===1')
     assert page.locator('#dusk').text_content() == '切换黄昏'
     tap('chart')
@@ -654,6 +655,88 @@ def play(browser, base, gl):
       const h=wv.bed(76,63);
       return wv.surface(76,63,h)===h&&wv.surface(76,63,22)>h+3;
     }""")
+    # Same walk controller on both sides of the threshold. Inspect actual
+    # meshes so a bad dimension cannot draw streaks through the room again.
+    assert js("""()=>wv.world.inns.every(({room})=>{
+      room.geometry.computeBoundingBox();
+      const {min:m,max:M}=room.geometry.boundingBox;
+      return m.x>=-3&&M.x<=3&&m.z>=-2.6&&M.z<=2.6&&m.y>=-.07&&M.y<3.6;
+    })""")
+    for i,shop in enumerate(('bread','tea')):
+        tap('chart')
+        tap(shop)
+        tap('action')
+        stats=js("""i=>{
+          const {world,s}=wv,a=world.inns[i];
+          let walking=true;
+          for(let j=0;j<187;j++){
+            wv.advance(1/90);
+            walking=walking&&!s.air&&!s.climb&&!s.swimming;
+          }
+          wv.frame(.03);
+          const {calls,triangles}=wv.renderer.info.render;
+          return {walking,calls,triangles,door:a.doors[1].position.x-a.x,
+            height:Math.abs(s.y-a.H),eye:wv.camera.position.y-s.y,z:s.z-a.z};
+        }""",i)
+        print(shop,'interior pass',stats,flush=True)
+        assert stats['walking'] and stats['height']<.003 and 1.24<stats['z']<1.38
+        assert stats['door']>1 and 1.47<stats['eye']<1.64
+        assert 0<stats['calls']<=9 and 0<stats['triangles']<35000
+        tap('action')
+        assert ('岚青' if i else '麦芽') in page.locator('#speaker').text_content()
+        tap('reply')
+        assert js("""i=>{
+          const a=wv.world.inns[i],host=a.host;
+          let gap=0,held=0,farthest=0;
+          for(let j=0;j<127;j++){
+            wv.advance(1/30);a.update(wv.s,wv.s.time,1/30);
+            farthest=Math.max(farthest,host.x-a.x);
+            if(host.carry<.999)continue;
+            for(const {elbow,side} of a.rig.limbs){
+              const hand=a.rig.mesh.position.clone().set(0,-.282,0).applyMatrix4(elbow.matrixWorld)
+                .applyQuaternion(a.rig.mesh.quaternion).add(a.rig.mesh.position);
+              const handle=a.plate.position.clone();handle.x-=side*host.trayW;handle.y+=.065;
+              gap=Math.max(gap,hand.distanceTo(handle));held++;
+            }
+          }
+          wv.frame(.021);
+          return gap<.001&&held>70&&farthest>.88&&a.task==='serve'&&a.plate.visible;
+        }""",i)
+        tap('action')
+        assert js('wv.save.tastes')==(1 if not i else 3)
+        # Walk up to the counter, turn all the way round and test the lintel.
+        page.keyboard.down('w')
+        js('wv.advance(.65)')
+        page.keyboard.up('w')
+        assert js("""i=>{
+          const {s,camera}=wv,a=wv.world.inns[i];
+          for(let j=0;j<16;j++){
+            wv.orbit(j*Math.PI/8,.1);wv.view();
+            if(Math.hypot(camera.position.x-s.x,camera.position.z-s.z)>.02)return false;
+          }
+          return s.z-a.z>.28&&s.z-a.z<.39;
+        }""",i)
+        tap('action')
+        js('for(let j=0;j<45;j++){wv.advance(5/90);wv.view(5/90)}wv.frame(.02)')
+        assert js('i=>wv.s.z-wv.world.inns[i].z>5&&!wv.s.air&&wv.traveller.mesh.visible',i)
+        if not i:
+            tap('settings')
+            tap('rain')
+            tap('dusk')
+            tap('close')
+            js('wv.frame(2.5)')
+    page.reload()
+    ready()
+    assert js('wv.save.tastes===3 && wv.save.letter===0 && wv.save.echo===0')
+    tap('chart')
+    assert '✓' in page.locator('#tea').text_content()
+    tap('close')
+    tap('settings')
+    tap('clear')
+    tap('reset')
+    tap('reset')
+    assert js('!wv.save.tastes && wv.world.inns.every(a=>a.started===null)')
+    print('Shops, door, counter, camera, serving, weather, revisit and reset OK',flush=True)
     print('Pier, handover, three echoes, round trip, persistence and reset OK',flush=True)
     assert not errors, errors
     page.close()

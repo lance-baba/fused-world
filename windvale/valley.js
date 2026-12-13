@@ -124,6 +124,10 @@ function surface(x,z,y){
     if(y>=h-.05&&hypot(cx-x,cz-z)<r*.978)return h;
   }
   const ground=bed(x,z);
+  if(x< -13&&z>5&&z<14){
+    const h=shopFloor(x,z,y);
+    if(h!==null)return max(h,ground);
+  }
   if(abs(x-ridgeX)<3&&abs(z-66)<12)return max(ground,ridgeHeight(x,z,y));
   if(z> -46||z< -72||x< -42||x> -2)return ground;
   if(underVault(x,z)&&y>=vaultTop(z)-.18)return vaultTop(z);
@@ -131,7 +135,7 @@ function surface(x,z,y){
 }
 const spawn={x:0,z:54};
 const grid=385,heights=new Float32Array(grid**2);
-const cottages=[[-17,10,2.12],[-26,4,2.13],[-32,12,2.9],[-37,24,3.8],[-21,21,2.7],[-42,9,3.1],
+const cottages=[shopSites[0],[-26,4,2.13],[-32,12,2.9],[-37,24,3.8],[-21,21,2.7],shopSites[1],
   [39,-13,8.45],[52,-8,12.9],[68,-12,20.83]];
 function terrain(x,z){
   const hill=(cx,cz,w,d,p=2)=>exp(-Math.pow(hypot((x-cx)/w,(z-cz)/d),p));
@@ -310,7 +314,7 @@ function village(scene,moving,mills){
   for(const [index,[x,z]] of cottages.entries()){
     const i=index+1;
     const k=.86+rand()*.42;cottages[index][3]=k;
-    barriers.push({x,z,r:3.55*k,hx:3.13*k,hz:2.79*k,top:bed(x,z)+6.23*k});
+    if(!shopSites.includes(cottages[index]))barriers.push({x,z,r:3.55*k,hx:3.13*k,hz:2.79*k,top:bed(x,z)+6.23*k});
     carpentry(b,x,bed(x,z),z,k,i%3===0?0x366579:i%2?0xb34624:0xdb7332,index);
   }
   hearths(scene);
@@ -490,6 +494,7 @@ function makeWorld(renderer,scene,save){
   const woods=woodland(scene),plants=wilds(scene,woods),houses=village(scene,moving,mills),gates=shrines(scene,moving,save);
   const shops=workshops(scene),people=residents(scene);
   const grotto=hollow(scene,save),wind=windGarden(scene,save),grove=pineGrove(scene),ridge=ridgeScene(scene);
+  const inns=makeInns(scene);
   const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops,grotto.shell,wind.tree,grove.bank,ridge.frame]);
   const plane=new THREE.PlaneGeometry(960,960);plane.rotateX(-PI/2);
   object(scene,plane,material('water'));
@@ -508,7 +513,8 @@ function makeWorld(renderer,scene,save){
   const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade,grotto.shell]);
   partition(scene,shops,64);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
-  return {grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
+  return {inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
+    for(const inn of inns)inn.update(p,t,dt);
     for(const person of people)person.update(p,dt,save);
     const rain=uniforms.weather.value.x;
     air.update(p,rain);grotto.update(p,t);wind.update(p,t,dt);grove.update(p,t,dt,rain);ridge.update(p,t);

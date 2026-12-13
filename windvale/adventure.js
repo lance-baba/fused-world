@@ -1,9 +1,9 @@
 const el=id=>document.getElementById(id),canvas=el('gl');
 const storeKey='windvale-0.1-bells',goals=[...sites,summit];
-let save={mask:0,done:false,letter:0,echo:0,bloom:false};
+let save={tastes:0,mask:0,done:false,letter:0,echo:0,bloom:false};
 try{
   const p=JSON.parse(localStorage.getItem(storeKey));
-  if(p&&Number.isInteger(p.mask)&&p.mask>=0&&p.mask<=7)save={bloom:p.echo===7&&p.bloom===true,echo:Number.isInteger(p.echo)&&p.echo>=0&&p.echo<=7?p.echo:0,mask:p.mask,done:p.mask===7&&p.done===true,letter:[1,2].includes(p.letter)?p.letter:0};
+  if(p&&Number.isInteger(p.mask)&&p.mask>=0&&p.mask<=7)save={tastes:Number.isInteger(p.tastes)?p.tastes&3:0,bloom:p.echo===7&&p.bloom===true,echo:Number.isInteger(p.echo)&&p.echo>=0&&p.echo<=7?p.echo:0,mask:p.mask,done:p.mask===7&&p.done===true,letter:[1,2].includes(p.letter)?p.letter:0};
 }catch{}
 const write=()=>{try{localStorage.setItem(storeKey,JSON.stringify(save))}catch{}};
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,1,.065,840);
@@ -21,7 +21,7 @@ function enterTrail(){
   place({x:a.x,z:a.z-3.6});s.y=a.y;guide=1;followLetter=false;
 }
 let stalled=0;
-function stopTrail(){guide=-1;pace=reverseTrail=ridgeWalk=false}
+function stopTrail(){visit=null;guide=-1;pace=reverseTrail=ridgeWalk=false}
 function echoHere(){
   return !s.air&&!s.swimming&&relics.find(a=>!(save.echo&a.bit)&&hypot(s.x-a.x,s.y-a.y,s.z-a.z)<1.38);
 }
@@ -62,8 +62,16 @@ function toBloom(){
 }
 function launchReady(){return save.echo===7&&!s.air&&hypot(s.x+38,s.z+68.8,s.y-3.37)<1.52}
 function atBell(){return save.echo===7&&!s.air&&hypot(s.x+46,s.z+119.9,s.y-53)<3.16}
+function restHere(){
+  dusk=!dusk;s.energy=1;exhausted=false;
+  label('dusk',dusk?'切换白昼':'切换黄昏');
+  message(dusk?'在屋檐下歇到黄昏':'晨光照进山谷');
+  sound.cue('stone');hud();
+}
 function action(){
   if(s.air||paused||s.vault)return;
+  const inn=atShop();
+  if(inn){shopAction(inn);hud();return}
   if(onRidge()){
     if(s.z<=58.37){
       ridgeWalk=false;world.ridge.hit=s.time;ringBell(3);s.ring=1;
@@ -86,10 +94,7 @@ function action(){
   if(resident){chat(resident);return}
   if(near<0){
     if(porch<0)return;
-    dusk=!dusk;s.energy=1;exhausted=false;
-    label('dusk',dusk?'切换白昼':'切换黄昏');
-    message(dusk?'在屋檐下歇到黄昏':'晨光照进山谷');
-    sound.cue('stone');return;
+    restHere();return;
   }
   if(lit(near)){
     if(near===3){skyLanding();return}
@@ -117,7 +122,7 @@ function skyLanding(){
 }
 function jump(){
   if(paused||s.swimming||s.vault)return;
-  ridgeWalk=false;
+  visit=null;ridgeWalk=false;
   if(beginCross(obstacle()))return;
   pace=false;
   if(launchReady()){
@@ -140,7 +145,21 @@ function move(dt){
   let dx=touch.x+k('KeyD')-k('KeyA')+k('ArrowRight')-k('ArrowLeft');
   let dz=touch.y+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown');
   deckStep(dt);
-  if(hypot(dx,dz)>.04)ridgeWalk=false;
+  if(hypot(dx,dz)>.04){ridgeWalk=false;visit=null}
+  if(visit){
+    const {a,out}=visit;
+    const x=a.x-s.x,z=s.z-a.z;
+    // Approach on the centre line before crossing either jamb.
+    const sideways=abs(x)>.045;
+    const depth=sideways?0:z-(out?5.14:1.31);
+    yaw=steer(yaw,out?PI:0,dt*4.4);
+    pitch+=(.137-pitch)*(1-exp(-dt*6));
+    if(!sideways&&abs(depth)<.04)visit=null;
+    else{
+      const heading=Math.atan2(sideways?x:0,depth);
+      dx=.49*sin(heading-yaw);dz=.49*cos(heading-yaw);
+    }
+  }
   if(s.vault){s.time+=dt;crossStep(dt);return}
   if(ridgeWalk){
     if(!onRidge()||s.z<=57.13)ridgeWalk=false;
@@ -220,6 +239,7 @@ function move(dt){
   if(vaultBlock(nx,s.y,nz,1.85)&&abs(nx+24)<1.86&&s.y+1.85>vaultCeiling(nx,nz)){nx=x;nz=z}
   s.x=nx;s.z=nz;
   const distance=hypot(nx-x,nz-z),ground=surface(nx,nz,s.y);
+  if(visit&&distance<dt*.1)visit=null;
   if(ridgeWalk&&distance<dt*.1)ridgeWalk=false;
   // Yield to manual control if a detour has put a wall in the way.
   if(pace){
@@ -234,6 +254,11 @@ function move(dt){
     const lift=s.glide?risingAir(nx,s.y,nz):0;
     if(!s.draft)s.vy=clamp(s.vy+dt*((s.glide?-7:-17.2)+lift*36),s.glide?-1.64:-28,s.glide?10:24);
     s.y+=s.vy*dt;
+    if(nx< -13&&nz>5&&nz<14)for(const [a,b,h,k] of shopSites){
+      if(abs(nx-a)>3.1*k||abs(nz-b)>2.63*k||prevY>h+3.1*k)continue;
+      const cap=h+k*(nz>b+1.89*k?2.59:3.43)-1.91;
+      if(s.y>cap){s.y=cap;s.vy=min(s.vy,0);s.glide=false}
+    }
     if(belowDeck(nx,nz,prevY)){
       const ceiling=deckY(ridgeZ-nz)-2.07;
       if(s.y>ceiling){s.y=ceiling;s.vy=min(s.vy,0);s.glide=false}
@@ -256,7 +281,8 @@ function move(dt){
     s.phase+=s.climb?3.63*hypot(distance,s.y-prevY):distance*(s.running?1.97:2.88);
     if(floor(s.phase/PI)!==legs){
       legs=floor(s.phase/PI);
-      const stepKind=onRidge()?(s.z<65.72&&s.z>61.31?'wood':'stone'):s.swimming||s.y<.09||(s.y<2.23&&hypot((nx+41.5)/1.49,(nz+68.7)/2.18)<1)?'water':underVault(nx,nz)||s.y>50?'stone':
+      const inn=atShop();
+      const stepKind=inn&&s.z<inn.z+2.6?'wood':onRidge()?(s.z<65.72&&s.z>61.31?'wood':'stone'):s.swimming||s.y<.09||(s.y<2.23&&hypot((nx+41.5)/1.49,(nz+68.7)/2.18)<1)?'water':underVault(nx,nz)||s.y>50?'stone':
         Number.isFinite(trailFloor(nx,nz))?'wood':road(nx,nz)<.91?'sand':'grass';
       sound.cue(stepKind);world.wind.step(s,stepKind);
     }
@@ -287,6 +313,10 @@ function viewRange(d,tx,ty,tz,dx,dy,dz,clearance=.29){
     for(const [cx,cz,y,k] of cottages){
       const level=(ty+h*dy-y)/k;
       if(level>6.93||abs(cx-x)>3.63*k+.18)continue;
+      if(cx===shopSites[0][0]||cx===shopSites[1][0]){
+        if(abs(x-cx)<2.67*k&&abs(z-cz)<2.1*k&&level<3.39*k)continue;
+        if(abs(x-cx)<.68*k&&z>cz&&level<2.58*k)continue;
+      }
       const depth=(level>2.68?3.28:2.86)*k+.13;
       if(abs(cz-z)<depth){blocked=true;break}
     }
@@ -372,6 +402,20 @@ function view(dt=1/60){
   const blend=1-exp(-dt*7),moving=!!s.vault||s.climb||s.running;
   track+=(Number(moving)-track)*blend;
   focusLift+=((s.vault?.09:s.climb?.21:-.075*s.land)-focusLift)*blend;
+  // Pull to eye height before the lintel. This also prevents an orbit
+  // through neighbouring rooms when turning back towards the lane.
+  if(s.x< -13&&s.z>5&&s.z<16)for(const [x,z,h,k] of shopSites){
+    if(abs(s.x-x)>2.95*k||abs(s.z-z)>4.62*k||s.y>h+3.09*k)continue;
+    const inward=1-sstepGL(2.56,4.6,(s.z-z)/k);
+    if(inward<.001||s.z>z+2.58*k&&abs(s.x-x)>1.62*k)continue;
+    const range=min(zoom*(1-inward),viewRange(zoom,s.x,s.y+1.52,s.z,-sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch),.16));
+    boom=range;
+    traveller.mesh.visible=range>1.84;wing.mesh.visible=false;
+    const y=s.y+1.55-.32*(1-inward);
+    camera.position.set(s.x-range*sin(yaw)*cos(pitch),y+range*sin(pitch),s.z+range*cos(yaw)*cos(pitch));
+    camera.lookAt(s.x+sin(yaw)*cos(pitch),y-sin(pitch),s.z-cos(yaw)*cos(pitch));
+    return;
+  }
   const d=mix(zoom,max(zoom+2.15,6.47/camera.aspect),flightZoom),tx=s.x,ty=s.y+focusLift+(s.swimming?.48:1.18),tz=s.z;
   // Give the counter a little room to the right of the traveller. Orbit
   // before collision probes so the shifted camera still respects walls.
@@ -405,19 +449,23 @@ function view(dt=1/60){
 }
 function label(id,value){const node=el(id);if(node.textContent!==value)node.textContent=value}
 function hud(){
-  const course=onRidge()||s.vault;
+  const inn=atShop(),course=onRidge()||s.vault;
   const onPeak=save.echo===7&&s.y>=52&&!s.air&&hypot(s.x+46,s.z+118)<8;
   const bits=guide>=0?save.echo:save.mask;
   const count=(bits&1)+((bits>>1)&1)+((bits>>2)&1);
-  label('goal',course?'山野行者 · 风绳岭':onPeak?(save.bloom?'云樱台 · 花铃已响':'云樱台 · 轻触花铃'):s.draft?'乘风 · 摇杆接管':guide>=0?'秘径回音　'+count+' / 3':save.done?'云冠已醒 · 自由漫游':count===3?'前往云冠':'唤醒风铃　'+count+' / 3');
+  label('goal',inn?inn.title+' · '+inn.name:course?'山野行者 · 风绳岭':onPeak?(save.bloom?'云樱台 · 花铃已响':'云樱台 · 轻触花铃'):s.draft?'乘风 · 摇杆接管':guide>=0?'秘径回音　'+count+' / 3':save.done?'云冠已醒 · 自由漫游':count===3?'前往云冠':'唤醒风铃　'+count+' / 3');
   const a=course?ridgeGoal:onPeak?{x:-46,z:-120,title:'花铃'}:destination(),d=hypot(a.x-s.x,a.z-s.z);
   label('dest',a.title);label('range',Math.round(d)+' m');
   el('bearing').style.transform='rotate('+(Math.atan2(a.x-s.x,s.z-a.z)-yaw)+'rad)';
-  el('heading').hidden=course?s.z<58.37:onPeak?save.bloom:!s.draft&&guide<0&&save.done&&aim===3&&!followLetter;
+  el('heading').hidden=inn?true:course?s.z<58.37:onPeak?save.bloom:!s.draft&&guide<0&&save.done&&aim===3&&!followLetter;
   label('jumpLabel',s.vault?(s.vault.a.low?'撑越':'攀登'):obstacle()?'翻越':launchReady()?'乘风':s.glide?'收翼':s.air?'滑翔':s.climb?'攀爬':s.swimming?'游泳':'跳跃');
   resident=!s.air&&!s.swimming&&world.people.find(p=>hypot(s.x-p.x,s.z-p.z,s.y-p.y)<2.66);
   const echo=echoHere();
-  if(course){
+  el('rest').hidden=!inn||porch<0||!!visit||s.z<inn.z+2.58*inn.k;
+  if(!el('rest').hidden)label('rest',dusk?'歇到清晨':'歇到黄昏');
+  if(inn){
+    el('action').hidden=false;label('action',shopLabel(inn));
+  }else if(course){
     el('action').hidden=!!s.vault;
     label('action',s.z<=58.37?'敲响山铃':ridgeWalk?'停步':'沿脊前行');
   }else if(atBell()){
@@ -451,8 +499,15 @@ function frame(dt){
   }else s.gradeWalk=s.edge=0;
   traveller.pose(s,dt);wing(s);view(dt);
   uniforms.evening.value+=(Number(dusk)-uniforms.evening.value)*(1-exp(-2*dt));
-  world.sunlight(uniforms.evening.value);castHero(s);world.reflect(camera,s.time,scale);
-  renderer.render(scene,camera);hud();
+  world.sunlight(uniforms.evening.value);castHero(s);
+  const room=atShop();
+  const cone=Math.atan(Math.tan(camera.fov*PI/360)*hypot(1,camera.aspect));
+  const indoors=room&&s.z<room.z+2.08*room.k&&cos(yaw)*cos(pitch)>sin(cone);
+  if(indoors)camera.layers.set(room.layer);
+  else world.reflect(camera,s.time,scale);
+  renderer.render(scene,camera);
+  if(indoors)camera.layers.set(0);
+  hud();
   sound.update(camera.position,weather,false,s);world.wind.listen(s,camera);
 }
 function loop(t){
@@ -479,7 +534,8 @@ async function start(){
   world=makeWorld(renderer,scene,save);
   traveller=makeTraveller(scene,(x,z)=>surface(x,z,s.y));wing=makeWing(scene);sound=createSoundscape();
   castHero=movingShadow(renderer,traveller.mesh,wing.mesh,world);
-  if(args.get('ridge')==='1')enterRidge();else if(args.get('wind')==='1'&&save.echo===7)toCourt();else if(args.get('trail')==='1'||args.get('wind')==='1')enterTrail();else place(spawn);
+  if(['bread','tea'].includes(args.get('shop')))visitShop(args.get('shop')==='tea'?1:0);
+  else if(args.get('ridge')==='1')enterRidge();else if(args.get('wind')==='1'&&save.echo===7)toCourt();else if(args.get('trail')==='1'||args.get('wind')==='1')enterTrail();else place(spawn);
   controls();traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
   if(args.has('inspect'))window.wv={bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
@@ -581,7 +637,7 @@ function controls(){
   run.onlostpointercapture=run.onpointercancel=run.onpointerup=()=>{sprint=false;run.classList.remove('held')};
   el('jump').onpointerdown=e=>{e.preventDefault();jump()};
   el('jump').onclick=e=>{if(!e.detail)jump()};
-  el('action').onclick=action;
+  el('action').onclick=action;el('rest').onclick=restHere;
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);look.set(e.pointerId,e)};
   canvas.onpointermove=e=>{
@@ -633,6 +689,11 @@ function controls(){
         else enterTrail();
         close();hud();
       };
+      world.inns.forEach((a,i)=>{
+        const button=el(i?'tea':'bread');
+        button.textContent=(save.tastes&a.bit?'✓　':'')+a.title;
+        button.onclick=()=>{visitShop(i);close();hud()};
+      });
       el('ridge').onclick=()=>{enterRidge();close();hud()};
       el('summitTrip').hidden=save.echo!==7;
       label('summitTrip','星环遗迹 · 乘风起点');
@@ -661,6 +722,14 @@ function controls(){
   }
   chat=p=>{
     open('chat');
+    if(p.rig){
+      const line=uniforms.weather.value.x>.3?'外面雨大，进来暖暖手。':dusk?'赶在收铺前来啦。':'风车今天转得真快。';
+      label('speaker',p.name+' · '+p.title);
+      label('words',line+(p.tea?'我用山泉泡了今年的头茬茶，尝一盏吗？':'穗禾捎来了新磨的麦粉，给你烤一个脆皮圆包吧。'));
+      label('reply',p.tea?'请沏茶':'请烤面包');el('later').hidden=false;
+      el('reply').onclick=()=>{p.started=s.time;sound.cue('wood');close();hud()};
+      return;
+    }
     const giving=save.letter===0&&p===world.people[0];
     const receiving=save.letter===1&&p===world.people[1];
     label('speaker',p.title+' · '+p.job);
@@ -701,6 +770,7 @@ function controls(){
   };
   el('reset').onclick=e=>{
     if(e.currentTarget.textContent==='重新启程'){e.currentTarget.textContent='确认清除进度';return}
+    save.tastes=0;for(const inn of world.inns)inn.started=null;
     save.bloom=false;save.echo=0;save.mask=0;save.done=false;save.letter=0;followLetter=false;write();notice=0;el('home').click();
   };
   function enterPhoto(){

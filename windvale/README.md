@@ -1,8 +1,15 @@
-# 风铃群岛 Windvale · v0.1.13
+# 风铃群岛 Windvale · v0.1.14
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0113) · [六处实景和翻越短片](https://lance-baba.github.io/fused-world/windvale/compare-0113.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.13.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.13.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0114) · [六处实景和进店短片](https://lance-baba.github.io/fused-world/windvale/compare-0114.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.14.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.14.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.14 麦香与山茶
+
+[麦香面包房](https://lance-baba.github.io/fused-world/windvale/?v=0114&shop=bread) · [山茶屋](https://lance-baba.github.io/fused-world/windvale/?v=0114&shop=tea)
+
+- 从群岛手记选店，点进店按钮或沿门口直走，进屋后可拖动观察。靠近柜台和店主交谈，等托盘端上来再领取。两店可任意顺序拜访。进门时转为第一人称，拖动可看向门外。两店各记一次品尝进度。领取后点「走出小店」原路返回，也可以手动走出，手记里可重访。原有屋檐休息按钮仍在门前。
+- 独立复查请把 v0.1.13 的两份 ZIP 放进 docs/windvale。源包中的预编译缓存单独压成 bank.json.xz，首次运行 build.py 会用 Python 标准库无损恢复。无需联网。
 
 ## v0.1.13 山野行者
 
@@ -132,7 +139,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.13.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.14.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

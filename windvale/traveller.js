@@ -1,5 +1,5 @@
 // Articulated rig adapted from fused-world v5.4.2. Metres, facing local -Z.
-function makeTraveller(scene,floor,role=0){
+function makeTraveller(scene,floor,role=0,host=false){
   const inkRGB=color;
   let dyeKind=3;
   const rig=new THREE.Group(),parts=[],indices=[],paint=[];
@@ -50,8 +50,8 @@ function makeTraveller(scene,floor,role=0){
     }
     parts.push({node,p:new Float32Array(p),n:new Float32Array(n),offset:offset*3});
   }
-  const skin=[0xf3b489,0xffbd85,0xc37a52][role],hair=[0x27283e,0x653626,0x797069][role],
-    coat=[0x205875,0xffe9bd,0x986146][role],trim=[0xe24524,0x26826c,0x223f51][role],denim=[0x293651,0x4d5344,0x453431][role],
+  const skin=[0xf3b489,0xffbd85,0xc37a52][role],hair=host?(role===1?0x4e2522:0x26252b):[0x27283e,0x653626,0x797069][role],
+    coat=host?(role===1?0xe9aa55:0x2f747b):[0x205875,0xffe9bd,0x986146][role],trim=host?(role===1?0x90382a:0x532b40):[0xe24524,0x26826c,0x223f51][role],denim=[0x293651,0x4d5344,0x453431][role],
     leather=0x623c33,sole=0x292522;
   const body=joint(rig,0,0,0),head=joint(body,0,.612,0);
   // Hand-cut panels anchored to the joint. The cross section follows the
@@ -201,7 +201,20 @@ function makeTraveller(scene,floor,role=0){
 
   // The courier carries a sun-coloured sash, a coral scarf and a high knot.
   form(head,hair,0,.188,.002,.123,.102,.132);
-  if(role===1){
+  if(host){
+    const bake=role===1;
+    if(bake){
+      sew(head,ivory,0,0,[[.153,.147,.143],[.222,.146,.148],[.29,.179,.174],[.343,.12,.124],[.35,0,0]]);
+      for(let i=0;i<7;i++)form(head,ivory,.105*cos(i*.898),.293,.099*sin(i*.898),.082,.094,.079);
+    }else{
+      form(head,hair,0,.267,.098,.107,.091,.098);
+      for(const d of [-1,1])form(head,hair,d*.103,.068,.046,.041,.146,.069);
+      for(let i=0;i<6;i++)form(head,0xe35d55,.109,.191+.033*sin(i*1.047),-.061+.033*cos(i*1.047),.019,.023,.022);
+    }
+    sew(head,bake?trim:gold,0,0,[[.166,.147,.151],[.194,.149,.156]]);
+    sew(body,bake?ivory:0x314459,0,-.071,[[-.263,.242,.139],[-.206,.224,.141],[.178,.191,.106],[.359,.16,.098]],.67);
+    for(const d of [-1,1])form(body,gold,d*.123,.271,-.169,.016,.017,.009);
+  }else if(role===1){
     sew(head,0xd09640,0,0,[[.153,.139,.14],[.162,.286,.287],[.181,.277,.273],[.196,.153,.147],
       [.261,.129,.128],[.299,.097,.097],[.31,0,0]],.92,18);
     sew(head,0x158577,0,0,[[.193,.158,.149],[.225,.146,.141]],.93,18);
@@ -601,6 +614,18 @@ function makeTraveller(scene,floor,role=0){
     arm.quaternion.slerp(preArm,1-strength);
     elbow.quaternion.slerp(preElbow,1-strength);
   }
+  function carryTray(s){
+    body.rotation.x-=s.carry*(.115+.117*sstepGL(1,.846,s.trayY));
+    for(const {side,arm,elbow} of limbs){
+      preArm.copy(arm.quaternion);preElbow.copy(elbow.quaternion);
+      target.set(side*s.trayW,s.trayY+.065,-min(s.trayZ,.495));
+      body.worldToLocal(target).sub(arm.position);
+      pole.set(side,-1,.67);
+      solveArm(arm,elbow);
+      arm.quaternion.slerp(preArm,1-s.carry);
+      elbow.quaternion.slerp(preElbow,1-s.carry);
+    }
+  }
   function crossPose(s){
     const v=s.vault,t=v.u,low=v.a.low;
     const curve=(a,b)=>sstepGL(a,b,t);
@@ -776,6 +801,7 @@ function makeTraveller(scene,floor,role=0){
       }
     }
     if(s.vault)crossPose(s);
+    if(s.carry)carryTray(s);
     pack();
     mesh.position.set(s.x,s.y,s.z);mesh.rotation.y=-s.face;
     ground(s);

@@ -1,5 +1,5 @@
 """Windvale only. Build into docs/windvale without rebuilding the parent release."""
-import gzip,base64,json,subprocess,shutil,tempfile,sys,os,zipfile,io
+import lzma,gzip,base64,json,subprocess,shutil,tempfile,sys,os,zipfile,io
 from pathlib import Path
 import guard, pages
 
@@ -10,6 +10,11 @@ engine=[base/'src'/f for f in ['three.js','gpu.js','sound.js']]
 q=json.loads((here/'quality.json').read_text())
 version=q['version']
 local=guard.manifest(here,q)
+# Keep the source ZIP compatible with ordinary unzip. The generated
+# shader cache is repetitive, so store that single entry as an XZ stream.
+bank=here/'bank.json'
+if not bank.exists() and (here/'bank.json.xz').exists():
+    bank.write_bytes(lzma.decompress((here/'bank.json.xz').read_bytes()))
 checking='--check' in sys.argv or '--public' in sys.argv
 def compile_gpu():
     tools=base/'tools/webgpu'
@@ -43,7 +48,8 @@ files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','guard.py','p
                                    'shell.html','README.md','check.py','capture.py','reference.py')]
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 offline=archive([(f'windvale-{version}.html',html),('README.md',readme)])
-source=archive((str(p.relative_to(base)),p.read_bytes()) for p in files)
+source=archive((str(p.relative_to(base))+'.xz',lzma.compress(p.read_bytes()))
+               if p==bank else (str(p.relative_to(base)),p.read_bytes()) for p in files)
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')
 products={'index.html':html,f'windvale-{version}.zip':offline,f'source-{version}.zip':source}
