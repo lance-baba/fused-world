@@ -94,6 +94,13 @@ ok(p.farmer===1&&p.orders===1&&!p.loaf&&wv.save.letter===0,'order');
 open(1);press('买入 红果');press('买入 红果');open(6);press('做果酱');
 press('吃掉果酱');ok(!p.jam&&s.energy===1,'meal');
 """
+cases[34]="""
+open(7);press('前往工地');walk('KeyW',.67);act();ok(!p.spire,'missing');
+open(1);press('买入 香杉木');press('买入 香杉木');leave();
+act();ok(p.spire===1&&!p.wood,'beams');
+act();ok(p.spire===2&&p.coins===1,'gate');frame(.04);shot();
+act();tick(1.2);ok(!trip()&&s.air&&s.glide&&s.y>17,'launch');
+"""
 run="""async (code)=>{
  const {s,purse:p,frame,advance:tick}=wv,trip=()=>wv.trip,$=id=>document.getElementById(id);
  const ok=(v,t)=>{if(!v)throw Error(t+' '+JSON.stringify([s.x,s.y,s.z,$('goal').textContent,$('entries').textContent]))};

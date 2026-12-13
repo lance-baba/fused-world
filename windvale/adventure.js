@@ -55,7 +55,7 @@ function place(p){
   boom=Infinity;focusLift=track=0;
   stopTrail();
   const z=p.z+(p===spawn?0:3.6);
-  Object.assign(s,{leaveRock:0,diving:false,depth:0,targetDepth:0,tilt:0,vault:null,crest:0,draft:null,edge:0,gradeWalk:0,bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,braced:false,swimming:false,glide:false,climb:false,motion:0});
+  Object.assign(s,{tailwind:0,leaveRock:0,diving:false,depth:0,targetDepth:0,tilt:0,vault:null,crest:0,draft:null,edge:0,gradeWalk:0,bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,braced:false,swimming:false,glide:false,climb:false,motion:0});
   resident=null;flightZoom=0;yaw=0;pitch=.091;exhausted=false;legs=0;near=porch=-1;
 }
 function toCourt(){
@@ -298,6 +298,7 @@ function move(dt){
   if(s.air){
     const lift=s.glide?risingAir(nx,s.y,nz):0;
     if(flight)s.vy=flight.sink;
+    else if(s.tailwind>0&&s.glide){s.tailwind-=dt;s.vy=18}
     else if(!s.draft)s.vy=clamp(s.vy+dt*((s.glide?-7:-17.2)+lift*36),s.glide?-1.64:-28,s.glide?10:24);
     s.y+=s.vy*dt;
     if(nx< -13&&nz>5&&nz<14)for(const [a,b,h,k] of shopSites){
@@ -324,6 +325,7 @@ function move(dt){
       s.air=s.glide=false;s.vy=0;
     }
   }
+  if(!s.glide)s.tailwind=0;
   s.swimming=!s.air&&ground<-.89;
   if(!s.air)s.y=s.swimming?0:ground;
   if(s.depth||s.diving)swimDepth(dt,ground,boost);
