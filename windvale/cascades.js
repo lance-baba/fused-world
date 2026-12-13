@@ -37,7 +37,9 @@ function falls(scene){
         const flute=.06*sin(11*x+f)+.071*cos(7*x+.4*z);
         const zz=z+arc*flute*2;
         const edge=sstepGL(.68,1,abs(u));
-        const h=max(bed(x,zz)+.046,y+.246+.045*sin(x*4+z)+flute*.33-.19*edge);
+        const floorY=bed(x,zz),sheetY=y+.246+.045*sin(x*4+z)+flute*.33-.19*edge;
+        const h=mix(max(floorY+.036,sheetY),floorY-.03,
+          sstepGL(.79,1,abs(u))*(1-sstepGL(.13,.71,sheetY-floorY)));
         const at=sheet.point(x,h,zz,[u,travel,foam],5);
         if(!first&&i)sheet.quad(at-cols-1,at-1,at,at-cols);
       }

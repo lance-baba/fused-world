@@ -119,6 +119,7 @@ function woodland(scene){
         spire(u,y,v,.46+.47*r(),c,!high);
       }
     }
+    wetland((x,z)=>{plot(x,z);return g});
     const mat=material('understory');
     for(const b of cells.values()){
       const geo=b.geometry(false);
@@ -135,4 +136,131 @@ function woodland(scene){
     }
   }
   return {roots,tree,finish,update,parts};
+}
+
+// Pockets of lit air in the gaps below the canopy. Each shaft and the
+// drifting pollen around it share one origin. No per-frame particle list.
+function forestLight(scene,roots){
+  const g=batch(),r=sequence(512955),spans=[];
+  for(const [x,z,h,pine] of roots){
+    const y=bed(x,z),start=g.count()/4*6;
+    for(let j=0;j<(pine?1:3);j++){
+      const a=x+2.094*j+.38*r(),reach=h*(pine?.149:.21+.069*r());
+      const u=x+cos(a)*reach,v=z+sin(a)*reach,b=y+h*(.48+.17*r());
+      const phase=r(),span=h*(.72+r()*.32),width=h*(pine?.062:.076+.067*r());
+      function card(seed){
+        const pt=w=>g.point(u,b,v,[seed,phase,span],w);
+        g.quad(pt(-1),pt(-3),pt(1),pt(3));
+      }
+      card(width);
+      for(let i=0;i<6;i++)card(-.01-r());
+    }
+    spans.push({x,z,start,end:g.count()/4*6});
+  }
+  // Seed heads caught in the same travelling front as the grass.
+  // Their anchors are static, including on the steep flanks of the pass.
+  for(let i=0;i<370;i++){
+    const x=i<155?24*r()-12:155*r()-79,z=i<155?47+12*r():152*r()-76,y=bed(x,z);
+    if(y<.62||road(x,z)<1.24||abs(y-bed(x+1,z-.38))>.69)continue;
+    const seed=[-2.-r(),r(),r()],start=g.count()/4*6;
+    const pt=w=>g.point(x,y+.47,z,seed,w);
+    g.quad(pt(-1),pt(-3),pt(1),pt(3));
+    spans.push({x,z,start,end:start+6});
+  }
+  const m=object(scene,g.geometry(false),material('pollen',{transparent:true,depthWrite:false,forceSinglePass:true}));
+  m.renderOrder=4;m.frustumCulled=false;
+  // Keep an outer guard band for the orbit camera and photo lens. Compact
+  // indices only after a five-metre move, leaving the vertex data static.
+  const geometry=m.geometry,index=geometry.index,original=index.array.slice();
+  let lastX=Infinity,lastZ=Infinity;
+  function update(p,rain){
+    m.visible=rain<.93&&p.y<49;
+    if(!m.visible||(p.x-lastX)**2+(p.z-lastZ)**2<25)return;
+    lastX=p.x;lastZ=p.z;
+    let count=0;
+    for(const part of spans){
+      if((part.x-p.x)**2+(part.z-p.z)**2>54**2)continue;
+      index.array.set(original.subarray(part.start,part.end),count);
+      count+=part.end-part.start;
+    }
+    index.needsUpdate=true;geometry.setDrawRange(0,count);
+  }
+  return {mesh:m,update};
+}
+
+// Small stands only where water meets a shallow shelf. Plant and stone
+// geometry lives in the existing near-field tiles, including the lake pads.
+function wetland(plot){
+  const r=sequence(71642);
+  function rush(g,x,y,z,h){
+    const base=blend(0x316048,0x8aaf3e,r()),a=r()*TAU;
+    for(let j=0;j<8;j++){
+      const u=cos(a+j*2.4),v=sin(a+j*2.4),w=.022+.023*r();
+      const d=h*(.12+.26*r()),s=h*(.54+.46*r());
+      const pt=(k,t,c)=>g.point(x+u*d*t*t+k*v*w,y+s*t,z+v*d*t*t-k*u*w,c,t*t*.71);
+      const foot=pt(1,0,tint(base,.47));
+      pt(-1,0,tint(base,.47));pt(-1,.6,base);pt(1,.6,tint(base,1.23));
+      pt(0,1,blend(base,0xffeda2,.51));
+      g.quad(foot,foot+1,foot+2,foot+3);g.tri(foot+2,foot+3,foot+4);
+    }
+    // Broad leaves arch back down to the water.
+    for(let j=0;j<4;j++){
+      const u=cos(a+j*1.57),v=sin(a+j*1.57);
+      const pt=(t,w)=>g.point(x+u*t*h+v*w,y+h*(1.54*t-2.82*t*t),z+v*t*h-u*w,tint(base,.48+1.39*t),t*.56);
+      const o=pt(0,0);pt(.22,-.046);pt(.22,.046);pt(.43,0);
+      g.tri(o,o+1,o+2);g.tri(o+1,o+2,o+3);
+    }
+    if(h<.86)return;
+    for(let i=0;i<2;i++){
+      const pt=(t,w,c)=>g.point(x+cos(a)*.14*t+(i?0:w),y+t*h,z+sin(a)*.14*t+(i?w:0),c,.47*t*t);
+      for(const [lo,hi,w,c] of [[0,.46,.011,0x586d35],[.46,.92,.009,0x889441],[.92,1.112,.029,0x8b4121],[1.112,1.14,.018,0xf2be55]]){
+        g.quad(pt(lo,-w,c),pt(lo,w,c),pt(hi,w,tint(c,1.28)),pt(hi,-w,c));
+      }
+    }
+  }
+  function lily(g,x,z,k){
+    const y=.028+.023*r(),a=r()*TAU,c=blend(0x306e50,0x99b343,r());
+    const pt=(x,y,z,c)=>g.point(x,y,z,c,2);
+    const o=pt(x,y,z,tint(c,.63));
+    for(let j=0;j<=11;j++){
+      const t=a+j*(TAU-.36)/11;
+      const at=pt(x+k*cos(t),y+.013+.014*r(),z+k*sin(t),tint(c,1.05+.3*r()));
+      if(j)g.tri(o,at-1,at);
+    }
+    if(k<.195||r()<.48)return;
+    const color=blend(0xff9f9e,0xfff5d7,r());
+    for(let j=0;j<10;j++){
+      const u=cos(a+j*2.4)*k,v=sin(a+j*2.4)*k,s=j<6?.54:.32;
+      const b=pt(x,y+.04,z,0xeb8291);
+      pt(x+.21*u-.135*v,y+.084,z+.21*v+.135*u,color);
+      pt(x+s*u,y+(j<6?.11:.14),z+s*v,0xfff6ed);
+      pt(x+.21*u+.135*v,y+.075,z+.21*v-.135*u,color);
+      g.quad(b,b+1,b+2,b+3);
+    }
+    g.orb(x,y+.091,z,.044,.03,.044,0xffbb2d,2,5);
+  }
+  function colony(x,z,pads){
+    const g=plot(x,z);
+    for(let j=0;j<23;j++){
+      const u=x+(r()-.5)*2.65,v=z+(r()-.5)*2.65,y=bed(u,v);
+      if(y<-.64||y>.46)continue;
+      if(j<11&&y>-.23&&y<.28)rush(g,u,y-.055,v,.51+.73*r());
+      else if(y>-.093){
+        const w=.068+.193*r()**2;
+        g.lathe(u,y-w*.14,v,[[-w*.77,.74*w],[.013,w,w*.74,0,0,.76],[w*.51,w*.66,w*.49,.018,0,1.15],[w*.61,0]],6,blend(0x60544a,0xb3a383,r()));
+      }
+    }
+    if(!pads)return;
+    const used=[];
+    for(let j=0;j<38;j++){
+      const u=x+(r()-.5)*3.69,v=z+(r()-.5)*3.2,y=bed(u,v),k=.116+.151*r();
+      if(y<-.83||y>-.149||used.some(([a,b,w])=>hypot(u-a,v-b)<.96*(w+k)))continue;
+      used.push([u,v,k]);lily(g,u,v,k);
+    }
+  }
+  for(const [x,z] of [[6.82,4.52],[11,6.22],[14.74,9.14],[16,12.35],[-13.3,4.3],[-19.7,.15]])colony(x,z,true);
+  for(let j=0;j<610;j++){
+    const x=r()*182-91,z=r()*172-86;
+    if(abs(bed(x,z))<.34&&abs(x)>21)colony(x,z,j%2===0);
+  }
 }

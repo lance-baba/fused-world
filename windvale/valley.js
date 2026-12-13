@@ -49,6 +49,12 @@ function batch(){
   function point(x,y,z,c,kind=0){
     xyz.push(x,y,z);rgb.push(...color(c),kind);return xyz.length/3-1;
   }
+  function flexFrom(start,ground,h){
+    for(let i=start;i<xyz.length/3;i++){
+      const k=4*i+3;
+      if(rgb[k]===16||rgb[k]===8)rgb[k]=16+.4*sstepGL(.14,.71,(xyz[3*i+1]-ground)/h);
+    }
+  }
   function quad(a,b,c,d){idx.push(a,b,c,a,c,d)}
   function face(a,b,c,d,paint,kind=0){
     const q=point(...a,paint,kind);point(...b,paint,kind);point(...c,paint,kind);
@@ -103,7 +109,7 @@ function batch(){
     g.setAttribute('paint',new THREE.Float32BufferAttribute(rgb,4));
     g.setIndex(idx);if(normals)g.computeVertexNormals();return g;
   }
-  return {point,quad,tri:(a,b,c)=>idx.push(a,b,c),face,box,lathe,orb,rod,ring,geometry,mesh:scene=>object(scene,geometry())};
+  return {point,quad,flexFrom,count:()=>xyz.length/3,tri:(a,b,c)=>idx.push(a,b,c),face,box,lathe,orb,rod,ring,geometry,mesh:scene=>object(scene,geometry())};
 }
 const sites=[
   {x:0,z:15,title:'晴岬',ink:0xffb247,css:'#ffcc65'},
@@ -212,6 +218,7 @@ function wilds(scene,woods){
     if(x>55&&x<62&&z<-13&&z>-22){x+=4.74;z+=3.13}
     const y=bed(x,z),lean=h*(rand()-.5)*.21;
     if(y<1.32||abs(bed(x,z+1)-y)>1.24||cottages.some(([a,b])=>abs(a-x)<4&&abs(b-z)<4)||road(x,z)<1.86||hypot(x,z-54)<6.5||sites.some(a=>hypot(a.x-x,a.z-z)<5))return;
+    const start=b.count();
     woods.tree(x,y,z,h,conifer,x>25&&z<32);
     collide(x,z,.29+h*.026,h*.8);
     b.lathe(x,y,z,[[-.48,.074*h],[.64,.036*h],[h*.54,.025*h,.026*h,lean],[h*.82,.008*h,.01*h,lean]],6,0x79513c,16);
@@ -237,6 +244,7 @@ function wilds(scene,woods){
         }
       }
     }
+    b.flexFrom(start,y,h);
   }
   for(let i=0;i<510;i++){
     const x=rand()*218-109,z=rand()*217-114;
@@ -484,15 +492,17 @@ function makeWorld(renderer,scene,save){
     warren(scene,47.1,-25.3,45.82,-24.82,[[0,0,1.06,0xb85d32],[.08,-.91,.79,0xeaa750]])
   ];
   const rabbits=warrens.flatMap(w=>w.rabbits);
+  const air=forestLight(scene,woods.roots);
   windSeeds(scene);woodWhites(scene,moving);
   const chime=chimeWake(scene);moving.push(chime.update);
   makeField(woods.roots);
   const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade]);
   partition(scene,shops,64);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
-  return {grass,woods,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
+  return {grass,woods,air,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
     for(const person of people)person.update(p,dt,save);
     const rain=uniforms.weather.value.x;
+    air.update(p,rain);
     for(const animal of deer)animal.update(p,dt,deer);
     for(const group of warrens)group.update(p,t,dt,rain);
     ducks.update(p,t,dt,rain);gulls.update(p,t,dt,rain);

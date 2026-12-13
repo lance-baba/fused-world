@@ -1,8 +1,15 @@
-# 风铃群岛 Windvale · v0.1.9
+# 风铃群岛 Windvale · v0.1.10
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=019) · [六张实景与动作短片](https://lance-baba.github.io/fused-world/windvale/compare-019.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.9.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.9.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0110) · [六组同机位对比与风景短片](https://lance-baba.github.io/fused-world/windvale/compare-0110.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.10.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.10.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.10 风过山谷
+
+- 在启程坡向东看，阵风掠过草尖，随风飞起的草籽和花穗会顺着坡面移动。沿小路左侧走到大树旁，可以看到枝条分层摆动，树隙间的光束、花粉和树影随风变化。切换阵雨后，风力增大，光束逐渐隐去。
+- 从坡顶看云冠浮岛背后的雪山。山腰的低雾和上方较薄的云带以不同速度飘移。晴天和黄昏都能看到。
+- 从晴岬风铃塔向东北下坡，沿水湾找睡莲和香蒲。浅水能看见沙底，沙滩上有受潮的反光带。靠近北岸双瀑，沿岩壁爬到中层石台，观察落水处的泡沫和两侧回旋的水纹。
+- 进度沿用原存档。[下载 v0.1.9](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.9.zip) · [上期动物与旅拍](https://lance-baba.github.io/fused-world/windvale/compare-019.html)
 
 ## v0.1.9 山野来客
 
@@ -97,7 +104,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.9.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.10.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -105,6 +112,10 @@ python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 npm install --prefix windvale --no-save --no-package-lock @webgpu/glslang@0.0.15 naga-wasi-cli@0.1.0
 python3 windvale/build.py --gpu
 ```
+
+风场根据世界坐标和时间计算，花穗、草叶、树枝、树冠和草籽共享相位。枝条按生长高度编码弯曲幅度，树根锚定在地面。树冠投影仍然复用两张静态阴影贴图，着色器模拟光斑变化。林间光束使用沿日照方向延伸的透明面片，亮度随云量、雨势与观察角度变化。光束、花粉与种子共用一次绘制，玩家每移动五米重新筛选一次附近的索引。
+
+近岸水深使用与 bed() 一致的三角形插值。水面按屏幕像素覆盖范围衰减高光和泡沫。回流、浪花与湿沙均为视觉模拟，水位和游泳碰撞没有改变。岸边的芦草和睡莲使用林下植被的分块管理。
 
 每窝兔子共用一个动态网格，两群海鸥共用一个网格。水鸭和尾波各用一次绘制。兔群和水鸭在远处会降低更新频率，超过活动距离会暂停更新。海鸥沿两条航线飞行，鸭群在固定湖湾活动。水纹跟随每只鸭的朝向和游速变化。
 
@@ -122,7 +133,7 @@ woodland.js 根据 375 棵树的位置生成根系、蕨类、阔叶丛、落叶
 
 北岸地形与攀爬共用高度网格。瀑布采用沿水流方向展开的曲面，六个落点共用一批飞沫粒子。水流是视觉模拟，旅人可以涉水，没有冲力或冲走物体的物理效果。远山用于构成天际线。
 
-自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证树木数量、林下覆盖、草丛数量和地块剔除、天气切换与保存、雨后湿度、自动天气、北岸游泳与连续攀爬、草地恢复、黄昏投影复用、交互、攀爬、游泳、滑翔、气流、鹿群反应、棉尾兔避雨、水鸭间距、海鸥避让、动物对焦、送信、存档、传送与重置。帧率请以设备实测为准。
+自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证树木数量、林下覆盖、林光索引更新、水岸高度采样、湿地载入、草丛数量和地块剔除、天气切换与保存、雨后湿度、自动天气、北岸游泳与连续攀爬、草地恢复、黄昏投影复用、交互、攀爬、游泳、滑翔、气流、鹿群反应、棉尾兔避雨、水鸭间距、海鸥避让、动物对焦、送信、存档、传送与重置。帧率请以设备实测为准。
 
 ```sh
 python3 windvale/check.py

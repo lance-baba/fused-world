@@ -61,6 +61,44 @@ def play(browser, base, gl):
       return north.length>0&&!north.some(m=>start.includes(m))&&start.every(m=>m.visible);
     }""")
     print('Tree sites, canopy mask, grass budget and patch culling OK', flush=True)
+    # Index compaction does not touch the vertex buffer or regenerate
+    # the full canopy when the player stands still or switches weather.
+    assert js("""()=>{
+      const {air}=wv.world,g=air.mesh.geometry,index=g.index;
+      const n=g.drawRange.count,v=index.version;
+      if(!(n>0&&n<index.count*.55&&n%6===0))return false;
+      air.update(wv.s,0);
+      if(v!==index.version)return false;
+      air.update(wv.s,1);
+      if(air.mesh.visible)return false;
+      air.update({x:-51,z:-29,y:12},0);
+      if(index.version===v||g.drawRange.count<6)return false;
+      air.update(wv.s,0);
+      if(!air.mesh.visible||g.drawRange.count!==n)return false;
+      return index.array.subarray(0,n).every(i=>i<g.attributes.position.count);
+    }""")
+    # Compare encoded lake-bed samples to walkable triangles on both
+    # sides of the diagonal, especially near the edge of the water.
+    assert js("""()=>{
+      const {data,width}=wv.uniforms.landMap.value.image;
+      const sample=(x,z)=>{
+        const i=4*((z+192)*width+x+192);
+        return (data[i]+data[i+1]/255)*128/255-32;
+      };
+      let tested=0;
+      for(let z=-65;z<50;z++)for(let x=-65;x<65;x++){
+        const a=sample(x,z),c=sample(x+1,z+1);
+        if(Math.abs(a)>1.2)continue;
+        for(const [u,v] of [[.83,.24],[.19,.71],[.51,.51]]){
+          const b=u>v?sample(x+1,z):sample(x,z+1);
+          const y=a+(b-a)*Math.max(u,v)+(c-b)*Math.min(u,v);
+          if(Math.abs(y-wv.bed(x+u,z+v))>.0011)return false;
+          tested++;
+        }
+      }
+      return tested>500;
+    }""")
+    print('Forest light culling and shoreline triangle samples OK',flush=True)
     # A footprint survives takeoff and decays in world space. No new
     # pressure under the airborne courier, even while moving horizontally.
     assert js("""()=>{
@@ -385,6 +423,18 @@ def play(browser, base, gl):
     }""")
     print('Stride and grip errors (mm)', errors_mm, flush=True)
     assert errors_mm[0] < 25 and errors_mm[1] < 1
+    # Visit the eastern reeds and upper cascades on both renderers.
+    assert js("""()=>{
+      const {world,place,frame}=wv;
+      place({x:11,z:3.5});frame(.04);
+      let pads=0;
+      for(const part of world.woods.parts)if(part.visible){
+        const a=part.geometry.attributes.paint;
+        for(let i=0;i<a.count;i++)if(a.getW(i)===2)pads++;
+      }
+      place({x:-10,z:-62});frame(.04);
+      return pads>180&&world.air.mesh.visible;
+    }""")
     # End the run with a fixed-step wildlife simulation, including an
     # approach to the first rabbit that should startle the whole group.
     js("""()=>{
