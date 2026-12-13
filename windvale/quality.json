@@ -1,7 +1,7 @@
 {
-  "version":"0.1.19",
+  "version":"0.1.20",
   "standard":1,
-  "reference":{"version":"0.1.18","sha256":"3dbcc4db57e7b84c54923d9291be15a93bfdbadf96683264ab98c35ebe5ec7f4","mae":2,"rms":8},
+  "reference":{"version":"0.1.19","sha256":"8a629f0fb4b3f1b57b5a3b3ba14ae94743f51c7b971b820361cd7d38b9f4cc9c","mae":2,"rms":8},
   "budget":{"vaultCalls":18,"vaultTriangles":110000,"calls":46,"triangles":190000,"resident":32,"upload":[32000000,50000,500000,2100000],"html":620000,"offline":485000,"source":510000},
   "frozen":{
     "index.html":"9d99e4bf83544bb5317e9d53002b6078804a130f3b6c66fd28845757baa9261a",
@@ -36,10 +36,9 @@
     ["adventure.js","交互与相机","输入、目标、存档、旅拍和渲染调度","主线、支线、重置、横竖屏"]
   ],
   "release":{
-    "title":"林间行旅","entry":"start=1",
+    "title":"风过草叶","entry":"start=1",
     "cards":[
-      {"id":"regions","files":["woodland.js","valley.js","underhill.js","shell.html","visibility.js","backend.js","details.js","adventure.js"],"source":"复用 22 米林下网格，保留旧随机序列","site":"开场草坡、树荫、村庄、湿地和洞外","contact":"树位、根、花草、石块及水生植物按原参数构建，保留碰撞与植被覆盖图","response":"行走时预取，传送即时补齐，离开活动区回收","cost":"保留地形双面，开场分区驻留 21 块，绘制和三角形预算从 52 次、225000 收紧到 46 次、190000，提供可选帧率上限","proof":"启程坡、湿地、村庄、远距离折返与完整画面对比"},
-      {"id":"pose","files":["backend.js","shaders.js","traveller.js","wildlife.js","birds.js","details.js","adventure.js"],"source":"沿用旅人、鸟类与动物的原始骨架、披巾和动作","site":"近景、逆光、拍摄、飞行和水面接触","contact":"保留步幅、手位、披巾形变、圆影和角色动态投影","response":"每帧同一组骨骼矩阵同时驱动本体与阴影，兼容 CPU 路径","cost":"减少动态顶点和法线整批上传，按原机位复查帧耗时","proof":"双后端、旧机位、步幅、贴地、旅拍、阴影及上传字节对照"}
+      {"id":"grass-gpu","files":["backend.js","valley.js","adventure.js","shell.html","shaders.js"],"source":"复用草籽、光照和地形采样，WebGPU 分离草根计算与叶片绘制","site":"启程坡、坡地、林下、湿地和水岸","contact":"保留草地密度、脚印、叶片和移动投影","response":"根部共享风场和遮挡，叶尖独立受光。两后端在固定分辨率下对照","cost":"记录计算批次、实际提交量及整帧时间","proof":"开场、转镜、固定机位与双后端实测"}
     ],
     "views":[
       ["start","启程坡","与实际开场相同的相机位置，保留主角和接触影。",[0,25.8116,60.3735,0,25.23,54,54,0,0]],

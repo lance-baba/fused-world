@@ -275,7 +275,7 @@ function meadow(scene){
     blades.set([span*r(),span*r(),r()*(near?.89:1),(near?-1:1)*r()],i*4);
   }
   g.setAttribute('sprig',new THREE.InstancedBufferAttribute(blades,4));g.instanceCount=n;
-  const m=object(scene,g,material('grass'));m.frustumCulled=false;
+  const m=object(scene,g,material(renderer.isWebGPU?'blades':'grass'));m.frustumCulled=false;
   return m;
 }
 const barriers=[],collide=(x,z,r,h)=>barriers.push({x,z,r,top:bed(x,z)+h});

@@ -624,7 +624,10 @@ async function start(){
   const args=new URLSearchParams(location.search);
   const compat=args.get('backend')==='webgl2';
   renderer=compat?new THREE.WebGLRenderer({canvas,antialias:true,alpha:false}):await makeGPU(canvas,problem);
-  const prepared=renderer.prepare?.(['solid','soil','crown','water','grass','leaves','understory','figure']);
+  const prepared=renderer.prepare?.(['solid','soil','crown','water','blades','leaves','understory','figure']);
+  if(!args.has('inspect')&&['hd','eco'].includes(args.get('quality'))){
+    auto=false;scale=args.get('quality')==='hd'?1:.7;
+  }
   resize();window.addEventListener('resize',resize);
   world=makeWorld(renderer,scene,save);
   traveller=makeTraveller(scene,(x,z)=>surface(x,z,s.y));wing=makeWing(scene);sound=createSoundscape();
@@ -636,7 +639,7 @@ async function start(){
   else if(['bread','tea'].includes(args.get('shop')))visitShop(args.get('shop')==='tea'?1:0);
   else if(args.get('ridge')==='1')enterRidge();else if(args.get('wind')==='1'&&save.echo===7)toCourt();else if(args.get('trail')==='1'||args.get('wind')==='1')enterTrail();else place(spawn);
   await prepared;
-  controls();traveller.pose(s,1);frame(1/60);
+  controls(args);traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
   if(args.has('inspect'))window.wv={frameClock,benchmarkTick,draw(full=false){renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
@@ -713,7 +716,7 @@ function drawMap(){
   ctx.moveTo(0,-17);ctx.lineTo(11,12);ctx.lineTo(0,7);ctx.lineTo(-11,12);ctx.closePath();
   ctx.lineWidth=4;ctx.strokeStyle='#214242';ctx.stroke();ctx.fillStyle='#fff';ctx.fill();ctx.restore();
 }
-function controls(){
+function controls(args){
   const pad=el('pad'),run=el('run'),panel=el('panel');
   function stick(x=0,y=0){
     const r=pad.clientWidth*.32;
@@ -827,7 +830,7 @@ function controls(){
       });
     }else if(tab==='config'){
       buttonText();
-      label('device',(renderer.isWebGPU?'WebGPU':'WebGL2')+'　'+(fps?Math.round(fps)+' fps　':'')+canvas.width+' × '+canvas.height);
+      label('device',(renderer.isWebGPU?'WebGPU':'WebGL2')+'　'+(fps?Math.round(fps)+' fps　':'')+canvas.width+' × '+canvas.height+(renderer.isWebGPU?' · 计算草地':''));
       label('backend','切换到 '+(renderer.isWebGPU?'WebGL2':'WebGPU'));
     }
   }
@@ -869,6 +872,18 @@ function controls(){
   panel.onclick=e=>{if(e.target===panel)close()};
   el('home').onclick=()=>{place(spawn);aim=firstGoal();close()};
   el('dusk').onclick=e=>{dusk=!dusk;e.currentTarget.textContent=dusk?'切换白昼':'切换黄昏'};
+  if(renderer.isWebGPU){
+    const fine=el('fine');
+    const sync=()=>label('fine','细边柔化 · '+(renderer.fine?'开':'关'));
+    fine.hidden=false;
+    if(!args.has('inspect'))try{renderer.fine=localStorage.getItem('windvale-fine')==='on'}catch{}
+    sync();
+    fine.onclick=()=>{
+      renderer.fine=!renderer.fine;sync();
+      try{localStorage.setItem('windvale-fine',renderer.fine?'on':'off')}catch{}
+    };
+  }
+  if(!auto)label('quality','画质 · '+(scale===1?'高清':'省电'));
   el('quality').onclick=e=>{
     if(auto){auto=false;scale=1}
     else if(scale===1)scale=.7;
@@ -893,6 +908,7 @@ function controls(){
   };
   el('backend').onclick=()=>{
     const u=new URL(location.href);
+    if(auto)u.searchParams.delete('quality');else u.searchParams.set('quality',scale===1?'hd':'eco');
     if(renderer.isWebGPU)u.searchParams.set('backend','webgl2');else u.searchParams.delete('backend');
     location.href=u;
   };

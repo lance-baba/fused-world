@@ -1,8 +1,14 @@
-# 风铃群岛 Windvale · v0.1.19
+# 风铃群岛 Windvale · v0.1.20
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0119) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0119.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.19.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.19.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0120) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0120.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.20.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.20.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.20 风过草叶
+
+- [同机位画质对照](https://lance-baba.github.io/fused-world/windvale/compare-0120.html#edges)在设备上依次绘制新版 WebGPU 原画、细边柔化、WebGL2。切换后端保留手选画质档位。自动档会随帧率改变实际绘制尺寸。
+- WebGPU 每丛草计算一次风场、投影和足迹。细边柔化默认关闭，可在行旅设置里开启，会增加一次全屏绘制。固定性能测试使用默认设置。执行 `python3 windvale/reference.py --edges` 可复查近草边缘。
+- [回退 v0.1.19](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.19.zip) · [原始性能记录](https://lance-baba.github.io/fused-world/windvale/measure-0120.json)。独立源码包首次运行 build.py 时会恢复以 XZ 压缩的着色器库、Three.js、check.py 和 STANDARD.md。
 
 ## v0.1.19 林间行旅
 

@@ -118,10 +118,42 @@ async function makeGPU(canvas, onFailure){
       mipmapFilter:t?.minFilter===THREE.LinearMipmapLinearFilter?'linear':'nearest'}));
     return samplers.get(key);
   }
+  // Optional post-resolve cleanup. Look for thin features in both axes.
+  // Leave flat colours, continuous edges and strong silhouettes alone.
+  let smooth,source;
+  function edgeTarget(){
+    if(!smooth){
+      const module=device.createShaderModule({code:`
+        @group(0) @binding(0) var frame:texture_2d<f32>;
+        @vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{
+          return vec4f(f32(i&1u)*4.-1.,f32(i>>1u)*4.-1.,0.,1.);
+        }
+        @fragment fn fs(@builtin(position) pos:vec4f)->@location(0) vec4f{
+          let p=vec2i(pos.xy);
+          let last=vec2i(textureDimensions(frame))-1;
+          let c=textureLoad(frame,p,0).rgb;
+          if(any(p==vec2i(0))||any(p==last)){return vec4f(c,1);}
+          let x=.5*(textureLoad(frame,p-vec2i(1,0),0).rgb+textureLoad(frame,p+vec2i(1,0),0).rgb);
+          let y=.5*(textureLoad(frame,p-vec2i(0,1),0).rgb+textureLoad(frame,p+vec2i(0,1),0).rgb);
+          let l=vec3f(.25,.5,.25);
+          let a=abs(dot(x-c,l));
+          let b=abs(dot(y-c,l));
+          let isolated=smoothstep(.004,.042,min(a,b));
+          let hard=smoothstep(.13,.33,max(a,b));
+          return vec4f(mix(c,(x+y)*.5,.18*isolated*(1.-hard)),1.);
+        }`});
+      smooth=device.createRenderPipeline({layout:'auto',vertex:{module},fragment:{module,targets:[{format:screen}]}});
+    }
+    if(!source){
+      source=image(canvas.width,canvas.height,screen);
+      source.group=device.createBindGroup({layout:smooth.getBindGroupLayout(0),entries:[{binding:0,resource:source.view}]});
+    }
+    return source.view;
+  }
   function output(rt){
     if(!rt){
       if(!depth||depth.texture.width!==canvas.width||depth.texture.height!==canvas.height){
-        depth?.texture.destroy();msaa?.texture.destroy();
+        depth?.texture.destroy();msaa?.texture.destroy();source?.texture.destroy();source=null;
         function attachment(format){
           const texture=device.createTexture({size:[canvas.width,canvas.height],format,sampleCount:4,
             usage:GPUTextureUsage.RENDER_ATTACHMENT});
@@ -129,7 +161,9 @@ async function makeGPU(canvas, onFailure){
         }
         depth=attachment('depth24plus');msaa=attachment(screen);
       }
-      return {colors:[{...msaa,resolve:context.getCurrentTexture().createView()}],z:depth};
+      if(!api.fine&&source){source.texture.destroy();source=null}
+      const view=context.getCurrentTexture().createView();
+      return {colors:[{...msaa,resolve:api.fine?edgeTarget():view}],z:depth,present:api.fine&&view};
     }
     let target=targets.get(rt);
     if(!target||target.w!==rt.width||target.h!==rt.height){
@@ -172,6 +206,10 @@ async function makeGPU(canvas, onFailure){
     }
     return item.buf;
   }
+  // One interleaved instance carries the root data of all nine vertices.
+  const tufts={arrayStride:80,stepMode:'instance',attributes:Array.from({length:5},(_,i)=>({
+    shaderLocation:i,offset:16*i,format:'float32x4'
+  }))};
   function shape(mesh,p){
     const g=mesh.geometry;
     let entries=geometry.get(g);
@@ -179,7 +217,13 @@ async function makeGPU(canvas, onFailure){
     let data=entries.get(p.id);
     if(!data){
       const blocks=[],layout=[];
+      let slot=0;
       for(const [name,type] of Object.entries(p.attrs)){
+        const shaderLocation=slot++;
+        if(p.attrs.tuft&&shaderLocation<5){
+          if(!shaderLocation){layout.push(tufts);blocks.push({name:'rootStream',buf:meadow.output})}
+          continue;
+        }
         const a=g.attributes[name],n=type==='float'?1:Number(type.slice(-1));
         if(a&&(a.itemSize!==n||a.isInterleavedBufferAttribute||!(a.array instanceof Float32Array)))
           throw Error('不支持的顶点格式 '+name);
@@ -187,7 +231,7 @@ async function makeGPU(canvas, onFailure){
         // few programs with a local uv variable. Reuse one zero vector.
         if(!a&&!absent.has(n))absent.set(n,create(4*n,GPUBufferUsage.VERTEX));
         layout.push({arrayStride:a?4*n:0,stepMode:a?.isInstancedBufferAttribute?'instance':'vertex',
-          attributes:[{shaderLocation:blocks.length,offset:0,format:n===1?'float32':'float32x'+n}]});
+          attributes:[{shaderLocation,offset:0,format:n===1?'float32':'float32x'+n}]});
         blocks.push({name,buf:a?null:absent.get(n)});
       }
       data={blocks,layout,signature:layout.map(a=>a.arrayStride).join('.')};
@@ -203,17 +247,52 @@ async function makeGPU(canvas, onFailure){
     }
     return data;
   }
+  function resources(p,visibility){
+    const desc=[{binding:0,visibility,buffer:{type:'uniform'}}];
+    for(let i=0;i<p.textures.length;i++){
+      desc.push({binding:1+2*i,visibility,texture:{sampleType:['u_shadowMap','rockShadowMap','hillDepth'].includes(p.textures[i])?'depth':'float',
+        viewDimension:p.textures[i]==='u_bottleNoise3D'?'3d':'2d'}},{binding:2+2*i,visibility,sampler:{type:['u_shadowMap','rockShadowMap','hillDepth'].includes(p.textures[i])?'non-filtering':'filtering'}});
+    }
+    return device.createBindGroupLayout({entries:desc});
+  }
+  // This scene has one grass mesh. The storage output is consumed directly
+  // as a vertex buffer within the same command buffer, without readback.
+  const roots=program(material('roots'),false);
+  const fields=resources(roots,GPUShaderStage.COMPUTE);
+  const storage=device.createBindGroupLayout({entries:[
+    {binding:0,visibility:4,buffer:{type:'read-only-storage'}},
+    {binding:1,visibility:4,buffer:{type:'storage'}}
+  ]});
+  const computeSpec={layout:device.createPipelineLayout({bindGroupLayouts:[fields,storage]}),
+    compute:{module:device.createShaderModule({code:roots.vert})}};
+  const meadow={group:fields};
+  function grow(enc,mesh,cam){
+    const a=mesh.geometry.attributes.sprig,n=mesh.geometry.instanceCount;
+    if(!n)return;
+    if(!meadow.pipe)meadow.pipe=device.createComputePipeline(computeSpec);
+    const input=stream(a,GPUBufferUsage.STORAGE);
+    if(meadow.input!==input){
+      meadow.output?.destroy();
+      meadow.output=create(a.count*80,GPUBufferUsage.STORAGE|GPUBufferUsage.VERTEX);
+      meadow.buffers=device.createBindGroup({layout:storage,entries:[
+        {binding:0,resource:{buffer:input}},{binding:1,resource:{buffer:meadow.output}}
+      ]});
+      meadow.input=input;
+    }
+    const pass=enc.beginComputePass();
+    pass.setPipeline(meadow.pipe);
+    pass.setBindGroup(0,bind(mesh,roots,cam,meadow));
+    pass.setBindGroup(1,meadow.buffers);
+    pass.dispatchWorkgroups(Math.ceil(n/64));
+    pass.end();
+    info.render.grassGroups=Math.ceil(n/64);
+  }
   function pipeline(p,m,{layout,signature},target,warm=false){
     const {colors,z}=target;
     const key=[p.id,signature,!!current,m.side,m.transparent,m.depthTest,m.depthWrite,m.colorWrite,z?.format,...colors.map(c=>c.format)];
     const hash=key.join('/');
     if(pipes.has(hash))return pipes.get(hash);
-    const desc=[{binding:0,visibility:3,buffer:{type:'uniform'}}];
-    for(let i=0;i<p.textures.length;i++){
-      desc.push({binding:1+2*i,visibility:3,texture:{sampleType:['u_shadowMap','rockShadowMap','hillDepth'].includes(p.textures[i])?'depth':'float',
-        viewDimension:p.textures[i]==='u_bottleNoise3D'?'3d':'2d'}},{binding:2+2*i,visibility:3,sampler:{type:['u_shadowMap','rockShadowMap','hillDepth'].includes(p.textures[i])?'non-filtering':'filtering'}});
-    }
-    const group=device.createBindGroupLayout({entries:desc});
+    const group=resources(p,3);
     const blend=m.transparent?{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}}:undefined;
     const spec={label:'fw-'+p.id,layout:device.createPipelineLayout({bindGroupLayouts:[group]}),
       vertex:{module:device.createShaderModule({code:p.vert}),buffers:layout},
@@ -229,16 +308,18 @@ async function makeGPU(canvas, onFailure){
   // Offscreen passes have a different target key and remain demand-driven.
   function prepare(names){
     if(!device.createRenderPipelineAsync)return;
-    return Promise.all(names.map(name=>{
+    const prep=device.createComputePipelineAsync?.(computeSpec).then(pipe=>meadow.pipe=pipe);
+    return Promise.all([prep,...names.map(name=>{
       const m=material(name),p=program(m,false);
       const layout=Object.entries(p.attrs).map(([key,type],slot)=>{
         const n=type==='float'?1:Number(type.slice(-1));
         return {arrayStride:key==='uv'?0:n*4,stepMode:key==='sprig'?'instance':'vertex',
           attributes:[{shaderLocation:slot,offset:0,format:n===1?'float32':'float32x'+n}]};
       });
+      if(p.attrs.tuft)layout.splice(0,5,tufts);
       const signature=layout.map(a=>a.arrayStride).join('.');
       return pipeline(p,m,{layout,signature},{colors:[{format:screen}],z:{format:'depth24plus'}},true);
-    }));
+    })]);
   }
   const identity=new THREE.Matrix4();
   let serial=0;
@@ -294,7 +375,7 @@ async function makeGPU(canvas, onFailure){
       ...b.views.map((resource,i)=>({binding:i+1,resource}))]});
     return b.group;
   }
-  const api={domElement:canvas,info,device,prepare,isWebGPU:true,autoClear:true,
+  const api={domElement:canvas,info,device,prepare,fine:false,isWebGPU:true,autoClear:true,
     capabilities:{maxTextureSize:device.limits.maxTextureDimension2D,getMaxAnisotropy:()=>1},
     extensions:{has:()=>false},getContext:()=>context,getRenderTarget:()=>current,setRenderTarget:rt=>{current=rt},
     clear(){clear=true},getClearColor:c=>c.copy(color),getClearAlpha:()=>alpha,setClearColor(c,a){color.set(c);alpha=a},
@@ -321,11 +402,13 @@ async function makeGPU(canvas, onFailure){
       });
       list.sort((a,b)=>Number(a.material.transparent)-Number(b.material.transparent)||a.renderOrder-b.renderOrder);
       const enc=device.createCommandEncoder(),load=clear||api.autoClear||!current?'clear':'load';
+      serial++;info.render.grassGroups=0;
+      for(const mesh of list)if(mesh.geometry.attributes.sprig)grow(enc,mesh,cam);
       const pass=enc.beginRenderPass({colorAttachments:target.colors.map(c=>({view:c.base,resolveTarget:c.resolve,loadOp:load,storeOp:c.resolve?'discard':'store',clearValue:[color.r,color.g,color.b,alpha]})),
         depthStencilAttachment:target.z?{view:target.z.base,depthLoadOp:load,depthClearValue:1,depthStoreOp:current?.depthTexture?'store':'discard'}:undefined});
 
       clear=false;info.render.calls=info.render.triangles=0;
-      serial++;let lastPipe;
+      let lastPipe;
       for(const mesh of list){
         const m=mesh.material,g=mesh.geometry,n=mesh.isInstancedMesh?mesh.count:g.isInstancedBufferGeometry?g.instanceCount:1;
         const start=g.drawRange.start,count=Math.min(g.drawRange.count,(g.index||g.attributes.position).count-start);
@@ -340,6 +423,11 @@ async function makeGPU(canvas, onFailure){
         info.render.calls++;info.render.triangles+=n*count/3;
       }
       pass.end();
+      if(target.present){
+        const finish=enc.beginRenderPass({colorAttachments:[{view:target.present,loadOp:'clear',storeOp:'store'}]});
+        finish.setPipeline(smooth);finish.setBindGroup(0,source.group);finish.draw(3);finish.end();
+        info.render.calls++;info.render.triangles++;
+      }
       if(current)for(const c of target.colors)mipmaps(enc,c);
       queue.submit([enc.finish()]);
     }

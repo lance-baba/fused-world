@@ -54,7 +54,7 @@ def manifest(here,q):
 def materials(here,code):
     subprocess.run(['node','--check','-'],input=code.encode(),check=True)
     js=(here/'shaders.js').read_text()+"""
-    console.log(JSON.stringify(Object.values(programs).map(q=>{
+    console.log(JSON.stringify(Object.values(programs).filter(q=>!q.glOnly).map(q=>{
       const s=q.v+q.f+JSON.stringify(q.d)+Number(q.i);
       let k=0;
       for(let j=0;j<s.length;j++)k=(Math.imul(k,31)+s.charCodeAt(j))>>>0;

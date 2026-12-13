@@ -56,6 +56,8 @@ def results(report, versions, budget):
             '原地 CPU 提交','转镜 CPU 提交','原地每帧写入','转镜每帧写入']
     rows=''.join(f'<tr><td>{label}</td><td>{fmt(i,old[i])}</td><td>{fmt(i,new[i])}</td></tr>' for i,label in enumerate(labels))
     def saving(i):
+        if not new[i]-old[i]:return '不变'
+        if i==4 and abs(new[i]-old[i])<1000:return f'变化 {new[i]-old[i]:+d} 字节'
         return ('降低' if new[i]<=old[i] else '增加')+f'{abs(new[i]/old[i]-1):.1%}'
     delta=new[8]-old[8]
     tag=versions[1][0].replace('.','')
@@ -74,18 +76,21 @@ def publish(q, md, phone, stats):
     prev=q['reference']['version']
     body=brand+'<a href="standard.html">制作标准</a></header>'
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="{start}">进入启程坡 ↗</a><a href="./?v={tag}&amp;cave=west">海风洞口</a><a href="#phone">本机对照</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <nav><a href="{start}">进入启程坡 ↗</a><a href="./?v={tag}&amp;cave=west">海风洞口</a><a href="#edges">画质对照</a><a href="#compare">本机测帧</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
     <video playsinline muted controls preload="none" poster="views/start-{tag}.webp" src="views/trail-{tag}.mp4"></video>
-    <p><a href="views/trail-{tag}.mp4">播放四秒实景</a>　跟着旅人走下启程坡，再转向林间。固定时间步长录制，隐藏操作界面，无声音。短片播放速度与设备帧率无关。</p>
+    <p><a href="views/trail-{tag}.mp4">播放四秒实景</a>　开启细边柔化，跟着旅人走下启程坡，再转向林间。固定时间步长录制，隐藏操作界面，无声音。短片播放速度与设备帧率无关。</p>
     {phone}
+    <h2>近草与高分辨率参照的差异</h2>
+    <p>在 Chromium 软件渲染环境下，取画面下方近草区域，与宽高各两倍的 WebGPU 原画缩小后比较。RGB 三通道中最大的均方根误差越低，越接近这张参照图。结果只适用于这两个机位。</p>
+    <p>按 WebGPU 原画、WebGL2、WebGPU 柔化的顺序，开场为 6.06、5.73、5.64，坡地为 6.05、5.94、5.58。柔化默认关闭，下面的性能测试均未打开它。</p>
     <h2>在游戏里连续测一分钟</h2>
     <p>用 Safari 进入启程坡，等半分钟，打开「行旅设置」并向下滚动。点「测帧 · 60 秒」后先预热 5 秒，再开始统计。保持同一方向和画质，结束后回到设置查看平均帧率和分辨率。P99 反映较慢的那部分帧，数值越低越好。记录只保留在当前页面。</p>
     <p>平时默认智能帧率，操作时最高 60 帧，停留四秒后最高 30 帧。长时间游玩可以点两次「帧率 · 智能」，选择「上限 30」。测帧时固定当前分辨率并暂时解除限帧。此模式适合检查卡顿，评估发热请回到日常模式。</p>
     <h2>开场对照</h2>
-    <p>开场先加载 96 个林下区块中的 21 个。山坡挡住整块物体时跳过绘制。旅人和部分动物只更新关节和衣料的变化，保留原有阴影、草地密度和水面倒影。</p>
+    <p>每丛草有 9 个顶点。WebGPU 先按丛计算地形、风向、足迹和投影，叶片直接读取结果。WebGL2 继续在顶点着色器中使用同一套公式。</p>
     <p>两版均为 Chromium 软件 WebGPU，393 × 852，四倍抗锯齿。两版各启动三次，交替测试，原地和转镜各取 18 帧中位数，计时包含等待 GPU 完成。软件渲染速度无法代表 iPhone 的帧率、温度或功耗。</p>
     {stats}
-    <p>开场、坡地、集市、湿地、湖面、洞口、林下、折返和雨天的固定画面对比均通过。九处最大的单通道平均绝对误差约为 0.0002，色值从 0 到 255。</p>
+    <p>开场、坡地、集市、湿地、湖面、洞口、林下、折返和雨天的固定画面对比均通过。默认关闭细边柔化。九处 WebGPU 机位与上版的像素差均为零。</p>
     <p>主画面统计不含阴影和倒影。首帧总量包含离屏绘制。写入量只统计缓冲区，排除纹理。测试方法见<a href="standard.html">制作标准</a>，可下载<a href="windvale-{prev}.zip">上版单文件</a>。两版共用原有存档格式。</p>
     <h2>六处固定机位</h2>
     <p>点开图片查看原图，重点看草叶、阴影、树梢和水面。</p><section>'''

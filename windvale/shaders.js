@@ -697,37 +697,33 @@ void main(){
   ink=haze(c,p);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`,`varying vec3 ink;void main(){gl_FragColor=vec4(ink,1.);}`);
-shader('grass',common+pressure+`
-attribute vec4 sprig;
+// A single definition for both backends. WebGL2 derives the root inside
+// the vertex shader. WebGPU fills five vec4s per tuft in a compute pass.
+const rootFields='vec4 tuft,bend,widthSeed,pigment,shelter;';
+const grassRoot=`
 uniform sampler2D landMap;
-varying vec3 rgb;
-void main(){
+void prepareRoot(){
   float span=sprig.w<0.?12.:32.;
   vec2 tile=floor((heroPos.xz-sprig.xy)/span+.5)*span+sprig.xy;
   vec4 root=textureLod(landMap,(tile+vec2(192.5))/385.,0.);
   float y=dot(root.rg,vec2(128.,128./255.))-32.;
-  float r=sprig.z,t=position.y;
+  float r=sprig.z;
   float gap=distance(heroPos.xz,tile);
   float farK=smoothstep(span*.301,span*.494,gap);
   vec4 field=textureLod(fieldMap,tile/384.+.5,0.);
   float h=(.128+.45*r)*root.b*(1.-farK)*(1.-field.y)*(1.-.42*field.a);
   h*=smoothstep(.44,1.12,distance(vec3(tile.x,y,tile.y),cameraPosition));
-  if(h<.032||root.b<.12||y<.32||farK>=.999){gl_Position=vec4(3.,3.,3.,1.);rgb=vec3(0.);return;}
+  if(h<.032||root.b<.12||y<.32||farK>=.999){tuft=vec4(0.);return;}
   vec3 p=vec3(tile.x,y-.044,tile.y);
   vec3 v=normalize(cameraPosition-p);
   float bladeSeed=abs(sprig.w);
   vec2 breeze=front(tile);
   float flutter=sin(dot(tile,vec2(1.71,.92))-uTime*4.9+2.3*bladeSeed);
   breeze*=1.-.37*field.a;
-  float spread=position.z;
   vec2 wind=vec2(1.19*breeze.x+.106*flutter,-.49*breeze.x+.045*flutter)+vec2(cos(31.*bladeSeed),sin(bladeSeed*31.))*.292;
   vec3 trail=windTrail(tile);
   wind=wind*(1.-.76*trail.z)+1.42*trail.xy;
   float lean=min(.84,dot(wind,wind)*.28+.61*trail.z);
-  p.xz+=wind*t*t*h;
-  vec2 across=normalize(vec2(v.z,-v.x)+.00001);
-  p.xz+=across*(position.x*(.007+.013*r)+spread*t*h*(.27+.17*bladeSeed+.057*flutter));
-  p.y+=t*h*(1.-lean);
   vec3 base=mix(vec3(.116,.358,.223),vec3(.554,.726,.226),root.a);
   float warm=smoothstep(31.,56.,tile.x)*(1.-smoothstep(-6.,39.,tile.y));
   float alpine=smoothstep(12.,24.,y)*(1.-smoothstep(-50.,-15.,tile.y));
@@ -735,15 +731,38 @@ void main(){
   base=mix(base,vec3(.94,.699,.325),.63*warm);
   base=mix(base,vec3(.768,.826,.343),.34*r);
   base=mix(base,vec3(.122,.388,.285),.61*field.a*(1.-warm));
-  float vis=shadowAt(vec3(tile.x,y+.27,tile.y))*(.64+.36*cloud(p));
-  vis*=travellerLight(vec3(tile.x,y+.12,tile.y));
-  rgb=light(base*(.48+.74*t+.06*spread),vec3(.0,1.,.0),p,vis);
-  rgb*=1.-.14*breeze.y*(1.-t);
-  rgb+=vec3(.21,.188,.096)*t*t*vis*(r+1.6*breeze.y)*(1.-weather.x*.78);
-  rgb=mix(rgb,rgb*vec3(.69,.83,.87),.81*trail.z);
-  rgb=haze(rgb*(1.-field.r*.63),p);
+  tuft=vec4(p,h);
+  bend=vec4(wind,lean,flutter);
+  vec2 across=normalize(vec2(v.z,-v.x)+.00001);
+  widthSeed=vec4(across,r,bladeSeed);
+  pigment=vec4(base,shadowAt(vec3(tile.x,y+.27,tile.y)));
+  shelter=vec4(trail.z,breeze.y,field.r,travellerLight(vec3(tile.x,y+.12,tile.y)));
+}`;
+const grassBlade=`
+  float h=tuft.w;
+  if(h==0.){gl_Position=vec4(3.,3.,3.,1.);rgb=vec3(0.);return;}
+  vec3 p=tuft.xyz;
+  vec2 wind=bend.xy,across=widthSeed.xy;
+  float lean=bend.z,flutter=bend.w,r=widthSeed.z,bladeSeed=widthSeed.w;
+  float t=position.y,spread=position.z;
+  p.xz+=wind*t*t*h;
+  p.xz+=across*(position.x*(.007+.013*r)+spread*t*h*(.27+.17*bladeSeed+.057*flutter));
+  p.y+=t*h*(1.-lean);
+  float vis=pigment.a*(.64+.36*cloud(p))*shelter.a;
+  rgb=light(pigment.rgb*(.48+.74*t+.06*spread),vec3(.0,1.,.0),p,vis);
+  rgb*=1.-.14*shelter.y*(1.-t);
+  rgb+=vec3(.21,.188,.096)*t*t*vis*(r+1.6*shelter.y)*(1.-weather.x*.78);
+  rgb=mix(rgb,rgb*vec3(.69,.83,.87),.81*shelter.x);
+  rgb=haze(rgb*(1.-shelter.z*.63),p);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
-}`,`varying vec3 rgb;void main(){gl_FragColor=vec4(rgb,1.);}`);
+}`;
+const grassColor='varying vec3 rgb;void main(){gl_FragColor=vec4(rgb,1.);}';
+shader('grass',common+pressure+'attribute vec4 sprig;'+rootFields+grassRoot+
+  'varying vec3 rgb;void main(){prepareRoot();'+grassBlade,grassColor);
+programs.grass.glOnly=true;
+shader('roots',common+pressure+'attribute vec4 sprig;varying '+rootFields+grassRoot+
+  'void main(){prepareRoot();gl_Position=vec4(0.);}','void main(){gl_FragColor=vec4(0.);}');
+shader('blades',common+'attribute '+rootFields+'varying vec3 rgb;void main(){'+grassBlade,grassColor);
 shader('reflect',surfaceV,common+`
 varying vec3 P,N;
 varying vec2 cloth;

@@ -1,5 +1,5 @@
 """Compare unaffected routes in the same browser against a versioned game ZIP."""
-import base64, io, json, os, tempfile, zipfile
+import base64, io, sys, json, os, tempfile, zipfile
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -25,16 +25,20 @@ shots={
     'return':'wv.place({x:0,z:50.4});wv.orbit(0,.091)',
     'rain':'wv.place({x:0,z:50.4});wv.orbit(.25,.16);document.getElementById("rain").click();wv.world.climate.update(6,1)'
 }
-def capture(browser,url):
+def capture(browser,url,mode="default"):
     page=browser.new_page(viewport={'width':393,'height':852},has_touch=True)
-    page.goto(url+'?inspect')
-    page.wait_for_function('window.wv && wv.renderer.isWebGPU',timeout=90000)
+    page.goto(url+'?inspect'+('&backend=webgl2' if mode=='gl' else ''))
+    page.wait_for_function('window.wv',timeout=90000)
+    assert page.evaluate('!!wv.renderer.isWebGPU')==(mode!='gl')
+    if mode=='fine':page.evaluate('wv.renderer.fine=true')
+    if mode=='double':page.evaluate('wv.renderer.setPixelRatio(2);wv.renderer.setSize(393,852)')
     images={}
     for key,prepare in shots.items():
         uri=page.evaluate('()=>{'+prepare+';wv.frame(.04);return wv.renderer.domElement.toDataURL()}')
         im=Image.open(io.BytesIO(base64.b64decode(uri.split(',')[1]))).convert('RGB')
         assert min(ImageStat.Stat(im).stddev)>8,key+' empty'
         images[key]=im
+        if key=='slope' and mode!='default':break
     page.close()
     return images
 
@@ -47,6 +51,16 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         url=f'http://127.0.0.1:{server.server_port}/'
         browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=flags)
         old,new=[capture(browser,url+k+'.html') for k in ('old','new')]
+        if '--edges' in sys.argv:
+            other=[capture(browser,url+'new.html',mode) for mode in ('gl','fine','double')]
+            for k in ('opening','slope'):
+                target=other[-1][k].resize((393,852),Image.Resampling.BOX)
+                def score(frame):
+                    delta=ImageChops.difference(target,frame[k]).crop((0,448,393,852))
+                    return round(max(ImageStat.Stat(delta).rms),4)
+                scores=list(map(score,[new,*other[:2]]))
+                print(k,'grass RMS (WebGPU, GL, fine)',scores,flush=True)
+                assert scores[2]<scores[0]
         browser.close()
         server.shutdown()
     failures=[]

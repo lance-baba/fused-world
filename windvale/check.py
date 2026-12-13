@@ -32,6 +32,8 @@ def play(browser, base, gl):
     print('393 × 852 opening pass', stats, flush=True)
     for key in ('calls', 'triangles'):
         assert 0 < stats[key] <= budget[key], (key, stats[key], budget[key])
+    if not gl:
+        assert stats['grassGroups']==61 and not js('wv.renderer.fine')
     # Keep the exact seeds. The trimmed and full draws use the same
     # pose, light, reflections and render size, with no intervening tick.
     assert js("""async()=>{
@@ -121,6 +123,21 @@ def play(browser, base, gl):
     }""")
     print('Resident, total cells, understory and terrain vertices',residency,flush=True)
     assert residency and 0<residency[0]<=budget['resident'] and residency[1:3]==[96,259426] and residency[3]<65535
+    tap('settings')
+    assert page.locator('#fine').is_visible()==(not gl)
+    if not gl:
+        tap('fine')
+        assert js('wv.renderer.fine')
+        assert js('''()=>{
+          const {renderer:r,draw}=wv,snap=()=>r.domElement.toDataURL();
+          draw();const a=snap(),n=r.info.render.calls;
+          r.fine=false;draw();const raw=snap(),m=r.info.render.calls;
+          r.fine=true;draw();
+          return a!==raw&&a===snap()&&m+1===n;
+        }''')
+        assert not page.locator('#problem').text_content()
+        tap('fine')
+    tap('close')
     # The same touch control cycles through nearby subjects. The shutter
     # must not advance the world or leave the player hidden on return.
     start = js('wv.s.time')
@@ -206,6 +223,7 @@ def play(browser, base, gl):
       if(at(x,z)<140)return false;
       Object.assign(s,{x:x+2,y:s.y+54,air:true});
       frame(.17);
+      if(wv.renderer.info.render.grassGroups)return false;
       if(at(x,z)<140||at(x+2,z)>0)return false;
       frame(2.2);
       return s.air&&at(x,z)===0&&at(x+2,z)===0;
@@ -1228,6 +1246,15 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
             assert page.evaluate('Array.from(document.links).filter(a=>a.hash).every(a=>document.getElementById(a.hash.slice(1)))')
             if name.startswith('compare') and (root/f'views/trail-{tag}.mp4').exists():
                 assert page.evaluate('Array.from(document.images).every(i=>i.naturalWidth===960)')
+                if width==393:
+                    page.locator('#pair').tap()
+                    page.wait_for_function('document.getElementById("trial").hidden',timeout=90000)
+                    assert page.locator('#modes').is_visible(),page.locator('#detail').text_content()
+                    assert page.evaluate("new Set([...document.querySelectorAll('#shots img')].map(a=>a.src)).size===3")
+                    for i in (1,2,0):
+                        page.locator('#tabs button').nth(i).tap()
+                        assert page.locator('#shots img:visible').count()==1
+                        assert page.locator('#shots img').nth(i).is_visible()
                 page.evaluate('document.querySelector("video").play()')
                 page.wait_for_function('document.querySelector("video").currentTime>0',timeout=15000)
     print('Gallery, standard and responsive layouts OK',flush=True)

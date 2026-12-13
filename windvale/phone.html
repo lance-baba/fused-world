@@ -8,8 +8,26 @@
 #trial div{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:#10272aee;border-radius:18px;font-size:14px}
 #trial button{flex-shrink:0}
 #results{white-space:pre-line;color:#ffdc9a;font-variant-numeric:tabular-nums}
+#modes{scroll-margin-top:10px}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+#tabs button{font-size:14px;padding:9px 10px}
+#tabs button[aria-pressed=false]{color:#ffe4ad;background:#254448}
+#shots{overflow:hidden;border-radius:12px}
+#shots img{border-radius:0}#shots img[hidden]{display:none}
+#shots.zoom{aspect-ratio:1.3}
+#shots.zoom img{height:100%;object-fit:cover;object-position:50% 65%;transform:scale(1.8)}
 </style>
 <div id="phone">
+<h2 id="edges">同机位看草叶和树梢</h2>
+<p>在这台设备上依次绘制新版的 WebGPU 和 WebGL2 画面。固定开场机位、时间和尺寸，画面仅留在本页。请保持屏幕方向不变。</p>
+<button id="pair" type="button">生成本机对比图</button>
+<div id="modes" hidden>
+<div id="tabs"><button>WebGPU</button><button>柔化</button><button>WebGL2</button></div>
+<div id="shots" class="zoom"></div>
+<label><input type="checkbox" id="whole"> 查看全图</label>
+</div>
+<p id="detail" role="status"></p>
+<p>柔化只在 WebGPU 下可选，会增加一次全屏绘制。进入游戏后可在行旅设置里开关。两种后端都能选择高清档。</p>
 <h2>在这台设备上对照两版</h2>
 <p>先后运行两个原版离线包，下载约 0.9 MB。请保持方向不变，测试期间会自动转动视角。可随时停止，数据只留在本页。</p>
 <button id="compare" type="button">开始本机对照</button>
@@ -45,7 +63,19 @@
     return new TextDecoder().decode(html).replace('script.textContent=code;',
       'script.textContent=code.replace("new URLSearchParams(location.search)","new URLSearchParams(\'inspect\')");');
   }
-  button.onclick=async()=>{
+  const pair=find('pair'),modes=find('modes'),shots=find('shots');
+  find('whole').onchange=e=>shots.classList.toggle('zoom',!e.target.checked);
+  const choose=i=>{
+    [...shots.children].forEach((im,j)=>{
+      im.hidden=i!==j;
+      find('tabs').children[j].setAttribute('aria-pressed',String(i===j));
+    });
+  };
+  [...find('tabs').children].forEach((b,i)=>b.onclick=()=>choose(i));
+  pair.onclick=button.onclick=async event=>{
+    const pictures=event.currentTarget===pair;
+    const status=pictures?find('detail'):results;
+    if(pictures){shots.replaceChildren();modes.hidden=true}
     const task=new AbortController(),signal=task.signal;
     const cancel=()=>task.abort();
     const check=()=>{if(signal.aborted)throw Error('已停止')};
@@ -55,14 +85,15 @@
     const reverse=find('reverse').checked;
     const rows=[];
     let pixels='';
-    button.disabled=true;results.textContent='';
+    pair.disabled=button.disabled=true;status.textContent='';
     try{
       if(!navigator.gpu||!isSecureContext)throw Error('需要在支持 WebGPU 的 HTTPS 浏览器中打开');
-      progress.textContent='正在校验两个离线包…';trial.hidden=false;
-      const sources=await Promise.all(versions.map(v=>load(v,signal)));
-      for(const index of reverse?[1,0]:[0,1]){
+      progress.textContent='正在校验离线包…';trial.hidden=false;
+      const sources=pictures?[await load(versions[1],signal)]:await Promise.all(versions.map(v=>load(v,signal)));
+      if(pictures)sources.push(sources[0].replace("Params('inspect')","Params('inspect&backend=webgl2')"));
+      for(const index of !pictures&&reverse?[1,0]:[0,1]){
         check();
-        const name='v'+versions[index][0],frame=document.createElement('iframe');
+        const name=pictures?['WebGPU','WebGL2'][index]:'v'+versions[index][0],frame=document.createElement('iframe');
         progress.textContent=name+' · 准备中';
         frame.title='开场对照';frame.tabIndex=-1;frame.srcdoc=sources[index];trial.prepend(frame);
         let game;
@@ -77,6 +108,23 @@
           const {device,domElement}=game.renderer;
           const size=()=>domElement.width+' × '+domElement.height;
           if(!pixels)pixels=size();
+          if(pictures){
+            if(!!device!==(index===0))throw Error('渲染后端不符');
+            for(const mode of index?[2]:[0,1]){
+              check();
+              if(device)game.renderer.fine=mode===1;
+              game.draw();
+              const img=new Image();
+              img.src=domElement.toDataURL();
+              img.alt=find('tabs').children[mode].textContent+' · 开场';
+              await img.decode();
+              if(size()!==pixels)throw Error('绘制尺寸发生变化');
+              const error=frame.contentDocument.getElementById('problem').textContent;
+              if(error)throw Error(error);
+              shots.append(img);
+            }
+            continue;
+          }
           await device.queue.onSubmittedWorkDone();
           const times=[];
           for(let i=-5;i<60;i++){
@@ -94,17 +142,23 @@
           rows[index]=[median(times.slice(0,24)),median(times.slice(24))];
         }finally{
           game?.renderer.device?.destroy();
+          game?.renderer.dispose?.();
           frame.remove();
         }
       }
       check();
+      if(pictures){
+        status.textContent=pixels+' · 轻点上方按钮切换同一位置';
+        choose(0);modes.hidden=false;modes.scrollIntoView();return;
+      }
       const report=rows.map(([a,b],i)=>'v'+versions[i][0]+'　原地 '+a.toFixed(1)+' ms　转镜 '+b.toFixed(1)+' ms');
       results.textContent=['本机中位耗时 · '+pixels+' · '+(reverse?'新版先跑':'上版先跑'),...report].join('\n');
     }catch(e){
-      results.textContent=signal.aborted?'已停止，本次未计入结果。':'无法完成对照 · '+e.message+'。也可以在游戏内使用测帧。';
+      if(pictures)shots.replaceChildren();
+      status.textContent=signal.aborted?'已停止，本次未计入结果。':'无法完成对照 · '+e.message+'。也可以在游戏内使用测帧。';
     }finally{
       document.removeEventListener('visibilitychange',hint);
-      trial.hidden=true;button.disabled=false;
+      trial.hidden=true;pair.disabled=button.disabled=false;
     }
   };
 })();
