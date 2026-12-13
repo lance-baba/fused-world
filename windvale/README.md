@@ -1,8 +1,17 @@
-# 风铃群岛 Windvale · v0.1.17
+# 风铃群岛 Windvale · v0.1.18
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0117) · [树海暗河实景与演示短片](https://lance-baba.github.io/fused-world/windvale/compare-0117.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.17.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.17.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0118) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0118.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.18.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.18.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.18 开场性能
+
+- 保留原有分辨率、抗锯齿、阴影、天气和草地种子。分开筛选主相机与水面倒影，共享 GPU 顶点缓冲。开场从 68 次绘制、425971 个三角形降到 WebGPU 38 次或 WebGL2 39 次、208957 个三角形。
+- [六轮原始数据](https://lance-baba.github.io/fused-world/windvale/measure-0118.json)和两版游戏的 SHA-256 随验收页公开。首帧含离屏通道。测量关闭限帧和动态分辨率。iPhone 实机帧率、功耗和温升待测。
+- 「行旅设置 → 帧率」可切换智能和不限。智能模式操作时最高 60 帧，停留四秒后最高 30 帧。点击「测帧 · 60 秒」会暂时固定分辨率并解除限帧，预热五秒后统计，结束后在设置查看。记录仅留在当前页面，切换分辨率会中止测量。
+- [手机对照两版](https://lance-baba.github.io/fused-world/windvale/compare-0118.html#phone)使用两份离线包，依次校验 HTML 和运行固定路线，结果只留在本页。独立源码包复测时，把 v0.1.17 和 v0.1.18 的单文件包放到 docs/windvale 下。
+- 执行 `python3 windvale/measure.py` 在主机复测。需要 docs/windvale 中的新旧离线包。软件渲染器的时间不能直接换算为手机帧率和功耗。上一版本可从[这里下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.17.zip)。
+- 未来潜水使用分开的可见性集合。本期只调整现有画面与调度，未增加水下玩法。
 
 ## v0.1.17 树海下的星河
 
@@ -150,7 +159,7 @@
 
 ## 开发
 
-本篇从融合世界 v5.4.2 的提交 `70fa1ff` 起步，复用 Three.js r170、原生 WebGPU 渲染器、声音系统及着色器编译工具，改编旅人骨架。地图、风铃建筑、风筝翼、探索规则、画面材质和界面独立实现。现阶段为单人探索短篇，建筑内室、战斗和完整剧情尚未开放。旧作的海洋、鱼群和飞行模式仍可在[原版页面](https://lance-baba.github.io/fused-world/)游玩。
+本篇从融合世界 v5.4.2 的提交 `70fa1ff` 起步，复用 Three.js r170、原生 WebGPU 渲染器、声音系统及着色器编译工具，改编旅人骨架。地图、风铃建筑、风筝翼、探索规则、画面材质和界面独立实现。现阶段为单人探索短篇，战斗和完整剧情尚未开放。旧作的海洋、鱼群和飞行模式仍可在[原版页面](https://lance-baba.github.io/fused-world/)游玩。
 
 在仓库或源码包根目录使用 Python 3.12，构建产物只写入 docs/windvale。日常构建使用随附的 WGSL 库，无需联网。
 
@@ -160,7 +169,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.17.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.18.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

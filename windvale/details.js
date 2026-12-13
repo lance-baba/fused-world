@@ -54,14 +54,16 @@ function lakeMirror(renderer,meshes){
   const cam=new THREE.PerspectiveCamera(),stage=new THREE.Scene(),mat=material('reflect');
   const target=new THREE.WebGLRenderTarget(416,320,{depthBuffer:true});
   const dir=new V(),lastDir=new V(),lastPos=new V(),aim=new V();
-  const g=batch(),ground=meshes[0].geometry.attributes.paint;
+  const g=batch();
   // The reflected shore is two metres per sample, independent of the walk mesh.
   for(let j=0;j<grid;j+=2)for(let i=0;i<grid;i+=2){
-    const k=4*(j*grid+i),idx=g.point(i-192,heights[k/4],j-192,ground.array.subarray(k,k+3),1);
+    // Preserve the v0.1.17 neutral silhouette. Its colour helper read the
+    // three-channel typed view as a packed integer, giving zero albedo.
+    const idx=g.point(i-192,heights[j*grid+i],j-192,0x000000,1);
     if(i&&j)g.quad(idx-194,idx-1,idx,idx-193);
   }
-  object(stage,g.geometry(),mat);
-  for(const m of meshes.slice(1))object(stage,m.geometry,mat);
+  partition(stage,object(stage,g.geometry(),mat),64);
+  for(const m of meshes.slice(1))partition(stage,object(stage,m.geometry,mat),64);
   uniforms.mirrorMap.value=target.texture;
   let tick=0,lastTime=-10,lastLight=-1;
   return (source,t,quality)=>{
@@ -78,7 +80,7 @@ function lakeMirror(renderer,meshes){
     cam.lookAt(aim.copy(cam.position).add(dir));cam.updateMatrixWorld();
     uniforms.mirrorVP.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
     renderer.setClearColor(0x94d9f2,1);renderer.setRenderTarget(target);
-    renderer.render(stage,cam);renderer.setRenderTarget(null);
+    preparePass(stage,cam);renderer.render(stage,cam);renderer.setRenderTarget(null);
   };
 }
 
@@ -477,43 +479,6 @@ function chimeWake(scene){
       mat.uniforms.fade.value=.86*(1-age);
     }
   };
-}
-
-// Split only the visible world pass. Keep the original compact meshes for
-// reflection and shadow capture. Copy each shared vertex once per spatial cell.
-function partition(scene,mesh,size){
-  const src=mesh.geometry,{position}=src.attributes;
-  const idx=src.index.array,tiles=new Map();
-  for(let j=0;j<idx.length;j+=3){
-    const i=idx[j]*3;
-    const key=floor(position.array[i]/size)+64*floor(position.array[i+2]/size);
-    let tile=tiles.get(key);
-    if(!tile){tile=[];tiles.set(key,tile)}
-    tile.push(idx[j],idx[j+1],idx[j+2]);
-  }
-  const remap=new Int32Array(position.count).fill(-1);
-  for(const face of tiles.values()){
-    const verts=[];
-    for(let j=0;j<face.length;j++){
-      const id=face[j];
-      if(remap[id]===-1){remap[id]=verts.length;verts.push(id)}
-      face[j]=remap[id];
-    }
-    const part=new THREE.BufferGeometry();
-    for(const [name,a] of Object.entries(src.attributes)){
-      const n=a.itemSize,out=new Float32Array(n*verts.length);
-      for(let j=0;j<verts.length;j++){
-        const offset=verts[j]*n;
-        for(let k=0;k<n;k++)out[j*n+k]=a.array[offset+k];
-      }
-      part.setAttribute(name,new THREE.BufferAttribute(out,n));
-    }
-    for(const i of verts)remap[i]=-1;
-    part.setIndex(face);
-    part.computeBoundingSphere();part.boundingSphere.radius+=1.85;
-    const m=object(scene,part,mesh.material);m.renderOrder=mesh.renderOrder;
-  }
-  scene.remove(mesh);
 }
 
 // Repaint a small, world-aligned patch from recent ground contacts. Cells

@@ -289,7 +289,9 @@ void main(){
   N=mat3(modelMatrix)*normal;
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`;
-shader('solid',surfaceV,common+cavernSpace+`
+// Only the waterfall and crown shaders discard. Keep their branches out
+// of the ground path so tile GPUs can reject covered fragments early.
+const surfaceHead=common+cavernSpace+`
 uniform float porcelain;uniform sampler2D laneMap;
 varying vec3 P,N;
 varying vec2 cloth;
@@ -304,129 +306,8 @@ void main(){
   float fine=texture2D(grain,uv*.452).g;
   float shade=shadowAt(P+n*.19+sun*.18);
   shade*=.64+.36*cloud(P);
-  if(kind>15.5&&kind<16.5){
-    vec2 bark=vec2(P.x*.76+P.z*.58,P.y*.134);
-    vec4 furrow=texture2D(grain,bark*.56+.061*marks.rg);
-    float crack=1.-smoothstep(.026,.168,furrow.b);
-    float lip=smoothstep(.14,.19,furrow.b)*(1.-smoothstep(.2,.3,furrow.b));
-    base*=.76+.31*furrow.g+.21*fine-.32*crack+.136*lip;
-    float moss=smoothstep(.4,.76,.51*marks.r+.32*fine+.31*n.z+.21*n.y);
-    base=mix(base,vec3(.316,.418,.126)*(.69+.58*furrow.a),moss*.83);
-  }else if(kind>13.5&&kind<14.5){
-    vec2 plane=vec2(.73*P.x-.54*P.z,P.y+.19*P.z+.11*P.x);
-    vec4 fracture=texture2D(grain,plane*vec2(.081,.154)+.043*marks.rg);
-    float distanceK=1.-smoothstep(18.,82.,length(P-cameraPosition));
-    float vein=1.-smoothstep(.018,.129,fracture.b);
-    float layers=fract(plane.y*1.87+.38*marks.r+.155*fine);
-    base*=.73+.34*fracture.a+.22*fine+.18*marks.g;
-    base*=1.+distanceK*(.124*smoothstep(.86,.94,layers)-.33*vein+.116*smoothstep(.09,.17,fracture.b));
-    float moss=smoothstep(.51,.71,.45*marks.r+.28*fine+.38*n.y+.09*fracture.a);
-    vec3 lichen=mix(vec3(.21,.338,.155),vec3(.68,.742,.287),marks.g);
-    base=mix(base,lichen,moss*.84);
-    base*=.66+.34*smoothstep(.14,1.23,P.y+.39*marks.r);
-    n=normalize(n+vec3(marks.r-.5,fracture.a-.53,marks.g-.5)*.23);
-  }else if(kind<.5){
-    // Worn stone. Broad strata get broken edges, lichen catches on ledges.
-    float strata=fract(P.y*.68+.57*marks.r+.09*fine);
-    base*=.826+.172*marks.g+.127*fine+.072*smoothstep(.38,.41,strata);
-  }else if(kind<1.5){
-    float lush=marks.r*.61+.29*marks.g+.1*fine;
-    base*=.72+.38*lush+.168*smoothstep(.5,.52,lush);
-    vec2 wall=vec2(dot(P.xz,vec2(.74,.55)),P.y);
-    vec4 stratum=texture2D(grain,wall*vec2(.03,.074)+.034*marks.rg);
-    float rock=stratum.r;
-    float seam=fract(P.y*.42+.22*rock+.083*marks.g+.045*wall.x);
-    float cut=texture2D(grain,wall*vec2(.19,.035)+.067*rock).g;
-    float ridge=1.-smoothstep(.029,.17,stratum.b);
-    vec3 cliff=mix(vec3(.218,.234,.275),vec3(.61,.509,.407),.36*stratum.a+.64*rock);
-    cliff*=.83+.38*cut+.112*smoothstep(.69,.75,seam)-.157*ridge;
-    float growth=smoothstep(.53,.712,.45*rock+.23*marks.r+.16*fine+.188*n.y);
-    cliff=mix(cliff,vec3(.32,.428,.145)*(.68+.54*marks.g),growth);
-    float slope=n.y+.24*(lush-.52)+.16*(stratum.a-.5);
-    base=mix(cliff,base,smoothstep(.498,.802,slope));
-    float beach=P.y+.27*(lush-.5);
-    vec3 grit=mix(vec3(.36,.317,.253),vec3(.867,.74,.461),smoothstep(.06,.39,beach));
-    base=mix(grit*(.72+.3*fine+.19*marks.r),base,smoothstep(.19,.97,beach+.31*(.65-slope)));
-    shade*=travellerLight(P);
-    vec4 field=texture2D(fieldMap,P.xz/384.+.5);
-    float grassland=smoothstep(.65,.92,n.y)*smoothstep(.66,1.36,P.y)*(1.-field.g);
-    float needles=smoothstep(.32,.83,field.a+.34*(marks.g-.53)+.24*(fine-.5));
-    vec3 mulch=mix(vec3(.181,.274,.149),vec3(.531,.328,.125),smoothstep(.36,.72,lush));
-    base=mix(base,mulch*(.68+.57*fine),needles*grassland*.91);
-    float edge=smoothstep(.1,.82,field.a);
-    base*=1.-.194*edge;
-    float windGlow=front(P.xz).y*grassland*(1.-field.a)*(1.-weather.x);
-    base+=vec3(.198,.192,.091)*windGlow*(.25+.75*shade)*(.77+.41*marks.g);
-    float trail=field.b*smoothstep(.0,.42,marks.r+.19*field.b);
-    base=mix(base,vec3(.694,.527,.341)*(.65+.46*fine+.28*marks.r),trail);
-    float lane=texture2D(laneMap,.5+P.xz*(3./512.)).r;
-    if(lane>.014){
-      vec2 paver=P.xz*vec2(1.58,2.41)+.146*marks.rg+.039*fine;
-      paver.x+=.5*mod(floor(paver.y),2.);
-      vec2 uvStone=abs(fract(paver)-.5);
-      float bevel=max(uvStone.x,uvStone.y)+.21*min(uvStone.x,uvStone.y)*min(uvStone.x,uvStone.y);
-      float mixK=textureLod(grain,floor(paver)/38.,.0).g;
-      vec3 cobble=mix(vec3(.42,.364,.317),vec3(.828,.745,.59),mixK);
-      float seam=smoothstep(.433,.5,bevel);
-      cobble*=.81+.24*marks.r+.21*fine+.13*smoothstep(.316,.446,bevel)-.47*seam;
-      float fill=smoothstep(.12,.81,lane+.25*(mixK-.5)+.16*(fine-.5));
-      base=mix(base,cobble,fill*smoothstep(.45,.87,n.y));
-    }
-    float chip=(1.-smoothstep(.14,.25,marks.a))*smoothstep(.06,.21,marks.b);
-    base=mix(base,base*vec3(.74,.758,.741),chip*(.37+.47*trail));
-    base*=1.-.8*field.r;
-    base*=.74+.26*smoothstep(.0,.39,distance(P.xz,heroPos.xz));
-  }else if(kind<2.5){
-    // Cut a sightline through foliage when the orbit camera enters a crown.
-    vec3 toHero=heroPos+vec3(0.,1.2,0.)-cameraPosition;
-    float along=clamp(dot(P-cameraPosition,toHero)/max(.001,dot(toHero,toHero)),0.,1.);
-    if(distance(P,cameraPosition+along*toHero)<mix(.73,1.06,along))discard;
-    vec2 twig=vec2(.68*P.x-.72*P.z,P.y+.3*P.x+.34*P.z);
-    float leaf=texture2D(grain,twig*.289+.052*marks.rg).r;
-    float fleck=smoothstep(.463,.551,leaf*.73+.27*fine);
-    base*=.71+.24*marks.g+.32*fleck;
-    base+=vec3(.12,.132,.043)*smoothstep(.58,.69,fine)*fleck;
-    base+=vec3(.14,.114,.016)*fleck*max(.0,n.y);
-    n=normalize(n+vec3(.5-leaf,.45,.5-marks.g)*.67);
-    shade=.39+.61*shade;
-  }
-  else if(kind>5.5&&kind<6.5){
-    // Offset rows, darkened overlaps and a narrow sunlit bevel on each tile.
-    vec2 tile=vec2(abs(n.x)>.51?P.z:P.x,P.y)*vec2(3.24,4.1);
-    tile.x+=.5*mod(floor(tile.y),2.);
-    vec2 cell=fract(tile);
-    float grout=1.-smoothstep(.016,.054,min(cell.x,1.-cell.x));
-    float seam=cell.y-.132*pow(abs(cell.x*2.-1.),2.);
-    float g=texture2D(grain,floor(tile)/29.).g;
-    float detail=.78+.12*cell.y+.33*g-.17*grout-.26*(1.-smoothstep(-.01,.074,seam))+.17*step(.849,cell.y);
-    float belly=1.-abs(2.*cell.x-1.);
-    detail+=.165*belly-.094*smoothstep(.79,.911,cell.x)+.094*smoothstep(.54,.697,marks.r);
-    base*=mix(detail,1.,smoothstep(13.,45.,length(cameraPosition-P)))+marks.g*.123-.061;
-  }else if(kind>6.5&&kind<7.5){
-    float age=smoothstep(.28,.76,.44*marks.r+.41*marks.g+.15*fine);
-    float bloom=smoothstep(.32,.59,.56*fine+.51*marks.g);
-    base*=vec3(.992,.936,.848)*(.819+.156*age+.104*fine+.059*bloom);
-  }else if(kind>7.5&&kind<8.5){
-    float wood=texture2D(grain,vec2((P.x+P.z)*1.35,P.y*.133+.036*marks.g)).g;
-    base*=.703+.27*wood+.148*fine+.119*step(.59,wood);
-  }else if(kind>8.5&&kind<9.5){
-    vec2 tile=vec2(P.x+P.z,P.y)*vec2(1.53,3.29)+.086*vec2(fine,marks.r);
-    tile.x+=.5*mod(floor(tile.y),2.);
-    vec2 border=abs(fract(tile)-.5);
-    float edge=smoothstep(.411,.486,max(border.x,border.y));
-    base*=.649+.464*texture2D(grain,floor(tile)/19.).r+.23*fine-.352*edge+.14*smoothstep(.81,.882,fract(tile.y));
-  }else if(kind>16.5&&kind<17.5){
-    base*=.891+.139*fine+.096*marks.r;
-  }
-  vec3 result=light(base,n,P,shade);
-  if(kind>.5&&kind<1.5&&P.y<.57){
-    // Damp sand holds a reflection above the latest run-up.
-    float reach=.166+.14*marks.g+.057*sin(1.87*uTime-.84*P.x+.51*P.z);
-    float film=1.-smoothstep(.03,reach,P.y+.047*(fine-.5));
-    float grazing=pow(1.-clamp(dot(v,n),0.,1.),3.);
-    result=mix(result,result*.74+airTint()*(.056+.31*grazing),film);
-    result+=vec3(.24,.225,.19)*shade*film*smoothstep(.63,.82,fine);
-  }
+`;
+const damp=`
   if(weather.z>.001&&(kind<1.5||kind>13.5||(kind>5.5&&kind<9.5))){
     float wet=weather.z*smoothstep(.15,.76,marks.g*.44+marks.r*.36+.28*n.y);
     vec3 reflected=reflect(-v,n);
@@ -434,118 +315,12 @@ void main(){
     float sheen=pow(max(.0,dot(reflected,sun)),23.)*(1.-weather.x);
     result=mix(result,result*.75+airTint()*(.16*grazing+.35*sheen+.054),wet);
   }
-  if(kind>1.5&&kind<2.5){
-    float through=pow(max(.0,dot(-v,sun)),3.);
-    result+=base*vec3(.79,.64,.15)*through*(.55+.45*fine);
-  }
-  if(kind>2.5&&kind<3.5){
-    float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
-    float edge=smoothstep(-.38,.48,dot(n,sun));
-    result+=mix(vec3(.12,.204,.264),vec3(.57,.415,.164),edge)*rim;
-    result+=base*vec3(.119,.141,.124)*max(0.,-n.y);
-    result=mix(result,result*vec3(.83,.87,1.04),.37*(1.-edge));
-  }
-  if(kind>19.5&&kind<22.5){
-    // Warm skylight on skin, clean pigment around the eyes and a broad
-    // blue-violet sheen across the swept hair. Never shade the pupils as metal.
-    float facing=clamp(dot(n,v),0.,1.);
-    float direct=smoothstep(-.43,.53,dot(n,sun))*shade;
-    float fill=.24+.76*direct;
-    if(kind<20.5){
-      vec3 cool=mix(vec3(.675,.554,.621),vec3(.865,.685,.613),.5+.5*n.y);
-      result=base*mix(cool,vec3(1.13,1.065,.949),fill);
-      result+=vec3(.175,.079,.054)*pow(1.-facing,3.);
-    }else if(kind<21.5){
-      result=base*(.832+.203*direct);
-    }else{
-      float shine=pow(max(dot(n,normalize(sun+v)),0.),9.);
-      result=base*(.69+.46*direct)+vec3(.097,.116,.172)*shine*shade;
-      result+=mix(vec3(.08,.154,.203),vec3(.51,.303,.152),direct)*pow(1.-facing,3.);
-    }
-    result*=mix(vec3(1.),vec3(1.045,.805,.746),evening);
-  }
-  if(kind>22.5&&kind<23.5){
-    float fold=smoothstep(-.21,.48,dot(n,sun))*shade;
-    result=base*mix(vec3(.603,.514,.594),vec3(1.095,1.047,.974),fold);
-    result+=vec3(.193,.103,.057)*pow(1.-clamp(dot(n,v),0.,1.),3.);
-    result*=mix(vec3(1.),vec3(1.,.76,.676),evening);
-  }
-  if(kind>3.5&&kind<4.5)result=base*(1.+.09*sin(3.5*uTime+P.y));
-  if(kind>11.5&&kind<12.5){
-    float u=clamp((abs(cloth.x)-.05)/2.78,0.,1.);
-    float v=(cloth.y+.76-.96*u*u)/(1.69-.88*u+.145*cos(18.8495*u));
-    float tooth=abs(fract(u*8.)-.5);
-    float quill=abs(v-.69+tooth*.62);
-    float ink=1.-smoothstep(.051,.07,quill);
-    vec3 trim=mix(vec3(1.,.929,.617),vec3(.043,.28,.318),step(.5,fract(u*4.)));
-    result=mix(result,mix(vec3(.026,.382,.446),vec3(.379,.935,.859),u+.1*marks.g),porcelain);
-    trim=mix(trim,vec3(1.,.939,.719),porcelain);
-    result=mix(result,trim,ink);
-    result=mix(result,vec3(.42,.151,.036),.75*(1.-smoothstep(.003,.02,abs(v-.848))));
-  }
-  if(kind>10.5&&kind<11.5)result=mix(result,base,.32);
-  if(kind>9.5&&kind<10.5){
-    vec3 reflection=reflect(-v,n);
-    float sky=smoothstep(-.38,.31,reflection.y+.39*(marks.g-.5));
-    vec3 glass=mix(vec3(.09,.213,.225),vec3(.365,.57,.633),sky);
-    float gleam=sin((P.y-.54*(P.x+P.z))*19.);
-    glass+=vec3(.056,.072,.078)*smoothstep(.66,.77,gleam)*sky;
-    result=mix(glass,base*vec3(1.28,1.064,.783)*(.85+.31*marks.r),.09+.9*evening);
-  }
-  if(kind>17.5&&kind<18.5){
-    result=mix(base*.91,vec3(1.3,.873,.376),evening)*(.935+.065*sin(71.*P.y));
-  }
+`,lantern=`
   if(evening>.001&&kind<11.5&&abs(kind-6.)>.5){
     float lamp=texture2D(laneMap,.5+P.xz*(3./512.)).g;
     result+=lamp*evening*vec3(.339,.157,.036)*(.65+.41*marks.r);
   }
-  if(kind>16.5&&kind<17.5||kind>18.9&&kind<19.5){
-    result=mix(result,base,.24*(1.-weather.x));
-  }
-  if(kind>4.5&&kind<5.5){
-    // Travel is distance along the water, including the falling sheets.
-    float u=hue.r,d=hue.g,impact=hue.b;
-    float slide=1.-abs(n.y);
-    float bank=smoothstep(.44,1.,abs(u));
-    float bend=.018*sin(21.*u+2.4*d-6.*uTime);
-    // Slow water curls back along the bank. Oscillating offsets keep
-    // the shape coherent through a long session and across the next lip.
-    float swirl=sin(d*2.74-uTime*2.1+u*4.);
-    bend+=.064*swirl*bank*(1.-slide);
-    vec2 flow=vec2(u*.286+bend*.32,d*.035-uTime*.172);
-    vec2 eddy=texture2D(grain,flow*.66).rg;
-    vec2 strands=texture2D(grain,flow*vec2(2.52,.86)+.012*eddy).rg;
-    float veil=1.-smoothstep(.74,1.03,abs(u)+.11*eddy.y);
-    if(veil<.04+(.06+.29*slide)*strands.g)discard;
-    float strip=texture2D(grain,vec2(.43*u,.016*d-.078*uTime)+.018*eddy).g;
-    // The shallow reaches break into short cells. Vertical flow stretches
-    // the cells into streaks. Advection remains continuous across the lip.
-    vec2 local=vec2(u+.042*eddy.r+bend,d-4.91*uTime);
-    local.y+=bank*(1.-slide)*(.57*swirl+.38*sin(7.*u-3.*uTime));
-    vec4 froth=texture2D(grain,local*vec2(.86,.146)+.034*strands);
-    float lace=(1.-smoothstep(.027,.228,froth.b))*smoothstep(.39,.64,froth.a);
-    float boil=.64*impact+.46*(1.-slide)+.35*(1.-veil);
-    float white=.28*eddy.r+.22*strands.r+.17*strands.g+.17*strip+.16*froth.r+.128*impact;
-    white+=boil*(.236*lace+.241*(froth.g-.5));
-    if(abs(u)>.71&&slide>.62&&strip<.16&&eddy.r<.395)discard;
-    vec3 deep=mix(vec3(.056,.353,.418),vec3(.165,.576,.67),slide);
-    vec3 aqua=mix(deep,vec3(.54,.893,.865),.154+.41*eddy.g+.13*veil);
-    vec4 churn=texture2D(grain,vec2(u*.59,d*.154-.156*uTime)+.057*eddy);
-    float fleck=(1.-smoothstep(.012,.20,churn.b))*smoothstep(.24,.63,churn.a);
-    float shallows=(1.-slide)*(1.-impact);
-    aqua=mix(aqua,vec3(.067,.352,.344),shallows*(.28+.32*bank));
-    aqua+=vec3(.162,.244,.154)*shallows*smoothstep(.32,.61,churn.g);
-    float foam=smoothstep(.52,.84,white)+.27*smoothstep(.58,.73,strands.r);
-    foam+=fleck*(.14+.57*impact+.32*bank)+.29*impact*smoothstep(.35,.66,churn.g);
-    foam+=.61*bank*(1.-slide)*smoothstep(.28,.62,eddy.y);
-    result=mix(aqua,vec3(.921,.991,.949),clamp(foam+.15*impact+.11*(1.-veil),0.,1.));
-    result+=vec3(.096,.075,.057)*smoothstep(.46,.69,strip);
-    result=mix(result,vec3(.886,.985,.978),clamp(boil*lace*.76,0.,.76));
-    result+=vec3(.25,.234,.164)*shallows*smoothstep(.49,.76,froth.a)*smoothstep(.56,.77,eddy.g);
-    result*=.82+.23*froth.r+.087*froth.g;
-    result*=mix(vec3(.67,.816,.93),vec3(1.),.31+.69*shade);
-    result*=mix(vec3(1.),vec3(1.063,.808,.725),evening);
-  }
+`,bounce=`
   // Warm bounce under the rafters, independent of the outdoor shadow map.
   if(P.z>6.5&&P.z<12.6&&P.x< -14.){
     vec3 q=P-(P.x> -30.?${shopSpace[0]}:${shopSpace[1]});
@@ -615,8 +390,255 @@ void main(){
     result+=vec3(.26,.34,.38)*pow(1.-abs(v.y),3.);
     result*=1.-.31*evening;
   }
+`,finishSurface=`
   gl_FragColor=vec4(haze(result,P),1.);
-}`);
+}`;
+const props=`
+  if(kind>15.5&&kind<16.5){
+    vec2 bark=vec2(P.x*.76+P.z*.58,P.y*.134);
+    vec4 furrow=texture2D(grain,bark*.56+.061*marks.rg);
+    float crack=1.-smoothstep(.026,.168,furrow.b);
+    float lip=smoothstep(.14,.19,furrow.b)*(1.-smoothstep(.2,.3,furrow.b));
+    base*=.76+.31*furrow.g+.21*fine-.32*crack+.136*lip;
+    float moss=smoothstep(.4,.76,.51*marks.r+.32*fine+.31*n.z+.21*n.y);
+    base=mix(base,vec3(.316,.418,.126)*(.69+.58*furrow.a),moss*.83);
+  }else if(kind>13.5&&kind<14.5){
+    vec2 plane=vec2(.73*P.x-.54*P.z,P.y+.19*P.z+.11*P.x);
+    vec4 fracture=texture2D(grain,plane*vec2(.081,.154)+.043*marks.rg);
+    float distanceK=1.-smoothstep(18.,82.,length(P-cameraPosition));
+    float vein=1.-smoothstep(.018,.129,fracture.b);
+    float layers=fract(plane.y*1.87+.38*marks.r+.155*fine);
+    base*=.73+.34*fracture.a+.22*fine+.18*marks.g;
+    base*=1.+distanceK*(.124*smoothstep(.86,.94,layers)-.33*vein+.116*smoothstep(.09,.17,fracture.b));
+    float moss=smoothstep(.51,.71,.45*marks.r+.28*fine+.38*n.y+.09*fracture.a);
+    vec3 lichen=mix(vec3(.21,.338,.155),vec3(.68,.742,.287),marks.g);
+    base=mix(base,lichen,moss*.84);
+    base*=.66+.34*smoothstep(.14,1.23,P.y+.39*marks.r);
+    n=normalize(n+vec3(marks.r-.5,fracture.a-.53,marks.g-.5)*.23);
+  }else if(kind<.5){
+    // Worn stone. Broad strata get broken edges, lichen catches on ledges.
+    float strata=fract(P.y*.68+.57*marks.r+.09*fine);
+    base*=.826+.172*marks.g+.127*fine+.072*smoothstep(.38,.41,strata);
+  }else if(kind<2.5){
+    // Cut a sightline through foliage when the orbit camera enters a crown.
+    vec3 toHero=heroPos+vec3(0.,1.2,0.)-cameraPosition;
+    float along=clamp(dot(P-cameraPosition,toHero)/max(.001,dot(toHero,toHero)),0.,1.);
+    #ifdef CUT_CROWN
+    if(distance(P,cameraPosition+along*toHero)<mix(.73,1.06,along))discard;
+    #endif
+    vec2 twig=vec2(.68*P.x-.72*P.z,P.y+.3*P.x+.34*P.z);
+    float leaf=texture2D(grain,twig*.289+.052*marks.rg).r;
+    float fleck=smoothstep(.463,.551,leaf*.73+.27*fine);
+    base*=.71+.24*marks.g+.32*fleck;
+    base+=vec3(.12,.132,.043)*smoothstep(.58,.69,fine)*fleck;
+    base+=vec3(.14,.114,.016)*fleck*max(.0,n.y);
+    n=normalize(n+vec3(.5-leaf,.45,.5-marks.g)*.67);
+    shade=.39+.61*shade;
+  }
+  else if(kind>5.5&&kind<6.5){
+    // Offset rows, darkened overlaps and a narrow sunlit bevel on each tile.
+    vec2 tile=vec2(abs(n.x)>.51?P.z:P.x,P.y)*vec2(3.24,4.1);
+    tile.x+=.5*mod(floor(tile.y),2.);
+    vec2 cell=fract(tile);
+    float grout=1.-smoothstep(.016,.054,min(cell.x,1.-cell.x));
+    float seam=cell.y-.132*pow(abs(cell.x*2.-1.),2.);
+    float g=texture2D(grain,floor(tile)/29.).g;
+    float detail=.78+.12*cell.y+.33*g-.17*grout-.26*(1.-smoothstep(-.01,.074,seam))+.17*step(.849,cell.y);
+    float belly=1.-abs(2.*cell.x-1.);
+    detail+=.165*belly-.094*smoothstep(.79,.911,cell.x)+.094*smoothstep(.54,.697,marks.r);
+    base*=mix(detail,1.,smoothstep(13.,45.,length(cameraPosition-P)))+marks.g*.123-.061;
+  }else if(kind>6.5&&kind<7.5){
+    float age=smoothstep(.28,.76,.44*marks.r+.41*marks.g+.15*fine);
+    float bloom=smoothstep(.32,.59,.56*fine+.51*marks.g);
+    base*=vec3(.992,.936,.848)*(.819+.156*age+.104*fine+.059*bloom);
+  }else if(kind>7.5&&kind<8.5){
+    float wood=texture2D(grain,vec2((P.x+P.z)*1.35,P.y*.133+.036*marks.g)).g;
+    base*=.703+.27*wood+.148*fine+.119*step(.59,wood);
+  }else if(kind>8.5&&kind<9.5){
+    vec2 tile=vec2(P.x+P.z,P.y)*vec2(1.53,3.29)+.086*vec2(fine,marks.r);
+    tile.x+=.5*mod(floor(tile.y),2.);
+    vec2 border=abs(fract(tile)-.5);
+    float edge=smoothstep(.411,.486,max(border.x,border.y));
+    base*=.649+.464*texture2D(grain,floor(tile)/19.).r+.23*fine-.352*edge+.14*smoothstep(.81,.882,fract(tile.y));
+  }else if(kind>16.5&&kind<17.5){
+    base*=.891+.139*fine+.096*marks.r;
+  }
+  vec3 result=light(base,n,P,shade);
+`+damp+`
+  if(kind>1.5&&kind<2.5){
+    float through=pow(max(.0,dot(-v,sun)),3.);
+    result+=base*vec3(.79,.64,.15)*through*(.55+.45*fine);
+  }
+  if(kind>2.5&&kind<3.5){
+    float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
+    float edge=smoothstep(-.38,.48,dot(n,sun));
+    result+=mix(vec3(.12,.204,.264),vec3(.57,.415,.164),edge)*rim;
+    result+=base*vec3(.119,.141,.124)*max(0.,-n.y);
+    result=mix(result,result*vec3(.83,.87,1.04),.37*(1.-edge));
+  }
+  if(kind>19.5&&kind<22.5){
+    // Warm skylight on skin, clean pigment around the eyes and a broad
+    // blue-violet sheen across the swept hair. Never shade the pupils as metal.
+    float facing=clamp(dot(n,v),0.,1.);
+    float direct=smoothstep(-.43,.53,dot(n,sun))*shade;
+    float fill=.24+.76*direct;
+    if(kind<20.5){
+      vec3 cool=mix(vec3(.675,.554,.621),vec3(.865,.685,.613),.5+.5*n.y);
+      result=base*mix(cool,vec3(1.13,1.065,.949),fill);
+      result+=vec3(.175,.079,.054)*pow(1.-facing,3.);
+    }else if(kind<21.5){
+      result=base*(.832+.203*direct);
+    }else{
+      float shine=pow(max(dot(n,normalize(sun+v)),0.),9.);
+      result=base*(.69+.46*direct)+vec3(.097,.116,.172)*shine*shade;
+      result+=mix(vec3(.08,.154,.203),vec3(.51,.303,.152),direct)*pow(1.-facing,3.);
+    }
+    result*=mix(vec3(1.),vec3(1.045,.805,.746),evening);
+  }
+  if(kind>22.5&&kind<23.5){
+    float fold=smoothstep(-.21,.48,dot(n,sun))*shade;
+    result=base*mix(vec3(.603,.514,.594),vec3(1.095,1.047,.974),fold);
+    result+=vec3(.193,.103,.057)*pow(1.-clamp(dot(n,v),0.,1.),3.);
+    result*=mix(vec3(1.),vec3(1.,.76,.676),evening);
+  }
+  if(kind>3.5&&kind<4.5)result=base*(1.+.09*sin(3.5*uTime+P.y));
+  if(kind>11.5&&kind<12.5){
+    float u=clamp((abs(cloth.x)-.05)/2.78,0.,1.);
+    float v=(cloth.y+.76-.96*u*u)/(1.69-.88*u+.145*cos(18.8495*u));
+    float tooth=abs(fract(u*8.)-.5);
+    float quill=abs(v-.69+tooth*.62);
+    float ink=1.-smoothstep(.051,.07,quill);
+    vec3 trim=mix(vec3(1.,.929,.617),vec3(.043,.28,.318),step(.5,fract(u*4.)));
+    result=mix(result,mix(vec3(.026,.382,.446),vec3(.379,.935,.859),u+.1*marks.g),porcelain);
+    trim=mix(trim,vec3(1.,.939,.719),porcelain);
+    result=mix(result,trim,ink);
+    result=mix(result,vec3(.42,.151,.036),.75*(1.-smoothstep(.003,.02,abs(v-.848))));
+  }
+  if(kind>10.5&&kind<11.5)result=mix(result,base,.32);
+  if(kind>9.5&&kind<10.5){
+    vec3 reflection=reflect(-v,n);
+    float sky=smoothstep(-.38,.31,reflection.y+.39*(marks.g-.5));
+    vec3 glass=mix(vec3(.09,.213,.225),vec3(.365,.57,.633),sky);
+    float gleam=sin((P.y-.54*(P.x+P.z))*19.);
+    glass+=vec3(.056,.072,.078)*smoothstep(.66,.77,gleam)*sky;
+    result=mix(glass,base*vec3(1.28,1.064,.783)*(.85+.31*marks.r),.09+.9*evening);
+  }
+  if(kind>17.5&&kind<18.5){
+    result=mix(base*.91,vec3(1.3,.873,.376),evening)*(.935+.065*sin(71.*P.y));
+  }
+`+lantern+`
+  if(kind>16.5&&kind<17.5||kind>18.9&&kind<19.5){
+    result=mix(result,base,.24*(1.-weather.x));
+  }
+`;
+shader('solid',surfaceV,surfaceHead+props+bounce+finishSurface);
+shader('crown',surfaceV,'#define CUT_CROWN\n'+programs.solid.f);
+shader('soil',surfaceV,surfaceHead+`
+  {
+    float lush=marks.r*.61+.29*marks.g+.1*fine;
+    base*=.72+.38*lush+.168*smoothstep(.5,.52,lush);
+    vec2 wall=vec2(dot(P.xz,vec2(.74,.55)),P.y);
+    vec4 stratum=texture2D(grain,wall*vec2(.03,.074)+.034*marks.rg);
+    float rock=stratum.r;
+    float seam=fract(P.y*.42+.22*rock+.083*marks.g+.045*wall.x);
+    float cut=texture2D(grain,wall*vec2(.19,.035)+.067*rock).g;
+    float ridge=1.-smoothstep(.029,.17,stratum.b);
+    vec3 cliff=mix(vec3(.218,.234,.275),vec3(.61,.509,.407),.36*stratum.a+.64*rock);
+    cliff*=.83+.38*cut+.112*smoothstep(.69,.75,seam)-.157*ridge;
+    float growth=smoothstep(.53,.712,.45*rock+.23*marks.r+.16*fine+.188*n.y);
+    cliff=mix(cliff,vec3(.32,.428,.145)*(.68+.54*marks.g),growth);
+    float slope=n.y+.24*(lush-.52)+.16*(stratum.a-.5);
+    base=mix(cliff,base,smoothstep(.498,.802,slope));
+    float beach=P.y+.27*(lush-.5);
+    vec3 grit=mix(vec3(.36,.317,.253),vec3(.867,.74,.461),smoothstep(.06,.39,beach));
+    base=mix(grit*(.72+.3*fine+.19*marks.r),base,smoothstep(.19,.97,beach+.31*(.65-slope)));
+    shade*=travellerLight(P);
+    vec4 field=texture2D(fieldMap,P.xz/384.+.5);
+    float grassland=smoothstep(.65,.92,n.y)*smoothstep(.66,1.36,P.y)*(1.-field.g);
+    float needles=smoothstep(.32,.83,field.a+.34*(marks.g-.53)+.24*(fine-.5));
+    vec3 mulch=mix(vec3(.181,.274,.149),vec3(.531,.328,.125),smoothstep(.36,.72,lush));
+    base=mix(base,mulch*(.68+.57*fine),needles*grassland*.91);
+    float edge=smoothstep(.1,.82,field.a);
+    base*=1.-.194*edge;
+    float windGlow=front(P.xz).y*grassland*(1.-field.a)*(1.-weather.x);
+    base+=vec3(.198,.192,.091)*windGlow*(.25+.75*shade)*(.77+.41*marks.g);
+    float trail=field.b*smoothstep(.0,.42,marks.r+.19*field.b);
+    base=mix(base,vec3(.694,.527,.341)*(.65+.46*fine+.28*marks.r),trail);
+    float lane=texture2D(laneMap,.5+P.xz*(3./512.)).r;
+    if(lane>.014){
+      vec2 paver=P.xz*vec2(1.58,2.41)+.146*marks.rg+.039*fine;
+      paver.x+=.5*mod(floor(paver.y),2.);
+      vec2 uvStone=abs(fract(paver)-.5);
+      float bevel=max(uvStone.x,uvStone.y)+.21*min(uvStone.x,uvStone.y)*min(uvStone.x,uvStone.y);
+      float mixK=textureLod(grain,floor(paver)/38.,.0).g;
+      vec3 cobble=mix(vec3(.42,.364,.317),vec3(.828,.745,.59),mixK);
+      float seam=smoothstep(.433,.5,bevel);
+      cobble*=.81+.24*marks.r+.21*fine+.13*smoothstep(.316,.446,bevel)-.47*seam;
+      float fill=smoothstep(.12,.81,lane+.25*(mixK-.5)+.16*(fine-.5));
+      base=mix(base,cobble,fill*smoothstep(.45,.87,n.y));
+    }
+    float chip=(1.-smoothstep(.14,.25,marks.a))*smoothstep(.06,.21,marks.b);
+    base=mix(base,base*vec3(.74,.758,.741),chip*(.37+.47*trail));
+    base*=1.-.8*field.r;
+    base*=.74+.26*smoothstep(.0,.39,distance(P.xz,heroPos.xz));
+  }
+  vec3 result=light(base,n,P,shade);
+  if(kind>.5&&kind<1.5&&P.y<.57){
+    // Damp sand holds a reflection above the latest run-up.
+    float reach=.166+.14*marks.g+.057*sin(1.87*uTime-.84*P.x+.51*P.z);
+    float film=1.-smoothstep(.03,reach,P.y+.047*(fine-.5));
+    float grazing=pow(1.-clamp(dot(v,n),0.,1.),3.);
+    result=mix(result,result*.74+airTint()*(.056+.31*grazing),film);
+    result+=vec3(.24,.225,.19)*shade*film*smoothstep(.63,.82,fine);
+  }
+`+damp+lantern+bounce+finishSurface);
+shader('rapids',surfaceV,surfaceHead+`
+  vec3 result=light(base,n,P,shade);
+  if(kind>4.5&&kind<5.5){
+    // Travel is distance along the water, including the falling sheets.
+    float u=hue.r,d=hue.g,impact=hue.b;
+    float slide=1.-abs(n.y);
+    float bank=smoothstep(.44,1.,abs(u));
+    float bend=.018*sin(21.*u+2.4*d-6.*uTime);
+    // Slow water curls back along the bank. Oscillating offsets keep
+    // the shape coherent through a long session and across the next lip.
+    float swirl=sin(d*2.74-uTime*2.1+u*4.);
+    bend+=.064*swirl*bank*(1.-slide);
+    vec2 flow=vec2(u*.286+bend*.32,d*.035-uTime*.172);
+    vec2 eddy=texture2D(grain,flow*.66).rg;
+    vec2 strands=texture2D(grain,flow*vec2(2.52,.86)+.012*eddy).rg;
+    float veil=1.-smoothstep(.74,1.03,abs(u)+.11*eddy.y);
+    if(veil<.04+(.06+.29*slide)*strands.g)discard;
+    float strip=texture2D(grain,vec2(.43*u,.016*d-.078*uTime)+.018*eddy).g;
+    // The shallow reaches break into short cells. Vertical flow stretches
+    // the cells into streaks. Advection remains continuous across the lip.
+    vec2 local=vec2(u+.042*eddy.r+bend,d-4.91*uTime);
+    local.y+=bank*(1.-slide)*(.57*swirl+.38*sin(7.*u-3.*uTime));
+    vec4 froth=texture2D(grain,local*vec2(.86,.146)+.034*strands);
+    float lace=(1.-smoothstep(.027,.228,froth.b))*smoothstep(.39,.64,froth.a);
+    float boil=.64*impact+.46*(1.-slide)+.35*(1.-veil);
+    float white=.28*eddy.r+.22*strands.r+.17*strands.g+.17*strip+.16*froth.r+.128*impact;
+    white+=boil*(.236*lace+.241*(froth.g-.5));
+    if(abs(u)>.71&&slide>.62&&strip<.16&&eddy.r<.395)discard;
+    vec3 deep=mix(vec3(.056,.353,.418),vec3(.165,.576,.67),slide);
+    vec3 aqua=mix(deep,vec3(.54,.893,.865),.154+.41*eddy.g+.13*veil);
+    vec4 churn=texture2D(grain,vec2(u*.59,d*.154-.156*uTime)+.057*eddy);
+    float fleck=(1.-smoothstep(.012,.20,churn.b))*smoothstep(.24,.63,churn.a);
+    float shallows=(1.-slide)*(1.-impact);
+    aqua=mix(aqua,vec3(.067,.352,.344),shallows*(.28+.32*bank));
+    aqua+=vec3(.162,.244,.154)*shallows*smoothstep(.32,.61,churn.g);
+    float foam=smoothstep(.52,.84,white)+.27*smoothstep(.58,.73,strands.r);
+    foam+=fleck*(.14+.57*impact+.32*bank)+.29*impact*smoothstep(.35,.66,churn.g);
+    foam+=.61*bank*(1.-slide)*smoothstep(.28,.62,eddy.y);
+    result=mix(aqua,vec3(.921,.991,.949),clamp(foam+.15*impact+.11*(1.-veil),0.,1.));
+    result+=vec3(.096,.075,.057)*smoothstep(.46,.69,strip);
+    result=mix(result,vec3(.886,.985,.978),clamp(boil*lace*.76,0.,.76));
+    result+=vec3(.25,.234,.164)*shallows*smoothstep(.49,.76,froth.a)*smoothstep(.56,.77,eddy.g);
+    result*=.82+.23*froth.r+.087*froth.g;
+    result*=mix(vec3(.67,.816,.93),vec3(1.),.31+.69*shade);
+    result*=mix(vec3(1.),vec3(1.063,.808,.725),evening);
+  }
+`+bounce+finishSurface);
 shader('understory',common+pressure+`
 attribute vec4 paint;
 uniform sampler2D landMap;

@@ -6,17 +6,21 @@ const sstepGL=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 function sequence(seed){return ()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}}
 const rand=sequence(77123);
 const color=c=>Array.isArray(c)?c:[(c>>16)/255,(c>>8&255)/255,(c&255)/255];
-const tint=(c,v)=>color(c).map(x=>x*v);
-const blend=(a,b,t)=>color(a).map((x,i)=>mix(x,color(b)[i],t));
+const tint=(c,v)=>{const a=color(c);return [a[0]*v,a[1]*v,a[2]*v]};
+const blend=(a,b,t)=>{a=color(a);b=color(b);return [mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)]};
 const uniforms={porcelain:{value:0},fieldMap:{value:null},mirrorMap:{value:null},mirrorVP:{value:new THREE.Matrix4()},wakeDir:{value:new V()},uTime:{value:0},evening:{value:0},heroPos:{value:new V()},
   landMap:{value:null},grain:{value:null},shadowTex:{value:null},sunMatrix:{value:new THREE.Matrix4()}};
 function material(id,extra={}){
   const p=programs[id];
   return new THREE.ShaderMaterial({vertexShader:p.v,fragmentShader:p.f,uniforms,side:THREE.DoubleSide,...extra});
 }
-const solid=material('solid');
+const solid=material('solid'),crown=material('crown');
 function object(scene,geo,mat=solid){
-  const m=new THREE.Mesh(geo,mat); scene.add(m); return m;
+  if(mat===solid&&geo.attributes.paint){
+    const a=geo.attributes.paint.array;
+    for(let i=3;i<a.length;i+=4)if(a[i]>1.5&&a[i]<2.5){mat=crown;break}
+  }
+  const m=new THREE.Mesh(geo,mat);scene.add(m);return m;
 }
 function texture(bytes,size,repeat=false){
   const a=new THREE.DataTexture(bytes,size,size,THREE.RGBAFormat);
@@ -47,7 +51,10 @@ function clouds(){
 function batch(){
   const xyz=[],rgb=[],idx=[];
   function point(x,y,z,c,kind=0){
-    xyz.push(x,y,z);rgb.push(...color(c),kind);return xyz.length/3-1;
+    xyz.push(x,y,z);
+    if(typeof c==='number')rgb.push((c>>16)/255,(c>>8&255)/255,(c&255)/255,kind);
+    else rgb.push(c[0],c[1],c[2],kind);
+    return xyz.length/3-1;
   }
   function flexFrom(start,ground,h){
     for(let i=start;i<xyz.length/3;i++){
@@ -144,7 +151,10 @@ const grid=385,heights=new Float32Array(grid**2);
 const cottages=[shopSites[0],[-26,4,2.13],[-32,12,2.9],[-37,24,3.8],[-21,21,2.7],shopSites[1],
   [39,-13,8.45],[52,-8,12.9],[68,-12,20.83]];
 function terrain(x,z){
-  const hill=(cx,cz,w,d,p=2)=>exp(-Math.pow(hypot((x-cx)/w,(z-cz)/d),p));
+  const hill=(cx,cz,w,d,p=2)=>{
+    const u=(x-cx)/w,v=(z-cz)/d,q=u*u+v*v;
+    return exp(-(p===2?q:p===4?q*q:p===3?q*Math.sqrt(q):q*q*Math.sqrt(q)));
+  };
   const n=sin(x*.097+z*.065)+.74*cos(z*.16-x*.054)+.56*sin(x*.22)*cos(z*.187);
   const rough=.42*sin(z*.46+x*.31)+.22*sin(x*.81-z*.38)+.17*cos(x*.68+z*.735);
   let h=3.9+2.3*n+rough;
@@ -161,7 +171,7 @@ function terrain(x,z){
   h-=32*sstepGL(108,158,hypot(x,z*.93)+5*n);
   h+=37*hill(145,-72,18,25,4)+41*hill(-137,-89,24,17,4);
   h=mix(h,24.05+.027*(z-54),1-sstepGL(4,13,hypot(x,z-54)));
-  for(const site of [...sites,summit]){
+  for(const site of goals){
     const y=site===summit?24:site===sites[0]?6.8:site===sites[1]?15:19;
     h=mix(h,y,1-sstepGL(4,12,hypot(x-site.x,z-site.z)));
   }
@@ -188,7 +198,12 @@ function road(x,z){
   return min(trail,village);
 }
 function land(scene){
-  const map=new Uint8Array(grid*grid*4),g=batch();
+  const count=grid*grid,map=new Uint8Array(count*4),g=new THREE.BufferGeometry();
+  const xyz=new Float32Array(count*3),paint=new Float32Array(count*4);
+  const idx=new Uint32Array((grid-1)**2*6);
+  let n=0;
+  const summer=color(0x42864d),straw=color(0xa6bf45),peak=color(0x235e52),pine=color(0x739c51);
+  const path=color(0xc8a46a),amber=color(0xd98a3b);
   for(let j=0;j<grid;j++)for(let i=0;i<grid;i++)heights[j*grid+i]=riverbed(i-192,j-192,terrain(i-192,j-192));
   for(let j=0;j<grid;j++)for(let i=0;i<grid;i++){
     const at=j*grid+i,x=i-192,z=j-192,h=heights[at];
@@ -197,17 +212,30 @@ function land(scene){
     const verge=sstepGL(.26,1.23,road(x,z)+.23*sin(z*2.6));
     const rust=sstepGL(28,60,x)*(1-sstepGL(9,43,z));
     const high=sstepGL(11,25,h)*(1-sstepGL(-54,-12,z));
-    const lush=blend(blend(0x42864d,0xa6bf45,dry),blend(0x235e52,0x739c51,dry),high*.79);
-    const c=blend(0xc8a46a,blend(lush,0xd98a3b,rust*.76),verge);
-    g.point(x,h,z,tint(c,.96+.049*sin(x*5+z)),1);
+    const shade=.96+.049*sin(x*5+z);
+    xyz[3*at]=x;xyz[3*at+1]=h;xyz[3*at+2]=z;
+    for(let k=0;k<3;k++){
+      const lush=mix(mix(summer[k],straw[k],dry),mix(peak[k],pine[k],dry),high*.79);
+      paint[4*at+k]=mix(path[k],mix(lush,amber[k],rust*.76),verge)*shade;
+    }
+    paint[4*at+3]=1;
     // The water is opaque. Keep the first band below the shore for accurate normals.
     if(i>0&&j>0&&!breach(x,z)&&max(h,heights[at-grid-1],heights[at-1],heights[at-grid])>-1.8)
-      g.quad(at-grid-1,at-1,at,at-grid);
+    {
+      idx[n++]=at-grid-1;idx[n++]=at-1;idx[n++]=at;
+      idx[n++]=at-grid-1;idx[n++]=at;idx[n++]=at-grid;
+    }
     const y=(h+32)*255/128;
-    map.set([floor(y),Math.round(255*(y%1)),255*verge*(1-sstepGL(.58,1.51,slope))*sstepGL(.27,1,h),255*clamp(dry+.37*rust,0,1)],4*at);
+    map[4*at]=floor(y);map[4*at+1]=Math.round(255*(y%1));
+    map[4*at+2]=255*verge*(1-sstepGL(.58,1.51,slope))*sstepGL(.27,1,h);
+    map[4*at+3]=255*clamp(dry+.37*rust,0,1);
   }
   uniforms.landMap.value=texture(map,grid);
-  return g.mesh(scene);
+  g.setAttribute('position',new THREE.BufferAttribute(xyz,3));
+  g.setAttribute('paint',new THREE.BufferAttribute(paint,4));
+  g.setIndex(new THREE.BufferAttribute(idx.subarray(0,n),1));
+  // Normals are computed once after the two portal aprons are cut.
+  return object(scene,g,material('soil'));
 }
 function meadow(scene){
   const g=new THREE.InstancedBufferGeometry();
@@ -505,9 +533,10 @@ function makeWorld(renderer,scene,save){
   const delve=rootCave(scene);
   const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops,grotto.shell,wind.tree,grove.bank,ridge.frame,delve.exterior,...hunts.map(h=>h.frame)]);
   const plane=new THREE.PlaneGeometry(960,960);plane.rotateX(-PI/2);
-  object(scene,plane,material('water'));
+  object(scene,plane,material('water')).renderOrder=3;
   const grass=meadow(scene),deer=herd(scene,woods.roots),brush=footfalls();
   const cascade=falls(scene),gulls=seabirds(scene),ducks=dabblers(scene);
+  cascade.material=material('rapids');
   const warrens=[
     warren(scene,-2.54,51.29,-6.73,52.31,[[0,0,1,0xe6a567],[-1.29,.69,.85,0xffefd0],[-1.13,-.63,.74,0x945537]]),
     warren(scene,-54.9,-30.36,-57.89,-31.07,[[0,0,1.07,0xc3afa2],[1,.45,.84,0xffedd8]]),
@@ -519,7 +548,8 @@ function makeWorld(renderer,scene,save){
   const chime=chimeWake(scene);moving.push(chime.update);
   makeField(woods.roots);
   const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade,grotto.shell,delve.exterior,hunts[2].frame]);
-  partition(scene,shops,64);
+  partition(scene,shops,64);partition(scene,gates,64);partition(scene,grotto.shell,64);
+  partition(scene,cascade,64);passSet(scene).meadow=grassList(grass);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
   return {delve,fair,hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
     delve.update(p,t);fair.update(p,t,dt);

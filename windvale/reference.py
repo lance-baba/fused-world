@@ -15,9 +15,13 @@ name='windvale-'+ref['version']
 flags=['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader',
        '--use-vulkan=swiftshader','--enable-features=Vulkan','--disable-gpu-watchdog']
 shots={
+    'opening':'',
     'slope':'wv.orbit(1.7,.12)',
     'market':'{const p=wv.world.people[0];wv.place({x:p.x,z:p.z-.86});wv.orbit(0,.06)}',
-    'reeds':'wv.place({x:11,z:3.5});wv.orbit(1.45,.18)'
+    'reeds':'wv.place({x:11,z:3.5});wv.orbit(1.45,.18)',
+    'water':'wv.place({x:4,z:-31.6});wv.orbit(0,.16)',
+    'west':'wv.place({x:-113,z:35.4});wv.orbit(Math.PI/2,.084)',
+    'rain':'wv.place({x:0,z:50.4});wv.orbit(.25,.16);document.getElementById("rain").click();wv.world.climate.update(6,1)'
 }
 def capture(browser,url):
     page=browser.new_page(viewport={'width':393,'height':852},has_touch=True)

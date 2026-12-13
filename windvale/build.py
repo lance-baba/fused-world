@@ -1,12 +1,12 @@
 """Windvale only. Build into docs/windvale without rebuilding the parent release."""
-import lzma,gzip,base64,json,subprocess,shutil,tempfile,sys,os,zipfile,io
+import re,lzma,gzip,base64,json,subprocess,shutil,tempfile,sys,os,zipfile,io
 from pathlib import Path
-import guard, pages
+import guard, pages, hashlib
 
 here=Path(__file__).resolve().parent
 base=here.parent
 out=base/'docs/windvale'
-engine=[base/'src'/f for f in ['three.js','gpu.js','sound.js']]
+engine=[base/'src'/f for f in ['three.js','sound.js']]
 q=json.loads((here/'quality.json').read_text())
 version=q['version']
 local=guard.manifest(here,q)
@@ -39,7 +39,21 @@ def archive(files):
             z.writestr(zi,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=8)
     return stream.getvalue()
 if '--gpu' in sys.argv:compile_gpu()
-code='const FW_WGSL='+ (here/'bank.json').read_text()+';\n'
+def pack(bank):
+    # Keep only one copy of each WGSL function. Naga temporary numbers
+    # are local to each function and vary between otherwise equal bodies.
+    pool={}
+    def parts(text):
+        out=[]
+        for body in re.split(r'(?=^fn )',text,flags=re.M):
+            names={}
+            body=re.sub(r'\b_e\d+\b',lambda m:'_e'+str(names.setdefault(m[0],len(names))),body)
+            out.append(pool.setdefault(body,len(pool)))
+        return out
+    data=json.loads(bank.read_text())
+    for row in data.values():row[-2:]=[parts(x) for x in row[-2:]]
+    return '((p,d)=>{for(const a of Object.values(d))for(const i of [5,6])a[i]=a[i].map(k=>p[k]).join("");return d})('+json.dumps(list(pool),separators=(',',':'))+','+json.dumps(data,separators=(',',':'))+')'
+code='const FW_WGSL='+pack(bank)+';\n'
 # Remove leading tabs from the bundled, pinned Three distribution.
 # Preserve its licence and multiline literals. Source ZIP stays untouched.
 def bundle(p):
@@ -58,14 +72,18 @@ def bundle(p):
         chunks[i]='\n'.join(lines)
     return chr(96).join(chunks)
 code+='\n'.join(bundle(p) for p in engine)
-code+='\n;(()=>{\n'+'\n'.join(p.read_text() for p in local)+'\n})();'
+def runtime(p):
+    text=p.read_text()
+    if p.name=='shaders.js':return text
+    return re.sub(r'^[ \t]*//[^\n]*','',text,flags=re.M)
+code+='\n;(()=>{\n'+'\n'.join(runtime(p) for p in local)+'\n})();'
 if checking:guard.materials(here,code)
 payload=base64.b64encode(gzip.compress(code.encode(),compresslevel=9,mtime=0))
 html=(here/'shell.html').read_bytes().replace(b'@@PAYLOAD@@',payload).replace(b'@@VERSION@@',version.encode())
 readme=(here/'README.md').read_bytes()
 guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
 files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
-                                   'shell.html','README.md','check.py','capture.py','reference.py')]
+                                   'shell.html','README.md','check.py','capture.py','reference.py','measure.py','phone.html','performance.json')]
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 offline=archive([(f'windvale-{version}.html',html),('README.md',readme)])
 source=archive((str(p.relative_to(base))+'.xz',lzma.compress(p.read_bytes()))
@@ -73,7 +91,20 @@ source=archive((str(p.relative_to(base))+'.xz',lzma.compress(p.read_bytes()))
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')
 products={'index.html':html,f'windvale-{version}.zip':offline,f'source-{version}.zip':source}
-products.update(pages.publish(q,(here/'STANDARD.md').read_text()))
+prev=q['reference']['version']
+old=out/f'windvale-{prev}.zip'
+digest=q['reference']['sha256']
+if old.exists():
+    with zipfile.ZipFile(old) as z:
+        guard.require(hashlib.sha256(z.read(f'windvale-{prev}.html')).hexdigest()==digest,'reference hash')
+versions=[[prev,digest],[version,hashlib.sha256(html).hexdigest()]]
+phone=(here/'phone.html').read_text().replace('@@VERSIONS@@',json.dumps(versions))
+if checking:subprocess.run(['node','--check','-'],input=phone.split('<script>')[1].split('</script>')[0].encode(),check=True)
+report=(here/'performance.json').read_bytes()
+stats=pages.results(json.loads(report),versions)
+if '--public' in sys.argv:guard.require('待复测' not in stats,'Run measure.py --record for the current pair')
+if '待复测' not in stats:products['measure-'+version.replace('.','')+'.json']=report
+products.update(pages.publish(q,(here/'STANDARD.md').read_text(),phone,stats))
 if not checking:out.mkdir(parents=True,exist_ok=True)
 for name,data in products.items():
     if checking:guard.require((out/name).read_bytes()==data,'stale output: '+name)

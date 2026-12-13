@@ -41,6 +41,9 @@ function message(t){label('notice',t);notice=3;el('notice').hidden=false}
 function resize(){
   camera.aspect=innerWidth/innerHeight;
   camera.fov=camera.aspect<.8?61:54;camera.updateProjectionMatrix();
+  if(sample){
+    sample=null;report='分辨率改变，请重新测帧';label('testResult',report);label('measure','测帧 · 60 秒');
+  }
   renderer.setPixelRatio(min(1.65,devicePixelRatio,1720/max(innerWidth,innerHeight))*(photo?1:scale));
   renderer.setSize(innerWidth,innerHeight);
   if(photo){if(!photo.manual)preset(photo.lens);else reframe()}
@@ -403,7 +406,7 @@ function photoView(){
   camera.updateProjectionMatrix();
   traveller.mesh.visible=!photo.subject;wing.mesh.visible=!photo.subject&&s.glide;
   world.reflect(camera,s.time,1);
-  renderer.render(scene,camera);
+  renderView(renderer,scene,camera,world.grass);
 }
 function reframe(){
   if(!photo||photo.queued)return;
@@ -548,31 +551,80 @@ function frame(dt){
   if(cavern)camera.layers.set(3);
   else if(indoors)camera.layers.set(room.layer);
   else world.reflect(camera,s.time,scale);
-  renderer.render(scene,camera);
+  renderView(renderer,scene,camera,world.grass);
   if(indoors||cavern)camera.layers.set(0);
   hud();
   sound.update(camera.position,weather,false,s);world.wind.listen(s,camera);
 }
+// Limit the number of frames in flight independently of resolution. Keep
+// sampling input at display rate. Never queue a backlog behind a slow GPU.
+function frameClock(){
+  let due=0,lastInput=0,rate=0,pending=0;
+  return {
+    automatic:true,
+    wake(t){lastInput=t;due=0},
+    accept(t,active,testing){
+      if(active)lastInput=t;
+      const hz=testing||!this.automatic?0:t-lastInput>=4000?30:60;
+      if(rate!==hz){due=0;rate=hz}
+      if(pending>=2||t+.65<due)return false;
+      const span=hz?1000/hz:0;
+      due=(due&&t-due<span?due:t)+span;
+      return true;
+    },
+    submitted(queue){
+      if(!queue)return;
+      pending++;
+      const complete=()=>pending--;
+      queue.onSubmittedWorkDone().then(complete,complete);
+    },
+    get resting(){return rate===30}
+  };
+}
+const clock=frameClock();
+let sample=null,report='';
+function benchmarkTick(dt){
+  if(!sample)return;
+  const ms=dt*1000;
+  if(sample.warmup>0){sample.warmup-=ms;return}
+  sample.times.push(ms);sample.duration+=ms;
+  if(sample.duration<60000)return;
+  const {times,duration}=sample;
+  times.sort((a,b)=>a-b);
+  const median=1000/times[floor(times.length*.5)],p99=times[floor(times.length*.99)];
+  report='60 秒 · 平均 '+(1000*times.length/duration).toFixed(1)+' fps · 中位 '+median.toFixed(1)+
+    ' fps · P99 '+p99.toFixed(1)+' ms · '+canvas.width+' × '+canvas.height;
+  sample=null;clock.wake(performance.now());
+  label('testResult',report);label('measure','测帧 · 60 秒');
+  message('测帧结束 · 在设置中查看');
+}
 function loop(t){
-  const dt=(t-last)/1000;last=t;
-  if(!paused&&!document.hidden){
-    frame(clamp(dt,.001,.067));steps++;elapsed+=dt;
-    if(elapsed>2){
-      fps=steps/elapsed;steps=elapsed=0;
-      if(auto){
-        const next=clamp(scale+(fps<27?-.12:fps>51?.05:0),.52,1);
-        if(next!==scale){scale=next;resize()}
-        if(fps<23&&scale<.53)low++;else low=0;
-        if(low===4&&renderer.isWebGPU)message('帧率偏低 · 可在设置中切换 WebGL2');
-      }
+  if(paused||document.hidden){requestAnimationFrame(loop);return}
+  const active=keys.size||look.size||padID!==null||s.air||s.vault||s.draft||pace||ridgeWalk||visit||s.motion>.12;
+  if(!clock.accept(t,active,!!sample)){requestAnimationFrame(loop);return}
+  const dt=(t-last)/1000;
+  if(dt<=0){requestAnimationFrame(loop);return}
+  last=t;
+  frame(clamp(dt,.001,.067));
+  clock.submitted(renderer.device?.queue);
+  requestAnimationFrame(loop);
+  if(sample){benchmarkTick(dt);return}
+  steps++;elapsed+=dt;
+  if(elapsed>2){
+    fps=steps/elapsed;steps=elapsed=0;
+    if(auto){
+      const next=clamp(scale+(fps<27?-.12:fps>51?.05:0),.52,1);
+      if(next!==scale){scale=next;resize()}
+      if(fps<23&&scale<.53)low++;else low=0;
+      if(low===4&&renderer.isWebGPU)message('帧率偏低 · 可在设置中切换 WebGL2');
     }
   }
-  requestAnimationFrame(loop);
 }
 async function start(){
   const args=new URLSearchParams(location.search);
   const compat=args.get('backend')==='webgl2';
   renderer=compat?new THREE.WebGLRenderer({canvas,antialias:true,alpha:false}):await makeGPU(canvas,problem);
+  const prepared=renderer.prepare?.(['solid','soil','crown','water','grass','leaves','understory']);
   resize();window.addEventListener('resize',resize);
   world=makeWorld(renderer,scene,save);
   traveller=makeTraveller(scene,(x,z)=>surface(x,z,s.y));wing=makeWing(scene);sound=createSoundscape();
@@ -583,12 +635,13 @@ async function start(){
   else if(/^[123]$/.test(args.get('seek')))expedition(Number(args.get('seek'))-1);
   else if(['bread','tea'].includes(args.get('shop')))visitShop(args.get('shop')==='tea'?1:0);
   else if(args.get('ridge')==='1')enterRidge();else if(args.get('wind')==='1'&&save.echo===7)toCourt();else if(args.get('trail')==='1'||args.get('wind')==='1')enterTrail();else place(spawn);
+  await prepared;
   controls();traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
-  if(args.has('inspect'))window.wv={bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  if(args.has('inspect'))window.wv={frameClock,benchmarkTick,draw(full=false){renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
-  else{last=performance.now();requestAnimationFrame(loop)}
+  else{last=performance.now();clock.wake(last);clock.submitted(renderer.device?.queue);requestAnimationFrame(loop)}
 }
 function ringBell(i){
   const ctx=sound.context;
@@ -671,7 +724,14 @@ function controls(){
     padID=null;stick();look.clear();keys.clear();sprint=false;run.classList.remove('held');
   }
   window.addEventListener('blur',release);
-  document.addEventListener('visibilitychange',release);
+  function resumeClock(){
+    last=performance.now();clock.wake(last);steps=elapsed=0;
+  }
+  document.addEventListener('visibilitychange',()=>{release();resumeClock()});
+  for(const key of ['pointerdown','wheel','keydown'])window.addEventListener(key,()=>{
+    if(clock.resting)steps=elapsed=0;
+    clock.wake(performance.now());
+  },{passive:true,capture:true});
   pad.onpointerdown=e=>{
     if(padID!==null)return;
     padID=e.pointerId;pad.setPointerCapture(padID);pad.onpointermove(e);
@@ -711,7 +771,7 @@ function controls(){
   canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>look.delete(e.pointerId);
   canvas.onwheel=e=>{if(photo)magnify(exp(e.deltaY*.0017));else zoom=clamp(zoom+e.deltaY*.006,3,11);e.preventDefault()};
   function close(){
-    panel.hidden=true;paused=false;release();last=performance.now();label('reset','重新启程');
+    panel.hidden=true;paused=false;release();resumeClock();label('reset','重新启程');
     document.activeElement?.blur();
   }
   function open(tab){
@@ -766,6 +826,7 @@ function controls(){
         };
       });
     }else if(tab==='config'){
+      buttonText();
       label('device',(renderer.isWebGPU?'WebGPU':'WebGL2')+'　'+(fps?Math.round(fps)+' fps　':'')+canvas.width+' × '+canvas.height);
       label('backend','切换到 '+(renderer.isWebGPU?'WebGL2':'WebGPU'));
     }
@@ -813,6 +874,22 @@ function controls(){
     else if(scale===1)scale=.7;
     else auto=true;
     e.currentTarget.textContent='画质 · '+(auto?'自动':scale===1?'高清':'省电');resize();
+  };
+  function buttonText(){
+    label('pacing',clock.automatic?'帧率 · 智能':'帧率 · 不限');
+    label('measure',sample?'停止测帧':'测帧 · 60 秒');
+    label('testResult',sample?'测帧暂停中 · 关闭设置继续':report);
+  }
+  el('pacing').onclick=()=>{
+    clock.automatic=!clock.automatic;
+    try{localStorage.setItem('windvale-limit',clock.automatic?'on':'off')}catch{}
+    buttonText();
+  };
+  try{clock.automatic=localStorage.getItem('windvale-limit')!=='off'}catch{}
+  buttonText();
+  el('measure').onclick=()=>{
+    if(sample){sample=null;buttonText();return}
+    sample={times:[],duration:0,warmup:5000};buttonText();close();
   };
   el('backend').onclick=()=>{
     const u=new URL(location.href);

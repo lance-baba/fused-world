@@ -19,23 +19,70 @@ nav a{{display:inline-block;border:1px solid #9fcebf66;border-radius:28px;paddin
 nav a:first-child{{color:#10272a;background:#ffdb91}}
 p,li{{color:#daE7df}}code{{color:#ffe7bc;background:#081c21;padding:.16em .24em;border-radius:4px}}
 ol,ul{{padding-left:1.4em}}li{{margin:.55em 0}}video,img{{border-radius:12px;width:100%;height:auto;display:block;background:#102c30}}
+table{{width:100%;border-collapse:collapse;font-size:clamp(13px,3.65vw,16px);font-variant-numeric:tabular-nums}}
+th,td{{padding:9px 3px;border-bottom:1px solid #b1d8bd33;text-align:right}}th:first-child,td:first-child{{text-align:left}}th{{color:#ffdc9a}}
 section{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr));gap:28px 20px;margin:28px auto}}
 figure{{margin:0}}figcaption{{margin:.65em .3em}}figcaption span{{display:block;color:#cadaD0;font-size:.94em}}footer{{margin-top:3em}}
 </style><main id="top">{body}<footer><a href="#top">回到页首 ↑</a></footer></main></html>'''.encode()
 
-def publish(q, md):
+def results(report, versions):
+    # Recalculate medians directly from the recorded frames so that the
+    # browser table and the archived input cannot drift apart.
+    from statistics import median
+    data=[]
+    for ver,sha in versions:
+        if report['html'].get(ver)!=sha:
+            return '<p>当前版本待复测。</p>'
+        rows=report['runs'][ver]
+        if len(rows)!=3 or any(len(r['samples'])!=14 or (r['width'],r['height'])!=(393,852) for r in rows):
+            raise ValueError('Incomplete benchmark '+ver)
+        still=[f for r in rows for f in r['samples'][2:8]]
+        orbit=[f for r in rows for f in r['samples'][8:]]
+        data.append([median(r['ms'] for r in rows),median(r['calls'] for r in rows),
+                     median(r['triangles'] for r in rows),median(r['init'][1] for r in rows),
+                     median(r['init'][0] for r in rows)]+
+                    [median(f[i] for f in action) for i in range(3) for action in (still,orbit)])
+    old,new=data
+    def fmt(k,v):
+        if k in (1,2,3):return f'{v:,}'
+        if k in (4,9,10):return f'{v/1000000:.3f} MB'
+        if k==0:return f'{v/1000:.3f} s'
+        return f'{v:.2f} ms'
+    labels=['首帧完成','主画面绘制次数','主画面三角形','首帧总三角形','首帧写入','原地每帧','转镜每帧',
+            '原地 CPU 提交','转镜 CPU 提交','原地每帧写入','转镜每帧写入']
+    rows=''.join(f'<tr><td>{label}</td><td>{fmt(i,old[i])}</td><td>{fmt(i,new[i])}</td></tr>' for i,label in enumerate(labels))
+    def saving(i):
+        return ('降低' if new[i]<=old[i] else '增加')+f'{abs(new[i]/old[i]-1):.1%}'
+    delta=new[8]-old[8]
+    tag=versions[1][0].replace('.','')
+    return f'''<table><thead><tr><th>指标</th><th>v{versions[0][0]}</th><th>v{versions[1][0]}</th></tr></thead><tbody>{rows}</tbody></table>
+    <p>首帧等待时间{saving(0)}。原地单帧耗时{saving(5)}，转镜{saving(6)}。转镜时，CPU 提交耗时变化 {delta:+.2f} ms。尚未达到百倍提速，真机发热待测。</p>
+    <p><a href="measure-{tag}.json">查看全部六轮原始记录</a>　包含两个 HTML 文件的 SHA-256 校验值、浏览器版本和每帧采样值。</p>'''
+
+def publish(q, md, phone, stats):
     ver=q['version']
     tag=ver.replace('.','')
     r=q['release']
     gallery=f'compare-{tag}.html'
     start=f'./?v={tag}&amp;{e(r["entry"])}'
     brand=f'<header><b>◇　风铃群岛　 WINDVALE</b><a href="./?v={tag}">开始探索</a>'
+    prev=q['reference']['version']
     body=brand+'<a href="standard.html">制作标准</a></header>'
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="{start}">海风洞口 ↗</a><a href="./?v={tag}&amp;cave=east">萤松洞口</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
-    <video playsinline muted controls preload="none" poster="views/coast-{tag}.webp" src="views/trail-{tag}.mp4"></video>
-    <p><a href="views/trail-{tag}.mp4">播放洞穴短片</a>　从海风洞口沿溪入山，固定时间步长，未录入操作界面和声音。视频帧率与手机实测无关。</p>
-    <p>沿溪探索山腹，留意两岸的石刻。后两处遗迹机位会透露隐藏路线。以下为游戏内固定机位，点击可看原图。</p><section>'''
+    <nav><a href="{start}">进入启程坡 ↗</a><a href="./?v={tag}&amp;cave=west">海风洞口</a><a href="#phone">本机对照</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <video playsinline muted controls preload="none" poster="views/start-{tag}.webp" src="views/trail-{tag}.mp4"></video>
+    <p><a href="views/trail-{tag}.mp4">播放四秒实景</a>　从旅人身后转向山坡。固定时间步长录制，隐藏操作界面，无声音。短片播放速度与设备帧率无关。</p>
+    {phone}
+    <h2>在游戏里连续测一分钟</h2>
+    <p>用 Safari 进入启程坡，等半分钟，打开「行旅设置」并向下滚动。点「测帧 · 60 秒」后先预热 5 秒，再开始统计。保持同一方向和画质，结束后回到设置查看平均帧率和分辨率。P99 反映较慢的那部分帧，数值越低越好。记录只保留在当前页面。</p>
+    <p>平时默认智能帧率，操作时最高 60 帧，停留四秒后最高 30 帧。测帧时固定当前分辨率并暂时解除限帧。此模式适合检查卡顿，评估发热请回到日常模式。</p>
+    <h2>开场对照</h2>
+    <p>两版均为 Chromium 软件 WebGPU，393 × 852，四倍抗锯齿。两版各启动三次，交替测试，原地和转镜各取 18 帧中位数，计时包含等待 GPU 完成。软件渲染速度无法代表 iPhone 的帧率、温度或功耗。</p>
+    {stats}
+    <p>开场、坡地、集市、湿地、湖面、洞口和雨天的固定画面对比均通过。七处最大的单通道平均绝对误差为 0.002，色值从 0 到 255。</p>
+    <p>主画面统计不含阴影和倒影。首帧总量包含离屏绘制。写入量只统计缓冲区，排除纹理。测试方法见<a href="standard.html">制作标准</a>，可下载<a href="windvale-{prev}.zip">上版单文件</a>。两版共用原有存档格式。</p>
+    <h2>六处固定机位</h2>
+    <p>点开图片查看原图，重点看草叶、阴影、树梢和水面。</p><section>'''
     for i,(key,title,desc,_) in enumerate(r['views'],1):
         path=f'views/{key}-{tag}.webp'
         body+=f'''<figure><a href="{path}"><img src="{path}" width="960" height="660" alt="{e(title)}"></a>

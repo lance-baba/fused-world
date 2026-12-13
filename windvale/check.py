@@ -32,6 +32,58 @@ def play(browser, base, gl):
     print('393 × 852 opening pass', stats, flush=True)
     for key in ('calls', 'triangles'):
         assert 0 < stats[key] <= budget[key], (key, stats[key], budget[key])
+    # Keep the exact seeds. The trimmed and full draws use the same
+    # pose, light, reflections and render size, with no intervening tick.
+    assert js("""async()=>{
+      const {renderer:r,draw,world:{grass:g},s}=wv;
+      const snapshot=()=>r.domElement.toDataURL();
+      const before=s.time;
+      draw();const trimmed=snapshot(),v=g.geometry.attributes.sprig.version;
+      draw();if(g.geometry.attributes.sprig.version!==v)return false;
+      draw(true);const untrimmed=snapshot(),all=r.info.render.triangles;
+      draw();const restored=snapshot();
+      return all>2*r.info.render.triangles&&s.time===before&&
+        trimmed===untrimmed&&trimmed===restored;
+    }""")
+    # A small pan should update the edge without copying the interior.
+    # A larger pan then invalidates the old selection completely.
+    assert js("""()=>{
+      const {camera:c,renderer:r,draw,scene}=wv,initial=c.quaternion.clone();
+      const live=()=>scene.children.map(m=>m.geometry?.index).filter(a=>a?.liveBytes);
+      const versions=new Map(live().map(a=>[a,a.version]));
+      c.rotateY(.078);draw();
+      if(!live().some(a=>a.version!==versions.get(a)&&a.liveStart>0))return false;
+      const snapshot=()=>r.domElement.toDataURL();
+      const trimmed=snapshot();draw(true);if(trimmed!==snapshot())return false;
+      c.rotateY(1.91);draw();
+      const distant=snapshot();draw(true);if(distant!==snapshot())return false;
+      c.quaternion.copy(initial);draw();
+      return true;
+    }""")
+    assert js("""async()=>{
+      const c=wv.frameClock();
+      c.wake(0);
+      let active=0,idle=0;
+      for(let i=0;i<120;i++)active+=Number(c.accept(i*1000/120,true,false));
+      for(let i=0;i<120;i++)idle+=Number(c.accept(6000+i*1000/120,false,false));
+      if(active!==60||idle!==30||!c.resting||!c.accept(7000,true,false))return false;
+      let done;
+      const q={onSubmittedWorkDone:()=>new Promise(res=>done=res)};
+      c.submitted(q);const first=done;c.submitted(q);
+      if(c.accept(7100,false,true))return false;
+      first();await Promise.resolve();
+      done();return c.accept(7110,false,true);
+    }""")
+    tap('settings')
+    tap('pacing')
+    assert '不限' in page.locator('#pacing').text_content()
+    tap('pacing')
+    tap('measure')
+    js('for(let i=0;i<4000;i++)wv.benchmarkTick(1/60)')
+    tap('settings')
+    assert '60.0 fps' in page.locator('#testResult').text_content()
+    tap('close')
+    print('Full vs culled opening identical, idle/resume, GPU queue and local sampling OK',flush=True)
     # The same touch control cycles through nearby subjects. The shutter
     # must not advance the world or leave the player hidden on return.
     start = js('wv.s.time')

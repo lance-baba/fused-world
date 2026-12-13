@@ -126,6 +126,9 @@ small{color:#b7d2c5;line-height:1.7}
 <button class="wide" id="compose">定格旅拍</button>
 <p>左侧摇杆移动，按住疾跑加速。拖动画面环视，双指缩放。朝陡坡前进可攀爬，空中再按跳跃展开风筝翼。滑翔和攀爬消耗体力，平地休息即可恢复。风车旁有金色飞絮，展开翼穿过它们就能借风升高。</p>
 <p>键盘 WASD 移动，Shift 疾跑，空格跳跃或滑翔，E 敲铃，M 地图，P 定格旅拍，Esc 返回。在已唤醒的塔下再次互动可乘风起飞。地图上可传送到已唤醒的塔。</p>
+<div class="row"><button id="pacing">帧率 · 智能</button><button id="measure">测帧 · 60 秒</button></div>
+<small>智能模式操作时上限 60 帧，停留 4 秒后上限 30 帧。测帧时保持当前分辨率，暂时解除限帧，预热 5 秒后开始统计。结果仅留在本页。</small>
+<p id="testResult" aria-live="polite"></p>
 <small id="device"></small><div class="row"><button id="backend"></button><button id="reset">重新启程</button></div>
 <small>风铃群岛 · Windvale v@@VERSION@@<br>源自融合世界 v5.4.2 的独立探险篇</small></section>
 </article></div>
@@ -141,7 +144,13 @@ document.getElementById('compat').onclick=()=>{const u=new URL(location.href);u.
 window.addEventListener('error',e=>problem(e.error||e.message));
 window.addEventListener('unhandledrejection',e=>problem(e.reason));
 (async()=>{
-  const bytes=Uint8Array.from(atob('@@PAYLOAD@@'),c=>c.charCodeAt(0));
+  const encoded='@@PAYLOAD@@';
+  let bytes;
+  if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(encoded);
+  else{
+    const raw=atob(encoded);bytes=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  }
   const code=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   const script=document.createElement('script');script.textContent=code;document.body.appendChild(script);
 })().catch(problem);

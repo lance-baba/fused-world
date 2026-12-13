@@ -1,0 +1,111 @@
+<style>
+#phone{scroll-margin-top:16px}
+#phone button,#trial button{background:#ffdb91;color:#10272a;border:0;border-radius:28px;padding:12px 18px;font:inherit;line-height:1.4;cursor:pointer}
+#phone button:disabled{opacity:.5}
+#phone label{display:inline-block;margin:.5em}
+#trial{position:fixed;inset:0;background:#10272a;z-index:10;overscroll-behavior:none;touch-action:none}
+#trial iframe{position:absolute;inset:0;width:100%;height:100%;border:none;pointer-events:none}
+#trial div{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:#10272aee;border-radius:18px;font-size:14px}
+#trial button{flex-shrink:0}
+#results{white-space:pre-line;color:#ffdc9a;font-variant-numeric:tabular-nums}
+</style>
+<div id="phone">
+<h2>在这台设备上对照两版</h2>
+<p>先后运行两个原版离线包，下载约 0.9 MB。请保持方向不变，测试期间会自动转动视角。可随时停止，数据只留在本页。</p>
+<button id="compare" type="button">开始本机对照</button>
+<label><input type="checkbox" id="reverse"> 新版先跑</label>
+<p role="status" id="results"></p>
+<p>两版均用 WebGPU 和相同的绘制尺寸。每版预热 5 帧，原地 24 帧，转镜 36 帧。计时从发起绘制到 GPU 队列完成，不含等待屏幕刷新。数值越小越好。建议冷却后交换顺序再试，避免第二次受发热影响。</p>
+</div>
+<div id="trial" hidden><div><span id="progress"></span><button type="button" id="stop">停止</button></div></div>
+<script>
+(()=>{
+  const versions=@@VERSIONS@@;
+  const find=id=>document.getElementById(id),button=find('compare'),trial=find('trial'),progress=find('progress'),results=find('results');
+  const wait=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  const median=values=>{
+    const sorted=values.slice().sort((a,b)=>a-b),i=sorted.length/2;
+    return (sorted[i-1]+sorted[i])/2;
+  };
+  // build.py writes a standard, single-volume ZIP with the HTML first.
+  // Verify the complete uncompressed HTML before starting either build.
+  async function load([version,expected],signal){
+    const res=await fetch('windvale-'+version+'.zip',{signal});
+    if(!res.ok)throw Error('下载失败，请稍后重试');
+    const zip=await res.arrayBuffer(),d=new DataView(zip);
+    if(d.getUint32(0,true)!==0x04034b50||d.getUint16(8,true)!==8||d.getUint32(22,true)>1000000)throw Error('离线包格式不符');
+    const start=30+d.getUint16(26,true)+d.getUint16(28,true);
+    const body=zip.slice(start,start+d.getUint32(18,true));
+    const html=await new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    const digest=await crypto.subtle.digest('SHA-256',html);
+    if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==expected)
+      throw Error('版本校验失败，请刷新验收页');
+    // An srcdoc frame has no query string. Enable the existing inspect
+    // entry in memory, equivalent to loading the game with ?inspect.
+    return new TextDecoder().decode(html).replace('script.textContent=code;',
+      'script.textContent=code.replace("new URLSearchParams(location.search)","new URLSearchParams(\'inspect\')");');
+  }
+  button.onclick=async()=>{
+    const task=new AbortController(),signal=task.signal;
+    const cancel=()=>task.abort();
+    const check=()=>{if(signal.aborted)throw Error('已停止')};
+    const hint=()=>{if(document.hidden)cancel()};
+    document.addEventListener('visibilitychange',hint);
+    find('stop').onclick=cancel;
+    const reverse=find('reverse').checked;
+    const rows=[];
+    let pixels='';
+    button.disabled=true;results.textContent='';
+    try{
+      if(!navigator.gpu||!isSecureContext)throw Error('需要在支持 WebGPU 的 HTTPS 浏览器中打开');
+      progress.textContent='正在校验两个离线包…';trial.hidden=false;
+      const sources=await Promise.all(versions.map(v=>load(v,signal)));
+      for(const index of reverse?[1,0]:[0,1]){
+        check();
+        const name='v'+versions[index][0],frame=document.createElement('iframe');
+        progress.textContent=name+' · 准备中';
+        frame.title='开场对照';frame.tabIndex=-1;frame.srcdoc=sources[index];trial.prepend(frame);
+        let game;
+        try{
+          const start=performance.now();
+          while(!(game=frame.contentWindow.wv)){
+            check();
+            const issue=frame.contentDocument?.getElementById('problem')?.textContent;
+            if(issue||performance.now()-start>60000)throw Error(issue||'初始化超时');
+            await wait();
+          }
+          const {device,domElement}=game.renderer;
+          const size=()=>domElement.width+' × '+domElement.height;
+          if(!pixels)pixels=size();
+          await device.queue.onSubmittedWorkDone();
+          const times=[];
+          for(let i=-5;i<60;i++){
+            await wait();check();
+            if(size()!==pixels)throw Error('绘制尺寸有变化，请保持方向不变再测');
+            if(i<0||i%4===0)progress.textContent=name+' · '+(i<0?'预热':i<24?'原地 '+(i+1)+' / 24':'转镜 '+(i-23)+' / 36');
+            if(i>=24)game.orbit(.025*(i-23),.091);
+            const t=performance.now();
+            game.frame(1/60);
+            await device.queue.onSubmittedWorkDone();
+            if(i>=0)times.push(performance.now()-t);
+            const error=frame.contentDocument.getElementById('problem').textContent;
+            if(error)throw Error(error);
+          }
+          rows[index]=[median(times.slice(0,24)),median(times.slice(24))];
+        }finally{
+          game?.renderer.device?.destroy();
+          frame.remove();
+        }
+      }
+      check();
+      const report=rows.map(([a,b],i)=>'v'+versions[i][0]+'　原地 '+a.toFixed(1)+' ms　转镜 '+b.toFixed(1)+' ms');
+      results.textContent=['本机中位耗时 · '+pixels+' · '+(reverse?'新版先跑':'上版先跑'),...report].join('\n');
+    }catch(e){
+      results.textContent=signal.aborted?'已停止，本次未计入结果。':'无法完成对照 · '+e.message+'。也可以在游戏内使用测帧。';
+    }finally{
+      document.removeEventListener('visibilitychange',hint);
+      trial.hidden=true;button.disabled=false;
+    }
+  };
+})();
+</script>
