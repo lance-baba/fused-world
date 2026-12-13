@@ -54,24 +54,28 @@ measure="""async()=>{
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p, ThreadingHTTPServer(
     ('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=tmp)) as server:
     Thread(target=server.serve_forever,daemon=True).start()
-    runs={v:[] for v in versions}
+    modes=versions+['taa']
+    runs={v:[] for v in modes}
+    order=[modes[i:]+modes[:i] for i in range(3)]
     for version in versions:
         name='windvale-'+version
         with zipfile.ZipFile(root/(name+'.zip')) as z:
             Path(tmp,version+'.html').write_bytes(z.read(name+'.html'))
-    for pair in range(3):
-        for version in versions[::(-1)**pair]:
+    for cycle in order:
+        for mode in cycle:
+            version=versions[1] if mode=='taa' else mode
             b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=flags)
             page=b.new_page(viewport={'width':393,'height':852},device_scale_factor=1,has_touch=True)
             page.add_init_script('('+probe+')()')
-            page.goto(f'http://127.0.0.1:{server.server_port}/{version}.html?inspect')
+            page.goto(f'http://127.0.0.1:{server.server_port}/{version}.html?inspect'+('&taa=1' if mode=='taa' else ''))
             page.wait_for_function('window.wv || document.querySelector("#problem").textContent',timeout=90000)
             assert not page.locator('#problem').text_content()
             data=page.evaluate(measure)
             assert (data['width'],data['height'])==(393,852)
             assert not page.locator("#problem").text_content()
-            print(version,b.version,json.dumps(data),flush=True)
-            runs[version].append(data)
+            assert bool(page.evaluate('wv.renderer.info.render.history'))==(mode=='taa')
+            print(mode,b.version,json.dumps(data),flush=True)
+            runs[mode].append(data)
             b.close()
     server.shutdown()
     for version,rows in runs.items():
@@ -85,7 +89,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p, ThreadingHTTP
         # enclosing archive, so documentation can change independently.
         hashes={v:hashlib.sha256(Path(tmp,v+'.html').read_bytes()).hexdigest() for v in versions}
         record={'html':hashes,'chromium':b.version,'backend':'WebGPU / SwiftShader','dpr':1,
-                'order':[v for pair in range(3) for v in versions[::(-1)**pair]],
+                'order':sum(order,[]),'taa':versions[1],
                 'units':{'ms':'navigation through first GPU queue completion',
                          'init':['writeBuffer bytes','triangles including offscreen passes'],
                          'samples':['GPU queue completion ms','CPU submission ms','writeBuffer bytes','triangles including offscreen passes']},

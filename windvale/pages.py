@@ -43,6 +43,10 @@ def results(report, versions, budget):
                      median(r['init'][0] for r in rows)]+
                     [median(f[i] for f in action) for i in range(3) for action in (still,orbit)])
     old,new=data
+    aa=report['runs']['taa']
+    if len(aa)!=3 or any(len(r['samples'])!=14 or (r['width'],r['height'])!=(393,852) for r in aa):
+        raise ValueError('Incomplete temporal timings')
+    costs=[median(f[0] for r in aa for f in r["samples"][i:i+6]) for i in (2,8)]
     counts=[median(r["grass"] for r in report["runs"][v]) for v,_ in versions]
     # Include the worst orbit frame. A low median can hide a full rewrite
     # of the rolling index buffer during a single pan.
@@ -63,10 +67,11 @@ def results(report, versions, budget):
     delta=new[8]-old[8]
     tag=versions[1][0].replace('.','')
     return f'''<table><thead><tr><th>指标</th><th>v{versions[0][0]}</th><th>v{versions[1][0]}</th></tr></thead><tbody>{rows}</tbody></table>
+    <p>上表使用默认原画。另开时域抗锯齿后，原地 {costs[0]:.2f} ms（{costs[0]/new[5]-1:+.1%}），转镜 {costs[1]:.2f} ms（{costs[1]/new[6]-1:+.1%}）。差值包含运行波动。这一档需多画一次全屏、保存深度，另用三张全尺寸颜色纹理。</p>
     <p>开场实际绘制的草丛从 {counts[0]:,} 减至 {counts[1]:,}，减少 {1-counts[1]/counts[0]:.1%}。间接绘制数量在每帧计时结束后读取。</p>
     <p>首帧等待时间{saving(0)}。原地单帧耗时{saving(5)}，转镜{saving(6)}。转镜时，CPU 提交耗时变化 {delta:+.2f} ms。尚未达到百倍提速，真机发热待测。</p>
     <p>缓冲区写入量在首帧{saving(4)}，原地时{saving(9)}，转镜时{saving(10)}。本版转镜写入最高的一帧为 {fmt(10,max(f[2] for f in orbit))}。这些数据只衡量传输量。</p>
-    <p><a href="measure-{tag}.json">查看全部六轮原始记录</a>　包含两个 HTML 文件的 SHA-256 校验值、浏览器版本和每帧采样值。</p>'''
+    <p><a href="measure-{tag}.json">查看全部九轮原始记录</a>　包含两个 HTML 文件的 SHA-256 校验值、浏览器版本和每帧采样值。</p>'''
 
 def publish(q, md, phone, stats):
     ver=q['version']
@@ -78,21 +83,25 @@ def publish(q, md, phone, stats):
     prev=q['reference']['version']
     body=brand+'<a href="standard.html">制作标准</a></header>'
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="{start}">进入启程坡 ↗</a><a href="./?v={tag}&amp;lake=1">去湖里游泳</a><a href="#edges">画质对照</a><a href="#compare">本机测帧</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <nav><a href="{start}">进入启程坡 ↗</a><a href="./?v={tag}&amp;taa=1">体验时域抗锯齿</a><a href="./?v={tag}&amp;lake=1">去湖里游泳</a><a href="#edges">画质对照</a><a href="#compare">本机测帧</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
     <video style="max-width:536px;margin:auto" width="640" height="800" playsinline muted controls preload="none" poster="views/duet-{tag}.webp" src="views/trail-{tag}.mp4"></video>
-    <p><a href="views/trail-{tag}.mp4">播放四秒同步对照</a>　上方 WebGPU，下方 WebGL2。镜头、动作和时间相同，留意第 3 秒停止游动后，哪一部分水纹仍在向外传播。选「去湖里游泳」，推摇杆划水，松手看倒影变化。WebGPU 在身边 16 米见方的水域计算尾波，WebGL2 沿用上一版水纹。固定时间步长录制，隐藏操作界面，无声音。短片播放速度与设备帧率无关。</p>
+    <p><a href="views/trail-{tag}.mp4">播放四秒同步对照</a>　上方为默认原画，下方加了时域抗锯齿。两边都是 WebGPU，镜头、动作和时间相同。前两秒观察草叶、树梢与披巾，后两秒看水面倒影。固定时间步长录制，隐藏操作界面，无声音。短片播放速度与设备帧率无关。</p>
+    <h2>移动时的画面误差</h2>
+    <p>320 × 518 固定路线，边走边转镜，再停步。用相同动作和时间的 640 × 1036 画面缩小作为参照。数值越低，越接近参照。第二列误差衡量单帧差异，第三列衡量相邻两帧误差的变化，可帮助检查闪烁。</p>
+    <table><thead><tr><th>WebGPU 模式</th><th>全图误差</th><th>帧间变化</th></tr></thead><tbody><tr><td>原画</td><td>5.493</td><td>7.458</td></tr><tr><td>细边柔化</td><td>5.116</td><td>6.878</td></tr><tr><td>时域抗锯齿</td><td>5.009</td><td>6.528</td></tr></tbody></table>
+    <p>以上为软件渲染的 RGB 均方根误差。时域处理用深度找回上一帧的对应像素。快速转头或传送后重新采样。人物没有单独的运动矢量，请同时观察遮挡边缘。可在「行旅设置」中开关。</p>
     {phone}
     <h2>近草与高分辨率参照的差异</h2>
     <p>在 Chromium 软件渲染环境下，取画面下方近草区域，与宽高各两倍的 WebGPU 原画缩小后比较。RGB 三通道中最大的均方根误差越低，越接近这张参照图。结果只适用于这两个机位。</p>
-    <p>按 WebGPU 原画、WebGL2、WebGPU 柔化的顺序，开场为 6.06、5.73、5.64，坡地为 6.05、5.94、5.58。柔化默认关闭，下面的性能测试均未打开它。</p>
+    <p>按 WebGPU 原画、WebGL2、WebGPU 柔化的顺序，开场为 6.06、5.73、5.64，坡地为 6.05、5.94、5.58。柔化默认关闭，性能表使用默认原画。</p>
     <h2>在游戏里连续测一分钟</h2>
     <p>用 Safari 进入启程坡，等半分钟，打开「行旅设置」并向下滚动。点「测帧 · 60 秒」后先预热 5 秒，再开始统计。保持同一方向和画质，结束后回到设置查看平均帧率和分辨率。P99 反映较慢的那部分帧，数值越低越好。记录只保留在当前页面。</p>
     <p>平时默认智能帧率，操作时最高 60 帧，停留四秒后最高 30 帧。长时间游玩可以点两次「帧率 · 智能」，选择「上限 30」。测帧时固定当前分辨率并暂时解除限帧。此模式适合检查卡顿，评估发热请回到日常模式。</p>
     <h2>开场对照</h2>
-    <p>每丛草有 9 个顶点。WebGPU 按丛计算地形、风向、足迹和投影，筛掉无效草丛和镜头外的草，按种子原序写入绘制列表和数量。WebGL2 继续在顶点着色器中使用同一套公式。</p>
-    <p>两版均为 Chromium 软件 WebGPU，393 × 852，四倍抗锯齿。两版各启动三次，交替测试，原地和转镜各取 18 帧中位数，计时包含等待 GPU 完成。软件渲染速度无法代表 iPhone 的帧率、温度或功耗。</p>
+    <p>每丛草有 9 个顶点。WebGPU 沿视线检查整丛草的覆盖范围，只有确实被地形完全挡住时才额外剔除。相机位于洞口或贴地时保留更多余量。WebGL2 继续在顶点着色器中使用同一套公式。</p>
+    <p>两版均为 Chromium 软件 WebGPU，393 × 852，四倍抗锯齿。上版原画、本版原画、本版时域三档各启动三次，轮换顺序测试，原地和转镜各取 18 帧中位数，计时包含等待 GPU 完成。软件渲染速度无法代表 iPhone 的帧率、温度或功耗。</p>
     {stats}
-    <p>开场、坡地、集市、湿地、湖面、洞口、林下、折返和雨天的固定画面对比均通过。默认关闭细边柔化。九处 WebGPU 机位与上版的像素差均为零。</p>
+    <p>开场、坡地、集市、湿地、湖面、洞口、林下、折返和雨天的固定画面对比均通过。默认关闭细边柔化。九处 WebGPU 机位与上版对照，单通道平均绝对误差最高约 0.0001，均方根误差最高 0.0415（色值范围 0 至 255）。</p>
     <p>主画面统计不含阴影和倒影。首帧总量包含离屏绘制。写入量只统计缓冲区，排除纹理。测试方法见<a href="standard.html">制作标准</a>，可下载<a href="windvale-{prev}.zip">上版单文件</a>。两版共用原有存档格式。</p>
     <h2>六处固定机位</h2>
     <p>点开图片查看原图，重点看草叶、阴影、树梢和水面。</p><section>'''

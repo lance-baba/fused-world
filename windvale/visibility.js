@@ -9,7 +9,7 @@ function tilesFor(g,span){
     const k=3*idx[i],key=floor(pos[k]/span)+2048*floor(pos[k+2]/span);
     let a=byCell.get(key);
     if(!a){
-      a={id:tiles.length,x:Infinity,y:Infinity,z:Infinity,u:-Infinity,v:-Infinity,w:-Infinity,n:0,pad:.91};
+      a={id:tiles.length,x:Infinity,y:Infinity,z:Infinity,u:-Infinity,v:-Infinity,w:-Infinity,n:0,pad:.04};
       tiles.push(a);byCell.set(key,a);
     }
     owner[i/3]=a.id;a.n+=3;
@@ -17,6 +17,9 @@ function tilesFor(g,span){
       const h=3*idx[j],x=pos[h],y=pos[h+1],z=pos[h+2];
       a.x=min(a.x,x);a.y=min(a.y,y);a.z=min(a.z,z);
       a.u=max(a.u,x);a.v=max(a.v,y);a.w=max(a.w,z);
+      const kind=g.attributes.paint?.array[idx[j]*4+3]||0;
+      if(kind>1.5&&kind<2.5||kind>16&&kind<16.5)a.pad=max(a.pad,.71);
+      if(kind>10.5&&kind<11.5||kind>18.9&&kind<19.5)a.pad=max(a.pad,1.14);
       if(frond){
         const f=idx[j]*4;
         a.pad=max(a.pad,.71+1.32*Math.sqrt(frond[f]**2+frond[f+1]**2));
@@ -39,7 +42,7 @@ function tilesFor(g,span){
 }
 // Retain a guard band for small camera steps. A plane turning by a
 // chord of c moves no point's signed distance by more than c * range.
-const guardShift=.5,guardTurn=.0625;
+const guardShift=.33,guardTurn=.041;
 function tileZone(a,planes,eye){
   const dx=max(abs(a.x-eye.x),abs(a.u-eye.x));
   const dy=max(abs(a.y-eye.y),abs(a.v-eye.y));
@@ -50,14 +53,26 @@ function tileZone(a,planes,eye){
     const p=planes[i],n=p.normal;
     const d=n.x*(n.x>=0?a.u:a.x)+n.y*(n.y>=0?a.v:a.y)+n.z*(n.z>=0?a.w:a.z)+p.constant;
     if(d < -slack)return 0;
-    if(d < .6+.095*range)zone=1;
+    if(d < .6+.13*range)zone=1;
   }
   return zone;
 }
 // A hidden centre does not imply a hidden mesh. Look for a complete
 // cross-section below the triangular height field. Each section includes
 // every ray from the guarded eye box to the expanded tile, even at a turn.
-const cuts=[.13,.21,.33,.48,.66,.82];
+// One metre footprint around the rounded centre. Each interpolated
+// triangle in the four cells is above or on this shared lower bound.
+function terrainFloor(){
+  const map=new Float32Array(256*256);
+  for(let z=0;z<256;z++)for(let x=0;x<256;x++){
+    const k=(z+64)*grid+x+64;
+    let h=Infinity;
+    for(let j=k-grid;j<=k+grid;j+=grid)h=min(h,heights[j-1],heights[j],heights[j+1]);
+    map[z*256+x]=h>0&&!(x<49&&z>161&&z<184)?h:-100;
+  }
+  return map;
+}
+const cuts=[.09,.13,.21,.29,.39,.48,.57,.66,.74,.82,.91];
 function hiddenByLand(a,eye){
   if(a.x< -81&&max(a.w,eye.z)>34&&min(a.z,eye.z)<54||a.v<0)return false;
   const y=eye.y+guardShift+.14;

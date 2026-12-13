@@ -19,21 +19,22 @@
 </style>
 <div id="phone">
 <h2 id="edges">同机位看草叶和树梢</h2>
-<p>在这台设备上依次绘制新版的 WebGPU 和 WebGL2 画面。固定开场机位、时间和尺寸，画面仅留在本页。请保持屏幕方向不变。</p>
+<p>在这台设备上依次绘制新版的 WebGPU 和 WebGL2 画面。固定开场的时间和尺寸。时域选项先回放四步轻微转镜，最后一帧与其他模式同机位。画面仅留在本页。请保持屏幕方向不变。</p>
 <button id="pair" type="button">生成本机对比图</button>
 <div id="modes" hidden>
-<div id="tabs"><button>WebGPU</button><button>柔化</button><button>WebGL2</button></div>
+<div id="tabs"><button>WebGPU</button><button>柔化</button><button>时域</button><button>WebGL2</button></div>
 <div id="shots" class="zoom"></div>
 <label><input type="checkbox" id="whole"> 查看全图</label>
 </div>
 <p id="detail" role="status"></p>
-<p>柔化只在 WebGPU 下可选，会增加一次全屏绘制。进入游戏后可在行旅设置里开关。两种后端都能选择高清档。</p>
-<h2>在这台设备上对照两版</h2>
-<p>先后运行两个原版离线包，下载约 0.9 MB。请保持方向不变，测试期间会自动转动视角。可随时停止，数据只留在本页。</p>
+<p>柔化与时域抗锯齿在 WebGPU 下二选一，都增加一次全屏绘制。时域还需保存上一帧和深度，默认关闭。进入游戏后可在行旅设置里开关。两种后端都能选择高清档。</p>
+<h2>在这台设备上测性能</h2>
+<p>默认对照上版和新版原画，下载约 0.9 MB。勾选下方选项可单独测本版时域抗锯齿的代价。请保持方向不变，测试期间会自动转动视角。可随时停止，数据只留在本页。</p>
+<p><label><input type="checkbox" id="temporalTrial"> 仅对照本版原画与时域抗锯齿</label></p>
 <button id="compare" type="button">开始本机对照</button>
-<label><input type="checkbox" id="reverse"> 新版先跑</label>
+<label><input type="checkbox" id="reverse"> 反向测试</label>
 <p role="status" id="results"></p>
-<p>两版均用 WebGPU 和相同的绘制尺寸。每版预热 5 帧，原地 24 帧，转镜 36 帧。计时从发起绘制到 GPU 队列完成，不含等待屏幕刷新。数值越小越好。建议冷却后交换顺序再试，避免第二次受发热影响。</p>
+<p>两次均用 WebGPU 和相同的绘制尺寸。每版预热 5 帧，原地 24 帧，转镜 36 帧。计时从发起绘制到 GPU 队列完成，不含等待屏幕刷新。数值越小越好。建议冷却后交换顺序再试，避免第二次受发热影响。</p>
 </div>
 <div id="trial" hidden><div><span id="progress"></span><button type="button" id="stop">停止</button></div></div>
 <script>
@@ -83,17 +84,20 @@
     document.addEventListener('visibilitychange',hint);
     find('stop').onclick=cancel;
     const reverse=find('reverse').checked;
+    const aa=!pictures&&find('temporalTrial').checked;
+    const labels=pictures?['WebGPU','WebGL2']:aa?['本版原画','时域抗锯齿']:versions.map(v=>'v'+v[0]);
     const rows=[];
     let pixels='';
     pair.disabled=button.disabled=true;status.textContent='';
     try{
       if(!navigator.gpu||!isSecureContext)throw Error('需要在支持 WebGPU 的 HTTPS 浏览器中打开');
       progress.textContent='正在校验离线包…';trial.hidden=false;
-      const sources=pictures?[await load(versions[1],signal)]:await Promise.all(versions.map(v=>load(v,signal)));
+      const sources=(pictures||aa)?[await load(versions[1],signal)]:await Promise.all(versions.map(v=>load(v,signal)));
+      if(aa)sources.push(sources[0].replace("Params('inspect')","Params('inspect&taa=1')"));
       if(pictures)sources.push(sources[0].replace("Params('inspect')","Params('inspect&backend=webgl2')"));
       for(const index of !pictures&&reverse?[1,0]:[0,1]){
         check();
-        const name=pictures?['WebGPU','WebGL2'][index]:'v'+versions[index][0],frame=document.createElement('iframe');
+        const name=labels[index],frame=document.createElement('iframe');
         progress.textContent=name+' · 准备中';
         frame.title='开场对照';frame.tabIndex=-1;frame.srcdoc=sources[index];trial.prepend(frame);
         let game;
@@ -110,9 +114,18 @@
           if(!pixels)pixels=size();
           if(pictures){
             if(!!device!==(index===0))throw Error('渲染后端不符');
-            for(const mode of index?[2]:[0,1]){
+            for(const mode of index?[3]:[0,1,2]){
               check();
               if(device)game.renderer.fine=mode===1;
+              if(mode===2){
+                const c=game.camera,q=c.quaternion.clone();
+                game.renderer.temporal=true;
+                for(let i=4;i>0;i--){
+                  c.quaternion.copy(q);c.rotateY(.001*i);
+                  game.draw();await device.queue.onSubmittedWorkDone();check();
+                }
+                c.quaternion.copy(q);
+              }
               game.draw();
               const img=new Image();
               img.src=domElement.toDataURL();
@@ -125,6 +138,7 @@
             }
             continue;
           }
+          if(!!game.renderer.temporal!==(aa&&index===1))throw Error('时域开关与测试档位不符');
           await device.queue.onSubmittedWorkDone();
           const times=[];
           for(let i=-5;i<60;i++){
@@ -151,8 +165,8 @@
         status.textContent=pixels+' · 轻点上方按钮切换同一位置';
         choose(0);modes.hidden=false;modes.scrollIntoView();return;
       }
-      const report=rows.map(([a,b],i)=>'v'+versions[i][0]+'　原地 '+a.toFixed(1)+' ms　转镜 '+b.toFixed(1)+' ms');
-      results.textContent=['本机中位耗时 · '+pixels+' · '+(reverse?'新版先跑':'上版先跑'),...report].join('\n');
+      const report=rows.map(([a,b],i)=>labels[i]+'　原地 '+a.toFixed(1)+' ms　转镜 '+b.toFixed(1)+' ms');
+      results.textContent=['本机中位耗时 · '+pixels+' · '+labels[reverse?1:0]+'先跑',...report].join('\n');
     }catch(e){
       if(pictures)shots.replaceChildren();
       status.textContent=signal.aborted?'已停止，本次未计入结果。':'无法完成对照 · '+e.message+'。也可以在游戏内使用测帧。';

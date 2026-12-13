@@ -32,6 +32,7 @@ def play(browser, base, gl):
     if not gl:
         n=js('wv.renderer.grassCount()')
         assert stats['grassIndirect'] and 0<n<3873,n
+        assert js('(async()=>{const r=wv.renderer;wv.draw();const a=r.domElement.toDataURL();r.skipTerrain=true;wv.draw();const b=r.domElement.toDataURL(),m=await r.grassCount();r.skipTerrain=false;wv.draw();return a===b&&m===2143&&await r.grassCount()<m})()')
         stats['grassTufts']=n
         stats['triangles']+=5*n
     print('393 × 852 opening pass', stats, flush=True)
@@ -142,6 +143,29 @@ def play(browser, base, gl):
         }''')
         assert not page.locator('#problem').text_content()
         tap('fine')
+        tap('taa')
+        assert js("""()=>{
+          const {camera:c,renderer:r,draw}=wv;
+          if(!r.temporal||r.fine)return false;
+          const q=c.quaternion.clone();
+          const run=()=>{draw();return r.info.render.history};
+          const size=(w,h)=>{r.setSize(w,h);return run()};
+          if(run()!==1||run()!==2)return false;
+          c.rotateY(.002);if(run()!==3)return false;
+          c.rotateY(.8);if(run()!==1)return false;
+          c.quaternion.copy(q);
+          if(run()!==1||size(256,432)!==1||size(393,852)!==1)return false;
+          const a=r.domElement.toDataURL();
+          r.temporal=false;
+          if(run()!==0||r.domElement.toDataURL()!==a)return false;
+          r.temporal=true;return run()===1;
+        }""")
+        tap('fine')
+        assert js('wv.renderer.fine&&!wv.renderer.temporal')
+        tap('fine')
+        print('TAA history, camera cuts, resizing, cold start and mode switching OK',flush=True)
+    else:
+        assert page.locator('#taa').is_hidden()
     tap('close')
     # The same touch control cycles through nearby subjects. The shutter
     # must not advance the world or leave the player hidden on return.
@@ -1295,8 +1319,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
                     page.locator('#pair').tap()
                     page.wait_for_function('document.getElementById("trial").hidden',timeout=90000)
                     assert page.locator('#modes').is_visible(),page.locator('#detail').text_content()
-                    assert page.evaluate("new Set([...document.querySelectorAll('#shots img')].map(a=>a.src)).size===3")
-                    for i in (1,2,0):
+                    assert page.evaluate("new Set([...document.querySelectorAll('#shots img')].map(a=>a.src)).size===4")
+                    for i in (1,2,3,0):
                         page.locator('#tabs button').nth(i).tap()
                         assert page.locator('#shots img:visible').count()==1
                         assert page.locator('#shots img').nth(i).is_visible()

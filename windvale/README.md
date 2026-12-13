@@ -1,8 +1,14 @@
-# 风铃群岛 Windvale · v0.1.21
+# 风铃群岛 Windvale · v0.1.22
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0121) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0121.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.21.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.21.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0122) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0122.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.22.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.22.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.22 风过山脊
+
+- [直接试用时域抗锯齿](https://lance-baba.github.io/fused-world/windvale/?v=0122&taa=1)。WebGPU 在行旅设置里可选细边柔化或时域抗锯齿。二者都关闭时使用原画。时域选项保留四倍多重采样，利用前帧颜色与当前深度抑制细节闪动，增加全屏绘制和显存开销，默认关闭。旅拍直接使用当前画面。
+- 开场 WebGPU 绘制 1,990 丛草。沿当前视线检查坡面遮挡，保护草尖和风摆。保留草量、分辨率、任务与存档。手机请在同画质、同方向下对照，软件测量无法反映真机发热。
+- [回退 v0.1.21](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.21.zip) · [九轮记录](https://lance-baba.github.io/fused-world/windvale/measure-0122.json)。独立源码包先运行 python3 windvale/build.py，还原 XZ 压缩的模块、库和测试。新画面测试使用 python3 windvale/reference.py --edges --motion，需安装 NumPy。
 
 ## v0.1.21 草浪与涟漪
 

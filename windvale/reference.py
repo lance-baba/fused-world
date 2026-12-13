@@ -42,6 +42,46 @@ def capture(browser,url,mode="default"):
     page.close()
     return images
 
+def motion(browser,url):
+    """Compare camera motion against the same animated scene at twice the dimensions."""
+    import numpy as np
+    frames={}
+    for mode in ('raw','fine','taa','double'):
+        page=browser.new_page(viewport={'width':320,'height':518},has_touch=True)
+        page.goto(url+'?inspect'+('&taa=1' if mode=='taa' else ''))
+        page.wait_for_function('window.wv',timeout=90000)
+        if mode=='double':page.evaluate('wv.renderer.setPixelRatio(2);wv.renderer.setSize(320,518)')
+        if mode=='fine':page.evaluate('wv.renderer.fine=true')
+        page.evaluate('wv.renderer.resetHistory()')
+        page.keyboard.down('w')
+        seq=[]
+        for i in range(13):
+            if i==8:page.keyboard.up('w')
+            uri,age=page.evaluate("""i=>{
+              wv.orbit(i*.0017,.091);wv.frame(1/30);
+              return [wv.renderer.domElement.toDataURL(),wv.renderer.info.render.history]
+            }""",i)
+            assert age==(i+1 if mode=='taa' else 0)
+            im=Image.open(io.BytesIO(base64.b64decode(uri.split(',')[1]))).convert('RGB')
+            if mode=='double':im=im.resize((320,518),Image.Resampling.BOX)
+            assert im.size==(320,518) and min(ImageStat.Stat(im).stddev)>8
+            seq.append(np.asarray(im,dtype=np.float32))
+        assert not page.locator('#problem').text_content()
+        frames[mode]=np.stack(seq[2:])
+        page.close()
+    result={}
+    for mode in ('raw','fine','taa'):
+        error=frames[mode]-frames['double']
+        for key,area in [('frame',error),('hills',error[:,:204]),('grass',error[:,285:]),('hero',error[:,185:375,112:206])]:
+            # Subtract reference motion before differencing frames. A moving
+            # silhouette by itself is not a temporal defect.
+            metrics=[round(float(np.mean(x*x)**.5),3) for x in [area,np.diff(area,axis=0)]]
+            result.setdefault(key,{})[mode]=metrics
+            print('motion',mode,key,metrics,flush=True)
+    for region in result.values():
+        assert all(a<b for a,b in zip(region['taa'],region['raw'])),region
+    return result
+
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     with zipfile.ZipFile(root/(name+'.zip')) as z:
         Path(tmp,'old.html').write_bytes(z.read(name+'.html'))
@@ -61,6 +101,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
                 scores=list(map(score,[new,*other[:2]]))
                 print(k,'grass RMS (WebGPU, GL, fine)',scores,flush=True)
                 assert scores[2]<scores[0]
+        if '--motion' in sys.argv:
+            motion(browser,url+'new.html')
         browser.close()
         server.shutdown()
     failures=[]

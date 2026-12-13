@@ -1,7 +1,7 @@
 {
-  "version":"0.1.21",
+  "version":"0.1.22",
   "standard":1,
-  "reference":{"version":"0.1.20","sha256":"a52c7daa266bf526d4a61a78e1374ec395098fdf8a02d2ff3606190ebb36b63b","mae":2,"rms":8},
+  "reference":{"version":"0.1.21","sha256":"390df5c2ba512b39d7e2529846eaa7c5b55e076e4771652a9b0f047b59980569","mae":2,"rms":8},
   "budget":{"vaultCalls":18,"vaultTriangles":110000,"calls":46,"triangles":190000,"resident":32,"upload":[32000000,50000,500000,2100000],"html":620000,"offline":485000,"source":510000},
   "frozen":{
     "index.html":"9d99e4bf83544bb5317e9d53002b6078804a130f3b6c66fd28845757baa9261a",
@@ -13,6 +13,7 @@
   "modules":[
     ["shaders.js","光照与水面","世界坐标、风场与材质库","草丛分档、阴影复用、双后端"],
     ["ripples.js","游泳尾波","WebGPU 局部阻尼波方程","入水、离岸、余波、停步和传送"],
+    ["temporal.js","时域抗锯齿","镜头、深度和颜色历史","连续转镜、遮挡变化、尺寸与历史重置"],
     ["backend.js","WebGPU 缓冲共享","基于 v5.4.2 的独立 WebGPU 后端","属性版本、裁剪索引、显存复用与双后端对照"],
     ["visibility.js","多视角可见性","静态网格、草地与水面倒影","同机位画面对照、相机重定位和全量恢复"],
     ["valley.js","山谷地形","bed、surface、道路和场景更新","湖床采样、攀爬、足迹"],
@@ -37,10 +38,10 @@
     ["adventure.js","交互与相机","输入、目标、存档、旅拍和渲染调度","主线、支线、重置、横竖屏"]
   ],
   "release":{
-    "title":"草浪与涟漪","entry":"start=1",
+    "title":"风过山脊","entry":"start=1",
     "cards":[
-      {"id":"wake","files":["ripples.js","valley.js","backend.js","shaders.js","adventure.js"],"source":"湖床三角网和游泳步相，原生 WGSL 阻尼波方程","site":"湖心、近岸、登陆与传送","contact":"双臂交替、船首形波与浅岸阻尼","response":"游动触发，停下后波纹继续传播，再淡出。WebGL2 沿用解析水纹","cost":"按需创建两张 128 × 128半浮点纹理，最多四步，不在开场分配","proof":"实景游泳、尾波传播、岸线和清空复查"},
-      {"id":"indirect","files":["backend.js","valley.js","visibility.js","shaders.js","adventure.js"],"source":"沿用草籽、风场、根部计算和光照公式","site":"开场、坡地、湿地、滑翔和洞内","contact":"足迹、受风范围和投影保持一致","response":"GPU 按种子原序压紧实例，直接写入间接绘制数量。WebGL2 保留原路径","cost":"实测间接实例数、每帧传输与原地转镜耗时，正式游玩不读回","proof":"逐像素全量对照、空集、重访、双档和旧版固定机位"}
+      {"id":"depth","files":["backend.js","visibility.js","valley.js","wildlife.js"],"source":"地表低界、草根和场景分块","site":"启程坡、山后、聚落、草丛和林下","contact":"只剔除被坡面完全挡住的草，保留风摆、相机移动和洞口余量","response":"用当前镜头判断地形遮挡，急转和传送不依赖上帧","cost":"不增加全屏深度预绘制，记录主画面与首次写入","proof":"开场和转镜对照全量，低镜头、入口与两档草量回归"},
+      {"id":"temporal","files":["backend.js","temporal.js","adventure.js","shell.html"],"source":"四倍多重采样、主相机矩阵与深度","site":"草坡、岸线、游泳与移动旅人","contact":"按深度重投影，局部颜色约束抑制拖影","response":"切镜、传送、分辨率变动时重置历史，保留原画和柔化","cost":"WebGPU 手选，默认不创建历史资源","proof":"移动序列、高分辨率参照、开关、恢复及双后端检查"}
     ],
     "views":[
       ["start","启程坡","与实际开场相同的相机位置，保留主角和接触影。",[0,25.8116,60.3735,0,25.23,54,54,0,0]],

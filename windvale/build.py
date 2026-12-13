@@ -9,15 +9,16 @@ out=base/'docs/windvale'
 engine=[base/'src'/f for f in ['three.js','sound.js']]
 q=json.loads((here/'quality.json').read_text())
 version=q['version']
-local=guard.manifest(here,q)
 # Keep the source ZIP compatible with ordinary unzip. The generated
 # shader cache and large support files are stored as XZ streams.
 bank=here/'bank.json'
-compressed=(bank,engine[0],here/'check.py',here/'STANDARD.md')
+compressed=(bank,engine[0],here/'check.py',here/'STANDARD.md',here/'capture.py',here/'reference.py',here/'measure.py',engine[1],here/'phone.html',
+            here/'shaders.js',here/'traveller.js',here/'adventure.js',here/'valley.js')
 for path in compressed:
     packed=path.with_suffix(path.suffix+'.xz')
     if not path.exists() and packed.exists():
         path.write_bytes(lzma.decompress(packed.read_bytes()))
+local=guard.manifest(here,q)
 checking='--check' in sys.argv or '--public' in sys.argv
 def compute_roots(path,index):
     # Naga has already compiled the shared GLSL expressions. Replace only
@@ -28,16 +29,31 @@ def compute_roots(path,index):
     names=re.findall(r'let _e[0-9]+ = (\w+);',entry)
     seed=re.search(r'(\w+) = sprig;',entry)[1]
     guard.require(len(names)==5 and 'fn prepareRoot()' in module,'unexpected root layout')
+    # Skip wind, pressure and shadows for roots safely outside the lens.
+    anchor='    var bladeSeed: f32;'
+    guard.require(anchor in module and 'unnamed.cameraPosition' in module,'unexpected grass uniforms')
+    marker=re.search(r'^    (\w+) = vec3<f32>\(.*?;$',module.split('fn prepareRoot()')[1],re.M)
+    guard.require(marker and marker[1].startswith('p_'),'unexpected root position')
+    module=module.replace(marker[0],marker[0]+"""
+    if(eye.full==0u){
+        for(var j=0u;j<6u;j++){
+            let f=eye.planes[j];
+            if(dot(f.xyz,"""+marker[1]+""")+f.w < -(.08+3.9*h)){
+                tuft=vec4f(0);return;
+            }
+        }
+    }""")
     row[5]=module+"""
 alias Tuft=array<vec4f,5>;
 struct Batch { bits:vec2u, start:u32 }
-struct Camera { planes:array<vec4f,6>, count:u32, full:u32 }
+struct Camera { planes:array<vec4f,6>, count:u32, full:u32, terrain:u32 }
 @group(1) @binding(0) var<storage,read> seeds:array<vec4f>;
 @group(1) @binding(1) var<storage,read_write> roots:array<Tuft>;
 @group(1) @binding(2) var<storage,read_write> scratch:array<Tuft>;
 @group(1) @binding(3) var<storage,read_write> batches:array<Batch>;
 @group(1) @binding(4) var<storage,read_write> args:array<u32>;
 @group(1) @binding(5) var<uniform> eye:Camera;
+@group(1) @binding(6) var<storage,read> low:array<f32>;
 var<workgroup> mask:array<atomic<u32>,2>;
 
 // Bound every vertex, including wind, lean and the flanking blades.
@@ -50,6 +66,23 @@ fn visible(root:vec4f,wind:vec3f,across:vec2f)->bool{
         let extent=max(0.,f.y*(1.-wind.z)*h)+max(0.,dot(f.xz,wind.xy)*h)
            +abs(dot(f.xz,across))*(.05+.50*h);
         if(dot(f.xyz,root.xyz)+f.w+extent < -.01){return false;}
+    }
+    // Project the whole swept tuft, never just a point at its base.
+    // A covered section must lie below the minimum of all 9 vertices.
+    if(eye.terrain!=0u&&root.x> -79.){
+        let cam=unnamed.cameraPosition;
+        let drift=.5*wind.xy*h;
+        let radius=abs(drift)+abs(across)*(.05+.50*h);
+        let tip=vec3f(root.xz+drift,root.y+(1.-wind.z)*h);
+        for(var k=0u;k<5u;k++){
+            let t=.29+f32(k)*.147;
+            let pt=mix(cam.xzy,tip,t);
+            let cell=round(pt.xy);
+            if(all(abs(cell)<vec2f(127.))&&all(abs(pt.xy-cell)+radius*t<vec2f(.99))){
+                let i=vec2u(cell+128.);
+                if(low[i.x+i.y*256u]>pt.z+.035){return false;}
+            }
+        }
     }
     return true;
 }
@@ -133,6 +166,8 @@ def pack(bank):
     # are local to each function and vary between otherwise equal bodies.
     pool={}
     def parts(text):
+        text=re.sub(r'(?m)^ +','',text)
+        text=re.sub(r' +',' ',text)
         return [pool.setdefault(body,len(pool)) for body in re.split(r'(?=^fn )',text,flags=re.M)]
     data=json.loads(bank.read_text())
     for row in data.values():row[-2:]=[parts(x) for x in row[-2:]]
@@ -159,6 +194,7 @@ code+='\n'.join(bundle(p) for p in engine)
 def runtime(p):
     text=p.read_text()
     if p.name=='shaders.js':return text
+    if chr(96) not in text:text=re.sub(r'(?m)^ +','',text)
     return re.sub(r'^[ \t]*//[^\n]*','',text,flags=re.M)
 code+='\n;(()=>{\n'+'\n'.join(runtime(p) for p in local)+'\n})();'
 if checking:guard.materials(here,code)
@@ -170,7 +206,7 @@ files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','guard.py','p
                                    'shell.html','README.md','check.py','capture.py','reference.py','measure.py','phone.html','performance.json')]
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 offline=archive([(f'windvale-{version}.html',html),('README.md',readme)])
-source=archive((str(p.relative_to(base))+'.xz',lzma.compress(p.read_bytes(),filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0}]))
+source=archive((str(p.relative_to(base))+'.xz',lzma.compress(p.read_bytes(),filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':256}]))
                if p in compressed else (str(p.relative_to(base)),p.read_bytes()) for p in files)
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')

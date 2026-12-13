@@ -151,19 +151,26 @@ async function makeGPU(canvas, onFailure){
     }
     return source.view;
   }
-  function output(rt){
+  let temporal,accumulate=false;
+  function output(rt,cam){
     if(!rt){
-      if(!depth||depth.texture.width!==canvas.width||depth.texture.height!==canvas.height){
-        depth?.texture.destroy();msaa?.texture.destroy();source?.texture.destroy();source=null;
-        function attachment(format){
+      accumulate=api.temporal&&!photo;
+      if(!depth||depth.readable!==accumulate||depth.texture.width!==canvas.width||depth.texture.height!==canvas.height){
+        temporal?.clear();depth?.texture.destroy();msaa?.texture.destroy();source?.texture.destroy();source=null;
+        function attachment(format,readable=false){
           const texture=device.createTexture({size:[canvas.width,canvas.height],format,sampleCount:4,
-            usage:GPUTextureUsage.RENDER_ATTACHMENT});
-          return {texture,base:texture.createView(),format};
+            usage:GPUTextureUsage.RENDER_ATTACHMENT|(readable?GPUTextureUsage.TEXTURE_BINDING:0)});
+          return {texture,readable,base:texture.createView(),format};
         }
-        depth=attachment('depth24plus');msaa=attachment(screen);
+        depth=attachment('depth24plus',accumulate);msaa=attachment(screen);
       }
-      if(!api.fine&&source){source.texture.destroy();source=null}
+      if((accumulate||!api.fine)&&source){source.texture.destroy();source=null}
       const view=context.getCurrentTexture().createView();
+      if(accumulate){
+        temporal??=temporalResolve(device,screen,image,sample(null));
+        const resolve=temporal.begin(cam,vp,depth.base,canvas.width,canvas.height);
+        return {colors:[{...msaa,resolve}],z:depth,resolveTo:view};
+      }
       return {colors:[{...msaa,resolve:api.fine?edgeTarget():view}],z:depth,present:api.fine&&view};
     }
     let target=targets.get(rt);
@@ -261,7 +268,7 @@ async function makeGPU(canvas, onFailure){
   const roots=program(material('roots'),false);
   const fields=resources(roots,GPUShaderStage.COMPUTE);
   const storage=device.createBindGroupLayout({entries:[
-    'read-only-storage','storage','storage','storage','storage','uniform'
+    'read-only-storage','storage','storage','storage','storage','uniform','read-only-storage'
   ].map((type,binding)=>({binding,visibility:4,buffer:{type}}))});
   const layout=device.createPipelineLayout({bindGroupLayouts:[fields,storage]});
   const module=device.createShaderModule({code:roots.vert});
@@ -281,8 +288,10 @@ async function makeGPU(canvas, onFailure){
         meadow.output=create(a.count*80,use|GPUBufferUsage.VERTEX),
         create(a.count*80,use),create(Math.ceil(a.count/64)*16,use),
         meadow.args=create(20,use|GPUBufferUsage.INDIRECT|GPUBufferUsage.COPY_SRC),
-        meadow.camera=create(view.byteLength,GPUBufferUsage.UNIFORM)
+        meadow.camera=create(view.byteLength,GPUBufferUsage.UNIFORM),
+        meadow.floor=create(256*256*4,use)
       ];
+      queue.writeBuffer(meadow.floor,0,terrainFloor());
       meadow.buffers=device.createBindGroup({layout:storage,entries:[input,...meadow.local].map(
         (buffer,binding)=>({binding,resource:{buffer}}))});
       meadow.input=input;
@@ -291,7 +300,7 @@ async function makeGPU(canvas, onFailure){
       const f=planes.planes[i];
       f.normal.toArray(view,i*4);view[i*4+3]=f.constant;
     }
-    limits[24]=n;limits[25]=Number(full);
+    limits[24]=n;limits[25]=Number(full);limits[26]=Number(!api.skipTerrain&&aboveLand(cam.position));
     queue.writeBuffer(meadow.camera,0,view);
     const pass=enc.beginComputePass();
     pass.setBindGroup(0,bind(mesh,roots,cam,meadow));
@@ -405,7 +414,7 @@ async function makeGPU(canvas, onFailure){
     return b.group;
   }
   let waves,swimmer,delta,fresh=true;
-  const api={domElement:canvas,info,device,prepare,grassCount,fine:false,isWebGPU:true,autoClear:true,
+  const api={domElement:canvas,info,device,prepare,grassCount,fine:false,temporal:false,resetHistory(){temporal?.reset()},isWebGPU:true,autoClear:true,
     capabilities:{maxTextureSize:device.limits.maxTextureDimension2D,getMaxAnisotropy:()=>1},
     extensions:{has:()=>false},getContext:()=>context,getRenderTarget:()=>current,setRenderTarget:rt=>{current=rt},
     clear(){clear=true},getClearColor:c=>c.copy(color),getClearAlpha:()=>alpha,setClearColor(c,a){color.set(c);alpha=a},
@@ -429,7 +438,7 @@ async function makeGPU(canvas, onFailure){
     render(scene,cam){
       scene.updateMatrixWorld();cam.updateMatrixWorld();
       planes.setFromProjectionMatrix(vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-      const target=output(current),list=[];
+      const target=output(current,cam),list=[];
       scene.traverseVisible(m=>{
         if(!m.isMesh||!m.material.visible||!m.layers.test(cam.layers))return;
         if(m.frustumCulled&&!planes.intersectsObject(m))return;
@@ -441,7 +450,7 @@ async function makeGPU(canvas, onFailure){
       serial++;info.render.grassGroups=0;info.render.grassIndirect=false;
       for(const mesh of list)if(mesh.geometry.attributes.sprig)grow(enc,mesh,cam);
       const pass=enc.beginRenderPass({colorAttachments:target.colors.map(c=>({view:c.base,resolveTarget:c.resolve,loadOp:load,storeOp:c.resolve?'discard':'store',clearValue:[color.r,color.g,color.b,alpha]})),
-        depthStencilAttachment:target.z?{view:target.z.base,depthLoadOp:load,depthClearValue:1,depthStoreOp:current?.depthTexture?'store':'discard'}:undefined});
+        depthStencilAttachment:target.z?{view:target.z.base,depthLoadOp:load,depthClearValue:1,depthStoreOp:current?.depthTexture||target.resolveTo?'store':'discard'}:undefined});
 
       clear=false;info.render.calls=info.render.triangles=0;
       let lastPipe;
@@ -464,6 +473,11 @@ async function makeGPU(canvas, onFailure){
         info.render.triangles+=n*count/3;
       }
       pass.end();
+      if(!current)info.render.history=accumulate?temporal.age:0;
+      if(target.resolveTo){
+        temporal.finish(enc,target.resolveTo);
+        info.render.calls++;info.render.triangles++;
+      }
       if(target.present){
         const finish=enc.beginRenderPass({colorAttachments:[{view:target.present,loadOp:'clear',storeOp:'store'}]});
         finish.setPipeline(smooth);finish.setBindGroup(0,source.group);finish.draw(3);finish.end();

@@ -49,7 +49,7 @@ function resize(){
   if(photo){if(!photo.manual)preset(photo.lens);else reframe()}
 }
 function place(p){
-  renderer?.clearWake?.();
+  renderer?.clearWake?.();renderer?.resetHistory?.();
   walkingTo=null;
   boom=Infinity;focusLift=track=0;
   stopTrail();
@@ -731,6 +731,7 @@ function controls(args){
   }
   window.addEventListener('blur',release);
   function resumeClock(){
+    renderer.resetHistory?.();
     last=performance.now();clock.wake(last);steps=elapsed=0;
   }
   document.addEventListener('visibilitychange',()=>{release();resumeClock()});
@@ -876,14 +877,28 @@ function controls(args){
   el('home').onclick=()=>{place(spawn);aim=firstGoal();close()};
   el('dusk').onclick=e=>{dusk=!dusk;e.currentTarget.textContent=dusk?'切换白昼':'切换黄昏'};
   if(renderer.isWebGPU){
-    const fine=el('fine');
-    const sync=()=>label('fine','细边柔化 · '+(renderer.fine?'开':'关'));
-    fine.hidden=false;
-    if(!args.has('inspect'))try{renderer.fine=localStorage.getItem('windvale-fine')==='on'}catch{}
+    const fine=el('fine'),taa=el('taa');
+    function sync(){
+      label('fine','细边柔化 · '+(renderer.fine?'开':'关'));
+      label('taa','时域抗锯齿 · '+(renderer.temporal?'开':'关'));
+      taa.setAttribute('aria-pressed',String(renderer.temporal));
+    }
+    fine.hidden=taa.hidden=false;
+    let mode;
+    if(!args.has('inspect'))try{mode=localStorage.getItem('windvale-fine')}catch{}
+    renderer.temporal=args.has('taa')?args.get('taa')==='1':mode==='taa';
+    renderer.fine=!renderer.temporal&&mode==='on';
     sync();
-    fine.onclick=()=>{
-      renderer.fine=!renderer.fine;sync();
-      try{localStorage.setItem('windvale-fine',renderer.fine?'on':'off')}catch{}
+    fine.onclick=taa.onclick=e=>{
+      const key=e.currentTarget===taa?'temporal':'fine';
+      const enable=!renderer[key];
+      renderer.fine=renderer.temporal=false;
+      renderer[key]=enable;renderer.resetHistory();sync();
+      try{localStorage.setItem('windvale-fine',renderer.temporal?'taa':renderer.fine?'on':'off')}catch{}
+      if(args.has('taa')){
+        args.delete('taa');const u=new URL(location.href);u.searchParams.delete('taa');
+        try{history.replaceState(null,'',u)}catch{}
+      }
     };
   }
   if(!auto)label('quality','画质 · '+(scale===1?'高清':'省电'));

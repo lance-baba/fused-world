@@ -1,6 +1,6 @@
 """Release checks shared by the build and the downloadable source."""
 from pathlib import Path
-import hashlib, json, math, re, subprocess, zipfile
+import lzma, hashlib, json, math, re, subprocess, zipfile
 
 def require(ok,msg):
     if not ok:raise ValueError(msg)
@@ -39,8 +39,10 @@ def manifest(here,q):
         with zipfile.ZipFile(baseline) as archive:
             paths=set(archive.namelist())
             old=json.loads(archive.read('windvale/quality.json'))['release']['cards'] if 'windvale/quality.json' in paths else []
-            changed={f for f in allowed if 'windvale/'+f not in paths or
-                     archive.read('windvale/'+f)!=(here/f).read_bytes()}
+            def original(path):
+                if path in paths:return archive.read(path)
+                if path+'.xz' in paths:return lzma.decompress(archive.read(path+'.xz'))
+            changed={f for f in allowed if original('windvale/'+f)!=(here/f).read_bytes()}
             covered={f for card in release['cards'] if card not in old for f in card['files']}
             require(not changed-covered,'missing production card: '+str(sorted(changed-covered)))
             print('Production cards cover',len(changed),'changed runtime files vs',prev)

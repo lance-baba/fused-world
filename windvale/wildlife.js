@@ -111,7 +111,7 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     const foot=part(shin,0,-.47,0,b=>b.orb(0,-.014,-.017,.046,.045,.077,tip,3));
     legs.push({hip,shin,foot,end,side});
   }
-  const {mesh,skin}=finish();mesh.scale.setScalar(size);
+  const {mesh,skin}=finish(3.1);mesh.scale.setScalar(size);
   const shadow=object(scene,new THREE.PlaneGeometry(1.55,2.24),material('animalShade',{
     transparent:true,depthWrite:false,forceSinglePass:true
   }));
