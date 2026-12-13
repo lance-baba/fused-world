@@ -25,39 +25,40 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
     page=b.new_page(viewport={'width':640 if movie else 960,'height':400 if movie else 660},has_touch=True)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
+    if movie:
+        page.add_init_script("localStorage.setItem('windvale-0.1-bells',JSON.stringify({mask:0,echo:7}))")
     page.goto(f'http://127.0.0.1:{server.server_port}/?inspect&'+(q['release']['entry'] if movie else ''))
     page.wait_for_function('window.wv || document.querySelector("#problem").textContent',timeout=75000)
     assert not page.locator('#problem').text_content()
     assert page.evaluate('wv.renderer.isWebGPU')
     assert q['version'] in page.title()
     if movie:
-        # This release uses the game's trail controller. Only the listen
-        # taps are automated. One video second represents two game seconds.
+        # The camera follows the game controller throughout the ascent.
+        # The final approach and chime use the ordinary keyboard handlers.
         with tempfile.TemporaryDirectory() as tmp:
-            for i in range(180):
-                data,echo=page.evaluate("""i=>{
-                  const button=document.getElementById('action');
-                  if(!i)wv.action();
-                  if(button.textContent.startsWith('聆听')){
-                    wv.action();
-                    if(wv.save.echo!==7)wv.action();
-                  }
-                  wv.frame(.125);
-                  return [wv.renderer.domElement.toDataURL(),wv.save.echo];
+            for i in range(137):
+                if i==19:page.locator('#jump').tap()
+                if i==98:page.keyboard.down('w')
+                if i==104:
+                    page.keyboard.up('w')
+                    page.locator('#action').tap(timeout=3000)
+                data=page.evaluate("""i=>{
+                  wv.frame(1/12);
+                  return wv.renderer.domElement.toDataURL();
                 }""",i)
                 Path(tmp,f'{i:03}.png').write_bytes(pixels(data))
-                if i%12==0:print(i,echo,flush=True)
-                if echo==7:break
-            assert echo==7 and not errors,errors
+                if i%12==0:print(i,page.evaluate('[wv.s.x,wv.s.y,wv.s.z]'),flush=True)
+            assert page.evaluate('wv.save.bloom') and not errors,errors
             subprocess.run(['ffmpeg','-v','error','-y','-framerate','16','-i',str(Path(tmp,'%03d.png')),
                 '-c:v','libx264','-crf','19','-profile:v','main','-pix_fmt','yuv420p','-movflags','+faststart',
                 str(dest/f'trail-{tag}.mp4')],check=True)
     else:
+        page.evaluate('wv.save.echo=7;wv.frame(1.5)')
         for key,_,_,view in q['release']['views']:
             data=page.evaluate("""v=>{
               const [x,y,z,u,h,w,fov,time,dusk]=v;
               const {camera:c,traveller,wing,castHero,s,world,renderer,scene,uniforms}=wv;
-              wv.place({x,z:z-3.6});Object.assign(s,{time,phase:0,glance:0,climb:false,running:false});
+              wv.place({x:-34,z:-79.6});Object.assign(s,{time,phase:0,glance:0,climb:false,running:false});
               uniforms.evening.value=dusk;world.sunlight(dusk);
               world.update(s.time,s,.017,1);traveller.pose(s,1);wing(s);castHero(s);
               traveller.mesh.visible=false;

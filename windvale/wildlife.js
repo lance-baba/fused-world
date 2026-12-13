@@ -145,8 +145,8 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     const shelter=rain>.51&&deer.cover&&!dam;
     const dest=follow?dam:shelter?deer.cover:home;
     const gap=hypot(dest.x-x,dest.z-z);
-    const returning=!dam&&distance>8.1&&gap>1.4;
-    const watch=distance<6.3;
+    const returning=!dam&&distance>(deer.spring?5:8.1)&&gap>(deer.spring?.25:1.4);
+    const watch=distance<(deer.spring?4.25:6.3);
     deer.mode=alarm?'flee':follow?'follow':watch?'watch':shelter?'shelter':returning?'return':'graze';
     const seek=follow||(!watch&&(shelter?gap>.8:returning));
     let wish=alarm?escape:seek?Math.atan2(dest.x-x,z-dest.z):face;
@@ -172,7 +172,10 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     const slope=clamp((terrain(0,-.39)-terrain(0,.39))/.78,-.32,.32);
     const bounce=moving*(.021*sin(cycle*TAU*2)+.051*max(0,sin(cycle*TAU))*min(1,speed*.27));
     body.position.y=.933+bounce+.009*sin(t*2.4+offset);body.rotation.x=slope;
-    const eat=deer.mode==='graze'?sstepGL(-.6,.16,sin(.88*t+offset)):0;
+    if(deer.spring&&deer.mode==='graze'&&gap<.47){
+      face=steer(face,PI/2,dt*1.63);deer.mode='drink';
+    }
+    const eat=deer.mode==='drink'?.97+.03*cos(t*5):deer.mode==='graze'?sstepGL(-.6,.16,sin(.88*t+offset)):0;
     grazing+=(eat-grazing)*(1-exp(-elapsed*4.6));
     neck.rotation.x=-1.985*grazing-.12*moving+.044*sin(t*2.1+offset);
     head.rotation.x=-.22*rain+1.27*grazing+.075*sin(t*4.5+offset);
@@ -202,6 +205,8 @@ function herd(scene,trees){
   const deer=[[2.03,49.2,1.04,-1.27,true],[-2.98,46.9,.77,.85,false],
     [-58,-37,.87,-.54,false],[54,-27.8,1.08,1.75,true],[-4,-94,.94,-2.4,false],[-2.43,48.37,.57,2.38,false]]
     .map(([x,z,h,a,stag],i)=>makeDeer(scene,x,z,h,a,stag,4391+i*517));
+  const doe=makeDeer(scene,-42.89,-67.8,.81,PI/2,false,7317);
+  doe.spring=true;deer.push(doe);
   deer[5].dam=deer[1];
   for(const d of deer){
     let closest=15;

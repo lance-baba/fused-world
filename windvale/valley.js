@@ -161,6 +161,8 @@ function terrain(x,z){
     if(d<8.4)h=mix(base,h,sstepGL(3.44,8.4,d));
   }
   h=mix(h,2.24,1-sstepGL(2.34,4.51,max(abs(x+23.7)*.72,abs(z-13.47))));
+  // A shallow shelf on the west bank supports the drinking stance.
+  if(z>=-69&&z<=-67&&x>=-44&&x<=-42)h=2.30-.21*(x+43);
   return clamp(h,-29,85);
 }
 function bed(x,z){
@@ -486,8 +488,8 @@ function makeWorld(renderer,scene,save){
   const moving=[],mills=[],ground=land(scene),climate=weatherCycle(scene);
   const woods=woodland(scene),plants=wilds(scene,woods),houses=village(scene,moving,mills),gates=shrines(scene,moving,save);
   const shops=workshops(scene),people=residents(scene);
-  const grotto=hollow(scene,save);
-  const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops,grotto.shell]);
+  const grotto=hollow(scene,save),wind=windGarden(scene,save),grove=pineGrove(scene);
+  const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops,grotto.shell,wind.tree,grove.bank]);
   const plane=new THREE.PlaneGeometry(960,960);plane.rotateX(-PI/2);
   object(scene,plane,material('water'));
   const grass=meadow(scene),deer=herd(scene,woods.roots),brush=footfalls();
@@ -499,16 +501,16 @@ function makeWorld(renderer,scene,save){
   ];
   const rabbits=warrens.flatMap(w=>w.rabbits);
   const air=forestLight(scene,woods.roots);
-  windSeeds(scene);woodWhites(scene,moving);
+  windSeeds(scene);woodWhites(scene,moving,grove.perches);
   const chime=chimeWake(scene);moving.push(chime.update);
   makeField(woods.roots);
   const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade,grotto.shell]);
   partition(scene,shops,64);
   partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
-  return {grass,woods,air,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
+  return {grass,woods,air,wind,grove,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
     for(const person of people)person.update(p,dt,save);
     const rain=uniforms.weather.value.x;
-    air.update(p,rain);grotto.update(p,t);
+    air.update(p,rain);grotto.update(p,t);wind.update(p,t,dt);grove.update(p,t,dt,rain);
     for(const animal of deer)animal.update(p,dt,deer);
     for(const group of warrens)group.update(p,t,dt,rain);
     ducks.update(p,t,dt,rain);gulls.update(p,t,dt,rain);

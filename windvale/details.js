@@ -35,6 +35,7 @@ function makeField(roots){
   for(let z=-80;z<=-53;z+=.5)for(let f=0;f<2;f++)stamp(streamPoint(f,z,0),z,f?1.56:3.1,1.1,.24,1);
   for(const {x,z} of goals)stamp(x,z,4.42,3.86,.17,1,.68);
   for(const [x,z] of [[-28,23],[-47,13],[66,-25]])stamp(x,z,4.5,4.5,.76,1,.55);
+  stamp(-41.5,-68.7,2.01,2.95,.34,1,.8);
   trailMarks(stamp);laneMap(stamp);
   uniforms.fieldMap.value=texture(data,n);
 }
@@ -400,12 +401,13 @@ function movingShadow(renderer,body,kite,world){
 
 // One mesh animates all the meadow insects. Wing roots stay fixed to the body.
 // They scatter around the player and settle again as the player moves on.
-function woodWhites(scene,moving){
+function woodWhites(scene,moving,perches){
   const g=batch(),r=sequence(41891);
   const groups=[[-2.3,51],[3.5,49],[-8,44],[-17,15],[4,13],[-28,12],[-47,-23],
-    [-63,-25],[61,-24],[50,-20],[0,-81],[-42,27],[24,21]];
+    [-63,-25],[61,-24],[50,-20],[0,-81],[-42,27],[24,21],[-36,-64],[-42,-69],[-29,-65]];
   for(const [cx,cz] of groups)for(let j=0;j<7;j++){
-    const x=cx+(r()-.5)*4,z=cz+(r()-.5)*3,y=bed(x,z)+.67+.4*r();
+    let x=cx+(r()-.5)*4,z=cz+(r()-.5)*3,y=bed(x,z)+.67+.4*r();
+    if(cx===-36&&cz===-64)[x,y,z]=perches[(j*11)%perches.length];
     if(y<1.2)continue;
     const ink=[0xffbd32,0xfff3be,0x89ebff,0xff8843][j%4];
     // Identical centres and phase on both wings. The local positions are
@@ -446,10 +448,10 @@ function chimeWake(scene){
   const mat=material('afterglow',{transparent:true,depthWrite:false,forceSinglePass:true,
     uniforms:{tone:{value:new V()},fade:{value:0}}});
   const halo=object(scene,glow.geometry(),mat);halo.visible=false;
-  let start=-10;
+  let start=-10,level=0;
   return {
     strike(g,t){
-      halo.position.set(g.x,bed(g.x,g.z)+.083,g.z);
+      level=g.y??bed(g.x,g.z);halo.position.set(g.x,level+.083,g.z);
       mat.uniforms.tone.value.set(...color(g.ink));
       start=t;
     },
@@ -457,7 +459,7 @@ function chimeWake(scene){
       const age=(t-start)/1.63;
       halo.visible=age>=0&&age<1;
       if(!halo.visible)return;
-      halo.scale.setScalar(.33+age*6.2);halo.position.y=bed(halo.position.x,halo.position.z)+.09+age*.83;
+      halo.scale.setScalar(.33+age*6.2);halo.position.y=level+.09+age*.83;
       mat.uniforms.fade.value=.86*(1-age);
     }
   };

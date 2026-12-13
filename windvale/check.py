@@ -519,10 +519,65 @@ def play(browser, base, gl):
     page.reload()
     ready()
     assert js('wv.save.echo===7')
+    # Every launch uses the real button and the saved three-note gate.
+    def return_to_gate():
+        tap('chart')
+        tap('summitTrip')
+        js('wv.frame(.03)')
+        assert page.locator('#jumpLabel').text_content()=='乘风'
+    return_to_gate()
+    tap('jump')
+    js("wv.advance(2)")
+    assert js("!!wv.s.draft && wv.s.y>28")
+    page.keyboard.down('d')
+    js("wv.advance(.1)")
+    page.keyboard.up('d')
+    assert js("!wv.s.draft && wv.s.glide")
+    return_to_gate()
+    tap('jump')
+    path = js("""()=>{
+      const {s,advance,frame}=wv;
+      let height=0,step=0;
+      for(let i=0;i<610;i++){
+        const x=s.x,y=s.y,z=s.z;
+        advance(1/90);
+        step=Math.max(step,Math.hypot(x-s.x,y-s.y,z-s.z));
+        height=Math.max(height,s.y);
+        if(i===300)frame(.028);
+        if(!s.air)break;
+      }
+      frame(.02);
+      return [height,step,s.x,s.y,s.z,s.air];
+    }""")
+    print('Thermal peak, max step and landing',path,flush=True)
+    assert 55<path[0]<56 and path[1]<.3 and abs(path[2]+46)<.5 and path[3]==53 and not path[5]
+    page.keyboard.down('w')
+    js('wv.advance(.46);wv.frame(.022)')
+    page.keyboard.up('w')
+    assert '花铃' in page.locator('#action').text_content()
+    tap('action')
+    assert js('wv.save.bloom')
+    page.reload()
+    ready()
+    assert js('wv.save.bloom&&wv.save.echo===7')
+    tap('chart')
+    tap('bloomTrip')
+    js('wv.frame(.05)')
+    assert js('wv.s.y===53 && wv.world.wind.tree.visible')
+    assert js("""()=>{
+      const {grove}=wv.world;
+      const near={x:-36,y:3,z:-66},far={x:-38,y:5,z:-78};
+      for(let i=0;i<32;i++)grove.update(near,3+i*.05,.05,0);
+      const alarm=grove.alarm>.8&&grove.climb>.9;
+      for(let i=0;i<215;i++)grove.update(far,5+i*.05,.05,0);
+      const actors=grove.subjects();
+      return alarm&&grove.alarm<.01&&grove.climb<.01&&grove.perches.length>40&&
+        actors.length===2&&actors.every(a=>Number.isFinite(a.y)&&Number.isFinite(a.face));
+    }""")
     tap('settings')
     tap('reset')
     tap('reset')
-    assert js('wv.save.echo===0')
+    assert js('wv.save.echo===0&&!wv.save.bloom')
     print('Pier, handover, three echoes, round trip, persistence and reset OK',flush=True)
     assert not errors, errors
     page.close()

@@ -1,8 +1,19 @@
-# 风铃群岛 Windvale · v0.1.11
+# 风铃群岛 Windvale · v0.1.12
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0111) · [六处实景和全程短片](https://lance-baba.github.io/fused-world/windvale/compare-0111.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.11.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.11.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0112) · [六处实景和乘风短片](https://lance-baba.github.io/fused-world/windvale/compare-0112.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.12.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.12.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## v0.1.12 风起隐谷
+
+[乘风之旅](https://lance-baba.github.io/fused-world/windvale/?v=0112&wind=1) · [制作标准](https://lance-baba.github.io/fused-world/windvale/standard.html)
+
+- 第一次来先沿水帘秘径聆听三音。已有三音的存档可直接回到星环。点「乘风」，松开摇杆随上升气流抵达云樱台。中途可用摇杆或收翼接管，离开气流后需自行降落。失手可从手记返回星环重试。
+- 在花树前敲响风铃，解锁手记里的云樱台传送。轻拖屏幕俯瞰群岛，跳下边缘再开翼即可自由滑翔。主线不受影响。设置里打开音效，听洞内回声、松林和泉水。
+- 录制和跨版复查沿用制作标准。当前参考版为 v0.1.11，独立源码复测另下载 [参考成品](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.11.zip) 和 [参考源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.11.zip) 至 docs/windvale。
+
+- wind.js 负责乘风轨迹、云樱台、花铃和环境声，grove.js 负责浅泉、赤狐、松鼠和林鸟。赤狐和松鼠能在设置里的「定格旅拍」中对焦。入夜时检查水边萤火，白天观察松林边蝴蝶停留与鸟群惊飞。
+- 乘风采用引导曲线，自由滑翔仍由玩家操控。动物活动集中在隐谷局部，狐狸会巡游、低头嗅探和避让。浅泉使用局部水纹与涉水脚步，深水游泳沿用湖面。旧版 [水帘秘径单文件](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.11.zip) 仍可下载。
 
 ## v0.1.11 水帘秘径
 
@@ -112,7 +123,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.11.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.12.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

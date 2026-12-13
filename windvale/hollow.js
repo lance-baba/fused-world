@@ -196,12 +196,15 @@ function hollow(scene,save){
   }
   for(const side of [-1,1]){
     const x=ax+side*2.51,z=az-1.8;
+    const foot=min(3.27,bed(x,z)-.47);
+    g.box(x,(foot+3.45)*.5,z,1.28,3.45-foot,1.32,rock);
     for(let j=0;j<7;j++)g.box(x,3.68+j*.81,z,1.09+.11*r(),.79,1.03,tint(stone,.78+.23*r()),.1*r());
     for(let i=0;i<3;i++)g.box(x,4.06+i*2.17,z,1.27,.174,1.32,jade);
     g.box(x,8.98,z,1.58,.46,1.61,stone);
     wall(x,z,.6,.59,1,9.3);
     for(let j=0;j<3;j++){
       const u=ax+side*(3.78+.58*r()),v=az+.38+j*2.4,h=1.51+r()*3;
+      if(side<0&&j<2)continue; // Open the sightline above the spring.
       g.lathe(u,bed(u,v),v,[[-.52,.59],[.26,.67],[.4,.49],[h,.437],[h+.21,.56],[h+.23,0]],8,rock);
       collide(u,v,.46,h+.22);
     }

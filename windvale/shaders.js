@@ -539,8 +539,22 @@ void main(){
     float floorY=2.3+.49*(-P.z-56.);
     float vault=aisle*(1.-smoothstep(4.,5.6,P.y-floorY));
     float seam=.61+.24*sin(P.z*2.2+P.x)+.13*sin(1.73*uTime+P.z);
+    float bounce=exp(-abs(P.z+56.)*.81)+exp(-abs(P.z+65.)*.75);
+    result+=vec3(.166,.147,.081)*bounce*(.3+.7*max(n.y,0.));
     result=mix(result,result*vec3(.48,.71,.88)+vec3(.042,.236,.243)*seam,
       vault*step(.5,abs(kind-4.)));
+  }
+  if(kind>24.5&&kind<25.5){
+    vec2 p=P.xz+vec2(41.5,68.7);
+    float ripple=texture2D(grain,.16*p+vec2(.013,-.037)*uTime).g;
+    float rim=length(p*vec2(.67,.46));
+    float ring=sin(length(p-vec2(-.61,.75))*27.-4.*uTime+1.9*ripple);
+    float stepWave=sin(distance(P.xz,heroPos.xz)*18.-8.*uTime);
+    float contact=(1.-smoothstep(.08,.64,abs(heroPos.y-P.y)))*(1.-smoothstep(.3,1.4,distance(P.xz,heroPos.xz)));
+    result=mix(vec3(.061,.29,.35),vec3(.42,.75,.59),smoothstep(.24,.99,rim+.18*ripple));
+    result+=vec3(.26,.31,.27)*smoothstep(.57,.95,ripple+.092*ring+.15*contact*stepWave);
+    result+=vec3(.26,.34,.38)*pow(1.-abs(v.y),3.);
+    result*=1.-.31*evening;
   }
   gl_FragColor=vec4(haze(result,P),1.);
 }`);
@@ -844,6 +858,9 @@ void main(){
   vec2 v=p.xz-heroPos.xz;
   float scare=(1.-smoothstep(.32,2.91,length(v)))*(1.-smoothstep(.91,3.1,abs(heroPos.y-p.y)));
   float flight=1.-smoothstep(.18,.81,max(weather.x,evening));
+  float meadow=step(-40.7,p.x)*step(p.x,-31.5)*step(-65.2,p.z)*step(p.z,-61.2);
+  float rest=meadow*smoothstep(.52,.87,cos(t*.92))*(1.-scare)*(1.-smoothstep(.16,.69,max(weather.x,evening)));
+  flight*=1.-rest;
   p.xz+=flight*(move*.65+scare*normalize(v+.001)*1.21);
   p.y+=mix(-.38,.144*sin(t*2.57)+.124*cos(t*1.7)+scare*(.91+.31*sin(seed+t)),flight);
   float stored=(abs(paint.w)-1.)*4.;
@@ -852,7 +869,7 @@ void main(){
   float flap=mix(1.25,.21+sin(t*25.+sin(t*6.))*.91,flight);
   float a=atan(cos(1.34*t),sin(.86*t+seed));
   float across=cos(flap)*sign(paint.w)*u;
-  p+=vec3(cos(a)*across+sin(a)*z,sin(flap)*u,-sin(a)*across+cos(a)*z)*.048*min(1.,flight*2.);
+  p+=vec3(cos(a)*across+sin(a)*z,sin(flap)*u,-sin(a)*across+cos(a)*z)*.048*min(1.,flight*2.+rest);
   pigment=haze(mix(paint.rgb*(.78+u*.25),vec3(.21,.16,.145),.61*step(1.5,u)),p);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`,`varying vec3 pigment;
@@ -1098,4 +1115,48 @@ void main(){
   float dust=max(0.,1.-dot(st,st));
   vec3 tint=mix(vec3(1.,.957,.665),vec3(1.,.684,.284),energy.z);
   gl_FragColor=vec4(tint,energy.x*mix(dust,beam,energy.y));
+}`);
+
+// One batch for rising leaves, blossom drift and thin overlapping mist.
+// Corners are expanded in eye space, with soft silhouettes in the fragment.
+shader('windVeil',`attribute vec4 paint;
+uniform vec2 gust;
+uniform vec3 weather;
+uniform float uTime,evening;
+varying vec2 st;
+varying vec4 ink;
+void main(){
+  float t=uTime;
+  vec3 s=position,p;
+  st=vec2(sign(paint.w)*(abs(paint.w)-2.),sign(paint.w));
+  float a=t*2.7+71.*s.x;
+  vec2 span;
+  float k=s.z;
+  if(paint.x<.5){
+    float u=fract(s.y+t*(.14+.11*k));
+    float angle=6.283*s.x+7.*u+t*1.4;
+    float r=.61+2.96*k+u*1.8;
+    p=vec3(-38.+cos(angle)*r,3.46+u*16.*gust.x,-68.8+sin(angle)*r);
+    span=vec2(.12,.052)*(.56+k);
+    ink=vec4(mix(vec3(.34,1.,.72),vec3(1.,.84,.34),k),gust.x*sin(u*3.14159));
+  }else if(paint.x<1.5){
+    float u=fract(s.y+.12*t);
+    p=vec3(-51.+10.*s.x+u*3.+sin(a*.55),59.32-u*6.3+.19*sin(a),-123.+k*10.+cos(a*.4));
+    p.xz+=gust.y*vec2(cos(a),sin(a))*1.9;
+    span=vec2(.088,.049)*(.6+k*.79);
+    ink=vec4(1.,.54+.39*k,.68+.31*k,smoothstep(0.,.08,u)*(1.-smoothstep(.93,1.,u)));
+  }else{
+    a=.07*sin(t*.1+k*16.);
+    p=vec3(-41.+(s.x-.5)*80.+5.*sin(t*.18+k*65.),6.+27.*s.y,-95.+(k-.5)*78.);
+    span=vec2(14.+13.*k,1.+1.8*s.y);
+    ink=vec4(mix(vec3(.84,.98,1.),vec3(1.,.76,.63),evening),(.16+.15*weather.y)*smoothstep(6.,21.,distance(p,cameraPosition)));
+  }
+  vec4 eye=viewMatrix*vec4(p,1.);
+  eye.xy+=mat2(cos(a),sin(a),-sin(a),cos(a))*(st*span);
+  gl_Position=projectionMatrix*eye;
+}`,`varying vec2 st;
+varying vec4 ink;
+void main(){
+  float h=max(0.,1.-dot(st,st));
+  gl_FragColor=vec4(ink.rgb,min(1.,ink.a*h*h*(1.+2.7*smoothstep(.4,.84,ink.a))));
 }`);

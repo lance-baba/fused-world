@@ -505,7 +505,11 @@ function makeTraveller(scene,floor,role=0){
     z*=weight;lift*=weight;pitch*=weight;
     const dx=cos(s.face)*side*.106-sin(s.face)*z,dz=sin(s.face)*side*.106+cos(s.face)*z;
     const base=floor(s.x+dx,s.z+dz);
-    const slope=clamp((floor(s.x+dx+.11*sin(s.face),s.z+dz-.11*cos(s.face))-base)/.11,-.31,.31);
+    // During recovery only, clear a low lip before the toe reaches it.
+    // A cliff or full climbing wall must not pull the ankle off the ground.
+    const lip=floor(s.x+dx+.11*sin(s.face),s.z+dz-.11*cos(s.face))-base;
+    if(lift>0&&lip>.045&&lip<.26)lift+=min(.136,lip)*sstepGL(0,.09,lift);
+    const slope=clamp(lip/.11,-.31,.31);
     pitch+=slope*(1-sstepGL(0,.16,lift));
     const rise=clamp(base-s.y,-.115,.142);
     // Preserve the joint centres. Solve the two links back from the sole.
@@ -564,17 +568,19 @@ function makeTraveller(scene,floor,role=0){
       .936-.15*s.land-m*(.044+.018*run)-step*(.019+.031*run):.936-.058*swing*swing-.125*s.land;
     rig.position.y+=(height-rig.position.y)*(walk&&m>.2?1:follow);
     rig.position.z+=((climb?.52-.9*sin(tilt):0)-rig.position.z)*follow;
-    rot(rig,swim?-.69-.4*m:s.glide?-.072:climb?-tilt:0,0,-turn*(s.glide?.31:.104));
+    rot(rig,swim?-.69-.4*m:s.glide?-.072+(s.draft?.078*sin(t*2.3):0):climb?-tilt:0,0,-turn*(s.glide?.31:.104));
     body.position.y=.004*sin(t*2);
     const ease=!swim&&!air&&!a?1-m:0;
     const work=s.work||0;
     const weight=ease*(.022*sin(.77*t+.78)+.008*sin(1.57*t));
-    const drive=walk?m*(.119+.186*run):0;
+    const balance=walk?(s.edge||0):0,grade=walk?m*(s.gradeWalk||0):0;
+    const checkStrap=walk?ease*sstepGL(.72,1,cos(.54*t+.97))*(1-balance):0;
+    const drive=walk?m*(.119+.186*run)+.27*grade-.13*balance:0;
     body.position.x=weight+(s.glide?0:.018*swing);
     body.position.z=.004*ease*sin(t*1.45);
     rot(body,swim||s.glide?0:climb?-.054:air?-.14:-.146*work-(role?.145*m:drive)-.31*s.land+.018*sin(t*2),
       s.glide?0:climb?-.086*sin(phase):swing*.17+ease*.067*sin(.76*t+.74),-weight);
-    rot(head,swim?.68:climb?.38+tilt*.6:s.glide?.08:.05+.71*drive-.31*work+.043*sin(t*2.7)*ease,
+    rot(head,swim?.68:climb?.38+tilt*.6:s.glide?.08:.05+.71*drive-.31*work+.043*sin(t*2.7)*ease-.41*balance-.17*checkStrap,
       .058*sin(t)+ease*.121*sin(.88*t+1.1)-(s.glance||0)-turn*.31-.093*swing,weight+.078*turn);
     needle.rotation.z=-s.face;
     rot(plume,.14*sin(t*3.7)+m*.38,0,.06*cos(t*4.43)-.2*m);
@@ -634,6 +640,8 @@ function makeTraveller(scene,floor,role=0){
         curl=.33+m*(.48+.55*run-.14*pump);spread=.137+.025*run;hand=-m*(.09+.19*run);
       }
       if(grounded){
+        spread+=balance*(.82+.16*sin(t*3+side));
+        if(side<0){shoulder+=checkStrap*.37;curl+=checkStrap*1.49;hand-=checkStrap*.63}
         const crouch=s.land*.83;
         bend+=crouch;leg+=.22*crouch;spread+=.47*crouch;
         if(side===1){

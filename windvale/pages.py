@@ -32,10 +32,10 @@ def publish(q, md):
     brand=f'<header><b>◇　风铃群岛　 WINDVALE</b><a href="./?v={tag}">开始探索</a>'
     body=brand+'<a href="standard.html">制作标准</a></header>'
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="{start}">在栈桥出发 ↗</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
-    <video playsinline muted controls preload="none" poster="views/pier-{tag}.webp" src="views/trail-{tag}.mp4"></video>
-    <p><a href="views/trail-{tag}.mp4">播放行走短片</a>　以两倍游戏时间连续采样。使用游戏跟随镜头，自动点按三次聆听，未录入操作界面和声音。视频帧率与手机实测无关。</p>
-    <p>进入游戏后点「循迹前行」，在三处回音前分别停步。点「聆听」后再继续走。随时拖摇杆接管。以下为同一场景的固定机位，点击可看原图。</p><section>'''
+    <nav><a href="{start}">前往隐谷 ↗</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <video playsinline muted controls preload="none" poster="views/blossom-{tag}.webp" src="views/trail-{tag}.mp4"></video>
+    <p><a href="views/trail-{tag}.mp4">播放乘风短片</a>　从集齐三音的存档出发，使用游戏跟随镜头和固定时间步长，未录入操作界面和声音。视频帧率与手机实测无关。</p>
+    <p>初次游玩可循迹聆听三音。抵达星环，点右下方「乘风」，松开摇杆飞往云樱台。走近花树敲响铜铃。以下为同一场景的固定机位，点击可看原图。</p><section>'''
     for i,(key,title,desc,_) in enumerate(r['views'],1):
         path=f'views/{key}-{tag}.webp'
         body+=f'''<figure><a href="{path}"><img src="{path}" width="960" height="660" alt="{e(title)}"></a>
