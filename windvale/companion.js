@@ -2,6 +2,7 @@ field('bond',0,5);field('along',0,1);field('sniff',0,40);
 item('truffle','松露',13);
 let pal,footprint=null;
 const petMeadow={x:-7,z:53};
+const petHome={x:plot.x+2,z:plot.z+3.4};
 const friendship=chapter('森林伙伴','幼鹿 · 觅食',()=>{
   const known=purse.bond>=3;
   note('小杏　'+ '♥'.repeat(purse.bond)+'♡'.repeat(5-purse.bond));
@@ -42,7 +43,7 @@ function meetPal(){
   };
 }
 events.push({
-  step(dt){
+  step(){
     if(!purse.along||purse.bond<3||!pal||s.air||s.swimming||distanceTo(pal)>5){footprint=null;return}
     if(!footprint)footprint={x:s.x,z:s.z};
     const d=distanceTo(footprint);
@@ -55,7 +56,7 @@ events.push({
   },
   draw(dt){
     const taming=trip?.id===friendship,walking=purse.bond>=3&&purse.along;
-    const home={x:plot.x+2,z:plot.z+3.4};
+    const home=petHome;
     if(s.swimming||s.glide||abs(s.y-bed(s.x,s.z))>4||!taming&&!walking&&(purse.bond<3||distanceTo(home)>28)){
       pal?.hide();return;
     }

@@ -111,6 +111,18 @@ go(trip().cargo[0]);act();act();ok(trip().goods.length===1,'once');
 go({x:144,z:-62});act();act();
 ok(p.landings===1&&p.haul===14&&p.pearl===1&&p.coins===6,'settle');
 """
+cases[36]="""
+open(9);press('升级气囊 · 1');ok(p.coins===1&&p.tank===1&&!p.pearl,'tank');
+press('潜入');act();ok(!trip().stage,'remote');wv.jump();tick(4);ok(!p.disc&&!trip(),'abort');
+press('潜入');tick(91);ok(!trip()&&!s.depth&&!p.disc,'rescue');
+press('潜入');
+for(let i=0;i<3;i++){
+  go(trip().seals[i],1.3);
+  if(i===1){frame(.04);shot()}
+  act();ok(trip().stage===i+1,'seal '+i);
+}
+ok(!p.disc,'unbanked');act();tick(5);ok(p.relics===1&&p.disc===1&&!trip(),'surface');
+"""
 run="""async (code)=>{
  const {s,purse:p,frame,advance:tick}=wv,trip=()=>wv.trip,$=id=>document.getElementById(id);
  const ok=(v,t)=>{if(!v)throw Error(t+' '+JSON.stringify([s.x,s.y,s.z,$('goal').textContent,$('entries').textContent]))};
@@ -129,39 +141,87 @@ run="""async (code)=>{
  const walk=(code,t)=>{key(code,true);tick(t);key(code,false)};
  const go=(a,range=1)=>{for(let i=0;i<200;i++){const x=a.x-s.x,z=s.z-a.z;if(Math.hypot(x,z)<range)return;wv.orbit(Math.atan2(x,z),.18);walk("KeyW",.08)}ok(false,"blocked "+JSON.stringify(a))};
  let image;
- const shot=()=>{image=wv.renderer.domElement.toDataURL();ok(image.length>10000,'canvas')};
+ const shot=()=>{
+   image=wv.renderer.domElement.toDataURL();ok(image.length>10000,'canvas')};
  eval(code);
  return [p.coins,image];
 }"""
-with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=root)) as server, sync_playwright() as pw:
+def verify(d,base,n,gl,record):
+    errors=[]
+    d.on('pageerror',lambda e:errors.append(str(e)))
+    d.on('console',lambda m:errors.append(m.text[:350]) if m.type=='error' else None)
+    d.add_init_script("if(!localStorage.getItem('windvale-0.1-bells'))localStorage.setItem('windvale-0.1-bells',JSON.stringify({mask:3}))")
+    d.goto(base+'?inspect'+('&backend=webgl2' if gl else ''))
+    def ready():
+        d.wait_for_function('window.wv||document.querySelector("#problem").textContent',timeout=160000)
+        assert not d.locator('#problem').text_content(),(errors,d.locator('#problem').text_content()[:350])
+        assert d.evaluate('wv.save.mask===3&&!!wv.renderer.isWebGPU')== (not gl)
+        assert d.evaluate('wv.save.mask===3')
+        assert '0.1.'+str(n) in d.title()
+    ready()
+    for i,case in cases.items():
+        if i>n:break
+        if record:
+            # Allow the traveller to settle after warping between routes.
+            case=case.replace("shot();","wv.traveller.pose(s,1);frame(.01);shot();")
+        coins,image=d.evaluate(run,case)
+        assert not errors,errors
+        assert image
+        if record:
+            dest=root/'views'/f'play-{i}-{release.replace(".","")}.webp'
+            subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','92',str(dest)],check=True,
+                           input=base64.b64decode(image.split(',')[1]))
+        print('GL' if gl else 'GPU',n,'chapter',i,'OK',coins,flush=True)
+    d.reload();ready()
+    assert d.evaluate('wv.purse.coins')==coins
+    assert d.evaluate('wv.purse.best0>0&&wv.purse.best1>0')
+    if n==latest:
+        assert d.evaluate('wv.purse.relics===1&&wv.purse.spire===2&&wv.purse.seat===2&&wv.purse.bond===3&&wv.purse.tank===1')
+        for width,height in ((393,852),(852,393)):
+            d.set_viewport_size({'width':width,'height':height})
+            d.locator('#bag').tap()
+            assert d.locator('#entries .tile').count()==10
+            assert d.evaluate("document.querySelector('#panel article').scrollWidth<=document.querySelector('#panel article').clientWidth")
+            d.locator('#entries .tile').last.tap()
+            assert d.locator('#bookTitle').text_content()=='沉没的文明'
+            d.locator('#close').tap()
+        d.keyboard.press('b')
+        d.locator('#entries .tile').first.tap()
+        d.locator('#entries .on').first.tap()
+        assert d.evaluate('wv.s.glide&&wv.trip.id===0')
+        d.locator('#bag').tap()
+        d.get_by_text('结束本次活动',exact=True).tap()
+        assert d.evaluate('!wv.trip')
+    d.evaluate("document.querySelector('#settings').click();document.querySelector('#reset').click();document.querySelector('#reset').click()")
+    assert d.evaluate('!wv.save.mask&&wv.purse.coins===12&&!wv.purse.best0')
+    if n==latest:
+        d.evaluate("""localStorage.setItem('windvale-0.1-bells',JSON.stringify({mask:3}));
+          localStorage.setItem('windvale-voyage',JSON.stringify({schema:1,coins:-1,best0:1e6,along:1,trail0:[[0,2,'bad']],wood:999,pack:0}))""")
+        d.reload();ready()
+        assert d.evaluate('wv.purse.coins===12&&!wv.purse.along&&!wv.purse.trail0.length&&!wv.purse.wood')
+        d.evaluate("localStorage.setItem('windvale-voyage',JSON.stringify({schema:42,coins:777}))")
+        d.reload();ready()
+        d.evaluate("document.querySelector('#settings').click();document.querySelector('#reset').click();document.querySelector('#reset').click()")
+        assert d.evaluate("JSON.parse(localStorage.getItem('windvale-voyage')).coins===777")
+    assert not errors,errors
+    print('PASS',n,'WebGL2' if gl else 'WebGPU',flush=True)
+
+with tempfile.TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=tmp)) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever,daemon=True).start()
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=flags)
-    for gl in ([False] if '--native' in sys.argv else [True] if '--one' in sys.argv else [False,True]):
-        d=b.new_page(viewport={'width':320,'height':470},has_touch=True)
-        errors=[]
-        d.on('pageerror',lambda e:errors.append(str(e)))
-        d.on('console',lambda m:errors.append(m.text[:350]) if m.type=='error' else None)
-        d.add_init_script("if(!localStorage.getItem('windvale-0.1-bells'))localStorage.setItem('windvale-0.1-bells',JSON.stringify({mask:3}))")
-        d.goto(f'http://127.0.0.1:{server.server_port}/?inspect'+('&backend=webgl2' if gl else ''))
-        def ready():
-            d.wait_for_function('window.wv||document.querySelector("#problem").textContent',timeout=120000)
-            assert not d.locator('#problem').text_content(),(errors,d.locator('#problem').text_content()[:350])
-            assert d.evaluate('wv.save.mask===3')
-        ready()
-        if '--survey' in sys.argv:
-            print(d.evaluate('''()=>{let a=[];for(let z=-50;z<=65;z+=5)a.push([z,...Array.from({length:20},(_,j)=>Math.round(wv.bed(j*5-55,z)))]);return a.map(l=>l.join(' ')).join("\\n")}'''))
-        for n,case in cases.items():
-            if "--one" in sys.argv and n<latest:case=case.replace("frame(.03);shot();","tick(.03);").replace("frame(.04);shot();","tick(.04);")
-            coins,image=d.evaluate(run,case)
-            assert not errors,errors
-            if image:
-                Path(f'/tmp/chapter{n}{"gl" if gl else "gpu"}.png').write_bytes(base64.b64decode(image.split(',')[1]))
-            print('GL' if gl else 'GPU',n,'OK',coins,flush=True)
-        d.reload();ready()
-        assert d.evaluate('wv.purse.coins')==coins
-        assert d.evaluate('wv.purse.best0>0&&wv.purse.best1>0')
-        d.evaluate("document.querySelector('#settings').click();document.querySelector('#reset').click();document.querySelector('#reset').click()")
-        assert d.evaluate('!wv.save.mask&&wv.purse.coins===12&&!wv.purse.best0')
-        assert not errors,errors
-        d.close()
+    history='--archive' in sys.argv
+    for n in (range(27,latest) if history else [latest]):
+        name='windvale-0.1.'+str(n)
+        with zipfile.ZipFile(root/(name+'.zip')) as z:
+            assert z.testzip() is None
+            game=z.read(name+'.html')
+            if n==latest:assert game==(root/'index.html').read_bytes()
+            Path(tmp,name+'.html').write_bytes(game)
+        for gl in ([True] if history or '--gl' in sys.argv else [False] if '--native' in sys.argv else [False,True]):
+            record='--gallery' in sys.argv and not gl
+            w,h=(960,660) if record else (320,470)
+            d=b.new_page(viewport={'width':w,'height':h},has_touch=True)
+            d.set_default_timeout(180000)
+            try:verify(d,f'http://127.0.0.1:{server.server_port}/{name}.html',n,gl,record)
+            finally:d.close()
     b.close();server.shutdown()

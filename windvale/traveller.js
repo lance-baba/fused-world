@@ -864,6 +864,13 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false){
     }
     if(s.vault)crossPose(s);
     if(s.carry)carryTray(s);
+    if(s.fishing){
+      const limb=limbs.find(l=>l.side===1);
+      target.set(.34,1.078,-.34);
+      body.worldToLocal(target).sub(limb.arm.position);
+      pole.set(.84,-.65,1.07);
+      solveArm(limb.arm,limb.elbow);
+    }
     pack();
     mesh.position.set(s.x,s.y,s.z);mesh.rotation.y=-s.face;
     ground(s);

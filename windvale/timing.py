@@ -94,7 +94,7 @@ console.log(JSON.stringify(Object.keys(programs).filter(k=>!programs[k].glOnly))
                 if i:rows.append(data)
             if site=='dive':
                 expected={'window','motes','diver','benthos'}
-                if ver==q['version']:expected.add('shoal')
+                if tuple(map(int,ver.split('.')))>=(0,1,26):expected.add('shoal')
                 assert all(set(r)==expected for r in rows),rows
             else:
                 assert all('undefined' not in r and 'compute' in r and 'soil' in r for r in rows)

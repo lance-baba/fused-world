@@ -93,6 +93,7 @@ function startCircuit(i){
       if(!result){
         pointTo(gates[k],'风环');label('runLabel','俯冲');label('jumpLabel','重飞');
       }
+      if(result)label('jumpLabel','重飞');
       return result?'再飞一次':'';
     },
     jump(){travel(()=>startCircuit(i));return true},

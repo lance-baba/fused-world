@@ -73,6 +73,8 @@ def materials(here,code):
 def media(q,out):
     tag=q['version'].replace('.','')
     names=[f'views/{v[0]}-{tag}.webp' for v in q['release']['views']]+[f'views/trail-{tag}.mp4',f'views/duet-{tag}.webp']
+    require(len(q['release']['chapters'])==10,'ten chapter views')
+    names+=[f'views/play-{n}-{tag}.webp' for n in range(27,37)]
     for name in names:
         data=(out/name).read_bytes()
         require(data[8:12]==b'WEBP' if name.endswith('webp') else data[4:8]==b'ftyp',name)
@@ -82,6 +84,7 @@ def media(q,out):
 
 def public(q,out,names):
     tag=q['version'].replace('.','')
+    names=names+[f'{kind}-0.1.{n}.zip' for n in range(27,36) for kind in ('source','windvale')]
     for name in names:
         path='?v='+tag+'&'+q['release']['entry'] if name=='index.html' else name
         url='https://lance-baba.github.io/fused-world/windvale/'+path

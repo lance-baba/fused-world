@@ -66,7 +66,7 @@ function makeCabin(){
   return [house,chair.mesh(scene),crop.mesh(scene)];
 }
 function cabinWall(x,z){
-  return purse.cabin&&s.y<bed(plot.x,plot.z)+4.6&&abs(x-plot.x)<2.67&&abs(z-plot.z)<2.32;
+  return purse.cabin&&abs(x-plot.x)<2.67&&abs(z-plot.z)<2.32&&s.y<bed(plot.x,plot.z)+4.6;
 }
 events.push({
   step(dt){

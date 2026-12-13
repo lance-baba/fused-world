@@ -26,11 +26,14 @@ function metre(x,lo=0,hi=1){
 }
 function angleFish(site,lure){
   arrive(site?0:-10,site?6.7:9);
-  pitch=.39;zoom=4;
+  pitch=.35;
+  const previous=zoom;zoom=4.8;
+  s.fishing=true;
+  el('run').hidden=el('jump').hidden=true;
   if(!tackle){
     const g=batch(),bob=batch(),line=batch(),wake=batch();
     g.rod([.32,.93,0],[.48,2.23,-2.98],.044,0xd89f55,.015);
-    g.rod([.34,.46,.02],[.34,1.21,.02],.067,0x504334);
+    g.rod([.31,.87,.13],[.34,1.11,-.4],.045,0x504334);
     bob.lathe(0,0,0,[[-.14,0],[-.05,.107],[.14,.08],[.23,0]],8,0xff6633);
     bob.rod([0,.12,0],[0,.46,0],.036,0xffdf82);
     line.rod([0,0,0],[0,1,0],.01,0xffecc2);
@@ -99,6 +102,6 @@ function angleFish(site,lure){
       else el('meter').hidden=true;
       return ['蓄力','抛竿','提竿','快提竿','收线','再来一竿'][phase];
     },
-    stop(){zoom=6.4;for(const m of tackle)m.visible=false}
+    stop(){s.fishing=false;zoom=previous;for(const m of tackle)m.visible=false}
   };
 }

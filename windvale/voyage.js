@@ -1,6 +1,6 @@
 // Registered chapters share the same transaction and activity boundaries.
 const chapters=[],fields={},events=[],items={},purse={},journeyKey='windvale-voyage';
-let trip=null,bookPage=-1,showBook,backToWorld,volatile=false,locked=false,bookNote='';
+let trip=null,bookPage=-1,showBook,backToWorld,volatile=false,locked=false;
 function chapter(title,subtitle,render){
   const id=chapters.length;
   chapters.push({title,subtitle,render});
@@ -17,9 +17,16 @@ function loadPurse(reset){
     if(raw?.schema===1)data=raw;
   }catch{volatile=true}
   for(const [k,read] of Object.entries(fields))purse[k]=read(data[k]);
+  // Quarantine inconsistent inventory sizes without trapping the player
+  // in a full pack where even selling a single item would fail.
+  if(packLoad()>packLimit()){
+    for(const k of Object.keys(items))purse[k]=0;
+    volatile=true;
+  }
+  if(purse.bond<3)purse.along=0;
 }
 function bank(){
-  if(!locked)try{localStorage.setItem(journeyKey,JSON.stringify({...purse,schema:1}))}
+  if(!locked&&!volatile)try{localStorage.setItem(journeyKey,JSON.stringify({...purse,schema:1}))}
   catch{volatile=true}
 }
 field('coins',12);
@@ -34,11 +41,11 @@ function exchange(delta,extra={}){
     if(!fields[k]||!Number.isSafeInteger(v)||v<0||fields[k](v)!==v)return false;
     next[k]=v;
   }
-  if(typeof packLoad==='function'&&packLoad(next)>packLimit())return false;
+  if(packLoad(next)>packLimit())return false;
   Object.assign(purse,next);bank();return true;
 }
 function resetJourney(){
-  stopTrip();loadPurse(true);bank();
+  stopTrip();volatile=false;loadPurse(true);bank();
   for(const e of events)e.reset?.();
 }
 function stopTrip(){
@@ -46,6 +53,7 @@ function stopTrip(){
   trip=null;
   previous?.stop?.();
   el('meter').hidden=true;
+  el('run').hidden=el('jump').hidden=false;
 }
 function arrive(x,z,angle=0){
   place({x,z:z-3.6});
@@ -63,6 +71,10 @@ function pointTo(p,title){
   label('dest',title);label('range',Math.ceil(distanceTo(p))+' m');
   el('heading').hidden=false;
   el('bearing').style.transform='rotate('+(Math.atan2(p.x-s.x,s.z-p.z)-yaw)+'rad)';
+}
+function abandon(){
+  const cancel=trip?.cancel;
+  stopTrip();cancel?.();backToWorld();hud();
 }
 function journeyHud(){
   if(!trip)return;
@@ -99,9 +111,9 @@ function pageOf(id=-1,text=''){
   if(page){
     entry('‹  全部玩法',()=>showBook(),'indexLink');
     page.render();
-    if(trip?.id===id)entry('结束本次活动',()=>{stopTrip();backToWorld();hud()});
+    if(trip?.id===id)entry('结束本次活动',abandon);
   }else{
-    if(trip)entry('结束 · '+chapters[trip.id].title,()=>{stopTrip();backToWorld();hud()},'on');
+    if(trip)entry('结束 · '+chapters[trip.id].title,abandon,'on');
     for(const [i,c] of chapters.entries()){
       const b=entry(c.title,()=>showBook(i),'tile');
       const hint=document.createElement('small');hint.textContent=c.subtitle;b.append(hint);

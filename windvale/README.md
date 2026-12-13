@@ -1,8 +1,22 @@
-# 风铃群岛 Windvale · v0.1.35
+# 风铃群岛 Windvale · v0.1.36
 
-[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0135) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0135.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.35.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.35.zip)
+[开始探索](https://lance-baba.github.io/fused-world/windvale/?v=0136) · [性能验收与实景](https://lance-baba.github.io/fused-world/windvale/compare-0136.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.36.zip) · [可构建源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.36.zip)
 
 山顶的云冠沉睡了。沿小路从启程坡出发，找到晴岬、雾松林和赤陶岭的风铃塔。三座塔可以按任意顺序敲响。最后一次铃声会把你送上云冠浮岛。从那里向南滑翔，可以俯瞰山谷、风车村和湖上的鸟群。
+
+## 从哪里开始
+
+[直接打开追风者](https://lance-baba.github.io/fused-world/windvale/?v=0136&play=27) · [十章与历史下载](https://lance-baba.github.io/fused-world/windvale/compare-0136.html#tour) · [基准版](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.26.zip)
+
+- 自由探索不需要接任务。按 B 或点右上角行囊。活动中再点行囊可以暂停、查看说明，或从「全部玩法」去买卖、做饭。另开活动或传送会放弃当前活动的临时目标和货物。按 E 或点屏幕提示操作，移动沿用摇杆或 WASD。
+- 先试晴岬顺风，第一次通关有 15 枚风币。接着去林间采集，资源足够建屋、种麦和结识小杏。田地按前台游戏时间生长。仓库、家具自由旋转和离线挂机尚未开放，小屋是外景和院落。
+- 钓获按品种保存数量和最大重量，钓鱼使用独立鱼口判定。自由潜水没有时间限制。外岛远征、沉星回收仅在成功返航或出水时结算。时间按游戏模拟步长推进，非联网计时或排行榜。
+- 主线和成长保存在同一浏览器、同一站点的两份本地记录中。禁用站点存储时无法跨刷新保留。不要同时在两个页面写同一份进度。重新启程二次确认会清除两份进度。旧版不会识别后加玩法，回退建议在独立站点或浏览器环境中试用。
+- 版本号作为 play 参数的整数尾号（27 至 36）只负责打开当前版本的章节，历史版本从阶段包解压运行。完整验收页归档原始数据和实景。若使用源码压缩包，需要补齐参考版本游戏包才能复跑旧版对比。
+
+## v0.1.36 沉没的文明
+
+右上角行囊（B） → 沉没的文明。沿亮环穿洞解印取得沉星盘，可用雾珠或晶砂升级气囊。青岚湖南北口与沉星祭坛，普通潜水仍不限时。
 
 ## v0.1.35 迷雾远征
 
@@ -260,7 +274,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.35.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.36.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

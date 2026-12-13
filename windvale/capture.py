@@ -30,7 +30,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
     assert not page.locator('#problem').text_content()
     assert page.evaluate('wv.renderer.isWebGPU')
     assert q['version'] in page.title()
-    tap=lambda key:page.locator('#'+key).tap(timeout=5000)
+    tap=lambda key:page.locator('#'+key).tap(timeout=90000)
     js=page.evaluate
     if movie:
         with tempfile.TemporaryDirectory() as tmp:
@@ -41,20 +41,28 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
                     page.wait_for_function('window.wv',timeout=75000)
                     assert js('wv.renderer.isWebGPU&&wv.renderer.temporal')
                 js("wv.renderer.resetHistory()")
-                page.keyboard.down('w')
+                def start_chapter(index):
+                    js('''index=>{
+                      document.querySelector('#bag').click();
+                      const list=()=>document.querySelectorAll('#entries .tile');
+                      if(!list().length)document.querySelector('#entries .indexLink').click();
+                      list()[index].click();
+                      document.querySelector('#entries .on').click();
+                      wv.renderer.resetHistory();
+                    }''',index)
+                start_chapter(0)
                 for i in range(120):
-                    if i==20 or i==49:page.keyboard.up('w')
-                    if i==30:
-                        js("wv.place({x:4,z:-25.6});wv.orbit(.2,.55);wv.frame(.04)")
-                        page.keyboard.down('w')
+                    if i==25:page.keyboard.down('Shift')
+                    if i==32:page.keyboard.up('Shift')
                     if i==60:
-                        js('wv.lakeTrip(true);wv.renderer.resetHistory()')
+                        start_chapter(9)
                         page.keyboard.down('w')
+                    if i in (74,118):js("wv.action()")
                     if i==119:page.keyboard.up('w')
                     data,pos=js("""i=>{
-                      if(i<30)wv.orbit(.12*Math.sin(i*.09),.091+.06*Math.sin(i*.1));
-                      else if(i<60)wv.orbit(.2+.6*Math.sin((i-30)*.097),.49+.21*Math.sin((i-30)*.11));
-                      else wv.orbit(0,.08-.08*Math.sin((i-60)*.05));
+                      if(i>=60)wv.orbit(0,.08-.08*Math.sin((i-60)*.05));
+                      if(i<60&&wv.trip.result)throw Error('race interrupted');
+                      if(i===119&&wv.trip.stage!==2)throw Error('missing seal');
                       wv.frame(1/15);
                       if(i>=60&&wv.camera.position.y>=0)throw Error('expected submerged lens');
                       return [wv.renderer.domElement.toDataURL(),
@@ -72,7 +80,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
                 '-filter_complex',f'[0:v]{stamp}MSAA 4x[a];[1:v]{stamp}MSAA 4x + TAA[b];[a][b]vstack',
                 '-c:v','libx264','-crf','18','-profile:v','main','-pix_fmt','yuv420p','-movflags','+faststart',
                 moviefile],check=True)
-            subprocess.run(['ffmpeg','-v','error','-y','-ss','4.5','-i',moviefile,'-frames:v','1',
+            subprocess.run(['ffmpeg','-v','error','-y','-ss','1.4','-i',moviefile,'-frames:v','1',
                 '-quality','92',str(dest/f'duet-{tag}.webp')],check=True)
     else:
         for j,(key,_,_,view) in enumerate(q['release']['views']):
