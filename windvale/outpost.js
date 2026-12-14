@@ -5,6 +5,7 @@ let camp;
 const misty=chapter('迷雾远征','取舍 · 撤离',()=>{
   note('东海外岛 · 带回 '+purse.landings+' 次 · 最高货值 '+purse.haul+' 币');
   note('雾潮每 12 秒一轮，浓雾中计时更快。去蓝灯处补时一次。先拿雾珠与潮珀再取星核，可开启三色货运契约。轻装时也能舍货赶船。');
+  if(purse.soundings)note('古航线 · 浓潮时计时减缓至 1.18 倍。');
   note('三色契约 '+purse.vaults+' 次 · 返航加赏 30 币，完成两次以后雾灯再多 3 秒。');
   if(trip?.id===misty)note('船舱暂存　'+(trip.goods.map(k=>items[k].name).join(' · ')||'空')+'。中途离开会丢弃船舱货物。');
   else{
@@ -64,18 +65,21 @@ function landfall(hard,fromFerry=false){
   return {id:misty,timed:true,cancel:returnAt,goods,cargo,shelter,get left(){return left},get mist(){return (hard?.56:.2)+.31*(1-min(1,left/23))+(tide()?.16:0)},
     draw(){hut.visible=!betweenLens(shelter,1.25,3.21)},
     alt(){
-      if(inside()&&!used)return ['点蓝灯 +6 秒',()=>{
-        used=true;left+=6;hut.rotation.y=PI/4;ringBell(1);
+      if(inside()&&!used)return [purse.oiled?'点蓝灯 +9 秒':'点蓝灯 +6 秒',()=>{
+        if(used||!inside())return;
+        used=true;left+=purse.oiled?9:6;
+        if(purse.oiled)exchange({},{oiled:0});
+        hut.rotation.y=PI/4;ringBell(1);
       }];
       if(goods.length&&!port())return ['舍弃'+items[lightest()].name,drop];
     },
     step(dt){
       time+=dt;
-      left-=dt*(1+.39*goods.length)*(inside()?.68:tide()?1.55:1);
+      left-=dt*(1+.39*goods.length)*(inside()?.68:tide()?purse.soundings?1.18:1.55:1);
       if(left<=0||distanceTo(outpost)>39)end('错过末班船 · 未带回货物');
     },
     hud(){
-      label('goal',(inside()?'避风 ':tide()?'浓潮 ':'薄雾 ')+Math.ceil(left)+' 秒 · '+goods.length+'/'+cap);
+      label('goal',(inside()?'避风 ':tide()?purse.soundings?'逆潮 ':'浓潮 ':'薄雾 ')+Math.ceil(left)+' 秒 · '+goods.length+'/'+cap);
       let dest=outpost;
       if(!goods.length)dest=cargo.reduce((a,b)=>distanceTo(a)<distanceTo(b)?a:b);
       pointTo(dest,goods.length?'返航旗':'宝箱');

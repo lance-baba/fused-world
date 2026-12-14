@@ -69,7 +69,7 @@ function toBloom(){
 function launchReady(){return save.echo===7&&!s.air&&hypot(s.x+38,s.z+68.8,s.y-3.37)<1.52}
 function atBell(){return save.echo===7&&!s.air&&hypot(s.x+46,s.z+119.9,s.y-53)<3.16}
 function restHere(){
-  dusk=!dusk;s.energy=1;exhausted=false;
+  manualSun();dusk=!dusk;s.energy=1;exhausted=false;
   label('dusk',dusk?'切换白昼':'切换黄昏');
   message(dusk?'在屋檐下歇到黄昏':'晨光照进山谷');
   sound.cue('stone');hud();
@@ -292,6 +292,11 @@ function move(dt){
       if(1.27-abs(u)<.79-abs(v))nx=a.x+(u<0?-1.27:1.27);
       else nz=a.z+(v<0?-.79:.79);
     }
+  }
+  if(!s.air&&lodgeBlock(nx,nz)&&!lodgeBlock(x,z)){
+    if(!lodgeBlock(x,nz))nx=x;
+    else if(!lodgeBlock(nx,z))nz=z;
+    else{nx=x;nz=z}
   }
   if(cabinWall(nx,nz)){if(!cabinWall(x,nz))nx=x;else nz=z}
   if(s.depth&&courtWall(nx,s.y,nz,.38)){if(!courtWall(x,s.y,nz,.38))nx=x;else nz=z}
@@ -736,7 +741,7 @@ async function start(){
   // then build the resource index once the terrain heights exist.
   loadPurse();
   world=makeWorld(renderer,scene,save);
-  buildField();
+  buildField();startVillage();
   traveller=makeTraveller(scene,(x,z)=>surface(x,z,s.y));wing=makeWing(scene);sound=createSoundscape();
   for(const m of [traveller.mesh,traveller.contact,wing.mesh,world.chime.halo])m.layers.enable(3);
   traveller.mesh.layers.enable(4);
@@ -757,8 +762,8 @@ async function start(){
   el('load').hidden=true;
   const page=Number(args.get('play'))-27;
   if(chapters[page])showBook(page);
-  if(args.has('inspect'))window.wv={shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
-    advance(seconds){for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
+  if(args.has('inspect'))window.wv={locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+    advance(seconds){notice-=seconds;for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();clock.wake(last);clock.submitted(renderer.device?.queue);requestAnimationFrame(loop)}
 }
@@ -805,6 +810,7 @@ function drawMap(){
   label('风车村',px(-57),pz(25),'#ffead0',19);label('启程坡',px(0),pz(82),'#fff4cc',19);
   if(lightCount)label('灯门',px(festival.x),pz(festival.z)+7,'#ffb654',20);
   if(trip?.relay)for(const a of trip.targets)label('◇',px(a.x),pz(a.z),'#ffd791',24);
+  label('驿',px(lodge.x)+22,pz(lodge.z)+13,'#ffca7d',19);
   if(fieldTarget)label('⚑',px(fieldTarget.x),pz(fieldTarget.z),'#ff9566',36);
   if(purse.spire===2)for(const [i,a] of works.entries())label(purse.works&1<<i?'✓':'⚙',px(a.x),pz(a.z),'#faf691',24);
   label('↑ N',w-48,49);label('千  帆  海',101,449,'#abd8d5',21);
@@ -836,6 +842,7 @@ function drawMap(){
     label(symbol,px(at.x),pz(at.z)+5,'#ffdc95',18);
   if(lightCount)label('灯门',px(festival.x),pz(festival.z)+7,'#ffb654',20);
   if(trip?.relay)for(const a of trip.targets)label('◇',px(a.x),pz(a.z),'#ffd791',24);
+  label('驿',px(lodge.x)+22,pz(lodge.z)+13,'#ffca7d',19);
   if(fieldTarget)label('◎',px(fieldTarget.x),pz(fieldTarget.z)+9,'#8bfbea',30);
   ctx.translate(px(s.x),pz(s.z));ctx.rotate(s.face);ctx.beginPath();
   ctx.moveTo(0,-17);ctx.lineTo(11,12);ctx.lineTo(0,7);ctx.lineTo(-11,12);ctx.closePath();
@@ -857,7 +864,10 @@ function controls(args){
     renderer.resetHistory?.();
     last=performance.now();clock.wake(last);steps=elapsed=0;
   }
-  document.addEventListener('visibilitychange',()=>{release();resumeClock()});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&!args.has('inspect'))bank();
+    release();resumeClock();
+  });
   for(const key of ['pointerdown','wheel','keydown'])window.addEventListener(key,()=>{
     if(clock.resting)steps=elapsed=0;
     clock.wake(performance.now());
@@ -998,6 +1008,8 @@ function controls(args){
         '看，摊前的青瓷铃上有母亲画的麦穗。风从湖上吹来的时候，它就会唱歌。'):
         (save.letter===0?'我在等风车村的图样。路过磨坊时，替我问问戴草帽的穗禾吧。':
         '风筝翼上那抹青色，是我照着雨后的湖水调的。飞起来试试吧。'));
+    const news=villageGreeting(p===world.people[1]?1:0);
+    if(news&&!giving&&!receiving&&!(p===world.people[0]&&save.gifts===15))label('words',news);
     label('reply',giving?'收下图样':receiving?'交付图样':'告别');
     el('later').hidden=!(giving||receiving);
     el('reply').onclick=()=>{
@@ -1017,7 +1029,7 @@ function controls(args){
   el('pool').onclick=()=>{lakeTrip(false);close()};
   el('rock').onclick=()=>{lakeTrip(true);close()};
   el('home').onclick=()=>{place(spawn);aim=firstGoal();close()};
-  el('dusk').onclick=e=>{dusk=!dusk;e.currentTarget.textContent=dusk?'切换白昼':'切换黄昏'};
+  el('dusk').onclick=e=>{manualSun();dusk=!dusk;e.currentTarget.textContent=dusk?'切换白昼':'切换黄昏'};
   if(renderer.safe){
     const normal=el('normal');
     normal.hidden=false;
@@ -1080,6 +1092,7 @@ function controls(args){
   };
   el('reset').onclick=e=>{
     if(e.currentTarget.textContent==='重新启程'){e.currentTarget.textContent='确认清除进度';return}
+    if(purse.sunClock){dusk=false;label('dusk','切换黄昏')}
     resetJourney();save.roots=0;save.spark=false;world.delve.reset();
     save.gifts=0;world.fair.reset();world.climate.cancelShower();
     Object.assign(save,readPages({}));

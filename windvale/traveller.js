@@ -34,7 +34,7 @@ function posePalette(mesh,parts,ribbons=[]){
   };
 }
 // Articulated rig adapted from fused-world v5.4.2. Metres, facing local -Z.
-function makeTraveller(scene,floor,role=0,host=false,travelling=false){
+function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=false){
   const inkRGB=color;
   let dyeKind=3;
   const rig=new THREE.Group(),parts=[],indices=[],paint=[];
@@ -85,8 +85,8 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false){
     }
     parts.push({node,p:new Float32Array(p),n:new Float32Array(n),offset:offset*3});
   }
-  const skin=[0xf3b489,0xffbd85,0xc37a52][role],hair=host?(role===1?0x4e2522:0x26252b):[0x27283e,0x653626,0x797069][role],
-    coat=host?(role===1?0xe9aa55:0x2f747b):[0x205875,0xffe9bd,0x986146][role],trim=host?(role===1?0x90382a:0x532b40):[0xe24524,0x26826c,0x223f51][role],denim=[0x293651,0x4d5344,0x453431][role],
+  const skin=[0xf3b489,0xffbd85,0xc37a52][role],hair=neighbour?(role===1?0x682f20:0x222b3d):host?(role===1?0x4e2522:0x26252b):[0x27283e,0x653626,0x797069][role],
+    coat=neighbour?(role===1?0xed9150:0x4a9ca9):host?(role===1?0xe9aa55:0x2f747b):[0x205875,0xffe9bd,0x986146][role],trim=neighbour?(role===1?0x325d44:0x254660):host?(role===1?0x90382a:0x532b40):[0xe24524,0x26826c,0x223f51][role],denim=[0x293651,0x4d5344,0x453431][role],
     leather=0x623c33,sole=0x292522;
   const body=joint(rig,0,0,0),head=joint(body,0,.612,0);
   // Hand-cut panels anchored to the joint. The cross section follows the
@@ -236,7 +236,36 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false){
 
   // The courier carries a sun-coloured sash, a coral scarf and a high knot.
   form(head,hair,0,.188,.002,.123,.102,.132);
-  if(host){
+  if(neighbour){
+    const garden=role===1;
+    if(garden){
+      for(const d of [-1,1]){
+        form(head,hair,d*.119,.168,.055,.066,.091,.074);
+        form(head,hair,d*.125,.255,.104,.071,.073,.072);
+      }
+      sew(head,0x3a9775,0,0,[[.168,.148,.154],[.2,.156,.155],[.251,.124,.134]]);
+      for(let j=0;j<5;j++)form(head,ivory,.135,.205+.037*sin(j*1.257),-.072+.037*cos(j*1.257),.023,.025,.021);
+      form(head,gold,.15,.205,-.072,.019,.022,.022);
+      sew(body,0x486c51,0,0,[[-.4,.31,.257],[-.38,.32,.26],[-.19,.266,.22],[.11,.221,.172]],.85);
+      sew(body,0xffdd94,0,0,[[-.37,.32,.26],[-.345,.319,.257]],.85);
+      sew(body,0x995634,0,.23,[[.026,.131,.103],[.33,.228,.177],[.37,.229,.17]],.86);
+      for(let j=0;j<9;j++){
+        const x=.155*sin(j*2.4),z=.26+.104*cos(j*2.4);
+        form(body,0x6ba043,x,.426,z,.027,.13,.035);
+        form(body,j%2?0xffb432:ivory,x,.518+.063*cos(j*4),z,.051,.056,.052);
+      }
+    }else{
+      sew(head,0x264762,0,0,[[.163,.14,.142],[.208,.161,.16],[.273,.144,.147],[.305,0,0]]);
+      sew(head,ivory,0,0,[[.187,.154,.158],[.211,.165,.161]]);
+      form(head,0x244761,0,.186,-.153,.134,.017,.071);
+      form(head,gold,0,.209,-.166,.025,.025,.017);
+      sew(body,0x24405e,0,0,[[-.28,.271,.208],[-.215,.269,.216],[.13,.224,.177]],.79);
+      sew(body,0xed6943,0,0,[[.4,.218,.16],[.47,.194,.147],[.51,.152,.146]]);
+      braid(body,leather,[[-.151,-.14,-.166,.044],[-.077,.12,-.17,.044],[.16,.431,-.11,.045]]);
+      sew(body,0xb46531,-.13,-.142,[[-.135,.153,.062],[.08,.164,.066],[.108,.151,.064]],.49);
+      form(body,gold,-.13,.025,-.212,.025,.026,.01);
+    }
+  }else if(host){
     const bake=role===1;
     if(bake){
       sew(head,ivory,0,0,[[.153,.147,.143],[.222,.146,.148],[.29,.179,.174],[.343,.12,.124],[.35,0,0]]);
@@ -737,7 +766,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false){
     for(const eye of eyes)eye.scale.y=.11+.89*sstepGL(.015,.089,blink);
     releaseArms=(s.glide||climb)?.29:max(0,releaseArms-dt);
     const grounded=!swim&&!air&&!climb;
-    const walk=!role&&grounded;
+    const walk=(!role||neighbour)&&grounded;
     run+=(Number(!!s.running)-run)*(1-exp(-dt*12));
     const step=m*cos(phase*2),turn=s.bank;
     const height=climb?.102+.91*cos(tilt)+.031*cos(phase*2):swim?-.19+.043*sin(t*3):walk?

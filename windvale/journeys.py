@@ -402,6 +402,112 @@ def free_views(d,record):
     picture('bag')
     d.locator('#close').tap()
 
+def village(d,ready,record,errors):
+    def load(save):
+        d.evaluate("v=>localStorage.setItem('windvale-voyage',JSON.stringify(v))",save)
+        d.reload();ready()
+    def play(code):
+        d.evaluate(run,advanced_helpers+"""
+        const [gardener,sailor]=wv.locals;
+        const clock=()=>p.townTick;
+        const atHome=()=>at(-5.5,27.6);
+        const town=()=>{$('bag').click();$('folio').children[1].click();press('村讯')};
+        const placeAt=(a,z=1.7)=>{at(a.x,a.z+z);wv.orbit(0,.17)};
+        """+code)
+        assert not errors,errors
+    def picture(key):
+        if not record and '--proof' not in sys.argv:return
+        dest=root/'views'/f'village-{key}-{release.replace(".","")}.webp'
+        subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','92',str(dest)],check=True,input=d.screenshot())
+    # Load an old-schema supply fixture. No clock, errands or meals completed.
+    load(dict(schema=1,wood=1,berry=1,loaf=1,jam=1,coins=80))
+    play("""
+      ok(!p.townTick&&!p.dinners&&!gardener.rig&&!sailor.rig,'lazy village');
+      placeAt(gardener);frame(.05);interact('清梨');
+      const n=clock();frame(3);ok(clock()===n,'paused');
+      press('交给清梨');ok(p.errand1===1&&!p.berry,'first job');
+      at(0,52);tick(6);ok(p.errand1===2,'working off screen');
+      atHome();tick(12);frame(.05);ok(p.errand1===3,'drop off');
+      town();press('取清梨');ok(p.seed===2&&p.trust1===1&&!p.errand1,'first claim');
+      leave();placeAt(gardener);interact('清梨');ok(!$('entries').textContent.includes('交给清梨'),'one job a day');leave();
+      at(sailor.x+1,sailor.z+1.35);tick(4);wv.orbit(.17,.24);frame(.36);
+      ok(sailor.rig.mesh.visible&&sailor.rig.contact.visible,'visible courier');
+    """)
+    picture('ferry')
+    play("""
+      interact('汐生');press('交给汐生');at(0,52);
+      $('rain').click();wv.world.climate.update(7,1);
+      tick(38);
+      ok(p.errand2===1&&p.labour2<5&&sailor.position===sailor.shelter,'rain suspends');
+      at(-6,29);wv.orbit(.1,.14);frame(.04);
+    """)
+    picture('rain')
+    play("""
+      $('clear').click();wv.world.climate.update(7,1);at(0,52);tick(61);
+      ok(p.errand2===3,'resumed');open(1);
+      for(let i=0;i<12;i++)press('买入 红果');
+      atHome();town();press('取汐生');ok(p.errand2===3&&!p.bait,'full mailbox');
+      open(1);press('卖出 红果');press('卖出 红果');atHome();town();press('取汐生');
+      ok(!p.errand2&&p.bait===2&&p.trust2===1,'retry mailbox');
+    """)
+    d.reload();ready()
+    play("ok(!p.errand2&&p.trust1===1&&p.trust2===1&&p.bait===2,'reload')")
+    print('PASS village errands, clock, weather and inventory',flush=True)
+    load(dict(schema=1,trust1=3,trust2=3,cabin=1,plant0=1,plant1=2,growth0=4,growth1=22))
+    play("""
+      tick(2.3);ok(p.growth0===21&&p.growth1===24&&p.help1===1&&p.oiled,'tend once');
+      open(8);press('轻雾 46');go(trip().shelter,1.67);const before=trip().left;
+      alt();ok(trip().left>=before+8.99&&!p.oiled,'refilled lamp');
+      tick(3);ok(!p.oiled&&p.help2===1,'no instant refill');
+    """)
+    d.reload();ready()
+    play("tick(1.1);ok(p.help2===1&&!p.oiled&&p.help1===1,'help saved')")
+    # The final fixture owns two waterworks and restored the ancient chart.
+    load(dict(schema=1,berry=1,wood=1,loaf=1,jam=1,orders=1,works=3,beams=3,spire=2,dig=3,maps=3,cabin=1))
+    play("""
+      placeAt(gardener);interact('清梨');press('交给清梨');
+      placeAt(sailor,1.3);interact('汐生');press('交给汐生');
+      at(0,52);tick(34);
+      ok(p.errand1===4&&p.errand2===4,'waterworks '+[p.errand1,p.errand2,sailor.position,sailor.shelter]);
+      atHome();town();press('取清梨');press('取汐生');ok(p.wheat===2&&p.pearl===1,'upgraded gifts');
+      leave();at(0,52);tick(58);ok(gardener.position===gardener.market&&sailor.position===sailor.market,'market visit');
+      const [miller]=wv.world.people;
+      for(let j=0;j<90;j++)miller.update(s,.1,wv.save);
+      ok(miller.visiting&&miller.z>15,'inspecting stall');
+      at(-14.64,24.3);wv.orbit(-.18,.63);frame(.5);
+    """)
+    picture('market')
+    play("""
+      at(0,52);tick(65);
+      const [miller,potter]=wv.world.people;
+      for(let j=0;j<90;j++)for(const who of [miller,potter])who.update(s,.1,wv.save);
+      ok(!miller.visiting&&potter.visiting&&potter.z>-18,'returned, potter outside');
+      ok(gardener.position===gardener.distances[1]&&sailor.position===sailor.distances[1],'inspection');
+      tick(62);atHome();town();press('日光');press('端上果酱');
+      ok(p.courses&&!p.jam&&!p.dinners,'first dish');
+    """)
+    d.reload();ready()
+    play("""
+      atHome();frame(.1);town();ok(p.courses&&p.sunClock,'pending dish survived');
+      press('端上麦香面包');ok(p.lastDinner===1&&p.dinners===1&&!p.loaf&&!p.courses,'dinner');
+      at(-6.48,28.6);wv.orbit(.25,.31);tick(1.3);frame(1.1);
+    """)
+    picture('dinner')
+    play("""
+      atHome();town();ok(!$('entries').textContent.includes('端上'),'no double meal');
+      press('研读潮汐图');ok(p.soundings&&!$('entries').textContent.includes('研读'),'read chart');leave();
+      wv.orbit(0,.2);walk('KeyW',.62);ok(s.z>26.9,'table collision');
+      at(0,52);tick(51);ok(clock()>=2400&&p.lastDinner===1&&p.dinners===1,'new day');
+      town();press('追踪');tick(.1);ok(['清梨','汐生'].includes($('dest').textContent),'follow');
+      open(8);press('轻雾 46');tick(10);ok(trip().left>35.5&&trip().left<35.8,'tide chart');
+      trip().cancel();at(0,52);
+      $('settings').click();$('reset').click();$('reset').click();
+      ok(!p.soundings&&!p.townTick&&!p.dinners&&!p.trust1&&!p.sunClock,'reset');
+    """)
+    print('PASS repairs, visits, shared meal, tracking and day rollover',flush=True)
+    d.evaluate("localStorage.removeItem('windvale-voyage');localStorage.setItem('windvale-0.1-bells',JSON.stringify({mask:3}))")
+    d.reload();ready()
+
 def verify(d,base,n,gl,record):
     errors=[]
     d.on('pageerror',lambda e:errors.append(str(e)))
@@ -414,6 +520,18 @@ def verify(d,base,n,gl,record):
         assert d.evaluate('!wv.save.mask&&!!wv.renderer.isWebGPU')==(not gl)
         assert d.evaluate('!wv.save.mask')
         free_views(d,record or '--field' in sys.argv)
+        if n>=39:
+            d.locator('#bag').tap()
+            d.locator('#folio button').nth(1).tap()
+            d.locator('.townLink').tap()
+            assert d.locator('.shifts .now').count()==1
+            d.locator('#entries button',has_text='汐生').tap()
+            # The low fence runs along the bank. Round its southern end.
+            d.evaluate(run,"go({x:-10,z:12.85},.38);go({x:-12.65,z:12.88},.35);go(wv.locals[1],1.55);tick(.05);frame(.04)")
+            d.locator('main button:visible',has_text='交谈 · 汐生').tap(timeout=8000)
+            d.locator('#entries button',has_text='交给汐生').tap()
+            assert d.evaluate('wv.purse.wood===1&&wv.purse.errand2===1')
+            print('PASS shoreline to ferry on touch',flush=True)
         assert not errors,errors
         print('PASS fresh touch route',flush=True)
         if '--field' in sys.argv:return
@@ -428,6 +546,9 @@ def verify(d,base,n,gl,record):
         assert d.evaluate('wv.save.mask===3')
         assert '0.1.'+str(n) in d.title()
     ready()
+    if n>=39:
+        village(d,ready,record,errors)
+        if '--village' in sys.argv:return
     if n>=38:
         d.evaluate("v=>localStorage.setItem('windvale-voyage',JSON.stringify(v))",advanced_setup)
         d.reload();ready()
@@ -517,6 +638,10 @@ def verify(d,base,n,gl,record):
             d.locator('#folio button').nth(1).tap()
             assert d.locator('#entries .tile').count()==10
             assert d.evaluate("document.querySelector('#panel article').scrollWidth<=document.querySelector('#panel article').clientWidth")
+            d.locator('.townLink').tap()
+            assert d.locator('.shifts .now').count()==1
+            assert d.evaluate("document.querySelector('#panel article').scrollWidth<=document.querySelector('#panel article').clientWidth")
+            d.locator('#folio button').nth(1).tap()
             d.locator('#entries .tile').last.tap()
             assert d.locator('#bookTitle').text_content()=='沉没的文明'
             d.locator('#close').tap()
@@ -556,7 +681,7 @@ with tempfile.TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),p
             Path(tmp,name+'.html').write_bytes(game)
         for gl in ([True] if history or '--gl' in sys.argv else [False] if '--native' in sys.argv else [False,True]):
             record='--gallery' in sys.argv and not gl
-            w,h=(960,660) if record or '--festival' in sys.argv else (320,470)
+            w,h=(960,660) if record or '--festival' in sys.argv or '--proof' in sys.argv else (320,470)
             d=b.new_page(viewport={'width':w,'height':h},has_touch=True)
             d.set_default_timeout(180000)
             try:verify(d,f'http://127.0.0.1:{server.server_port}/{name}.html',n,gl,record)

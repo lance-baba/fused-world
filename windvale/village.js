@@ -1,0 +1,403 @@
+// A four-minute local day. Travel is measured along the path in decimetres.
+// Only simulation ticks advance the ledger, never wall time or render passes.
+const lodge={x:-5.4,z:25.82,title:'松帆驿'},periods=['早市','午市','巡访','晚归'];
+const locals=[
+  {title:'清梨',job:'育苗人',dest:'东田',pay:'berry',gift:'seed',fine:'wheat',bit:1,
+   road:[[-5.97,18.45],[-5.87,21.32],[-4.91,23.3],[-4.58,25.24],[-5.91,23.65],[-8.4,22.53],[-11.66,22.79],[-14.75,22.74]],stop:3},
+  {title:'汐生',job:'摆渡人',dest:'渡口',pay:'wood',gift:'bait',fine:'pearl',bit:2,
+   road:[[-12.76,9.37],[-12.83,13.24],[-14.77,14.3],[-16.42,15.5],[-16.29,17.9],[-16.28,20.31],[-15.5,21.37],[-15.85,22.61],[-14.03,23.08],[-10.71,23.11],[-8.27,24.31],[-6.32,25.21]],stop:11}
+];
+const laneTime=2400;
+field('townTick',0,864000000);
+field('sunClock',0,1);
+field('soundings',0,1);field('oiled',0,1);field('dinners');field('lastDinner');field('courses',0,31,v=>[1,2,4,8,16].includes(v)?v:0);
+for(const a of locals){
+  const k=a.bit;
+  field('help'+k);field('errand'+k,0,4);field('since'+k);field('trust'+k,0,9);
+  field('stride'+k,0,4096);field('labour'+k,0,50);
+}
+let villageRemainder=0,shower=false;
+function townDay(){return floor(purse.townTick/laneTime)+1}
+function watchIndex(){return floor(purse.townTick/600)%4}
+function busyMarket(){return purse.suppers||purse.tables||purse.orders||purse.shipments}
+function jobState(a){return purse['errand'+a.bit]}
+function jobReady(a){return jobState(a)>=3}
+function known(a){return purse['trust'+a.bit]}
+function lanternTime(){
+  if(!purse.sunClock)return;
+  dusk=watchIndex()===3;
+  label('dusk',dusk?'切换白昼':'切换黄昏');
+}
+function locateLocal(a,n){
+  const d=a.distances,points=a.road;
+  let i=1;
+  while(i<d.length-1&&n>d[i])i++;
+  const u=clamp((n-d[i-1])/(d[i]-d[i-1]),0,1);
+  a.x=mix(points[i-1][0],points[i][0],u);
+  a.z=mix(points[i-1][1],points[i][1],u);
+  a.y=bed(a.x,a.z);
+}
+function startVillage(){
+  villageRemainder=0;shower=false;dinnerSong=-30;
+  for(const a of locals){
+    const d=[0];
+    a.road.forEach(([x,z],i)=>{
+      if(!i)return;
+      const [u,v]=a.road[i-1];
+      d.push(d[i-1]+Math.round(10*hypot(x-u,z-v,bed(x,z)-bed(u,v))));
+    });
+    a.distances=d;
+    a.shelter=d[a.stop];a.market=d[7];
+    const n=a.position=purse['stride'+a.bit]=min(d.at(-1),purse['stride'+a.bit]);
+    locateLocal(a,n);
+    Object.assign(a,{oldX:a.x,oldZ:a.z,oldY:a.y,bank:0,land:0,ring:0,phase:0,motion:0,
+      work:0,face:PI,glance:0,wave:0,heading:PI,speed:0,greet:0,chatting:false,phaseName:'',last:-1});
+    chooseVisit(a);
+  }
+  lanternTime();
+}
+function chooseVisit(a){
+  const shift=watchIndex(),order=jobState(a);
+  let stop=0,name=a.dest;
+  if(shower){stop=a.shelter;name='避雨'}
+  else if(order===1)name='备货 · '+a.dest;
+  else if(order===2){stop=a.shelter;name='送回驿站'}
+  else if(shift===3){stop=a.shelter;name=busyMarket()?'晚餐':'收工'}
+  else if(shift===1&&busyMarket()){stop=a.market;name='食摊'}
+  else if(shift===2&&a.bit===2&&purse.works&2){stop=a.distances[1];name='巡看鱼道'}
+  else if(shift===2&&a.bit===1&&purse.works&1){stop=a.distances[1];name='照料南畦'}
+  else if(shift!==0){
+    stop=shift===1?a.shelter:a.distances[2];
+    name=shift===1?'午歇':a.bit===1?'采花':'送信';
+  }
+  a.goal=stop;a.phaseName=name;
+}
+// Once per morning, neighbours at work can tend a planted bed or refill
+// the refuge lamp. Wait for a real need and never stack reserve charges.
+function morningHelp(a){
+  const key='help'+a.bit;
+  if(known(a)<3||purse[key]===townDay()||a.position||watchIndex()!==0||[1,2].includes(jobState(a)))return false;
+  if(a.bit===1){
+    if(!purse.cabin)return false;
+    const growth=[0,1].filter(i=>purse['plant'+i]&&purse['growth'+i]<70)
+      .map(i=>'growth'+i).sort((u,v)=>purse[u]-purse[v])[0];
+    if(!growth)return false;
+    purse[growth]=min(70,purse[growth]+15);
+  }else{
+    if(purse.oiled)return false;
+    purse.oiled=1;
+  }
+  purse[key]=townDay();
+  if(!trip&&distanceTo(a)<12)message(a.bit===1?'清梨替你照料了田畦':'汐生给避风灯添了油');
+  return true;
+}
+function villageStep(){
+  purse.townTick++;
+  if(purse.townTick%600===0)lanternTime();
+  const wet=uniforms.weather.value.x;
+  shower=wet>(shower?.28:.51);
+  let saveNow=purse.townTick%200===0;
+  for(const a of locals){
+    chooseVisit(a);
+    const k=a.bit,key='errand'+k;
+    const near=!s.air&&!s.swimming&&hypot(s.x-a.x,s.z-a.z,s.y-a.y)<2.37;
+    a.greet=max(0,a.greet-.1);
+    if(near&&!a.chatting)a.greet=1.8;
+    a.chatting=near;
+    const dx=clamp(a.goal-a.position,-1,1);
+    a.oldX=a.x;a.oldZ=a.z;a.oldY=a.y;
+    // A greeting pauses an idle worker. Orders continue even if the player
+    // waits beside the workbench, and rain always takes priority.
+    if(dx&&(!a.greet||shower||jobState(a)===1||jobState(a)===2||watchIndex()===3)){
+      a.position+=dx;purse['stride'+k]=a.position;
+      locateLocal(a,a.position);
+      a.heading=Math.atan2(a.x-a.oldX,a.oldZ-a.z);
+      a.phase+=.47;
+    }
+    a.speed=Number(a.x!==a.oldX||a.z!==a.oldZ);
+    if(shower||a.position!==a.goal)continue;
+    if(purse.townTick%10===0&&morningHelp(a))saveNow=true;
+    if(jobState(a)===1&&++purse['labour'+k]>=50){
+      purse[key]=2;saveNow=true;
+    }else if(jobState(a)===2){
+      // Lock the yield at drop-off. A later repair cannot reprice old mail.
+      purse[key]=(purse.works&k)?4:3;
+      saveNow=true;
+      if(!trip&&distanceTo(lodge)<24)message(a.title+'把回礼放进了松帆驿');
+    }
+  }
+  if(saveNow)bank();
+}
+function drawLocal(a,dt){
+  const d=hypot(a.x-s.x,a.z-s.z,a.y-s.y);
+  if(d>17||s.depth>1){
+    if(a.rig)a.rig.mesh.visible=a.rig.contact.visible=false;
+    a.last=-1;return;
+  }
+  if(!a.rig){
+    a.rig=makeTraveller(scene,bed,a.bit,false,false,true);
+    castHero.include(a.rig.mesh);
+  }
+  a.rig.mesh.visible=true;
+  if(a.last>=0&&d>10&&s.time-a.last<.09)return;
+  const u=clamp(villageRemainder*10,0,1),v=a.pose??=Object.create(a);
+  const greet=a.chatting&&!a.speed;
+  const meet=a.position===a.shelter;
+  const angle=greet?Math.atan2(s.x-a.x,a.z-s.z):a.speed?a.heading:meet?(a.bit===1?-1.96:2.03):a.position===a.market?-1.12:a.bit===1?-1.57:0;
+  const elapsed=a.last<0?1:s.time-a.last;a.last=s.time;
+  a.face=steer(a.face,angle,min(1,elapsed*6));
+  a.motion=mix(a.motion,a.speed,1-exp(-9*elapsed));
+  a.work=mix(a.work,!meet&&!greet&&!a.speed?.92:0,1-exp(-elapsed*7));
+  const toast=meet&&s.time>=dinnerSong&&s.time-dinnerSong<6;
+  a.wave=toast?.59+.27*sin(s.time*4+a.bit):greet?sin(a.greet*PI/1.8):0;
+  a.glance=meet?.22*sin(s.time*1.3+a.bit):0;
+  Object.assign(v,{x:mix(a.oldX,a.x,u),z:mix(a.oldZ,a.z,u),y:mix(a.oldY,a.y,u),time:s.time,phase:a.phase-(1-u)*a.speed*.47});
+  a.rig.pose(v,elapsed);
+}
+function townPass(){
+  return purse.harvests||purse.shipments||purse.orders||purse.tables||purse.works||purse.dig;
+}
+function workerRound(i){
+  // The counter opens on the east side at both stalls. Workers walk
+  // through that gap, then follow the lane on the customer side.
+  return !shower&&(i?purse.works&&watchIndex()===2:busyMarket()&&watchIndex()===1);
+}
+function villageGreeting(i){
+  if(!townPass())return '';
+  if(shower)return i?'湿气重，陶坯要在棚下多晾一阵。':'雨急，清梨和汐生都会先去松帆驿躲雨。';
+  if(i&&purse.dig>=3)return '你拼出的残图上有旧窑的印记。我照着画了一枚，托汐生挂在了驿站。';
+  if(i&&purse.works)return '听见风轮的声音了。巡访时我会去摊外看风，试一试新烧的铃。';
+  if(!i&&busyMarket())return '午市我要去摊前点货。傍晚带两样不同的菜去松帆驿吧，清梨和汐生会来。';
+  if(!i&&purse.harvests)return '你的麦田收过一茬了。东田的清梨能帮忙育苗，给她一颗红果就好。';
+  return '';
+}
+events.push({
+  step(dt){
+    villageRemainder+=dt;
+    while(villageRemainder>=.1){villageRemainder-=.1;villageStep()}
+  },
+  draw(dt){for(const a of locals)drawLocal(a,dt);drawLodge()},
+  reset(){startVillage()}
+});
+
+function manualSun(){
+  if(purse.sunClock)exchange({},{sunClock:0});
+}
+function hereAt(a){return !trip&&!s.air&&!s.swimming&&!s.climb&&hypot(distanceTo(a),s.y-(a.y??bed(a.x,a.z)))<2.68}
+function villageActions(options,near){
+  const table=near(lodge,2.64)&&hereAt(lodge);
+  if(table)options.unshift([locals.some(jobReady)?'松帆驿 · 取件':watchIndex()===3&&busyMarket()?'驿站晚餐':'松帆驿',()=>showBook(-4)]);
+  const a=locals.filter(hereAt).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
+  if(a)options.push(['交谈 · '+a.title,()=>talkTo(a)]);
+}
+function statusOf(a){
+  if(shower)return a.position===a.shelter?'在驿站避雨':'正赶去避雨';
+  if(a.position!==a.goal)return '前往'+a.phaseName;
+  return a.phaseName;
+}
+function parcelText(a){
+  const state=jobState(a);
+  if(state===1||state===2)return shower?'等雨停':state===1?'备货中':'送货中';
+  if(state>=3)return '回礼已到';
+  return purse['since'+a.bit]===townDay()?'明日再约':'可托付';
+}
+function goodsFor(a){
+  const k=jobState(a)===4?a.fine:a.gift;
+  const n=(k==='pearl'?1:2)+Number(known(a)>=2)+Number(purse.dinners>=2);
+  return {k,n};
+}
+function dispatchLocal(a){
+  const k=a.bit;
+  if(!hereAt(a)||jobState(a)||purse['since'+k]===townDay())return;
+  if(!exchange({[a.pay]:-1},{['errand'+k]:1,['since'+k]:townDay(),['labour'+k]:0}))
+    return talkTo(a,'还缺一份'+items[a.pay].name);
+  backToWorld();a.greet=0;chooseVisit(a);
+  sound.cue('wood');message(shower?'雨停后就去':'去'+a.dest+'备货了');hud();
+}
+function receiveLocal(a){
+  if(!hereAt(lodge)||!jobReady(a))return;
+  const {k,n}=goodsFor(a);
+  if(!exchange({[k]:n},{['errand'+a.bit]:0,['trust'+a.bit]:min(9,known(a)+1)}))
+    return again('请腾出 '+n+' 格，包裹会为你保留。');
+  ringBell(1);again(a.title+'送来'+items[k].name+' ×'+n+'，亲近 '+known(a)+'/9');
+}
+function localStory(a){
+  if(jobReady(a))return '我把东西留在松帆驿了，看见桌边那只系着缎带的木箱了吗？';
+  if(shower)return a.bit===1?'这场雨能浇透田了。等雨小一点，我再带着种子出门。':'山雨一来，木板就滑。我先把货放在棚下，晴了再走。';
+  if(jobState(a))return jobState(a)===1?'等我五秒，把手头的活干完。':'正要去松帆驿，顺路一起走吧。';
+  if(watchIndex()===3&&busyMarket())return purse.lastDinner===townDay()?'吃饱了。明天也想在这里见到你。':'我留了座，带两道不同的菜来吧。';
+  if(known(a)>=3&&purse['help'+a.bit]===townDay())return a.bit===1?'早上发现有一畦长得慢，我去松了松土。':'出船记得去蓝灯下歇脚，今天添的油能让它多亮一会儿。';
+  if(a.bit===1){
+    if(purse.works&1)return '你修好了水车，南畦也能引水了。给我一颗红果，这次能回赠金麦。';
+    if(purse.harvests)return '田里的麦子已经收过了？留点地换种红果，明年土会更松。';
+    return known(a)?'上次留给你的麦种，发芽了吗？':'我是清梨。东田那棵树，每年春天都会开一身白花。';
+  }
+  if(purse.works&2)return '鱼道通了，渔网里常能捞到雾珠。这次我替你留一份。';
+  if(purse.relics||purse.dig>=3)return '你发现的旧花纹，我临摹了一份放在驿站。石盘上刻的是同一条航线。';
+  return known(a)?'上次那捆木头，正好补了渡船的缺口。':'我叫汐生，天亮就去看船。带一份木头来，我能帮你备一包鱼饵。';
+}
+function talkTo(a,msg=''){
+  if(!hereAt(a))return;
+  showBook(-4,msg);el('entries').replaceChildren();
+  label('bookTitle',a.title+' · '+a.job);
+  note('第 '+townDay()+' 日 · '+statusOf(a)+'　亲近 '+known(a)+'/9');
+  note('“'+localStory(a)+'”');
+  if(!jobState(a)&&purse['since'+a.bit]!==townDay()){
+    entry('交给'+a.title+' · '+items[a.pay].name+' ×1',()=>dispatchLocal(a),'on');
+    note('每天一次。备好货后会送到松帆驿。亲近达到 2 会多带一份。');
+  }else note(parcelText(a));
+  note('亲近 3 后，早市在岗时会'+(a.bit===1?'帮你照料一畦作物。':'替远征的避风灯添油。'));
+  entry('查看村讯',()=>showBook(-4));
+}
+function townDate(){return '第 '+townDay()+' 日 · '+periods[watchIndex()]}
+function cornerRoute(a){
+  if(trip)return again('先结束当前活动再指路');
+  const p={x:a.x,z:a.z,title:a.title};
+  if(a.road)p.neighbour=a;
+  fieldTarget=p;backToWorld();hud();
+}
+function supperReady(){
+  return busyMarket()&&watchIndex()===3&&!shower&&purse.lastDinner!==townDay()&&
+    locals.every(a=>a.position===a.shelter&&![1,2].includes(jobState(a)));
+}
+let dinnerSong=-30;
+function contribute(i){
+  if(!hereAt(lodge)||!supperReady()||purse.courses&1<<i)return;
+  const key=dishes[i],first=!purse.courses;
+  const pay=items[key].value;
+  const extras=first?{courses:1<<i}:{lastDinner:townDay(),courses:0,dinners:purse.dinners+1};
+  const total=first?0:pay+items[dishes[Math.log2(purse.courses)]].value+18+min(12,purse.dinners*2);
+  if(!exchange({[key]:-1,coins:total},extras))return again('缺少这道菜');
+  if(first){sound.cue('wood');again('已备好'+items[key].name+'，还差一道不同的菜。')}
+  else{
+    backToWorld();dinnerSong=s.time;ringBell(3);message('共餐 · +'+total+' 风币');hud();
+  }
+}
+function tableMenu(){
+  if(!busyMarket())return note('在食摊营业、完成一笔交货或村民订单，大家就会相约来吃晚餐。');
+  const served=dishes.find((k,i)=>purse.courses&1<<i);
+  note('共餐 '+purse.dinners+' 次 · '+(served?'已留菜 '+items[served].name:'备两道不同的成品')+'。第二次起两家的回礼各多一份。');
+  if(purse.lastDinner===townDay())return note('今天的晚餐已结束。');
+  if(!supperReady())return note(watchIndex()!==3?'晚归时开饭，已留的菜可带到下次。':shower?'等雨停再开饭。':'等两人送完货回到驿站。');
+  for(const [i,k] of dishes.entries())if(purse[k]&&k!==served)
+    entry('端上'+items[k].name,()=>contribute(i),'on');
+  if(!dishes.some(k=>purse[k]&&k!==served))note('还没备齐。背包里点食材可以加工。');
+}
+function villagePage(){
+  const at=hereAt(lodge);
+  label('bookTitle',(at?'松帆驿':'村讯')+' · '+townDate());
+  if(at)for(const a of locals)if(jobReady(a)){
+    const {k,n}=goodsFor(a);
+    entry('取'+a.title+'的回礼 · '+items[k].name+' ×'+n,()=>receiveLocal(a),'on');
+  }
+  const row=document.createElement('div');row.className='shifts';
+  periods.forEach((t,j)=>{
+    const n=document.createElement('span');n.textContent=t;
+    if(watchIndex()===j)n.className='now';row.append(n);
+  });
+  el('entries').append(row);
+  if(!at)entry('前往松帆驿 · 指路'+(locals.some(jobReady)?' · 有回礼':''),()=>cornerRoute(lodge),'on');
+  for(const a of locals){
+    const near=hereAt(a);
+    entry(a.title+' · '+statusOf(a)+'　'+(near?'交谈':'追踪 '+Math.ceil(distanceTo(a))+' m'),()=>near?talkTo(a):cornerRoute(a));
+    note('♥ '+known(a)+'　'+parcelText(a)+'　'+items[a.pay].name+' 换 '+items[purse.works&a.bit?a.fine:a.gift].name);
+  }
+  if(purse.trust1>=3)note(purse.help1===townDay()?'清梨今早照看过田畦了。':'早市 · 清梨会照料生长最慢的一畦，生长 +15。');
+  if(purse.trust2>=3)note(purse.oiled?'避风灯已添油，下次点灯多 3 秒。':'早市 · 汐生会补充一次避风灯油。');
+  if(at)tableMenu();
+  else note('村东田畦南侧有间凉棚。清梨负责东田，汐生照看渡船。请当面托付，回礼存放在驿站。'+(busyMarket()?'晚归时带两道不同的菜到驿站聚餐。':'完成村民订单、交货或开张后会有晚餐。'));
+  if(purse.soundings)note('古航线已标记，迷雾岛浓潮时计时由 1.55 倍减至 1.18 倍。');
+  else if(purse.relics||purse.dig>=3){
+    if(at)entry('研读潮汐图 · 减缓浓潮计时',()=>{
+      if(!hereAt(lodge)||purse.soundings)return;
+      exchange({},{soundings:1});ringBell(2);again('记下了逆潮返航的水路。');
+    },'on');
+    else note('汐生把古航线的纹样陈列在松帆驿。去驿站读图，减缓远征的浓潮计时。');
+  }else note('拼出残图或带回水下遗物后，来驿站找汐生留下的潮汐图。');
+  note('本段还剩 '+Math.ceil((600-purse.townTick%600)/10)+' 秒。雨天避雨，晴后继续。暂停与离线不计时。');
+  entry(purse.sunClock?'日光 · 跟随作息':'日光 · 手动',()=>{
+    exchange({},{sunClock:1-purse.sunClock});lanternTime();again('');
+  });
+}
+
+let lodgeParts;
+function lodgeArt(){
+  const frame=batch(),roof=batch(),post=batch(),ribbons=batch(),meal=batch(),chart=batch(),lights=batch(),cargo=batch(),glint=batch();
+  const wood=0x7e4025,pine=0xb86f3b,tile=0x1b6265,cream=0xffe1a4,red=0xea683a;
+  const rod=(a,b,r=.065,c=wood)=>frame.rod(a,b,r,c);
+  for(const i of [-1,1]){
+    for(const j of [-1,1]){
+      const x=i*1.88,z=j*1.26;
+      frame.lathe(x,0,z,[[-1.75,.21],[.16,.21],[.23,.15],[.28,.11],[2.42,.11],[2.57,.17],[2.68,.17]],8,wood);
+      rod([x,1.84,z],[x-.55*i,2.55,z]);
+      rod([x,1.94,z],[x,2.55,z-.55*j]);
+      frame.lathe(x,0,z,[[.41,.119],[.49,.119]],8,gold);
+      lights.orb(x*.8,2.01,z,.178,.249,.178,0xff9f43,4,8);
+      lights.rod([x*.8,1.56,z],[x*.8,2.49,z],.038,red);
+    }
+    rod([-2.1,2.54,i*1.26],[2.1,2.54,i*1.26],.101,pine);
+    rod([i*1.88,2.57,-1.63],[i*1.88,2.57,1.63],.093);
+    for(let j=0;j<16;j++){
+      const x=-2.24+j*.28;
+      roof.face([x,3.42,0],[x+.28,3.42,0],[x+.28,2.59,1.7*i],[x,2.59,1.7*i],j%2?0x337d78:tile);
+      roof.rod([x,3.44,0],[x,2.6,1.71*i],.027,0x79b99e);
+    }
+    roof.rod([-2.32,2.56,i*1.68],[2.32,2.56,i*1.68],.07,0xd6a25d);
+  }
+  roof.rod([-2.41,3.44,0],[2.41,3.44,0],.105,pine);
+  for(let j=-3;j<=3;j++){
+    const x=j*.366,h=2.4+.018*j*j;
+    ribbons.face([x-.178,h,1.43],[x+.178,h,1.43],[x,h-.34,1.46],null,[cream,red,0x5bcbb9][(j+3)%3]);
+    ribbons.orb(x,h-.1,1.48,.037,.037,.026,gold);
+  }
+  for(const j of [-1,1])frame.box(j*.75,.1,.49,.11,1.3,.44,wood);
+  frame.box(0,.82,.49,2.12,.12,.8,pine);
+  frame.box(0,.884,.49,.65,.018,.79,0x439489);
+  for(let i=-1;i<=1;i++){
+    meal.lathe(i*.66,.89,.5,[[0,.11],[.09,.2],[.102,.199],[.108,0]],10,ivory);
+    for(let j=0;j<5;j++)meal.orb(i*.66+.102*sin(j*2.4),1+.024*j,.49+.071*cos(j*2.4),.069,.089,.067,i===1?red:i?gold:0x7bad49);
+  }
+  post.box(1.48,.47,.61,.64,.84,.57,wood);
+  post.box(1.48,.92,.61,.71,.11,.66,pine);
+  post.box(1.48,.68,.91,.4,.081,.026,cream);
+  cargo.box(1.48,1.13,.61,.47,.31,.48,0xf7c781);
+  cargo.box(1.48,1.14,.61,.087,.34,.5,red);
+  cargo.box(1.48,1.14,.61,.5,.34,.082,red);
+  chart.box(-1.84,1.46,.51,.09,1.54,1.12,wood);
+  chart.box(-1.78,1.46,.51,.05,1.41,.95,cream);
+  chart.ring(-1.44,1.48,1.16,.47,.056,gold,0,24);
+  chart.lathe(-1.44,1.04,1.16,[[0,0],[.44,.27],[.88,0]],7,0x54d6ba);
+  for(let j=0;j<38;j++){
+    const u=j*2.4,d=.18+(j%6)*.24;
+    glint.orb(d*sin(u),.042*j,d*cos(u),.022,.039,.022,gold,4,4);
+  }
+  const parts=[frame,roof,post,ribbons,meal,chart,lights,cargo,glint].map(g=>g.mesh(scene));
+  const h=bed(lodge.x,lodge.z);
+  for(const m of parts)m.position.set(lodge.x,h,lodge.z);
+  return parts;
+}
+function lodgeBlock(x,z){
+  const u=x-lodge.x,v=z-lodge.z;
+  if(abs(u)>2.34||abs(v)>1.72)return false;
+  return abs(abs(u)-1.88)<.4&&abs(abs(v)-1.26)<.4||
+    abs(v-.49)<.65&&(u>=-1.29&&u<=2.06||u< -1.29&&u> -2.1&&(purse.relics||purse.dig>=3));
+}
+function drawLodge(){
+  const near=distanceTo(lodge)<18&&s.depth<1;
+  if(!near){
+    if(lodgeParts?.[0].visible)for(const m of lodgeParts)m.visible=false;
+    return;
+  }
+  lodgeParts??=lodgeArt();
+  const [frame,roof,box,banner,meal,art,lights,cargo,glow]=lodgeParts;
+  frame.visible=box.visible=true;
+  roof.visible=distanceTo(lodge)>3.5||camera.position.y<roof.position.y+2.51;
+  lights.visible=watchIndex()===3||dusk;
+  banner.visible=!!purse.dinners;
+  cargo.visible=locals.some(jobReady);
+  art.visible=!!purse.relics||purse.dig>=3;
+  meal.visible=!!purse.courses||purse.lastDinner===townDay()&&watchIndex()===3;
+  const age=s.time-dinnerSong;
+  glow.visible=age>=0&&age<7;
+  if(glow.visible){glow.rotation.y=age;glow.position.y=frame.position.y+.86+.16*age}
+}

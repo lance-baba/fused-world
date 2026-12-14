@@ -12,7 +12,7 @@ function residents(scene){
     const g=batch();
     g.lathe(0,0,0,[[-.137,0],[0,.087],[.138,0]],6,0xffdb76,4);
     const marker=g.mesh(scene);
-    let elapsed=0,lastPose=-1,wasClose=false,greeting=0;
+    let elapsed=0,lastPose=-1,wasClose=false,greeting=0,round=0;
     person.update=(player,dt,save)=>{
       const t=player.time,d=hypot(player.x-person.x,player.z-person.z,player.y-person.y);
       const close=d<(wasClose?3.72:3.08);
@@ -24,15 +24,29 @@ function residents(scene){
       const phase=elapsed%(i?22:19),rain=uniforms.weather.value.x;
       const outside=sstepGL(7.3,10.2,phase)*(1-sstepGL(14,17,phase))*(1-sstepGL(.22,.64,rain));
       const target=route.x+route.side*outside*1.57;
-      const delta=close?0:clamp(target-person.x,-dt*1.06,dt*1.06);
-      person.x+=delta;
-      person.z=route.z-.17*sin((person.x-route.x)*1.8)**2;
+      const leave=workerRound(i),dx=person.x,dz=person.z;
+      if(round||leave){
+        // Return to the centre behind the counter before walking around it.
+        if(!round&&dx<route.x-.001){
+          person.x+=close?0:min(route.x-dx,dt*1.06);
+          person.z=route.z-.17*sin((person.x-route.x)*1.8)**2;
+        }else{
+          if(!round)round=max(0,dx-route.x);
+          if(!close)round=clamp(round+(leave?1:-1)*dt*1.06,0,6.9);
+          person.x=route.x+min(2.89,round)-max(0,round-5.36);
+          person.z=route.z+clamp(round-2.89,0,2.47);
+        }
+      }else{
+        person.x+=close?0:clamp(target-person.x,-dt*1.06,dt*1.06);
+        person.z=route.z-.17*sin((person.x-route.x)*1.8)**2;
+      }
+      const delta=round||leave||abs(dz-route.z)>.18?hypot(person.x-dx,person.z-dz):person.x-dx;
       person.y=bed(person.x,person.z);
       person.phase+=abs(delta)*5.08;
       const walking=abs(delta)>.00001;
       person.task=close?'greet':walking?'walk':abs(person.x-route.x)<.05?'work':'inspect';
       const facing=close?Math.atan2(player.x-person.x,person.z-player.z):
-        walking?Math.sign(delta)*PI*.5:PI;
+        walking?(round||leave?Math.atan2(person.x-dx,dz-person.z):Math.sign(delta)*PI*.5):round>6?0:PI;
       person.face+=Math.atan2(sin(facing-person.face),cos(facing-person.face))*(1-exp(-dt*6.2));
       person.motion+=(min(1,abs(delta)/max(.001,dt)) -person.motion)*(1-exp(-dt*9));
       person.work+=((person.task==='work'?1:0)-person.work)*(1-exp(-dt*7));
@@ -43,7 +57,7 @@ function residents(scene){
         person.chime.visible=save.letter===2&&d<35;
         person.chime.rotation.z=.13+.15*sin(t*3.16)+.043*cos(t*5.74)+.19*rain;
       }
-      tool.visible=d<32;
+      person.visiting=round>0;tool.visible=d<32;
       const w=person.work;
       if(i)tool.rotation.y+=dt*w*4.7;
       else{

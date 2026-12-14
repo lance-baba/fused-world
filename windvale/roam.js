@@ -206,6 +206,7 @@ function approach(){
   if(bank)options.push([['湖钓','海钓','溪钓'][bank.kind]+' · 拿竿',()=>travel(()=>angleFish(+(s.x>-4),!!purse.hook,bank))]);
   if(purse.along&&pal?.mesh.visible&&distanceTo(pal)<2.6&&!s.running)
     options.push(['小杏 · 寻踪',()=>travel(followScent)]);
+  villageActions(options,nearAt);
   return options;
 }
 function fieldHud(){
@@ -221,6 +222,10 @@ function fieldHud(){
     return;
   }
   if(fieldTarget){
+    if(fieldTarget.neighbour){
+      const a=fieldTarget.neighbour;
+      fieldTarget.x=a.x;fieldTarget.z=a.z;
+    }
     if(distanceTo(fieldTarget)<2.1)fieldTarget=null;
     else pointTo(fieldTarget,fieldTarget.title);
   }

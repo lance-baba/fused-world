@@ -1,9 +1,9 @@
 {
-  "version": "0.1.38",
+  "version": "0.1.39",
   "standard": 1,
   "reference": {
-    "version": "0.1.37",
-    "sha256": "3dd247fea3d201d14526f5384fe030aeb7281a94ed0b05eaf7def5a9c8682691",
+    "version": "0.1.38",
+    "sha256": "090680713bad83317595fb3f74a65f41d625be9f9f8ac3870110daab845b1c74",
     "mae": 2,
     "rms": 8
   },
@@ -278,6 +278,12 @@
       "规则网格、朝向、重叠保护与田畦交互"
     ],
     [
+      "village.js",
+      "居民作息与村落共建",
+      "菜圃、食摊、渡口及松帆驿",
+      "居民来回、避雨、回礼、共餐与旧档恢复"
+    ],
+    [
       "adventure.js",
       "交互与相机",
       "输入、目标、存档、旅拍和渲染调度",
@@ -285,147 +291,51 @@
     ]
   ],
   "release": {
-    "title": "山海长旅 · 家园与远航",
+    "title": "松帆驿 · 村里的四时",
     "entry": "start=1",
     "cards": [
       {
-        "id": "paths",
+        "id": "rhythm",
         "files": [
-          "passage.js",
-          "adventure.js",
-          "shell.html",
+          "village.js",
+          "village-life.js",
+          "adventure.js"
+        ],
+        "source": "原创 · 村庄日程与迎客",
+        "site": "村东、两地摊位",
+        "contact": "按地表高度沿折线走，邻近交谈，雨天回棚",
+        "response": "早市、午市、巡访、晚归，餐摊与修复改变去处",
+        "cost": "低频推进路程，远处不更新骨架",
+        "proof": "journeys.py · 时段、下雨回程与再次出发"
+      },
+      {
+        "id": "people",
+        "files": [
+          "traveller.js",
+          "details.js"
+        ],
+        "source": "原创 · 清梨与汐生",
+        "site": "两位居民在田畦与渡口间",
+        "contact": "复用关节、落足与动态投影，角色各有服饰",
+        "response": "招手、交谈、工作与收工",
+        "cost": "靠近才建模，共用既有材质",
+        "proof": "journeys.py · 近场实景与远处绘制检查"
+      },
+      {
+        "id": "letters",
+        "files": [
+          "village.js",
           "voyage.js",
-          "roam.js"
+          "roam.js",
+          "outpost.js",
+          "shell.html"
         ],
-        "source": "原创 · 自定路线、掠风与村南灯门",
-        "site": "野外地图、风筝翼、林间遗迹",
-        "contact": "点图标路、滑翔蓄风。四印记后在灯门实地接力。",
-        "response": "里程碑从账本读入，灯火永久点亮。超时不结算，四盏可自由决定顺序。",
-        "cost": "复用现有几何与事件，按需激活。保持 v0.1.37 原画和包体预算。",
-        "proof": "journeys.py · 起伏山坡、平水面蓄风，十印记、超时、再次出发和返程。"
-      },
-      {
-        "id": "rally",
-        "files": [
-          "race.js"
-        ],
-        "source": "原创 · 双线竞速与连段",
-        "site": "两座试飞旗",
-        "contact": "穿过侧环或主环可选，偏离两者才失败",
-        "response": "择险换提速，连段与单场最佳分开保存",
-        "cost": "复用现有几何与事件，按需激活。保持 v0.1.37 原画和包体预算。",
-        "proof": "journeys.py · cases[27] 与 advanced[27]，views/master-27-0138.webp"
-      },
-      {
-        "id": "supply",
-        "files": [
-          "parcel.js",
-          "pack.js"
-        ],
-        "source": "原创 · 采集工具、区域集货契约",
-        "site": "野外灌木与风车村食摊",
-        "contact": "原地采集，可在村口交货",
-        "response": "不同合同与产量，交易和制作先检查库存",
-        "cost": "复用现有几何与事件，按需激活。保持 v0.1.37 原画和包体预算。",
-        "proof": "journeys.py · cases[28] 与 advanced[28]，views/master-28-0138.webp"
-      },
-      {
-        "id": "haul",
-        "files": [
-          "angling.js"
-        ],
-        "source": "原创 · 控竿、冲刺鱼影和放流",
-        "site": "各水系，近岸水深采样",
-        "contact": "钩中后左右反向控竿卸力，前后收竿",
-        "response": "鱼种和体重改变挣扎，放流积累护鱼记录",
-        "cost": "复用现有几何与事件，按需激活。保持 v0.1.37 原画和包体预算。",
-        "proof": "journeys.py · cases[29] 与 advanced[29]，views/master-29-0138.webp"
-      },
-      {
-        "id": "survey",
-        "files": [
-          "cache.js"
-        ],
-        "source": "原创 · 残图定位、埋藏和复原",
-        "site": "石阵外的坡地、林缘和湖岸",
-        "contact": "实地探测，范围内挖掘",
-        "response": "开箱获得线索，轮换坐标与图鉴碎片",
-        "cost": "复用现有几何与事件，按需激活。保持 v0.1.37 原画和包体预算。",
-        "proof": "journeys.py · cases[30] 与 advanced[30]，views/master-30-0138.webp"
-      },
-      {
-        "id": "garden",
-        "files": [
-          "homestead.js",
-          "garden.js"
-        ],
-        "source": "原创 · 庭院布置和轮作",
-        "site": "风车村宅地",
-        "contact": "规则网格、朝向、重叠保护与田畦交互",
-        "response": "降雨、土壤与作物生长，库存满时保留",
-        "cost": "复用现有几何与事件，按需激活。保持 v0.1.37 原画和包体预算。",
-        "proof": "journeys.py · cases[31] 与 advanced[31]，views/master-31-0138.webp"
-      },
-      {
-        "id": "scent",
-        "files": [
-          "companion.js",
-          "wildlife.js"
-        ],
-        "source": "原创 · 伙伴嗅探与足迹",
-        "site": "小杏同行时的陆地",
-        "contact": "寻找可达藏点，超出范围可退出",
-        "response": "根据距离和信任引导，完成解锁能力",
-        "cost": "复用现有几何与事件，按需激活。保持 v0.1.37 原画和包体预算。",
-        "proof": "journeys.py · cases[32] 与 advanced[32]，views/master-32-0138.webp"
-      },
-      {
-        "id": "inn",
-        "files": [
-          "hearth.js"
-        ],
-        "source": "原创 · 食摊限时营业",
-        "site": "小院炉灶",
-        "contact": "按客人口味选菜与火候，离摊结束",
-        "response": "连续满意提升小费，声望影响收益",
-        "cost": "复用现有几何与事件，按需激活。保持 v0.1.37 原画和包体预算。",
-        "proof": "journeys.py · cases[33] 与 advanced[33]，views/master-33-0138.webp"
-      },
-      {
-        "id": "works",
-        "files": [
-          "restoration.js"
-        ],
-        "source": "原创 · 修复和风向机关",
-        "site": "三处野外工程",
-        "contact": "现场调整风向，需要材料后开通",
-        "response": "完工持久化，改变周边移动和生产",
-        "cost": "复用现有几何与事件，按需激活。保持 v0.1.37 原画和包体预算。",
-        "proof": "journeys.py · cases[34] 与 advanced[34]，views/master-34-0138.webp"
-      },
-      {
-        "id": "fog",
-        "files": [
-          "outpost.js"
-        ],
-        "source": "原创 · 雾潮航线和货舱策略",
-        "site": "雾岛朱旗到北坡",
-        "contact": "安全区、潮汐、临时货物",
-        "response": "撤离才结算，现场舍货、升级航行",
-        "cost": "复用现有几何与事件，按需激活。保持 v0.1.37 原画和包体预算。",
-        "proof": "journeys.py · cases[35] 与 advanced[35]，views/master-35-0138.webp"
-      },
-      {
-        "id": "reef",
-        "files": [
-          "sunken.js"
-        ],
-        "source": "原创 · 沉星支路与回收策略",
-        "site": "石窟祭坛外侧",
-        "contact": "依深度和距离判定，余气只约束任务",
-        "response": "额外寻珠和水下补气，带出才记账",
-        "cost": "复用现有几何与事件，按需激活。保持 v0.1.37 原画和包体预算。",
-        "proof": "journeys.py · cases[36] 与 advanced[36]，views/master-36-0138.webp"
+        "source": "原创 · 村讯、邻里托付和共餐",
+        "site": "驿站长桌和收件箱",
+        "contact": "附近直接交互，村讯追踪移动目标",
+        "response": "交货、寻宝、修复、种田影响村民、晚餐与远征",
+        "cost": "旧档缺省恢复，结算时持久化",
+        "proof": "journeys.py · 断点读档、满包重试、日限和清档"
       }
     ],
     "views": [

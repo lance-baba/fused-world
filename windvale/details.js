@@ -394,7 +394,7 @@ function movingShadow(renderer,body,kite,world){
   const sun=new THREE.OrthographicCamera(-9,9,9,-9,.1,160);
   const vp=new THREE.Matrix4(),target=new V(),right=new V(),up=new V();
   uniforms.bodyShadow={value:rt.texture};uniforms.bodyVP={value:vp};
-  return s=>{
+  const render=s=>{
     const dir=uniforms.sun.value;
     target.set(s.x,s.y+1,s.z);
     right.crossVectors(sun.up,dir).normalize();up.crossVectors(dir,right);
@@ -413,6 +413,11 @@ function movingShadow(renderer,body,kite,world){
     renderer.setRenderTarget(rt);renderer.setClearColor(0xffffff,1);
     renderer.render(stage,sun);renderer.setRenderTarget(null);
   };
+  render.include=m=>{
+    models.push(m);
+    proxies.push(object(stage,m.geometry,m.geometry.frames?depth:mat));
+  };
+  return render;
 }
 
 // One mesh animates all the meadow insects. Wing roots stay fixed to the body.

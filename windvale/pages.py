@@ -120,9 +120,16 @@ def publish(q, md, phone, stats):
         cards.append(f'''<figure><a href="./?v={tag}&amp;play={n}"><img src="{path}" width="960" height="660" alt="{e(title)}"></a>
         <figcaption><small>0.1.{n}　</small><a href="./?v={tag}&amp;play={n}">{e(title)} ↗</a>
         <span>{e(hint)}</span><small><a href="{path}">进阶实景</a>　<a href="views/play-{n}-{tag}.webp">基础实景</a>　<a href="windvale-0.1.{n}.zip">本阶段单文件</a>　<a href="source-0.1.{n}.zip">源码</a></small></figcaption></figure>''')
+    visits=[('ferry','渡口 · 清晨找汐生'),('rain','山雨 · 送货途中回棚避雨'),('market','午市 · 清梨和汐生到食摊'),('dinner','晚归 · 桌上开饭，檐下挂旗')]
+    village=''.join(f'<figure><a href="views/village-{key}-{tag}.webp"><img src="views/village-{key}-{tag}.webp" width="960" height="660" alt="{title}"></a><figcaption>{title}</figcaption></figure>' for key,title in visits)
     fields=''.join(f'<figure><a href="views/field-{key}-{tag}.webp"><img class="handheld" src="views/field-{key}-{tag}.webp" width="393" height="852" alt="{name}"></a><figcaption>{name}</figcaption></figure>' for key,name in [('path','启程坡 · 靠近采集'),('lake','原地垂钓 · 抬竿看漂'),('bag','背包 · 选择鱼获加工')])
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="{start}">从启程坡出发 ↗</a><a href="#roam">看竖屏实测</a><a href="#tour">十章玩法</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <nav><a href="{start}">从启程坡出发 ↗</a><a href="#village">松帆驿</a><a href="#roam">看竖屏实测</a><a href="#tour">十章玩法</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <h2 id="village">松帆驿的一天</h2>
+    <p>沿路捡一颗红果和一份木料。在背包的「旅记」里点「村讯」，跟着罗盘去找清梨和汐生。走近交谈，把东西亲手交给他们。跟着看一次送货，或先去钓鱼，稍后到松帆驿取回礼。修过水车和鱼道再去试试。亲近达到 3 后，清梨会帮忙照料田畦，汐生会给远征避风灯添油。</p>
+    <section>{village}</section>
+    <p>每分钟换一次班。食摊开过张、完成过订单或交货后，晴天晚归时带两道不同的料理去聚餐。村讯可选「日光 · 跟随作息」。找齐残图或带回水下遗物后，到驿站读潮汐图，下一次远征的浓潮计时会放慢。</p>
+    <p>上图为桌面 Chromium 软件 WebGPU 实景，固定机位并推进游戏时间。前两张从旧存档补给开始，后两张使用已有订单、修复和寻宝进度的存档。回礼和晚餐通过现场操作结算。<a href="windvale-{prev}.zip">下载 v{prev} 回退包</a></p>
     <p>先沿小路走。红果在身前偏右，木料和晶砂在下一个坡口。走到青岚湖岸就能拿竿，手指按提示蓄力、抛竿，沉漂后点提竿，按住收线，张力到红区前松手。前后移动或点收竿结束，鱼上钩后左右控竿。</p>
     <h2 id="roam">不打开旅记，从出发到第一条鱼</h2>
     <section class="roam">{fields}</section>

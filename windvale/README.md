@@ -1,6 +1,24 @@
-# 风铃群岛 Windvale · v0.1.38
+# 风铃群岛 Windvale · v0.1.39
 
-[自由探索](https://lance-baba.github.io/fused-world/windvale/?v=0138) · [玩法和验收](https://lance-baba.github.io/fused-world/windvale/compare-0138.html) · [游戏](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.38.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.38.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0139) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0139.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.39.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.39.zip)
+
+## 松帆驿
+
+从启程坡收下红果和木料，背包 → 旅记 → 村讯，选人跟踪。到田边找清梨，去渡口找汐生，也能在路上遇见他们。从湖钓处出发，先绕过围栏南端再向渡口走。到面前交材料，每人每个村庄日一次。备货五秒，再沿路送到田南的松帆驿。雨天先避雨。交谈、取件都要到现场，背包满时可先卖货再回来。亲近达到 2 后各自多带一份。达到 3 后，每天早市到岗时清梨帮生长最慢的一畦加 15 点生长，汐生给荒岛避风灯添油，下一次点灯由 6 秒变成 9 秒。灯油不叠加。水车与鱼道分别将后续回礼从麦种、鱼饵升级为金麦、雾珠。
+
+每段 60 秒，四段一天。暂停和离线不计时。默认手动切换白昼和黄昏，可在村讯里选择日光跟随作息。穗禾与陶伯也会在生意开张和工程修好后出摊巡视。晴天晚归时，完成过订单、交货或开过摊的玩家能等两人回驿站后端上两道不同的料理。第一道可保留到下次。共餐给风币，首次挂旗，累计两次后两家再多送一份。
+
+拼好残图或带回水下遗物后，到驿站研读潮汐图。远征每十二秒有四秒浓潮，图上的航线把这四秒的计时倍率从 1.55 降到 1.18。货物负重、避风和普通时段保持原规则。
+
+[查看渡口、避雨、午市与晚餐实景](https://lance-baba.github.io/fused-world/windvale/compare-0139.html#village)
+
+### 验证范围
+
+在 Chromium 软件 WebGPU 与 WebGL2 上运行 `python3 windvale/journeys.py --gallery --touch`，覆盖旧档、竖屏采集与钓鱼后步行去渡口、雨停续送、满包领件、早市帮工、修复回礼、共餐读档、潮汐图、十章基础和进阶。固定机位采用 v0.1.38 包对照，九处逐通道平均绝对误差均为 0。新驿站和居民另看四张实景。开场主画面 43 次绘制、160950 个三角形、1990 丛草。软件渲染计时仅供相同环境对照，未在 iPhone 上测帧或测温。
+
+## 上一版 v0.1.38
+
+[玩法和验收](https://lance-baba.github.io/fused-world/windvale/compare-0138.html) · [游戏](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.38.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.38.zip)
 
 ## v0.1.38 山海长旅
 
@@ -307,7 +325,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.38.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.39.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

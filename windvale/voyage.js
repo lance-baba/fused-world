@@ -115,6 +115,7 @@ function pageOf(id=-1,text=''){
   label('balance','◇ '+purse.coins+' 枚风币'+(locked||volatile?' · 仅本次有效':''));
   el('entries').replaceChildren();
   label('bookNote',text);
+  if(id===-4)return villagePage();
   if(id===-3){label('bookTitle','山海风物 · '+lightCount+' / 10');return stampsPage()}
   if(id===-2)return inventory();
   if(page){
@@ -124,6 +125,7 @@ function pageOf(id=-1,text=''){
     if(trip?.id===id)entry('结束本次活动',abandon);
   }else{
     if(trip)entry('结束 · '+chapters[trip.id].title,abandon,'on');
+    entry('村讯 · '+townDay()+' 日　'+periods[watchIndex()]+(locals.some(jobReady)?'　有回礼':''),()=>showBook(-4),'townLink');
     for(const [i,c] of chapters.entries()){
       const b=entry(c.title,()=>showBook(i),'tile');
       const hint=document.createElement('small');hint.textContent=c.subtitle;b.append(hint);
