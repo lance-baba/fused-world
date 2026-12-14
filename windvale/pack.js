@@ -94,6 +94,15 @@ function inventory(){
     }
   }
   const bar=line('satOps');
+  // Dense sites can have more local actions than fit under the two thumb prompts.
+  const nearby=approach();
+  if(nearby.length>1){
+    for(const [name] of nearby)packButton(bar,name,()=>{
+      const action=approach().find(a=>a[0]===name);
+      if(action){backToWorld();action[1]();if(!paused)hud()}
+    });
+  }
+  packButton(bar,'工坊 · '+rigs[purse.rig],()=>showBook(stallsBook));
   packButton(bar,'买卖与扩容',()=>showBook(stallsBook));
   packButton(bar,'鱼谱 '+catches.filter(([k])=>purse['max'+k]).length+'/'+catches.length,()=>showBook(fishing));
   packButton(bar,'食谱与委托',()=>showBook(hearthBook));

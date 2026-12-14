@@ -59,5 +59,78 @@ function marketStove(){
     if(!exchange({[main]:-1,[side]:-1,coins:pay},{suppers:purse.suppers+1}))return again('还缺菜品 · 在背包选中食材加工');
     ringBell(1);again('客人吃得很满意 · +'+pay+' 风币');
   });
+  note('下一桌起 · '+Array.from({length:5},(_,i)=>items[['jam','loaf','soup','pie','grill'][(purse.tables+i)%5]].name).join('、'));
+  entry('连续营业 · 五桌',()=>travel(rushHour),'on');
+  note('选成品，绿区起锅。合口味且火候正好可连单。超时失去客人，离摊保留已收收入。每 3 颗星增加 1 币小费，上限 8。');
+  note('招待 '+purse.tables+' 桌 · '+purse.stars+' 星 · 最佳 '+purse.runBest+' 连');
   note('黄昏加赏 7 币。用海鱼和金麦做炙海鱼，任意鱼能做汤。');
+}
+
+field('stars');field('tables');field('runBest',0,5);
+let flames;
+function cookFire(){
+  const g=batch();
+  for(let i=0;i<11;i++){
+    const u=i*TAU/11,x=.44*cos(u),z=.44*sin(u);
+    g.lathe(x,0,z,[[.03,.07],[.18,.14],[.38+.22*sin(i*3.41),0]],5,i%2?0xffc639:0xff7232);
+    g.orb(x,.62+.21*sin(i*7),z,.018,.046,.018,0xffc347);
+  }
+  const m=g.mesh(scene);m.position.set(kitchen.x,bed(kitchen.x,kitchen.z),kitchen.z);
+  return m;
+}
+function rushHour(){
+  if(distanceTo(kitchen)>3||s.air||s.swimming)return;
+  const menu=dishes.filter(k=>purse[k]);
+  if(!menu.length){showBook(hearthBook,'先准备至少一道成品');return}
+  flames??=cookFire();flames.visible=true;notice=0;
+  let table=1,choice=0,streak=0,pay=0,clock=0,t=0,want,center,cursor,half;
+  function next(){
+    const n=purse.tables;
+    want=['jam','loaf','soup','pie','grill'][n%5];
+    center=[.36,.64,.74,.28,.51][n%5];half=.105+.015*purse.counter;
+    t=cursor=0;clock=11-table*.78;
+    choice=menu.findIndex(k=>purse[k]);
+  }
+  function close(text){
+    stopTrip();showBook(hearthBook,text+' · 本场收入 '+pay+' 币');
+  }
+  next();
+  function serve(skip){
+    const k=menu[choice],right=k===want,perfect=abs(cursor-center)<=half;
+    const bonus=perfect&&right;
+    const chain=bonus?streak+1:0;
+    const tips=(right?5:0)+(perfect?6:0)+chain*3+min(8,floor(purse.stars/3))+purse.counter*2;
+    const value=skip?0:items[k].value+tips;
+    if(!exchange(skip?{}:{[k]:-1,coins:value},{tables:purse.tables+1,stars:purse.stars+Number(!skip&&bonus),runBest:max(purse.runBest,skip?0:chain)})){
+      next();if(choice<0)close('已售罄');return;
+    }
+    pay+=value;streak=skip?0:chain;table++;
+    if(!skip)ringBell(bonus?2:0);
+    message(skip?'客人离开了':(bonus?'完美 · '+streak+' 连':'上菜')+' +'+value);
+    if(table>5)return close('收摊 · 最佳连单 '+purse.runBest);
+    next();if(choice<0)close('已售罄');
+  }
+  return {id:hearthBook,timed:true,
+    hud(){
+      label('goal',table+'/5 · 想吃'+items[want].name+' '+Math.ceil(clock)+'s');
+      metre(cursor,center-half,center+half);
+      return '起锅 · '+items[menu[choice]].name;
+    },
+    alt(){
+      if(menu.filter(k=>purse[k]).length>1)return ['换菜 · '+streak+' 连',()=>{
+        do{choice=(choice+1)%menu.length}while(!purse[menu[choice]]);
+      }];
+    },
+    draw(){
+      flames.scale.y=.58+.9*cursor+.062*sin(t*19);flames.rotation.y=t*.71;
+    },
+    stop(){flames.visible=false},
+    act(){serve(false)},
+    step(dt){
+      if(distanceTo(kitchen)>3||s.air||s.swimming)return close('离开食摊');
+      if(!purse[menu[choice]]){next();if(choice<0)return close('已售罄')}
+      clock-=dt;t+=dt;cursor=.5-.5*cos(t*(2+.32*table));
+      if(clock<=0)serve(true);
+    }
+  };
 }

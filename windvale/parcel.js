@@ -17,6 +17,7 @@ const stallsBook=chapter('旅行者的行囊','采集 · 贸易',()=>{
   note('随身 '+packLoad()+' / '+packLimit()+'　'+stock());
   entry('去林间采集',()=>travel(gather),'on');
   if(purse.pack<4)entry('增加 8 格　−30 币',()=>trade({coins:-30},'行囊已扩充',{pack:purse.pack+1}));
+  workbench();
   note('风车村寄售行 · 随地交割，每次一件');
   for(const [k,v] of Object.entries(items)){
     if(purse[k])entry('卖出 '+v.name+'　+'+v.value+' 币　余 '+purse[k],()=>trade({coins:v.value,[k]:-1},'已寄售'));
@@ -58,7 +59,7 @@ function gather(){
   return {id:stallsBook,
     hud(){
       label('goal','采集　'+i+' / '+row.length);pointTo(row[i],items[row[i].kind].name);
-      return distanceTo(row[i])<=2.2&&!s.air?'采集 ×'+min(2,packLimit()-packLoad()):'';
+      return distanceTo(row[i])<=2.2&&!s.air?'采集 ×'+yieldSize():'';
     },
     act(){
       if(s.air||distanceTo(row[i])>2.2)return;
@@ -68,4 +69,43 @@ function gather(){
     },
     stop(){supplyPin.visible=false}
   };
+}
+
+field('shipments');field('rig',0,3);field('crafted',0,7);
+const rigs=['空手','藤编背篓','缓冲轮','雾灯'];
+const rigTips=['采集多一份','收线时张力上升更缓','出航多 5 秒'];
+function yieldSize(){return min(purse.rig===1?3:2,packLimit()-packLoad())}
+function lot(){
+  const n=purse.shipments,season=n%4;
+  const order=[{berry:3,wood:2},{wheat:3,sand:2},{soup:1,jam:1},{truffle:1,wood:3}][season];
+  const title=['果园','水磨坊','船队','林场'][season];
+  const cost={},parts=[];
+  let pay=9+min(n,12);
+  for(const [key,count] of Object.entries(order)){
+    cost[key]=-count;parts.push(items[key].name+' '+purse[key]+'/'+count);
+    pay+=items[key].value*count;
+  }
+  return {title,info:title+' · '+parts.join('　')+'　+'+pay+' 币',cost:{...cost,coins:pay}};
+}
+function deliverLot(){
+  if(s.air||s.swimming||distanceTo(kitchen)>2.5)return;
+  const {info,cost}=lot();
+  if(!exchange(cost,{shipments:purse.shipments+1}))return message(info);
+  ringBell(1);message('已交货 · +'+cost.coins+' 币');
+}
+function workbench(){
+  note('村口集货 · 已交 '+purse.shipments+' 批');
+  note(lot().info);
+  const here=distanceTo(kitchen)<2.5&&!s.air&&!s.swimming;
+  entry(here?'交付这批货':'带货去食摊 · 指路',()=>{
+    if(!here)return pointWalk(kitchen,'村口交货');
+    backToWorld();deliverLot();hud();
+  });
+  note('工坊 · 每件 1 木 1 砂 4 币，随身只能装备一件。');
+  rigTips.forEach((desc,i)=>{
+    const worn=purse.rig===i+1,owned=purse.crafted&1<<i;
+    entry((worn?'✓ ':owned?'换上':'制作')+rigs[i+1]+' · '+desc,()=>{
+      if(!worn)trade(owned?{}:{wood:-1,sand:-1,coins:-4},'已换装备',{crafted:purse.crafted|1<<i,rig:i+1});
+    },worn?'on':'');
+  });
 }

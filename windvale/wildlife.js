@@ -147,7 +147,7 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     }
     alarm=max(0,alarm-dt);
     const dam=deer.dam,rain=uniforms.weather.value.x;
-    const follow=dam&&hypot(dam.x-x,dam.z-z)>2.04;
+    const follow=dam&&hypot(dam.x-x,dam.z-z)>(dam.scent?.63:2.04);
     const shelter=rain>.51&&deer.cover&&!dam;
     const dest=follow?dam:shelter?deer.cover:home;
     const gap=hypot(dest.x-x,dest.z-z);

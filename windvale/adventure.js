@@ -55,7 +55,7 @@ function place(p){
   boom=Infinity;focusLift=track=0;
   stopTrail();
   const z=p.z+(p===spawn?0:3.6);
-  Object.assign(s,{tailwind:0,leaveRock:0,diving:false,depth:0,targetDepth:0,tilt:0,vault:null,crest:0,draft:null,edge:0,gradeWalk:0,bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,braced:false,swimming:false,glide:false,climb:false,motion:0});
+  Object.assign(s,{grace:0,tailwind:0,leaveRock:0,diving:false,depth:0,targetDepth:0,tilt:0,vault:null,crest:0,draft:null,edge:0,gradeWalk:0,bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,braced:false,swimming:false,glide:false,climb:false,motion:0});
   resident=null;flightZoom=0;yaw=0;pitch=.091;exhausted=false;legs=0;near=porch=-1;
 }
 function toCourt(){
@@ -75,6 +75,7 @@ function restHere(){
   sound.cue('stone');hud();
 }
 function action(){
+  if(!paused&&crosswind())return;
   if(trip&&!paused){trip.act?.();hud();return}
   if(s.air||paused||s.vault)return;
   if(useField(false))return;
@@ -147,6 +148,7 @@ function jump(){
     exhausted=false;ringBell(2);return;
   }
   if(s.air){
+    if(s.grace>0&&!s.glide){s.grace=0;s.vy=6.8;return}
     s.draft=null;
     if(!exhausted&&s.energy>.035){
       s.glide=!s.glide;
@@ -208,7 +210,10 @@ function move(dt){
     if(hypot(dx,dz)>.04)s.draft=null;
     else rideWind(s,dt);
   }
-  if(trip?.id===fishing&&hypot(dx,dz)>.24)stopTrip();
+  if(trip?.id===fishing){
+    if(trip.phase===4&&abs(dz)<.64)trip.lean(dx);
+    else if(hypot(dx,dz)>.24)stopTrip();
+  }
   if(trip?.stationary)dx=dz=0;
   const push=clamp(hypot(dx,dz),0,1);
   s.time+=dt;s.land=max(0,s.land-3.84*dt);s.ring=max(0,s.ring-1.43*dt);
@@ -281,6 +286,13 @@ function move(dt){
   }
   // A side entry cannot move the traveller into the stone above the arch.
   if(vaultBlock(nx,s.y,nz,1.85)&&abs(nx+24)<1.86&&s.y+1.85>vaultCeiling(nx,nz)){nx=x;nz=z}
+  if(!s.air&&purse.spire===2&&nx>=-12&&nx<=11&&nz>=10&&nz<=67)for(const a of works){
+    const u=nx-a.x,v=nz-a.z;
+    if(abs(u)<1.27&&abs(v)<.79){
+      if(1.27-abs(u)<.79-abs(v))nx=a.x+(u<0?-1.27:1.27);
+      else nz=a.z+(v<0?-.79:.79);
+    }
+  }
   if(cabinWall(nx,nz)){if(!cabinWall(x,nz))nx=x;else nz=z}
   if(s.depth&&courtWall(nx,s.y,nz,.38)){if(!courtWall(x,s.y,nz,.38))nx=x;else nz=z}
   if(s.depth&&archStone(nx,s.y,nz,.56)){
@@ -300,11 +312,13 @@ function move(dt){
     if(stalled>1){pace=false;message('前方受阻 · 请先回到栈道')}
   }else stalled=0;
   const was=s.swimming;
-  if(!was&&!s.air&&s.y-ground>.13){s.air=true;s.climb=false}
+  s.grace=max(0,(s.grace||0)-dt);
+  if(!was&&!s.air&&s.y-ground>.13){s.grace=.12;s.air=true;s.climb=false}
   if(s.air){
     const lift=s.glide?risingAir(nx,s.y,nz):0;
     if(flight)s.vy=flight.sink;
     else if(s.tailwind>0&&s.glide){s.tailwind-=dt;s.vy=18}
+    else if(cruising&&s.gust>0)s.vy=7.5;
     else if(cruising&&!lift){
       const target=-1.56-5.4*s.dip+4.4*s.flare+.75*s.brake-.37*abs(s.roll);
       s.vy=mix(s.vy,target,1-exp(-dt*(s.vy>3?1.6:s.flare>.08?8:4.8)));
@@ -332,7 +346,7 @@ function move(dt){
       if(s.draft){s.draft=null;message('云樱台 · 走近树下的铃')}
       s.land=clamp((-s.vy-1.4)*.092,0,1);
       if(s.land>.4&&ground>.01)sound.cue('sand');
-      s.air=s.glide=false;s.vy=0;
+      s.grace=0;s.air=s.glide=false;s.vy=0;
     }
   }
   if(!s.glide){s.tailwind=0;clearSoar()}
@@ -789,6 +803,10 @@ function drawMap(){
   }
   for(const [x,z] of currents)label('≋',px(x),pz(z),'#ffeeac',22);
   label('风车村',px(-57),pz(25),'#ffead0',19);label('启程坡',px(0),pz(82),'#fff4cc',19);
+  if(lightCount)label('灯门',px(festival.x),pz(festival.z)+7,'#ffb654',20);
+  if(trip?.relay)for(const a of trip.targets)label('◇',px(a.x),pz(a.z),'#ffd791',24);
+  if(fieldTarget)label('⚑',px(fieldTarget.x),pz(fieldTarget.z),'#ff9566',36);
+  if(purse.spire===2)for(const [i,a] of works.entries())label(purse.works&1<<i?'✓':'⚙',px(a.x),pz(a.z),'#faf691',24);
   label('↑ N',w-48,49);label('千  帆  海',101,449,'#abd8d5',21);
   ctx.beginPath();
   for(const q of trail)ctx.lineTo(px(q.x),pz(q.z));
@@ -816,6 +834,8 @@ function drawMap(){
   }
   for(const [at,symbol] of [[kitchen,'♨'],[plot,'⌂'],[walkFlags[0],'⚑'],[scrollSite,'×'],[ferry,'⚓'],[windGate,'◇']])
     label(symbol,px(at.x),pz(at.z)+5,'#ffdc95',18);
+  if(lightCount)label('灯门',px(festival.x),pz(festival.z)+7,'#ffb654',20);
+  if(trip?.relay)for(const a of trip.targets)label('◇',px(a.x),pz(a.z),'#ffd791',24);
   if(fieldTarget)label('◎',px(fieldTarget.x),pz(fieldTarget.z)+9,'#8bfbea',30);
   ctx.translate(px(s.x),pz(s.z));ctx.rotate(s.face);ctx.beginPath();
   ctx.moveTo(0,-17);ctx.lineTo(11,12);ctx.lineTo(0,7);ctx.lineTo(-11,12);ctx.closePath();
@@ -895,6 +915,7 @@ function controls(args){
     panel.hidden=true;paused=false;release();resumeClock();label('reset','重新启程');
     document.activeElement?.blur();
   }
+  el('map').onclick=markPath;
   backToWorld=close;
   showBook=(id=-1,text='')=>{open('bookPage');pageOf(id,text)};
   el('bag').onclick=()=>showBook(-2);

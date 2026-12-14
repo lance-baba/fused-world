@@ -50,7 +50,7 @@ function populate(){
 }
 function pickPatch(a){
   if(purse.regrow[a.id]||distanceTo(a)>2.2||abs(s.y-a.y)>2.1)return;
-  const n=min(2,packLimit()-packLoad());
+  const n=yieldSize();
   if(!n)return message('背包已满 · 点背包寄售');
   if(!exchange({[a.kind]:n},{regrow:{...purse.regrow,[a.id]:a.kind==='sand'?120:75}}))return;
   if(a.mesh)a.mesh.visible=false;
@@ -198,16 +198,21 @@ function approach(){
   if(nearAt(plot,4.75))options.push([purse.cabin?'打理小院':'勘察地基',()=>showBook(villageHome)]);
   if(nearAt(scrollSite,2.25))options.push(['读残卷',()=>travel(()=>seekGem(chartFor(purse.maps),true))]);
   for(const [j,a] of walkFlags.entries())if(nearAt(a,2.05))options.push(['试飞 · '+circuits[j].name,()=>travel(()=>startCircuit(j,true))]);
-  if(nearAt(ferry,2.25))options.push(['出航 · 迷雾岛',()=>travel(()=>landfall(false,true))]);
+  if(nearAt(ferry,2.25))options.unshift(['出航 · 迷雾岛',()=>travel(()=>landfall(false,true))],['浓雾 · 双倍运费',()=>travel(()=>landfall(true,true))]);
+  localActions(nearAt,options);
   const node=localPatch();
   if(node)options.unshift(['采集 · '+items[node.kind].name,()=>pickPatch(node)]);
   const bank=shoreCast();
   if(bank)options.push([['湖钓','海钓','溪钓'][bank.kind]+' · 拿竿',()=>travel(()=>angleFish(+(s.x>-4),!!purse.hook,bank))]);
+  if(purse.along&&pal?.mesh.visible&&distanceTo(pal)<2.6&&!s.running)
+    options.push(['小杏 · 寻踪',()=>travel(followScent)]);
   return options;
 }
 function fieldHud(){
   el('extra').hidden=true;fieldPrimary=fieldSecondary=false;
   if(trip){
+    const alt=trip.alt?.();
+    if(alt){fieldSecondary=alt[0];label('extra',alt[0]);el('extra').hidden=false;return}
     // The guide can point to a stone or plot while a nearby harvest remains available.
     if(!trip.timed&&trip.id!==stallsBook&&!s.air&&!s.swimming&&!s.climb){
       const a=localPatch();
@@ -218,6 +223,10 @@ function fieldHud(){
   if(fieldTarget){
     if(distanceTo(fieldTarget)<2.1)fieldTarget=null;
     else pointTo(fieldTarget,fieldTarget.title);
+  }
+  if(s.glide&&!s.draft&&s.windBank>0){
+    label('goal','掠风 '+floor(100*s.windBank)+'% · '+Math.round(s.airspeed*3.6)+' km/h');
+    if(s.windBank>=1){label('action','借风拔高');el('action').hidden=false}
   }
   const list=approach();
   if(el('action').hidden&&list.length){
@@ -231,6 +240,8 @@ function useField(second){
   const name=second?fieldSecondary:fieldPrimary;
   if(!name||paused)return false;
   if(trip){
+    const alt=trip.alt?.();
+    if(alt&&alt[0]===name){alt[1]();if(!paused)hud();return true}
     if(typeof name==='object'&&name===localPatch()){pickPatch(name);hud()}
     return false;
   }

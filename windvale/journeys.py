@@ -214,6 +214,155 @@ at(-13.6,7.9);interact('出航');ok(trip().id===8,'ferry');
 wv.lakeTrip(true);tick(.03);interact('潜探');ok(trip()?.id===9,'seal start');
 """
 
+# One loaded, schema-1 midgame fixture. Supply materials and prior plot/gate/
+# adoption only. Both routes take their rewards via player input, never direct calls.
+advanced_setup=dict(schema=1,pack=4,coins=40,wood=9,berry=5,sand=6,seed=1,
+                    jam=2,loaf=1,soup=1,pie=1,grill=1,bond=3,along=0,cabin=1,spire=2)
+advanced_helpers=r"""
+const at=(x,z)=>{if(!$('panel').hidden)leave();wv.place({x,z:z-3.6});tick(.05)};
+const interact=t=>{
+ const b=['action','extra'].map($).find(b=>!b.hidden&&b.textContent.includes(t));
+ ok(b,'missing local '+t+' / '+['action','extra'].map(x=>$(x).textContent));b.click();
+};
+const alt=()=>{ok(!$('extra').hidden,'no alt');$('extra').click()};
+const fly=i=>{
+ open(0);press(i?'青岚折线':'晴岬顺风');
+ for(const [j,a] of trip().risky.entries()){
+  for(let n=0;n<160&&!trip().result&&s.z>a.z;n++){
+   wv.steer(Math.max(-1,Math.min(1,(a.x-s.x)*1.5/Math.max(2.1,s.z-a.z))));
+   tick(1/90);
+  }
+  ok(trip().chain===j+1,'outer '+i+' '+j+' '+trip().result+' vs '+a.x);
+  if(j===1)act();
+ }
+ wv.steer(0);
+};
+const meter=()=>parseFloat($('meter').style.background.match(/(?:white|rgb\(255, 255, 255\)|#fff) ([.0-9]+)/)?.[1]);
+"""
+advanced={
+27:"""
+at(0,52);wv.jump();wv.jump();s.y+=1.65;tick(1.34);ok(s.windBank===1,"slope "+s.windBank);
+at(0,52);wv.jump();wv.jump();s.x=0;s.z=160;s.y=3;tick(1.4);
+ok(s.windBank===1,'bank '+s.windBank);act();tick(.2);ok(s.vy>6&&!s.windBank,'gust');
+at(0,52);open(0);press('晴岬顺风');wv.steer(-.59);tick(.65);wv.steer(0);
+---
+fly(0);ok(p.chain0===7&&p.coins===79,'all seven');
+fly(0);ok(p.coins===79,'one time');
+fly(1);ok(p.chain1===8&&p.coins===118,'all eight');
+""",
+28:"""
+at(1.24,49.6);open(1);press('制作藤编');press('制作缓冲');press('制作雾灯');press('换上藤编');
+ok(p.rig===1&&p.crafted===7&&p.coins===106,'tools');
+---
+leave();tick(.03);interact('采集');ok(p.berry===8,'extra yield');
+at(-16.6,22.2);$('bag').click();press('村口交货');ok(p.shipments===1&&p.berry===5,'contract');$('bag').click();press('村口交货');ok(p.shipments===1,'cannot pay');
+""",
+29:"""
+open(1);press('换上缓冲');open(2);press('南岸芦湾');
+act();tick(.67);act();while(trip().phase===2)tick(.08);act();tick(.26);
+---
+for(let j=0;j<160&&trip().phase===4;j++){
+ wv.steer($('goal').textContent.startsWith('←')?-1:1);tick(.04);
+ if(trip().tension<.55)act();
+}
+wv.steer(0);ok(p.trout&&p.maxtrout,'reel');alt();act();ok(!p.trout&&p.released===2&&trip().phase===1,'release');wv.jump();
+""",
+30:"""
+for(let j=0;j<3;j++){
+ open(3);press('前往石阵');
+ const {points,order}=trip();for(const k of order){go(points[k]);act()}go(points[3]);act();
+ ok(p.maps===j+1,'map unlocked');
+}
+at(9,52.4);interact('听砂');go({x:9,z:44.4},.45);interact('听砂');wv.orbit(-2.7,.43);
+---
+const dig=(a)=>{
+ for(let j=0;j<12;j++){
+   const labels=['action','extra'].map($).filter(b=>!b.hidden);
+   const b=labels.find(b=>b.textContent.includes('掘出'));
+   if(b){b.click();return}
+   const clue=labels.find(b=>b.textContent.includes('听砂'));
+   ok(clue,'clue');
+   const t=clue.textContent;
+   const x=+t.includes('东')-t.includes('西'),z=+t.includes('南')-t.includes('北');
+   if(!x&&!z){clue.click();continue}
+   wv.orbit(Math.atan2(x,z),.18);walk('KeyW',.22);
+ }ok(false,'not found');
+};
+dig();
+for(const [x,z] of [[-10,15],[-7,53]]){
+ at(x,z+8);interact('听砂');at(x,z);interact('听砂');dig();
+}
+ok(p.dig===3&&p.star===1,'triptych');
+""",
+31:"""
+at(-13,22.6);open(4);press('布置庭院');press('安放展台');press('旋转');ok(p.lamp0===13&&!p.star,'rotate');
+press('拆除');ok(!p.lamp0&&p.star,'refund');press('安放花箱');press('南右');press('安放展台');
+at(-7.2,18);interact('北畦');press('种下金麦');tick(71);interact('北畦');press('收获金麦');ok(p.wheat===3,'wheat');
+interact('北畦');press('种下红果');interact('北畦');press('铺草');tick(46);ok(p.growth0===70,'mulch');
+at(-10.5,24.6);wv.orbit(-.42,.45);
+---
+at(-7.2,18);const n=p.berry;interact('北畦');press('收获红果');ok(p.berry===n+5&&p.harvests===2,'rotate crop');
+""",
+32:"""
+at(0,53);open(5);press('一起出发');leave();frame(.05);open(5);press('让小杏寻踪');
+ok(trip()?.scent,'scent');go(trip().path[0],.7);tick(.8);
+---
+for(let j=0;j<3;j++){
+ const a=trip().path[j];go(a,.77);tick(3.1);
+ for(let k=0;k<4&&$("action").hidden;k++){tick(.8)}
+ act();ok(j===2?!trip():trip().scent===trip().path[j+1],'track '+j);
+}
+ok(p.trails===1&&p.truffle&&p.bond===4,'scent reward');open(5);press('回小院');
+""",
+33:"""
+at(-15.5,23.74);wv.orbit(-.87,.6);interact('连续营业');tick(.26);
+---
+for(let j=0;j<5;j++){
+ const target=['果酱','麦香面包','湖鱼浓汤','松露派','炙海鱼'][j];
+ for(let k=0;k<6&&!$('action').textContent.includes(target);k++)alt();
+ ok($('action').textContent.includes(target),'menu');
+ const center=[36,64,74,28,51][j];
+ for(let k=0;k<80&&!(Math.abs(meter()-center)<7);k++)tick(.035);
+ ok(Math.abs(meter()-center)<7,$('meter').style.background);
+ act();
+}
+ok(p.stars===5&&p.runBest===5&&p.tables===5&&!trip(),'combo');
+press('连续营业');tick(10.4);ok(p.tables===6&&p.jam===1,'timeout');
+walk('KeyD',1);ok(!trip(),'left');
+""",
+34:"""
+at(9,37.81);interact('重建');ok(!p.beams&&p.wood===1,'no debit');open(1);press('买入 香杉木');press('买入 香杉木');leave();tick(.03);interact('重建');ok(p.beams===1,'foundation');interact('校准');
+for(let j=0;j<8;j++)alt();ok(!trip()&&!p.works,'jam');
+interact('校准');act();act();act();wv.orbit(0,.24);
+---
+ok(!p.works,'unsolved');alt();ok(p.works===1,'align');
+interact('乘风');tick(.5);ok(s.glide&&s.vy>5,'lift');
+""",
+35:"""
+open(1);press('换上雾灯');open(8);press('轻雾 46');ok(trip().left===51,'fog lamp');
+go(trip().cargo[0]);act();go(trip().shelter,1.69);wv.orbit(-.23,.33);const before=trip().left;alt();ok(trip().left>=before+5.9,'hut');
+---
+for(const j of [2,4]){go(trip().cargo[j]);act()}
+ok(trip().goods.length===3&&!p.pearl,'contract hold');go({x:144,z:-62});act();ok(p.vaults===1&&p.pearl&&p.star&&p.amber,'trio');
+press('浓雾 22');go(trip().cargo[0]);act();alt();ok(!trip().goods.length,'drop');tick(30);ok(!trip()&&p.pearl===1,'loss');
+""",
+36:"""
+open(9);press('潜入');
+for(let j=0;j<2;j++){go(trip().seals[j],1.12);act()}
+alt();go(trip().springs[0],1.12);
+---
+const take=()=>{
+ for(let i=0;i<100&&!(Math.abs(meter()-50)<14);i++)tick(.035);act();
+};
+take();ok(trip().pearls===1,'west');
+go(trip().springs[1],1.12);take();ok(trip().pearls===2,'east');
+go(trip().seals[2],1.16);act();act();tick(5);
+ok(!trip()&&p.disc===1&&p.twin===1&&p.pearl===3,'both');
+press('潜入');for(let j=0;j<2;j++){go(trip().seals[j],1.12);act()}
+alt();go(trip().springs[0],1.12);const before=trip().air;alt();ok(trip().air>before+15,'air');wv.jump();tick(6);
+ok(!trip()&&p.disc===1&&p.pearl===3,'abort');
+"""}
+
 def free_views(d,record):
     tag=release.replace('.','')
     d.set_viewport_size({'width':393,'height':852})
@@ -279,6 +428,64 @@ def verify(d,base,n,gl,record):
         assert d.evaluate('wv.save.mask===3')
         assert '0.1.'+str(n) in d.title()
     ready()
+    if n>=38:
+        d.evaluate("v=>localStorage.setItem('windvale-voyage',JSON.stringify(v))",advanced_setup)
+        d.reload();ready()
+        for i,code in advanced.items():
+            before,after=code.split('---')
+            d.evaluate(run,advanced_helpers+before+";wv.traveller.pose(s,1);frame(.04)")
+            if record:
+                dest=root/'views'/f'master-{i}-{release.replace(".","")}.webp'
+                subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','92',str(dest)],check=True,input=d.screenshot())
+            d.evaluate(run,advanced_helpers+after)
+            assert not errors,errors
+            print('PASS advanced',i,flush=True)
+        d.reload();ready()
+        assert d.evaluate('wv.purse.twin===1&&wv.purse.vaults===1&&wv.purse.dig===3&&wv.purse.works===1&&wv.purse.lamp3===12&&wv.purse.stars===5&&wv.purse.trails===1&&wv.purse.released===2&&wv.purse.chain1===8&&wv.purse.shipments===1')
+        if record or '--festival' in sys.argv and not gl:
+            def showcase(name,scene):
+                d.evaluate(run,advanced_helpers+scene)
+                dest=root/'views'/f'{name}-{release.replace(".","")}.webp'
+                subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','92',str(dest)],check=True,input=d.screenshot())
+            showcase('lantern',"at(-8,35.3);wv.orbit(.04,.18);wv.traveller.pose(s,1);frame(.04)")
+            showcase('ledger',"$('bag').click();$('folio').lastElementChild.click(); ok($('entries').querySelectorAll('.seals [aria-pressed=true]').length===10,'all stamps')")
+            d.evaluate("document.querySelector('#close').click()")
+        d.evaluate(run,advanced_helpers+'''
+          at(-8,29);ok(p.stamps===1023,'all stamps');
+          $('bag').click();$('folio').lastElementChild.click();
+          ok($('entries').querySelectorAll('.seals [aria-pressed=true]').length===10,'stampbook');
+          leave();tick(.04);interact('山海接力');alt();tick(90.1);ok(!trip()&&!p.relayBest,'relay timeout');
+          interact('山海接力');const coins=p.coins;
+          for(const a of trip().targets)go(a,1.5);
+          go({x:-8,z:29},1.5);ok(p.relayBest&&p.coins>=coins+30,'relay clear');
+        ''')
+        print('PASS ten stamps and open relay',flush=True)
+        d.evaluate(run,advanced_helpers+'''
+          at(0,52);
+          const pin=()=>{
+            $('chart').click();const m=$('map'),r=m.getBoundingClientRect();
+            m.dispatchEvent(new MouseEvent('click',{clientX:r.x+r.width*.53,clientY:r.y+r.height*.45}));
+            leave();tick(.04);
+          };
+          pin();ok($('dest').textContent==='我的路标'&&s.x===0&&s.z===52,'pin no warp');
+          pin();ok($('dest').textContent!=='我的路标','cancel pin');
+          at(-10,14.4);open(1);press('买入 香杉木');press('买入 香杉木');leave();tick(.05);
+          interact('重建');interact('校准');act();act();alt();alt();alt();
+          ok(p.works===3&&p.pearl===2,'fishway');
+          at(-7,66.6);interact('重建');interact('校准');act();alt();
+          ok(p.works===7&&!p.amber,'south');
+          at(-7.2,20.6);interact('南畦');press('种下红果');tick(35.1);
+          ok(p.growth1===70,'irrigation');
+          open(1);for(let i=0;i<44;i++)press('买入 红果');leave();tick(.04);
+          const old=p.berry;interact('南畦');press('收获红果');
+          ok(p.berry===old&&p.growth1===70&&p.harvests===2,'full pack leaves crop standing');
+          open(1);for(let i=0;i<3;i++)press('卖出 红果');leave();tick(.05);
+          interact('南畦');press('收获红果');ok(p.berry===old&&p.growth1===0&&p.harvests===3,'harvest retry');
+        ''')
+        print('PASS map pin, all three stations, full pack and irrigation',flush=True)
+        if '--depth' in sys.argv:return
+        d.evaluate("localStorage.removeItem('windvale-voyage')")
+        d.reload();ready()
     if n>=37:
         d.evaluate(run,walkabout)
         print('PASS free roam, catch, satchel, cabin and wing',flush=True)
@@ -349,7 +556,7 @@ with tempfile.TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),p
             Path(tmp,name+'.html').write_bytes(game)
         for gl in ([True] if history or '--gl' in sys.argv else [False] if '--native' in sys.argv else [False,True]):
             record='--gallery' in sys.argv and not gl
-            w,h=(960,660) if record else (320,470)
+            w,h=(960,660) if record or '--festival' in sys.argv else (320,470)
             d=b.new_page(viewport={'width':w,'height':h},has_touch=True)
             d.set_default_timeout(180000)
             try:verify(d,f'http://127.0.0.1:{server.server_port}/{name}.html',n,gl,record)

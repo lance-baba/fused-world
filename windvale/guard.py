@@ -10,6 +10,13 @@ def manifest(here,q):
     modules=[m[0] for m in q['modules']]
     require(sorted(modules)==sorted(p.name for p in here.glob('*.js')),'quality.json must cover each JS module exactly once')
     require(modules[0]=='shaders.js' and modules[-1]=='adventure.js','module order')
+    # All runtime modules are linked in one scope. JS allows duplicate
+    # function declarations, silently binding callers to the last one.
+    declarations={}
+    for name in modules:
+        for f in re.findall(r'^(?:async )?function (\w+)\s*\(', (here/name).read_text(),re.M):
+            require(f not in declarations,f'duplicate function {f}: {declarations.get(f)} and {name}')
+            declarations[f]=name
     for row in q['modules']:
         require(len(row)==4 and all(s.strip() for s in row),'incomplete module '+str(row))
     release=q['release']
@@ -75,7 +82,9 @@ def media(q,out):
     names=[f'views/{v[0]}-{tag}.webp' for v in q['release']['views']]+[f'views/trail-{tag}.mp4',f'views/duet-{tag}.webp']
     require(len(q['release']['chapters'])==10,'ten chapter views')
     names+=[f'views/play-{n}-{tag}.webp' for n in range(27,37)]
+    names+=[f'views/master-{n}-{tag}.webp' for n in range(27,37)]
     names+=[f'views/field-{key}-{tag}.webp' for key in ('path','lake','bag')]
+    names+=[f'views/{key}-{tag}.webp' for key in ('lantern','ledger')]
     for name in names:
         data=(out/name).read_bytes()
         require(data[8:12]==b'WEBP' if name.endswith('webp') else data[4:8]==b'ftyp',name)
@@ -85,7 +94,7 @@ def media(q,out):
 
 def public(q,out,names):
     tag=q['version'].replace('.','')
-    names=names+[f'{kind}-0.1.{n}.zip' for n in range(27,37) for kind in ('source','windvale')]
+    names=names+[f'{kind}-0.1.{n}.zip' for n in range(27,38) for kind in ('source','windvale')]
     for name in names:
         path='?v='+tag+'&'+q['release']['entry'] if name=='index.html' else name
         url='https://lance-baba.github.io/fused-world/windvale/'+path

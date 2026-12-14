@@ -129,7 +129,7 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 #extra{position:absolute;bottom:calc(var(--b) + 186px);left:50%;transform:translateX(-50%);background:#102f35d9;border:1px solid #b7ddc693;border-radius:24px;padding:10px 18px;color:#cbffe4;font-size:14px;min-height:44px}
 #action{min-height:44px}
 #meter{bottom:calc(var(--b) + 103px);width:min(40vw,245px)}
-@media(max-height:470px){#extra{bottom:calc(var(--b) + 97px)}#meter{bottom:calc(var(--b) + 99px)}}
+@media(max-height:470px){#extra{bottom:calc(var(--b) + 125px);min-height:35px}#meter{bottom:calc(var(--b) + 99px)}}
 @media(max-width:360px){article:has(#bookPage:not([hidden])){padding:16px}.tray{gap:4px}#entries .slot{font-size:11px}}
 #action:active,#extra:active{transform:translateX(-50%) scale(.96)}
 #action,#extra{touch-action:none}
@@ -137,6 +137,17 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 .kit{display:flex;gap:10px;margin-top:10px}
 .kit span{flex:1;display:flex;align-items:center;gap:9px;background:#1d4342;color:#ffe4af;font-size:13px;padding:6px 11px;border-radius:7px}
 .kit svg{width:36px;height:35px}
+.yard{display:grid;grid-template-columns:1fr 1fr;gap:7px}.yard button{font-size:14px;padding:10px;border:1px solid #d4b98070;border-radius:9px;background:#173f43}.yard button[aria-pressed=true]{background:#f8cf80;color:#153133}#notice{width:max-content;max-width:88vw;white-space:normal;text-align:center}
+#entries .wide{white-space:normal;line-height:1.45}
+#folio button{min-width:0;font-size:clamp(12px,3.4vw,14px)}
+#entries .seals{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seals button{display:flex;gap:6px;align-items:center;padding:8px 5px;text-align:left;background:#09262b85;border-radius:9px;border:1px solid #b0c4a036;color:#a9cdc7;font:bold 15px serif}
+.seals svg{width:31px;height:31px;flex:none;opacity:.4;stroke:#9ac8b5;filter:grayscale(1)}
+.seals small{display:block;font:12px/1.55 sans-serif;white-space:normal}
+.seals [aria-pressed=true]{background:linear-gradient(135deg,#6d553d66,#184342);color:#ffde93;border-color:#dab06799}
+.seals [aria-pressed=true] svg{filter:none;opacity:1;stroke:#ffe8b9}
+@media(max-width:365px){.seals svg{width:22px}.seals button{gap:3px}}
+@media(max-height:470px) and (min-width:680px){#extra{min-height:44px}#notice{top:20%;font-size:15px}}
 </style></head><body>
 <svg style="position:absolute;width:0;height:0"><defs>
 <symbol id="rose" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15"/><path d="M24 1 29 19 47 24 29 29 24 47 19 29 1 24 19 19Z" fill="#174d51"/><path d="m24 10 3 12 11 2-11 2-3 12-3-12-11-2 11-2Z" fill="currentColor"/><path d="m9 9 4 4m22 22 4 4M9 39l4-4m22-22 4-4"/></symbol>
@@ -162,7 +173,7 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 <section hidden id="bookPage"><h2 id="bookTitle"></h2><small id="balance"></small><div id="folio"></div><div id="bookNote" role="status"></div><div id="entries"></div></section>
 <section id="chat" hidden><h2 id="speaker"></h2><p id="words"></p>
 <div class="row"><button id="later">稍后再说</button><button id="reply">告别</button></div></section>
-<section id="atlas"><h2>群岛手记</h2><canvas id="map" width="688" height="555"></canvas>
+<section id="atlas"><h2>群岛手记</h2><canvas id="map" width="688" height="555"></canvas><small>点地图标路，再点取消。滑翔贴地蓄风，满后可借风拔高。</small>
 <details id="places"><summary>沿途生活 · 地图记号</summary><p>启程坡两侧有试飞旗 ⚑ 和藏宝图 ×。小院 ⌂ 在风车村东侧，旁边是食摊 ♨。往北走能找到渡口 ⚓ 和跨湖风门 ◇。贴近水边拿竿就能钓鱼。背包里的旅记可指引方向。</p></details>
 <details id="waterBook"><summary>青岚湖 · 鱼影石窟</summary><p>浅层的银线鲦总爱结伴。跟着霞鳍鳟往深处游，穿过两排荧石，停下等金纹鲈从岩缝探头。旅拍可以对焦鱼。洞中点上浮会先游向近处洞口，拨动摇杆可接管。</p>
 <div class="row"><button id="pool">浅水观鱼</button><button id="rock">石窟南口</button></div></details>

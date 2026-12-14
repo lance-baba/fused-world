@@ -116,20 +116,24 @@ def publish(q, md, phone, stats):
     body=brand+'<a href="standard.html">制作标准</a></header>'
     cards=[]
     for n,(title,hint) in enumerate(r['chapters'],27):
-        path=f'views/play-{n}-{tag}.webp'
+        path=f'views/master-{n}-{tag}.webp'
         cards.append(f'''<figure><a href="./?v={tag}&amp;play={n}"><img src="{path}" width="960" height="660" alt="{e(title)}"></a>
         <figcaption><small>0.1.{n}　</small><a href="./?v={tag}&amp;play={n}">{e(title)} ↗</a>
-        <span>{e(hint)}</span><small><a href="{path}">看原图</a>　<a href="windvale-0.1.{n}.zip">本阶段单文件</a>　<a href="source-0.1.{n}.zip">源码</a></small></figcaption></figure>''')
+        <span>{e(hint)}</span><small><a href="{path}">进阶实景</a>　<a href="views/play-{n}-{tag}.webp">基础实景</a>　<a href="windvale-0.1.{n}.zip">本阶段单文件</a>　<a href="source-0.1.{n}.zip">源码</a></small></figcaption></figure>''')
     fields=''.join(f'<figure><a href="views/field-{key}-{tag}.webp"><img class="handheld" src="views/field-{key}-{tag}.webp" width="393" height="852" alt="{name}"></a><figcaption>{name}</figcaption></figure>' for key,name in [('path','启程坡 · 靠近采集'),('lake','原地垂钓 · 抬竿看漂'),('bag','背包 · 选择鱼获加工')])
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
     <nav><a href="{start}">从启程坡出发 ↗</a><a href="#roam">看竖屏实测</a><a href="#tour">十章玩法</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
-    <p>先沿小路走。红果在身前偏右，木料和晶砂在下一个坡口。走到青岚湖岸就能拿竿，手指按提示蓄力、抛竿，沉漂后点提竿，按住收线，张力到红区前松手。往旁边走就能收竿。</p>
+    <p>先沿小路走。红果在身前偏右，木料和晶砂在下一个坡口。走到青岚湖岸就能拿竿，手指按提示蓄力、抛竿，沉漂后点提竿，按住收线，张力到红区前松手。前后移动或点收竿结束，鱼上钩后左右控竿。</p>
     <h2 id="roam">不打开旅记，从出发到第一条鱼</h2>
     <section class="roam">{fields}</section>
     <p>以上为 Chromium 的 393 × 852 竖屏操作实景。背包会显示品种、重量纪录、售价和可做的料理。走到村东的小院能搭屋，田边可以播种、施肥和收割。试试把金麦做成面包，和鱼汤一起带到灶边上桌。游戏进度保存在本站的浏览器里。</p>
-    <p>朝坡边跳起，再点跳跃展开翼。左右连续盘旋，按住俯冲提速，放手拉起，摇杆后拉减速。启程坡东面的两面旗可直接进入计时赛。背包里的旅记保留沿途指引和旧版快捷入口。以下章节卡片直接打开当前版旅记，下载链接保留各阶段原文件。</p>
+    <p>朝坡边跳起，再点跳跃展开翼。左右连续盘旋，按住俯冲提速，放手拉起，摇杆后拉减速。启程坡东面的两面旗可直接进入计时赛。背包里的旅记保留沿途指引和旧版快捷入口。打开地图可以点选路标，滑翔时低空掠过可蓄风拔高。以下章节卡片直接打开当前版旅记，下载链接保留各阶段原文件。</p>
     <p>十章连续测试从旧主线存档出发，核对失败、重试、收益、物品消耗、刷新与清档。WebGPU 和 WebGL2 使用同一路线。测试环境为桌面 Chromium 软件渲染，不能据此判断真实玩家是否愿意反复挑战。</p>
-    <h2 id="tour">十章玩法</h2><section>{''.join(cards)}</section>
+    <h2 id="tour">十章进阶与山海接力</h2>
+    <p>打开背包的「印记」页。每枚印记在村南点亮一盏灯。四盏后到灯门开跑，自选顺序经过石阵、草坡、东林与湖畔，90 秒内回到起点。七盏可以借风起跑，十盏后可以在灯门自由起飞。键盘用 E 和 F 操作主副提示，手机直接点提示。</p>
+    <section><figure><a href="views/ledger-{tag}.webp"><img src="views/ledger-{tag}.webp" width="960" height="660" alt="十枚山海印记"></a><figcaption>风物印记 · 在背包查看进度</figcaption></figure><figure><a href="views/lantern-{tag}.webp"><img src="views/lantern-{tag}.webp" width="960" height="660" alt="点满十盏灯的村南灯门"></a><figcaption>村南灯门 · 十盏齐明</figcaption></figure></section>
+    <p>印记与灯门、下方各章进阶画面来自同一份进阶测试存档，起始已建木屋、收养小杏、修好风门并备有物资。测试用固定起点、游戏时间和输入验证操作与结算。点击图片打开对应旅记，进度沿用你的本机存档。<a href="windvale-{prev}.zip">下载上一版 v{prev} 回退包</a></p>
+    <section>{''.join(cards)}</section>
     <h2>双后端复验</h2>
     <nav><a href="./?v={tag}&amp;gpu=safe">兼容 WebGPU</a><a href="./?v={tag}&amp;backend=webgl2">手选 WebGL2</a><a href="./?v={tag}&amp;taa=1">时域抗锯齿</a><a href="./?v={tag}&amp;shoal=cave">自由潜水</a><a href="#edges">画质对照</a></nav>
     <p>如果手机出现 Metal 编译错误，游戏会自动尝试一次兼容 WebGPU。也可直接点上方兼容入口，使用顶点草地和解析水纹。兼容档暂时关闭时域、柔化和 GPU 测时。行旅设置可重试标准模式。若仍失败，请展开「技术详情」查看错误末尾。</p>
@@ -148,10 +152,10 @@ def publish(q, md, phone, stats):
     <p>用 Safari 进入启程坡，等半分钟，打开「行旅设置」并向下滚动。点「测帧 · 60 秒」后先预热 5 秒，再开始统计。保持同一方向和画质，结束后回到设置查看首尾各 15 秒帧率、平均帧率和分辨率。支持时间戳的 WebGPU 还会显示主绘制通道的中位耗时，排除计算、倒影和后处理。P99 反映较慢的那部分帧，数值越低越好。记录只保留在当前页面。</p>
     <p>平时默认智能帧率，操作时最高 60 帧，停留四秒后最高 30 帧，二十秒后最高 20 帧。自动画质连续三次低于 43 帧时会暂限 30 帧，20 秒后恢复尝试。长时间游玩可以点两次「帧率 · 智能」，选择「上限 30」。测帧时固定当前分辨率并暂时解除限帧。此模式适合检查卡顿，评估发热请回到日常模式。</p>
     <h2>开场对照</h2>
-    <p>水下使用独立图层，首次潜水才创建。开场仍用原来的地面与阴影。30 条鱼共用一次绘制，远离湖心时停止模拟。石窟与湖床合批，自由潜水保留原有 5 次绘制和 60354 个三角形。任务遗迹仅参与本次潜水。草地历史从每丛十个向量减到六个，上轮满档额外缓冲从 3.07 MB 降至 1.84 MB。每丛草有 9 个顶点。WebGPU 沿视线检查整丛草的覆盖范围，只有确实被地形完全挡住时才额外剔除。相机位于洞口或贴地时保留更多余量。WebGL2 继续在顶点着色器中使用同一套公式。</p>
+    <p>水下使用独立图层，首次潜水才创建。开场仍用原来的地面与阴影。30 条鱼共用一次绘制，远离湖心时停止模拟。石窟与湖床合批，自由潜水保留原有 5 次绘制和 60354 个三角形。任务遗迹仅参与本次潜水。草地历史按每丛六个向量保存，满档额外缓冲为 1.84 MB。每丛草有 9 个顶点。WebGPU 沿视线检查整丛草的覆盖范围，只有确实被地形完全挡住时才额外剔除。相机位于洞口或贴地时保留更多余量。WebGL2 继续在顶点着色器中使用同一套公式。</p>
     <p>两版均为 Chromium 软件 WebGPU，393 × 852，四倍抗锯齿。批次基准版原画、本版原画、本版时域三档各启动三次，轮换顺序测试，原地和转镜各取 18 帧中位数，计时包含等待 GPU 完成。本轮云端可用算力波动明显，绝对毫秒数不能与以往验收页直接对比，亦无法代表 iPhone 的帧率、温度或功耗。</p>
     {stats}
-    <p>开场、坡地、集市、湿地、湖面、洞口、林下、折返和雨天的固定画面对比均通过。林地与坡口可见新增的物资，开场与折返机位的最大单通道均方根误差分别为 5.7364、5.7982。原门槛为 8。默认关闭细边柔化。九处 WebGPU 机位与上版对照，单通道平均绝对误差和均方根误差均在验收线内（色值范围 0 至 255）。</p>
+    <p>开场、坡地、集市、湿地、湖面、洞口、林下、折返和雨天的固定画面对比均通过。单通道平均绝对误差上限为 2，均方根误差上限为 8。默认关闭细边柔化。九处 WebGPU 机位与上版对照，单通道平均绝对误差和均方根误差均在验收线内（色值范围 0 至 255）。</p>
     <p>主画面统计不含阴影和倒影。首帧总量包含离屏绘制。写入量只统计缓冲区，排除纹理。测试方法见<a href="standard.html">制作标准</a>，可下载<a href="windvale-{prev}.zip">v{prev} 基准版</a>。主线沿用旧档，十章共用单独的成长档。</p>
     <h2>十二处固定机位</h2>
     <p>点开图片查看原图，前六张复看陆地和水面，后六张检查水下照明、石窟和鱼群。</p><section>'''

@@ -20,6 +20,8 @@ const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
     });
     return;
   }
+  entry('布置庭院 · 花箱和藏品',()=>yardPage());
+  entry('去东侧田畦 · 轮作',()=>{if(trip)stopTrip();pointWalk(plots[0],'北畦')});
   entry('整理仓箱',()=>{storage=true;packType=0;showBook(-2)});
   if(!purse.seat)entry('制作长椅 · 1 木',()=>trade({wood:-1},'已放在廊前',{seat:1}));
   else entry('挪动长椅 · '+['廊前','西窗','田边'][purse.seat-1],()=>trade({},'换个角度看看',{seat:1+purse.seat%3}));

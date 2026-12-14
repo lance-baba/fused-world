@@ -24,6 +24,7 @@ function loadPurse(reset){
     volatile=true;
   }
   if(purse.bond<3)purse.along=0;
+  lightLedger();
 }
 function bank(){
   if(!locked&&!volatile)try{localStorage.setItem(journeyKey,JSON.stringify({...purse,schema:1}))}
@@ -42,7 +43,7 @@ function exchange(delta,extra={}){
     next[k]=v;
   }
   if(packLoad(next)>packLimit())return false;
-  Object.assign(purse,next);bank();return true;
+  Object.assign(purse,next);lightLedger();bank();return true;
 }
 function resetJourney(){
   stopTrip();volatile=false;loadPurse(true);bank();
@@ -62,6 +63,7 @@ function arrive(x,z,angle=0){
 function travel(run){
   stopTrip();
   backToWorld();
+  fieldTarget=null;
   const next=run();
   if(next)trip=next;
   hud();
@@ -109,9 +111,11 @@ function pageOf(id=-1,text=''){
   packButton(tabs,'背包',()=>showBook(-2),id===-2);
   packButton(tabs,'旅记',()=>showBook(),id===-1);
   if(trip)packButton(tabs,'当前活动',()=>showBook(trip.id),id===trip.id);
+  packButton(tabs,'印记 '+lightCount,recordPage,id===-3);
   label('balance','◇ '+purse.coins+' 枚风币'+(locked||volatile?' · 仅本次有效':''));
   el('entries').replaceChildren();
   label('bookNote',text);
+  if(id===-3){label('bookTitle','山海风物 · '+lightCount+' / 10');return stampsPage()}
   if(id===-2)return inventory();
   if(page){
     entry('‹  全部玩法',()=>showBook(),'indexLink');
