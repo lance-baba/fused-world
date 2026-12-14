@@ -154,7 +154,8 @@ function valleySound(){
     const panX=(dx*c.matrixWorld.elements[0]+dz*c.matrixWorld.elements[2])/max(1,d);
     pan.pan.setTargetAtTime(panX,t,.11);
     water.setTargetAtTime(river?.26*(1-sstepGL(0,12,d))*(inside?1:.37):.46*exp(-d/12)*(cave?.39:1),t,.17);
-    leaves.setTargetAtTime(p.draft?.14:local*(cave?.002:.028+.014*sin(t*1.31)),t,.2);
+    const slipstream=p.glide?.047+.175*sstepGL(7,21,p.dip>.01?10.6+9.5*p.dip:p.airspeed):0;
+    leaves.setTargetAtTime(p.draft?.14:slipstream+local*(cave?.002:.028+.014*sin(t*1.31)),t,.15);
     if(local>.28&&!cave&&t>next&&uniforms.weather.value.x<.62){
       const cricket=uniforms.evening.value>.55;
       for(let j=0;j<3;j++)tone(cricket?4100:2170+j*206,cricket?4340:3550-j*166,.042*local,cricket?.052:.165,j*(cricket?.086:.17));

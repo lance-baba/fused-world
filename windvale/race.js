@@ -208,15 +208,19 @@ function startCircuit(i,local=false,style=false){
 // The free wing steers continuously. Camera orbit is a target heading,
 // never an instant change to the direction of travel.
 function clearSoar(){
-  s.jet=s.windBank=s.gust=0;s.airspeed=10.6;s.roll=s.dip=s.flare=s.brake=s.reserve=0;s.course=null;
+  s.jet=s.windBank=s.gust=0;s.airspeed=10.6;s.steerInput=s.roll=s.dip=s.flare=s.brake=s.reserve=0;s.course=null;
 }
 function soar(dt,x,z,dive){
   if(s.course==null)s.course=s.face;
   const input=abs(x)<.08?0:clamp(x,-1,1);
-  s.roll=mix(s.roll,input,1-exp(-dt*7.6));
+  s.steerInput=mix(s.steerInput,input,1-exp(-dt*9));
   s.jet=max(0,s.jet-dt);
-  yaw+=s.roll*dt*[1.91,1.59,2.48][purse.trimWing]*(1-.25*s.dip);
-  s.course=steer(s.course,yaw,dt*([2.72,2.2,4.1][purse.trimWing]-.76*s.dip));
+  yaw+=s.steerInput*dt*[1.91,1.59,2.48][purse.trimWing]*(1-.25*s.dip);
+  const error=Math.atan2(sin(yaw-s.course),cos(yaw-s.course));
+  const limit=[2.72,2.2,4.1][purse.trimWing]-.76*s.dip;
+  const turn=clamp(error*(1-exp(-dt*6.6)),-limit*dt,limit*dt);
+  s.course+=turn;
+  s.roll=mix(s.roll,clamp(turn/(dt*limit),-1,1),1-exp(-dt*8));
   const clearance=s.y-max(0,bed(s.x,s.z));
   s.gust=max(0,s.gust-dt);
   if((!trip||trip.relay)&&!s.gust&&!s.jet&&clearance<5.4&&clearance>.2&&s.airspeed>9.6)

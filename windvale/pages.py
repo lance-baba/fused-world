@@ -202,6 +202,15 @@ def publish(q, md, phone, stats):
         <section class="roam">{pictures}</section>
         <p>桌面 Chromium 软件 WebGPU，393 × 852。使用已收养小杏、已训练并备有物资的测试进度。实测切换分类、买卖、伙伴本领、标路、天气和读档。横屏及 WebGL2 另测。</p>
         <p>本期未重新采集整套性能数据与岛屿影片。<a href="compare-{prev.replace('.','')}.html">查看上一版实景和历史测试</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
+    if r.get('motion'):
+        pictures=''.join(f'<figure><a href="views/motion-{key}-{tag}.webp"><img src="views/motion-{key}-{tag}.webp" width="480" height="600" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['motion'].items())
+        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　动作与滑翔</small>
+        <nav><a href="{start}">从启程坡出发</a><a href="./?v={tag}&amp;play=27">追风者</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
+        <p>试试在坡草间疾跑后松开摇杆。空中展开风筝翼，左右盘旋，按住疾跑俯冲，松手借速度拉升，摇杆后拉可减速。</p>
+        <video style="max-width:480px;margin:auto" width="480" height="600" controls playsinline muted preload="metadata" poster="views/motion-bank-{tag}.webp" src="views/movement-{tag}.mp4"></video>
+        <section class="roam">{pictures}</section>
+        <p>短片为软件 WebGPU 固定步长实录，依次展示走跑停步、自由滑翔俯冲与转弯。录制无声，播放速度与设备帧率无关。</p>
+        <p><a href="measure-{tag}.json">开场工作量与耗时原始数据</a>　<a href="passes-{tag}.json">分段计时原始数据</a>　<a href="compare-{prev.replace('.','')}.html">上版界面</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     manual=brand+f'<a href="{gallery}">本期实景</a></header>'
     toc=[]
     listing=False

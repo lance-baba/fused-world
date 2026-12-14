@@ -7,12 +7,13 @@ try{
 }catch{}
 const write=()=>{try{localStorage.setItem(storeKey,JSON.stringify(save))}catch{}};
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,1,.065,840);
-const s={bank:0,land:0,ring:0,active:true,x:0,y:24,z:54,vy:0,face:0,time:0,phase:0,motion:0,air:false,running:false,swimming:false,glide:false,climb:false,energy:1};
+const s={gait:0,braking:0,bank:0,land:0,ring:0,active:true,x:0,y:24,z:54,vy:0,face:0,time:0,phase:0,motion:0,air:false,running:false,swimming:false,glide:false,climb:false,energy:1};
 let renderer,castHero,world,traveller,wing,sound,aim=firstGoal(),paused=false,yaw=0,pitch=.091,zoom=6.4;
 let auto=true,idleWindow=false,scale=1,fps=0,low=0,notice=0,elapsed=0,steps=0,last=0,dusk=false,exhausted=false;
 let chat,followLetter=save.letter===1,resident=null;
 const keys=new Set(),touch={x:0,y:0},look=new Map();
-let flightZoom=0,padID=null,sprint=false,near=-1,porch=-1,legs=0;
+let flightZoom=0,padID=null,runID=null,sprint=false,near=-1,porch=-1,legs=0;
+const bootMark={x:0,z:0,face:0,time:-1};
 function firstGoal(){const i=sites.findIndex((v,j)=>!(save.mask&1<<j));return i<0?3:i}
 let ridgeWalk=false,boom=Infinity,focusLift=0,track=0;
 let guide=-1,pace=false,reverseTrail=false;
@@ -49,7 +50,7 @@ function resize(){
   if(photo){if(!photo.manual)preset(photo.lens);else reframe()}
 }
 function place(p){
-  stopTrip();clearSoar();fieldTarget=null;fieldPrimary=fieldSecondary=false;
+  stopTrip();clearSoar();bootMark.time=-1;s.gait=s.braking=0;fieldTarget=null;fieldPrimary=fieldSecondary=false;
   renderer?.clearWake?.();renderer?.resetHistory?.();
   walkingTo=null;
   boom=Infinity;focusLift=track=0;
@@ -229,8 +230,13 @@ function move(dt){
   const turn=Math.atan2(sin(dir-s.face),cos(dir-s.face));
   s.bank+=(clamp(turn*1.58+s.roll*.73,-1,1)-s.bank)*(1-exp(-dt*6));
   s.face+=turn*(1-exp(-dt*(s.glide?5:17)));
+  const onFoot=!s.air&&!s.swimming&&!s.climb&&!s.braced;
+  // Fade the speed change while keeping every steering and stop input immediate.
+  s.gait=mix(s.gait,+s.running,1-exp(-dt*(s.running?19:25)));
+  const stop=onFoot?max(1-sstepGL(.02,.16,push),sstepGL(1.12,2.65,abs(turn)))*s.motion:0;
+  s.braking=mix(s.braking,stop,1-exp(-dt*(stop>s.braking?21:8)));
   const x=s.x,z=s.z,prevY=s.y;
-  const speed=flight?flight.speed:s.glide?s.airspeed:s.swimming?3.35:s.running?8.5:4.55;
+  const speed=flight?flight.speed:s.glide?s.airspeed:s.swimming?3.35:mix(4.55,8.5,s.gait);
   const travel=dt*speed*(s.glide?1:push);
   let vx=sin(dir)*travel+(flight?.drift||0)*dt,vz=-cos(dir)*travel;
   if(s.draft){vx=s.draft.px-x;vz=s.draft.pz-z}
@@ -319,6 +325,7 @@ function move(dt){
   const was=s.swimming;
   s.grace=max(0,(s.grace||0)-dt);
   if(!was&&!s.air&&s.y-ground>.13){s.grace=.12;s.air=true;s.climb=false}
+  let impact=0;
   if(s.air){
     const lift=s.glide?risingAir(nx,s.y,nz):0;
     if(flight)s.vy=flight.sink;
@@ -349,8 +356,7 @@ function move(dt){
     }
     if(s.y<=max(ground,0)){
       if(s.draft){s.draft=null;message('云樱台 · 走近树下的铃')}
-      s.land=clamp((-s.vy-1.4)*.092,0,1);
-      if(s.land>.4&&ground>.01)sound.cue('sand');
+      impact=s.land=clamp((-s.vy-1.4)*.092,0,1);
       s.grace=0;s.air=s.glide=false;s.vy=0;
     }
   }
@@ -360,14 +366,25 @@ function move(dt){
   if(s.depth||s.diving)swimDepth(dt,ground,boost);
   if(was!==s.swimming)sound.cue('splash');
   if(!s.air){
-    s.phase+=s.climb?3.63*hypot(distance,s.y-prevY):distance*(s.running?1.97:2.88);
-    if(floor(s.phase/PI)!==legs){
-      legs=floor(s.phase/PI);
+    const gait=s.gait,rate=mix(2.88,1.97,gait),plant=mix(1.08,.728,gait);
+    s.phase+=s.climb?3.63*hypot(distance,s.y-prevY):distance*rate;
+    const step=floor((s.phase+plant)/PI),foot=distance>.0001&&step>legs;
+    if(foot||impact>.4){
       const inn=atShop();
       const stepKind=underHill(nx,s.y,nz)?(abs(nz-stream(nx))<.92?'water':'stone'):inn&&s.z<inn.z+2.6?'wood':onRidge()?(s.z<65.72&&s.z>61.31?'wood':'stone'):s.swimming||s.y<.09||(s.y<2.23&&hypot((nx+41.5)/1.49,(nz+68.7)/2.18)<1)?'water':underVault(nx,nz)||s.y>50?'stone':
         Number.isFinite(trailFloor(nx,nz))?'wood':road(nx,nz)<.91?'sand':'grass';
-      if(!s.depth){sound.cue(stepKind);world.wind.step(s,stepKind)}
+      if(!s.depth&&!(was!==s.swimming&&s.swimming)){
+        sound.cue(stepKind);
+        world.wind.step(s,stepKind);
+        if(stepKind==='grass'){
+          const side=step%2?-.106:.106,lead=plant/rate;
+          bootMark.x=nx+cos(s.face)*side+sin(s.face)*lead;
+          bootMark.z=nz+sin(s.face)*side-cos(s.face)*lead;
+          bootMark.face=s.face;bootMark.time=s.time;
+        }
+      }
     }
+    legs=step;
   }
   const drain=s.glide?(save.letter===2?.066:.085)*(1-.91*risingAir(nx,s.y,nz)):s.climb&&!exhausted?.125:s.running?.071:0;
   s.energy=clamp(s.energy+(drain?-drain*(fed>0&&!s.glide?.5:1):s.air?0:.226)*dt,0,1);
@@ -494,7 +511,7 @@ function view(dt=1/60){
   // Retract immediately at walls. Filter extension only, so the follow
   // camera never drifts through the surface it is trying to avoid.
   const blend=1-exp(-dt*7),moving=!!s.vault||s.climb||s.running;
-  track+=(Number(moving)-track)*blend;
+  track+=((moving?(s.running?s.gait:1):0)-track)*blend;
   focusLift+=((s.vault?.09:s.climb?.21:-.075*s.land)-focusLift)*blend;
   // Pull to eye height before the lintel. This also prevents an orbit
   // through neighbouring rooms when turning back towards the lane.
@@ -523,6 +540,7 @@ function view(dt=1/60){
     }
   }
   const angle=yaw-.307*shoulder,elevation=pitch+.12*shoulder-.064*track+.125*s.dip-.035*s.flare;
+  const leadAir=s.course==null?0:flightZoom*(.24+.41*s.dip)*(1-.77*s.brake);
   const lead=track*(s.running?.39:.16);
   const range=d+lead+s.dip*.9;
   const dx=-sin(angle)*cos(elevation),dz=cos(angle)*cos(elevation),dy=sin(elevation);
@@ -540,7 +558,8 @@ function view(dt=1/60){
   const lensY=s.depth?diveEye(cx,cz,min(cy,max(-.14,3.8-6*s.depth))):max(.34,lensFloor(cx,cz,cy,ty,.32)+.32,cy);
   camera.position.set(cx,lensY,cz);
   const pan=s.fishing?min(.58,radius*.128):radius*shoulder*(.105+.292*tight);
-  camera.lookAt(tx+cos(angle)*pan,focusY+.22*pan,tz+sin(angle)*pan);
+  const ahead=leadAir*sstepGL(2.7,5,radius);
+  camera.lookAt(tx+cos(angle)*pan+ahead*sin(s.face),focusY+.22*pan,tz+sin(angle)*pan-ahead*cos(s.face));
 }
 function label(id,value){const node=el(id);if(node.textContent!==value)node.textContent=value}
 function hud(){
@@ -852,14 +871,16 @@ function controls(args){
   const pad=el('pad'),run=el('run'),panel=el('panel');
   function stick(x=0,y=0){
     const r=pad.clientWidth*.32;
-    const t=max(r,hypot(x,y));touch.x=x/t;touch.y=-y/t;
+    const span=hypot(x,y);
+    const strength=clamp((span/r-.105)/.895,0,1),factor=span>0?strength/span:0;
+    touch.x=x*factor;touch.y=-y*factor;
     el('knob').style.transform='translate('+touch.x*r+'px,'+-touch.y*r+'px)';
   }
   let tapPal;
   function release(){
     tapPal=null;
     trip?.reel?.(false);
-    padID=null;stick();look.clear();keys.clear();sprint=false;run.classList.remove('held');
+    padID=runID=null;stick();look.clear();keys.clear();sprint=false;run.classList.remove('held');
   }
   window.addEventListener('blur',release);
   function resumeClock(){
@@ -885,8 +906,14 @@ function controls(args){
   pad.onlostpointercapture=pad.onpointercancel=pad.onpointerup=e=>{
     if(e.pointerId===padID){padID=null;stick()}
   };
-  run.onpointerdown=e=>{run.setPointerCapture(e.pointerId);sprint=true;run.classList.add('held')};
-  run.onlostpointercapture=run.onpointercancel=run.onpointerup=()=>{sprint=false;run.classList.remove('held')};
+  run.onpointerdown=e=>{
+    if(runID!==null)return;
+    runID=e.pointerId;run.setPointerCapture(runID);sprint=true;run.classList.add('held');
+  };
+  run.onlostpointercapture=run.onpointercancel=run.onpointerup=e=>{
+    if(e.pointerId!==runID)return;
+    runID=null;sprint=false;run.classList.remove('held');
+  };
   el('jump').onpointerdown=e=>{e.preventDefault();jump()};
   el('jump').onclick=e=>{if(!e.detail)jump()};
   const interact=el('action');

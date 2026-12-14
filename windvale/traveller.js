@@ -768,9 +768,9 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     const grounded=!swim&&!air&&!climb;
     const walk=(!role||neighbour)&&grounded;
     run+=(Number(!!s.running)-run)*(1-exp(-dt*12));
-    const step=m*cos(phase*2),turn=s.bank;
+    const brake=walk?(s.braking||0):0,step=m*cos(phase*2),turn=s.bank;
     const height=climb?.102+.91*cos(tilt)+.031*cos(phase*2):swim?-.19+.043*sin(t*3):walk?
-      .936-.15*s.land-m*(.044+.018*run)-step*(.019+.031*run):.936-.058*swing*swing-.125*s.land;
+      .936-.15*s.land-.058*brake-m*(.044+.018*run)-step*(.019+.031*run):.936-.058*swing*swing-.125*s.land;
     rig.position.y+=(height-rig.position.y)*(walk&&m>.2?1:follow);
     rig.position.z+=((climb?.52-.9*sin(tilt):0)-rig.position.z)*follow;
     rot(rig,swim?mix(-.69-.4*m,-1.34-.16*m+(s.tilt||0),sstepGL(0,1.4,s.depth||0)):s.glide?-.072-.21*(s.dip||0)+.12*(s.flare||0)+(s.draft?.078*sin(t*2.3):0):climb?-tilt:0,0,-turn*(s.glide?.31:.104));
@@ -780,7 +780,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     const weight=ease*(.022*sin(.77*t+.78)+.008*sin(1.57*t));
     const balance=walk?(s.edge||0):0,grade=walk?m*(s.gradeWalk||0):0;
     const checkStrap=walk?ease*sstepGL(.72,1,cos(.54*t+.97))*(1-balance):0;
-    const drive=walk?m*(.119+.186*run)+.27*grade-.13*balance+.24*(s.crest||0):0;
+    const drive=walk?m*(.119+.186*run)+.27*grade-.13*balance+.24*(s.crest||0)-.21*brake:0;
     body.position.x=weight+(s.glide?0:.018*swing);
     body.position.z=.004*ease*sin(t*1.45);
     rot(body,swim||s.glide?0:climb?-.054:air?-.14:-.146*work-(role?.145*m:drive)-.31*s.land+.018*sin(t*2),
@@ -853,7 +853,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
         curl=.33+m*(.48+.55*run-.14*pump);spread=.137+.025*run;hand=-m*(.09+.19*run);
       }
       if(grounded){
-        spread+=balance*(.82+.16*sin(t*3+side));
+        spread+=balance*(.82+.16*sin(t*3+side))+.26*brake;
         if(side<0){shoulder+=checkStrap*.37;curl+=checkStrap*1.49;hand-=checkStrap*.63}
         const crouch=s.land*.83;
         bend+=crouch;leg+=.22*crouch;spread+=.47*crouch;

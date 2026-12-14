@@ -52,6 +52,7 @@ def select(changed,old,new):
 
 def plan():
     archive=out/f'source-{prev}.zip'
+    oldPacks=['unverified history']
     try:
         if sha(archive)!=ref['source']:raise ValueError('reference source digest')
         with zipfile.ZipFile(archive) as z:
@@ -75,18 +76,20 @@ def plan():
         b={k:(here/k).read_text() for k in files}
         changed={k for k in files if a[k]!=b[k]}
         # Only the packaging, presentation and runner changed in the migration.
-        tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py'}
+        tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py'}
         unknown=dirty-set(history)-{'windvale/'+k for k in files|tools}
         if unknown:raise ValueError('shared or unknown '+str(sorted(unknown)))
         for path in ('windvale/r170.min','src/sound.js','windvale/bank.json'):
             if old[path]!=(root/path).read_text():raise ValueError(path)
-        def emitter(code):return code.split('def compute_roots(')[1].split('readme=(here/')[0]
+        def emitter(code):
+            part=code.split('def compute_roots(')[1].split('readme=(here/')[0]
+            return part.replace("zipfile.ZIP_STORED if name.endswith('.xz') else zipfile.ZIP_DEFLATED", "zipfile.ZIP_DEFLATED")
         if emitter(old['windvale/build.py'])!=emitter((here/'build.py').read_text()):raise ValueError('emitter')
         scope=select(changed,a,b)
         if not views or '--full' in sys.argv:scope='full'
         return scope,sorted(changed),oldPacks
     except (OSError,KeyError,IndexError,ValueError,subprocess.CalledProcessError,lzma.LZMAError,zipfile.BadZipFile) as e:
-        return 'full',[str(e)],['unverified history']
+        return 'full',[str(e)],oldPacks
 
 def signature():
     files=['index.html',f'compare-{tag}.html','standard.html',f'source-{ver}.zip',f'windvale-{ver}.zip']

@@ -13,6 +13,7 @@ tag=q['version'].replace('.','')
 dest=root/'views'
 dest.mkdir(exist_ok=True)
 movie='--movie' in sys.argv
+motion='--movement' in sys.argv
 flags=['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader',
        '--use-vulkan=swiftshader','--enable-features=Vulkan','--disable-gpu-watchdog']
 
@@ -22,7 +23,8 @@ def pixels(data):
 with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=root)) as server, sync_playwright() as p:
     Thread(target=server.serve_forever,daemon=True).start()
     b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=flags)
-    page=b.new_page(viewport={'width':640 if movie else 960,'height':400 if movie else 660},has_touch=True)
+    width,height=(480,600) if motion else (640,400) if movie else (960,660)
+    page=b.new_page(viewport={'width':width,'height':height},has_touch=True)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(f'http://127.0.0.1:{server.server_port}/?inspect&'+q['release']['entry'])
@@ -32,7 +34,42 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
     assert q['version'] in page.title()
     tap=lambda key:page.locator('#'+key).tap(timeout=90000)
     js=page.evaluate
-    if movie:
+    if motion:
+        with tempfile.TemporaryDirectory() as tmp:
+            press,release=page.keyboard.down,page.keyboard.up
+            js("wv.place({x:2,z:49});wv.orbit(-.37,.26)")
+            for i in range(105):
+                if i==6:press('w')
+                if i==13:press('Shift')
+                if i==21:release('Shift');release('w')
+                if i==33:
+                    js("""()=>{
+                      wv.place(wv.sites[0]);wv.advance(.02);
+                      wv.action();wv.action();
+                      if(!wv.s.air)throw Error('tower launch');
+                      wv.advance(1.22);wv.jump();
+                      if(!wv.s.glide)throw Error('wing');
+                    }""")
+                if i==44:press('Shift')
+                if i==59:release('Shift')
+                if i==69:press('a')
+                if i==83:release('a');press('s')
+                if i==97:release('s');js('wv.jump()')
+                image=pixels(js("""()=>{
+                  wv.frame(1/15);
+                  return wv.renderer.domElement.toDataURL();
+                }"""))
+                Path(tmp,f'{i:03}.png').write_bytes(image)
+                still={16:'walk',56:'dive',79:'bank'}.get(i)
+                if still:
+                    print(still,js('[wv.s.y,wv.s.gait,wv.s.glide,wv.s.dip,wv.s.roll]'),flush=True)
+                    subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','94',
+                                    str(dest/f'motion-{still}-{tag}.webp')],input=image,check=True)
+            assert not errors,errors
+            subprocess.run(['ffmpeg','-v','error','-y','-framerate','15','-i',str(Path(tmp,'%03d.png')),
+                            '-c:v','libx264','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart',
+                            str(dest/f'movement-{tag}.mp4')],check=True)
+    elif movie:
         with tempfile.TemporaryDirectory() as tmp:
             positions=[]
             for mode in ('Native','Temporal'):

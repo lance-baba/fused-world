@@ -91,6 +91,8 @@ def media(q,out):
     names+=[f'views/{key}-{tag}.webp' for key in ('lantern','ledger')]
     if q['release'].get('panels'):
         names=[f'views/ui-{key}-{tag}.webp' for key in q['release']['panels']]
+    if q['release'].get('motion'):
+        names=[f'views/motion-{key}-{tag}.webp' for key in q['release']['motion']]+[f'views/movement-{tag}.mp4']
     for name in names:
         data=(out/name).read_bytes()
         require(data[8:12]==b'WEBP' if name.endswith('webp') else data[4:8]==b'ftyp',name)
@@ -101,7 +103,7 @@ def media(q,out):
 def public(q,out,names):
     tag=q['version'].replace('.','')
     prev=q['reference']['version']
-    versions=[prev] if q['release'].get('panels') else ['0.1.'+str(n) for n in range(27,int(prev.split('.')[-1])+1)]
+    versions=[prev] if q['release'].get('panels') or q['release'].get('motion') else ['0.1.'+str(n) for n in range(27,int(prev.split('.')[-1])+1)]
     names=names+[f'{kind}-{v}.zip' for v in versions for kind in ('source','windvale')]
     for name in names:
         path='?v='+tag+'&'+q['release']['entry'] if name=='index.html' else name

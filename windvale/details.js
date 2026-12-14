@@ -492,7 +492,7 @@ function footfalls(){
   const n=128,scale=n/20,data=new Uint8Array(n*n*4),map=texture(data,n);
   const origin=new THREE.Vector2(),tracks=[],previous=new Map();
   uniforms.pressureMap={value:map};uniforms.patchOrigin={value:origin};
-  let last=-1;
+  let last=-1,bootTime=-1;
   function step(actor,t,weight){
     const {x,z}=actor,prior=previous.get(actor);
     if(prior&&t-prior.t<.3&&hypot(prior.x-x,prior.z-z)<.105){
@@ -529,8 +529,12 @@ function footfalls(){
     last=t;
     origin.set(Math.round(s.x*scale)/scale,Math.round(s.z*scale)/scale);
     data.fill(0);
-    if(!s.air&&!s.swimming&&s.y>.21)step(s,t,s.running||s.land>.3?1:.79);
-    else previous.delete(s);
+    if(!s.air&&!s.swimming&&s.y>.21)step(s,t,mix(.79,.62,sstepGL(.17,.66,s.motion)));
+    if(bootMark.time!==bootTime){
+      bootTime=bootMark.time;
+      if(t-bootTime<.16&&bootTime>=0)step(bootMark,bootTime,s.running||s.land>.3?1:.88);
+    }
+    if(s.air||s.swimming)previous.delete(s);
     for(const group of [deer,people,rabbits])for(const p of group){
       if(abs(p.x-s.x)<10&&abs(p.z-s.z)<10&&!(p.lift>.06))step(p,t,group===rabbits?.61:p.mode==='flee'?.81:.49);
       else previous.delete(p);

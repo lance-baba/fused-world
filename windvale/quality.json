@@ -1,13 +1,13 @@
 {
-  "version": "0.1.43",
+  "version": "0.1.44",
   "standard": 1,
   "reference": {
-    "version": "0.1.42",
-    "sha256": "6ada25c6cd717ddca6523fb0cf3682761874084620022ff5255f426800bf3fa0",
+    "version": "0.1.43",
+    "sha256": "67f90171f1a42e858b60605c6ff4abe80b3d3a4d402f060bbc0eb0dcc33d7db3",
     "mae": 2,
     "rms": 8,
-    "source": "14f6da2c5ad3d4e66a9cc2a18a9d4e39c7b5fbb3b10076765a16f39a533d8463",
-    "commit": "365dd152dca824e5780efc136d42f488249ff94d"
+    "source": "dfa6aa5c7985b7defad504cb6220b470fd71a064dec8a75107463ad08e3da96f",
+    "commit": "31da154bb9129197588d73c8b2ff728218a61c6e"
   },
   "budget": {
     "vaultCalls": 18,
@@ -293,35 +293,35 @@
     ]
   ],
   "release": {
-    "title": "群岛手册 · 随行与导航",
+    "title": "踏风而行",
     "entry": "start=1",
     "cards": [
       {
-        "id": "panels",
+        "id": "stride",
         "files": [
-          "shell.html",
-          "voyage.js"
+          "adventure.js",
+          "traveller.js",
+          "details.js"
         ],
-        "source": "行囊的远山、纸签和青绿底色",
-        "site": "地图、旅记、任务、设置",
-        "contact": "横竖屏分区，保留导航与原按键",
-        "response": "分类、当前任务、路线和返回",
-        "cost": "仅打开时绘制面板",
-        "proof": "verify.py 双后端、横竖屏、十章入口"
+        "source": "旅人步相与贴地关节",
+        "site": "启程坡、村道、草地",
+        "contact": "分步压草，停止即停位",
+        "response": "走跑过渡、急转重心、落脚声",
+        "cost": "复用草地压力图与双腿骨架",
+        "proof": "check.py 步相、握点、主线对照"
       },
       {
-        "id": "market",
+        "id": "airflow",
         "files": [
-          "parcel.js",
-          "pack.js",
-          "companion.js"
+          "race.js",
+          "wind.js"
         ],
-        "source": "行装入口与同行关系",
-        "site": "风车村集市、小杏",
-        "contact": "分开购买与寄售，切换伙伴页签",
-        "response": "交易保留分类，显示训练与生效专长",
-        "cost": "复用物品图标，静态头像",
-        "proof": "verify.py 交易、存档、本领和回家"
+        "source": "自由滑翔与山谷声音",
+        "site": "启程坡飞向村落",
+        "contact": "镜头预判受净空限制",
+        "response": "翼面随转弯侧倾，风声随空速",
+        "cost": "原有声音通道、零新增绘制",
+        "proof": "自由滑翔和计时赛实走、双后端"
       }
     ],
     "views": [
@@ -560,19 +560,10 @@
         "北门后可以直取星盘，也能绕到东西双泉。每处只能选取珠或补气。双珠出水会降低下次支路耗气。星盘优先入包，留三格才装得下全部收获。"
       ]
     ],
-    "panels": {
-      "atlas": "群岛地图",
-      "journal": "旅记与任务",
-      "market": "风车村集市",
-      "pal": "小杏与专长",
-      "settings": "行旅设置"
-    },
-    "reviewed": {
-      "companion.js": "df9c93599bbd682d44352250a1f70ca40e9c88ade392356ad0c68db3a6dbc91a",
-      "pack.js": "d7599443c48635870376c88dd1344dfc62f64b8f1f0ed4163e5601e397597289",
-      "parcel.js": "86f284e5dac87350af80ba84d170b5b10da4b7b184f917932a20349bd781f581",
-      "shell.html": "1b9da0cbe16037e35f852a60e65e64f2a2d73e08d80cd997a9d137223b0b2959",
-      "voyage.js": "1a3acff1c373fe5101e9f60057073651f6fd9797a3e0a1d49186586208ed3ed8"
+    "motion": {
+      "walk": "坡草 · 步态与落脚",
+      "dive": "迎风 · 俯冲与收翼",
+      "bank": "转向 · 翼面侧倾"
     }
   }
 }

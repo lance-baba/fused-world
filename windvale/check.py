@@ -1291,6 +1291,21 @@ def play(browser, base, gl):
     js('wv.frame(.015)')
     assert js('!wv.save.roots&&!wv.save.spark&&!wv.world.delve.spark.visible&&wv.world.delve.shut')
     print('Cave crossing, roof, orbit, jump, door, star, persistence and clear OK',flush=True)
+    # Drive the actual joystick via touch and interrupt it at OS level.
+    js('wv.place({x:0,z:50.4})')
+    pad=page.locator('#pad').bounding_box()
+    x,y=pad['x']+pad['width']/2,pad['y']+pad['height']/2
+    cdp=page.context.new_cdp_session(page)
+    def touch(kind,points):
+        cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':points})
+    touch('touchStart',[{'x':x+1,'y':y-1}])
+    z=js('wv.s.z')
+    assert js('wv.advance(.15);wv.s.z')==z
+    touch('touchMove',[{'x':x,'y':y-24}])
+    assert js('wv.advance(.23);wv.s.z')<z-.4
+    touch('touchCancel',[])
+    z=js('wv.s.z')
+    assert js('wv.advance(.075);wv.s.z')==z and js('wv.s.braking>.25')
     assert not errors, errors
     page.close()
 
@@ -1613,6 +1628,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
             page.goto(url+name)
             assert page.evaluate('document.body.scrollWidth<=innerWidth')
             assert page.evaluate('Array.from(document.links).filter(a=>a.hash).every(a=>document.getElementById(a.hash.slice(1)))')
+            if name.startswith('compare') and (root/f'views/movement-{tag}.mp4').exists():
+                assert page.evaluate('Array.from(document.images).every(i=>i.naturalWidth===480)')
+                page.evaluate('document.querySelector("video").play()')
+                page.wait_for_function('document.querySelector("video").currentTime>0',timeout=15000)
             if name.startswith('compare') and (root/f'views/trail-{tag}.mp4').exists():
                 assert page.evaluate("Array.from(document.images).every(i=>i.classList.contains('handheld')?i.naturalWidth===393&&i.naturalHeight===852:i.naturalWidth===960)&&document.querySelectorAll('img.handheld:not(.supper):not(.trio):not(.bag)').length===3&&document.querySelectorAll('img.handheld.supper').length===4&&document.querySelectorAll('img.handheld.trio').length===4&&document.querySelectorAll('img.handheld.bag').length===2")
                 if width==393:

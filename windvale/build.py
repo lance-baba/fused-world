@@ -10,7 +10,8 @@ engine=[here/'r170.min',base/'src/sound.js']
 q=json.loads((here/'quality.json').read_text())
 version=q['version']
 panels=q['release'].get('panels')
-metrics=[] if panels else ['performance.json','passes.json']
+motion=q['release'].get('motion')
+metrics=[] if panels or motion else ['performance.json','passes.json']
 # Share the XZ dictionary across modules. Only restore known missing files.
 bank=here/'bank.json'
 moduleNames=[row[0] for row in q['modules']]
@@ -185,7 +186,7 @@ def archive(files):
     with zipfile.ZipFile(stream,'w') as z:
         for name,data in files:
             zi=zipfile.ZipInfo(name,(2026,12,12,0,0,0))
-            z.writestr(zi,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=8)
+            z.writestr(zi,data,compress_type=zipfile.ZIP_STORED if name.endswith('.xz') else zipfile.ZIP_DEFLATED,compresslevel=8)
     return stream.getvalue()
 if '--gpu' in sys.argv:compile_gpu()
 def pack(bank):
@@ -275,7 +276,7 @@ offline=archive([(f'windvale-{version}.html',html),('README.md',guide)])
 bundleData=json.dumps({str(p.relative_to(base)):p.read_text() for p in compressed},ensure_ascii=False,separators=(',',':'))
 source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed]+[
     ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 与 libdeflate 1.23。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。\n').encode()),
-    ('windvale/sources.xz',lzma.compress(bundleData.encode(),filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':256}]))])
+    ('windvale/sources.xz',lzma.compress(bundleData.encode(),filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':273,'depth':180}]))])
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')
 products={'index.html':html,f'windvale-{version}.zip':offline,f'source-{version}.zip':source}
@@ -289,7 +290,11 @@ versions=[[prev,digest],[version,hashlib.sha256(html).hexdigest()]]
 phone=(here/'phone.html').read_text().replace('@@VERSIONS@@',json.dumps(versions))
 if checking:subprocess.run(['node','--check','-'],input=phone.split('<script>')[1].split('</script>')[0].encode(),check=True)
 stats=stages=''
-if not panels:
+if motion and '--public' in sys.argv:
+    for kind,format_report in [('measure',lambda report:pages.results(report,versions,q['budget'])),('passes',lambda report:pages.timings(report,versions))]:
+        name=f"{kind}-{version.replace('.','')}.json"
+        guard.require('待复测' not in format_report(json.loads((out/name).read_bytes())),'Stale measurements '+name)
+if not panels and not motion:
     report=(here/'performance.json').read_bytes()
     stats=pages.results(json.loads(report),versions,q['budget'])
     timestamps=(here/'passes.json').read_bytes()
@@ -320,4 +325,5 @@ if '--media' in sys.argv or '--public' in sys.argv:
         if panels:
             import verify
             verify.require_pass()
+        if motion:names.extend(f"{kind}-{version.replace('.','')}.json" for kind in ('measure','passes'))
         guard.public(q,out,list(products)+names)
