@@ -161,7 +161,7 @@ function rushHour(hard=false,small){
   if(!menu.some(k=>purse[k])){showBook(hearthBook,'先准备至少一道成品');return}
   flames??=cookFire();flames.visible=true;notice=0;
   const queue=small||restaurantMenu(),total=queue.length,sign=!small&&menuOrder[purse.special-1];
-  const tickets=el('tickets'),seats=[];
+  const tickets=el('tickets'),seats=[],training=guildRank(2);
   tickets.replaceChildren();tickets.hidden=false;
   let focus,choice=menu.findIndex(k=>purse[k]),streak=0,pay=0,done=0,hits=0,lastDish='',elapsed=0;
   const stock=()=>menu.filter(k=>purse[k]);
@@ -174,9 +174,9 @@ function rushHour(hard=false,small){
   function seat(){
     if(!queue.length)return;
     const k=queue.shift(),i=menuOrder.indexOf(k),j=total-queue.length;
-    const patience=(11-j*.78+(j===2?2:0))*(hard?.69:1);
+    const patience=(11-j*.78+(j===2?2:0))*(hard?.69:1)+training*1.5;
     const ticket={k,patience,left:patience,age:0,cursor:0,center:[.36,.64,.74,.28,.51][i],
-      half:(.105+.015*purse.counter)*(hard?.68:1),rate:(2+.32*j)*(hard?1.18:1)};
+      half:(.105+.015*purse.counter)*(hard?.68:1)+(!hard&&training===2?.02:0),rate:(2+.32*j)*(hard?1.18:1)};
     const b=ticket.b=packButton(tickets,'',()=>{
       if(!paused&&seats.includes(ticket)){focus=ticket;hud()}
     });

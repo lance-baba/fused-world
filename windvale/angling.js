@@ -115,6 +115,7 @@ function angleFish(site,lure,bank){
   rod.visible=true;
   const heading=s.face,cs=cos(heading),sn=sin(heading);rod.rotation.y=-heading;
   let phase=0,t=0,power=0,fish,weight,delay,tension,left,rest=0,outcome='';
+  const training=guildRank(1);
   const tip=new V(),vec=new V(),up=new V(0,1,0),hand=new V(s.x+.34*cs+.34*sn,s.y+1.078,s.z+.34*sn-.34*cs);
   let hold=0,pull=0,lean=0,dart=0,landed=false;
   const strip=el('bite');
@@ -132,7 +133,7 @@ function angleFish(site,lure,bank){
   function shorten(){
     const control=oppose();
     const surge=beat===2,tired=beat===3;
-    tension+=(purse.rig===2?.18:.215)-.07*control+(surge?.102:tired?-.066:0);rest=.14;
+    tension+=(purse.rig===2?.18:.215)-.07*control+(surge?.102:tired?-.066:0)-(training===2?.028:0);rest=.14;
     if(control>.48)outplay++;
     if(tension>=1)return end('绷断了线');
     left-=(.16+.072*control)*(surge?.51:tired?1.43:1)/(1+weight/8500);
@@ -194,7 +195,7 @@ function angleFish(site,lure,bank){
       t+=dt;rest-=dt;
       if(phase===1)power=.5-.5*cos(4*t);
       if(phase===2&&t>delay){change(3);sound.cue('splash')}
-      if(phase===3&&t>1.12)end('鱼跑了');
+      if(phase===3&&t>1.12+(training?.22:0))end('鱼跑了');
       if(phase===4){
         const [first,duration,breath,rate]=profile;
         const cycle=t<first?t-first:(t-first)%(duration+breath+1.2);

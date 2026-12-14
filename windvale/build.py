@@ -2,6 +2,7 @@
 import re,lzma,gzip,base64,json,subprocess,shutil,tempfile,sys,os,zipfile,io
 from pathlib import Path
 import guard, hashlib
+from collections import Counter
 
 here=Path(__file__).resolve().parent
 base=here.parent
@@ -12,14 +13,16 @@ version=q['version']
 panels=q['release'].get('panels')
 motion=q['release'].get('motion')
 coast=q['release'].get('encounters')
-metrics=[] if panels or motion or coast else ['performance.json','passes.json']
+economy=q['release'].get('economy')
+metrics=[] if panels or motion or coast or economy else ['performance.json','passes.json']
 # Share the XZ dictionary across modules. Only restore known missing files.
 bank=here/'bank.json'
 moduleNames=[row[0] for row in q['modules']]
 guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module names')
-compressed=engine+[here/f for f in moduleNames+['bank.json','check.py','capture.py','reference.py',
-    'measure.py','phone.html','STANDARD.md','timing.py','shell.html','journeys.py','vendor.py',
-    'pages.py','README.md','verify.py','encounter-checks.py','build.py','guard.py','quality.json']+metrics]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
+compressed=engine+[here/f for f in moduleNames+['bank.json','check.py','reference.py',
+    'phone.html','STANDARD.md','shell.html','journeys.py','vendor.py','pages.py','README.md','verify.py',
+    'build.py','guard.py','quality.json']+metrics+(['capture.py','measure.py','timing.py'] if not economy else [])+
+    (['encounter-checks.py'] if coast else ['economy-checks.py'] if economy else [])]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 packed=here/'sources.xz'
 if packed.exists() and any(not p.exists() for p in compressed):
     sources=guard.sources(packed.read_bytes())
@@ -215,7 +218,15 @@ def pack(bank):
         return [pool.setdefault(body,len(pool)) for body in re.split(r'(?=^fn )',text,flags=re.M)]
     data=json.loads(bank.read_text())
     for row in data.values():row[-2:]=[parts(x) for x in row[-2:]]
-    return '((p,d)=>{for(const a of Object.values(d))for(const i of [5,6])a[i]=a[i].map(k=>p[k]).join("");return d})('+json.dumps(list(pool),separators=(',',':'))+','+json.dumps(data,separators=(',',':'))+')'
+    # Share lines across functions. Gzip cannot reference common lines
+    # across the entire bank with its 32 KiB window alone.
+    counts=Counter(line for block in pool for line in block.splitlines(keepends=True))
+    dictionary=[line for line,count in counts.most_common() if count>=2 and len(line)>12]
+    index={line:i for i,line in enumerate(dictionary)}
+    packed=[[index.get(line,line) for line in block.splitlines(keepends=True)] for block in pool]
+    join="a=>a.map(v=>typeof v==='number'?w[v]:v).join('')"
+    decode="((w,p,d)=>{p=p.map("+join+");for(const row of Object.values(d))for(const k of [5,6])row[k]=row[k].map(i=>p[i]).join('');return d})"
+    return decode+'('+','.join(json.dumps(x,separators=(',',':')) for x in (dictionary,packed,data))+')'
 code='const FW_WGSL='+pack(bank)+';\n'
 if '--metal' in sys.argv:
     guard.metal(here,code,Path(os.environ.get('WIND_MODULES',here/'node_modules')).resolve())
@@ -303,7 +314,7 @@ for name in ('guard.py','quality.json','build.py'):
     (here/name).write_text(sources['windvale/'+name])
 runpy.run_path(str(here/'build.py'),run_name='__main__')
 """
-source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed]+[
+source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed and (not economy or p.name not in ('measure.py','capture.py'))]+[
     ('windvale/build.py',bootstrap),
     ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 与 libdeflate 1.23。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。\n').encode()),
     ('windvale/sources.xz',lzma.compress(bundleData.encode(),filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':240,'depth':190}]))])
@@ -324,7 +335,7 @@ if motion and '--public' in sys.argv:
     for kind,format_report in [('measure',lambda report:pages.results(report,versions,q['budget'])),('passes',lambda report:pages.timings(report,versions))]:
         name=f"{kind}-{version.replace('.','')}.json"
         guard.require('待复测' not in format_report(json.loads((out/name).read_bytes())),'Stale measurements '+name)
-if not panels and not motion and not coast:
+if not panels and not motion and not coast and not economy:
     report=(here/'performance.json').read_bytes()
     stats=pages.results(json.loads(report),versions,q['budget'])
     timestamps=(here/'passes.json').read_bytes()
@@ -352,7 +363,7 @@ if '--play' in sys.argv:
 if '--media' in sys.argv or '--public' in sys.argv:
     names=guard.media(q,out)
     if '--public' in sys.argv:
-        if panels or coast:
+        if panels or coast or economy:
             import verify
             verify.require_pass()
         if motion:names.extend(f"{kind}-{version.replace('.','')}.json" for kind in ('measure','passes'))

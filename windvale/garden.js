@@ -39,7 +39,9 @@ function tend(i,msg=''){
   spread(villageHome,(i?'南':'北')+'畦 · '+(purse['works']&1?'水车灌溉':'靠雨滋养'),msg);
   const plant='plant'+i,n=purse[plant],growth='growth'+i,soil='soil'+i,wet='wet'+i;
   const together='companions'+i,trim='trim'+i;
-  const count=j=>3+(purse[soil]&&purse[soil]!==j?2:0)-purse[trim];
+  const rotated=j=>purse[soil]&&purse[soil]!==j;
+  const rank=guildRank(0);
+  const count=j=>3+(rotated(j)?2+Number(rank===2):0)+Number(rank>0)-purse[trim];
   const paired=purse[together]===20,log='fungus'+i;
   note('两畦分种金麦、红果，同时生长 20 秒各得 1 件精选。疏苗少收 1 件，其余全为精选。精选食材可做招牌菜。');
   function use(cost,changes,text){
@@ -63,7 +65,7 @@ function tend(i,msg=''){
     if(!purse[trim]&&!purse[log])entry('疏苗 · 改收 ★ '+(count(n)-1)+' 件',()=>use({},{[trim]:1},'留足养分'));
     if(!purse[wet])entry('铺草保湿 · 1 木 · 生长 +25',()=>use({wood:-1},{[wet]:1,[growth]:min(70,purse[growth]+25)},'铺好杉叶'));
   }else{
-    const crop=produce[n],size=count(n),quality=purse[trim]?size:Number(paired);
+    const crop=produce[n],size=count(n),quality=purse[trim]?size:Number(paired)+Number(rank===2&&rotated(n));
     function harvest(saveSeed){
       const total=size-saveSeed,q=min(quality,total);
       use({[crop]:total,seed:saveSeed*2,truffle:purse[log]},{[log]:0,[plant]:0,[growth]:0,[trim]:0,[together]:0,[soil]:n,

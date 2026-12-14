@@ -207,6 +207,12 @@ function approach(){
   if(bank)options.push([['湖钓','海钓','溪钓'][bank.kind]+' · 拿竿',()=>travel(()=>angleFish(+(s.x>-4),!!purse.hook,bank))]);
   coastOptions(options,nearAt);
   villageActions(options,nearAt);
+  const counter=guildSites[floor((purse.guildOrder-1)/4)];
+  const order=counter&&nearAt(counter,2.55)?signedGuild():null;
+  if(order){
+    if(readyGuild(order))options.unshift(['交付'+order.name,()=>settleGuild(order,true)]);
+    else options.unshift(['查看商单 · '+order.name,()=>showBook(-6)]);
+  }
   return options;
 }
 function fieldHud(){

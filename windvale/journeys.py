@@ -479,10 +479,22 @@ def satchel(d,ready,record,errors):
         d.set_viewport_size({'width':w,'height':h})
         d.locator('.slot').last.tap()
         assert d.evaluate("""()=>{
-          const $=s=>document.querySelector(s),a=$('#panel article'),b=$('.satOps').getBoundingClientRect(),
+          const $=s=>document.querySelector(s),a=$('#panel article'),
           grid=$('.tray').getBoundingClientRect(),slot=$('.slot[aria-pressed=true]').getBoundingClientRect();
-          return a.scrollWidth<=a.clientWidth&&b.bottom<=a.getBoundingClientRect().bottom&&
+          return a.scrollWidth<=a.clientWidth&&
             slot.top>=grid.top-1&&slot.bottom<=grid.bottom+1&&$('.detail strong').textContent===$('.slot:last-child span').textContent;
+        }"""),(w,h)
+        # The travel journal can scroll its body on shorter screens.
+        assert d.evaluate("""()=>{
+          const ops=document.querySelector('.satOps'),body=ops.closest('#sheetBody')||ops.closest('article');
+          return ops.getBoundingClientRect().bottom<=body.getBoundingClientRect().bottom+1||
+            ['auto','scroll'].includes(getComputedStyle(body).overflowY);
+        }"""),(w,h)
+        d.locator('.satOps').scroll_into_view_if_needed()
+        assert d.evaluate("""()=>{
+          const ops=document.querySelector('.satOps'),body=ops.closest('#sheetBody')||ops.closest('article');
+          const bar=ops.getBoundingClientRect(),clip=body.getBoundingClientRect();
+          return bar.top>=clip.top-1&&bar.bottom<=clip.bottom+1;
         }"""),(w,h)
     d.set_viewport_size({'width':393,'height':852})
     play("""
@@ -712,7 +724,8 @@ def supper(d,ready,record,errors):
     play("""
       stall();open(6);press('两味小馆');frame(.26);
       ok(trip().service&&$('tickets').children.length===2,'bistro');
-      const time=$('tickets').innerText;bag();frame(12);ok(time===$('tickets').innerText,'frozen');leave();
+      const clock=()=>Array.from($('tickets').querySelectorAll('small'),timer=>timer.textContent).join('|');
+      const time=clock();bag();frame(12);ok(time&&time===clock(),'frozen');leave();
     """)
     snap('cook')
     d.locator('#tickets button').nth(1).tap()

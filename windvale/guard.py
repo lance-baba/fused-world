@@ -83,6 +83,11 @@ def materials(here,code):
     keys=json.loads(subprocess.check_output(['node','-'],input=js.encode()))
     bank=json.loads((here/'bank.json').read_text())
     require(set(keys)==set(bank),'WGSL bank out of sync, rebuild with --gpu')
+    decoded=json.loads(subprocess.check_output(['node','-'],input=(
+        code.partition('\n')[0]+'\nprocess.stdout.write(JSON.stringify(FW_WGSL))').encode()))
+    for row in bank.values():
+        row[-2:]=[re.sub(r' +',' ',re.sub(r'(?m)^ +','',s)) for s in row[-2:]]
+    require(decoded==bank,'Packed WGSL must decode to the original programs')
     print('WGSL programs',len(bank))
 
 def media(q,out):
@@ -103,6 +108,8 @@ def media(q,out):
         names=[f'views/motion-{key}-{tag}.webp' for key in q['release']['motion']]+[f'views/movement-{tag}.mp4']
     if q['release'].get('encounters'):
         names=[f'views/coast-{key}-{tag}.webp' for key in q['release']['encounters']]
+    if q['release'].get('economy'):
+        names=[f'views/guild-{key}-{tag}.webp' for key in q['release']['economy']]
     for name in names:
         data=(out/name).read_bytes()
         require(data[8:12]==b'WEBP' if name.endswith('webp') else data[4:8]==b'ftyp',name)
@@ -113,7 +120,7 @@ def media(q,out):
 def public(q,out,names):
     tag=q['version'].replace('.','')
     prev=q['reference']['version']
-    versions=[prev] if q['release'].get('panels') or q['release'].get('motion') or q['release'].get('encounters') else ['0.1.'+str(n) for n in range(27,int(prev.split('.')[-1])+1)]
+    versions=[prev] if q['release'].get('panels') or q['release'].get('motion') or q['release'].get('encounters') or q['release'].get('economy') else ['0.1.'+str(n) for n in range(27,int(prev.split('.')[-1])+1)]
     names=names+[f'{kind}-{v}.zip' for v in versions for kind in ('source','windvale')]
     for name in names:
         path='?v='+tag+'&'+q['release']['entry'] if name=='index.html' else name

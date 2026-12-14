@@ -304,6 +304,7 @@ function villagePage(){
   }
   if(purse.trust1>=3)note(purse.help1===townDay()?'清梨今早照看过田畦了。':'早市 · 清梨会照料生长最慢的一畦，生长 +15。');
   if(purse.trust2>=3)note(purse.oiled?'避风灯已添油，下次点灯多 3 秒。':'早市 · 汐生会补充一次避风灯油。');
+  entry('松帆商会',()=>showBook(-6),'townLink');
   if(at)tableMenu();
   else note('村东田畦南侧有间凉棚。清梨负责东田，汐生照看渡船。请当面托付，回礼存放在驿站。'+(busyMarket()?'晚归时带两道不同的菜到驿站聚餐。':'完成村民订单、交货或开张后会有晚餐。'));
   if(purse.soundings)note('古航线已标记，迷雾岛浓潮时计时由 1.55 倍减至 1.18 倍。');

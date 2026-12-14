@@ -1,13 +1,13 @@
 {
-  "version": "0.1.46",
+  "version": "0.1.47",
   "standard": 1,
   "reference": {
-    "version": "0.1.45",
-    "sha256": "d8bd68687fc1b15f8df75b733b8ece9f2910dde9f2aeded71a2e862830bf94b0",
+    "version": "0.1.46",
+    "sha256": "1ec066e2bba38890ac00deeca0ef9978bd9e15bd76732f32b92b3a5819c616ea",
     "mae": 2,
     "rms": 8,
-    "source": "b999482a8749ff25d7bc7cacc7e681507ea87a88bc694076dd84be927373acf7",
-    "commit": "184c30aa6030a6084258569a1903cdaf41381849"
+    "source": "f9786098945933b935b7e353d91d0ded044366bd7f2cd0f9da0c380e9930c8a0",
+    "commit": "2791b4fb6d5ad667e12194b2fecf80e7f5aed9ff"
   },
   "budget": {
     "vaultCalls": 18,
@@ -292,6 +292,12 @@
       "回访、交易、错过窗口和进度读取"
     ],
     [
+      "guild.js",
+      "松帆商会",
+      "轮换商单、报价、专精与账簿",
+      "跨日、精选、交割与投资"
+    ],
+    [
       "adventure.js",
       "交互与相机",
       "输入、目标、存档、旅拍和渲染调度",
@@ -299,23 +305,37 @@
     ]
   ],
   "release": {
-    "title": "潮痕与归灯",
+    "title": "松帆商会",
     "entry": "start=1",
     "cards": [
       {
-        "id": "shore",
+        "id": "guild",
         "files": [
-          "encounters.js",
-          "adventure.js",
+          "guild.js",
           "roam.js",
-          "voyage.js"
+          "voyage.js",
+          "village.js"
         ],
-        "source": "原有陆地、旅人鹿群骨架、天气与合批模型",
-        "site": "芦坡、浅湾、东岸与旧渡台",
-        "contact": "岸上可打捞，停步后可救幼鹿，三块刻石就地操作",
-        "response": "商旅随时间避雨换站，遇见写入手记，渡灯保留",
-        "cost": "十四至十六米显示，约十二次每秒更新，沿用材质",
-        "proof": "encounter-checks.py 双后端，九处固定机位与实景"
+        "source": "原有账本、资材、村落时钟与旅册",
+        "site": "松帆驿、渡口、食摊",
+        "contact": "签单后在目的地交货，提示随库存切换",
+        "response": "跨日锁价，可撤单，精选精准扣减，报酬一次结算",
+        "cost": "无新增场景对象和计时器",
+        "proof": "economy-checks.py 双后端经营循环、旧档与重载"
+      },
+      {
+        "id": "practice",
+        "files": [
+          "garden.js",
+          "angling.js",
+          "hearth.js"
+        ],
+        "source": "原有田畦、钓具与连续营业",
+        "site": "南北畦、岸边与小馆",
+        "contact": "原动作沿用原入口",
+        "response": "生产改良和营业工具的常驻效果",
+        "cost": "沿用原生长、收线和桌签逻辑",
+        "proof": "economy-checks.py 投资前后收获、沉漂和桌签"
       }
     ],
     "views": [
@@ -554,18 +574,20 @@
         "北门后可以直取星盘，也能绕到东西双泉。每处只能选取珠或补气。双珠出水会降低下次支路耗气。星盘优先入包，留三格才装得下全部收获。"
       ]
     ],
-    "encounters": {
-      "fawn": "芦坡 · 藤绳里的幼鹿",
-      "drift": "浅滩 · 写有姓名的漂流匣",
-      "trader": "东岸 · 行脚商栖蒲",
-      "light": "雨歇 · 石滩潮纹",
-      "ruin": "旧渡台 · 归灯重亮"
+    "economy": {
+      "market": "商会 · 三行商单",
+      "signed": "精选订单 · 备货和交付",
+      "license": "专精 · 查看阶段与工具",
+      "ledger": "账簿 · 货款与投入"
     },
     "reviewed": {
-      "encounters.js": "9cbee816d69739348c4d524e56d4abc5dc89cd6375424cf992fa5b174591bb7d",
-      "adventure.js": "b9fc5d60f67018d4653d04eddccb0d79fec2d3b5ced4bec4062fb6ac4825e6ef",
-      "roam.js": "5d9f603f18b6c8851ec539f6d2e9c469753dc3d336282744118af57ce27cbc90",
-      "voyage.js": "973fe73fe07faec0fea2c298541ecc874e0e25975c024f1acd125e3f953cee22"
+      "angling.js": "3e53aa17a2d2d61c6f1fa69c3341b3edf49720ddd8bb91afcf0118e36a9f5429",
+      "garden.js": "c2ffdf7447993a882efd0c7ab88eb4ab4c296f0a461ba612ff9097163c7163a3",
+      "guild.js": "4a2929a6902c59ade9e4a795d41481425916193cec9b4f21c6514016f5d6b9d5",
+      "hearth.js": "8b07b3524e2912255754bdfd5fa7833faf06bf8d0e6f767181061d2c9f51bbf7",
+      "roam.js": "1d26d8b6478e224e22ee1ee2e6d0b54e147d45b21aba701ea3425cbca202cd15",
+      "village.js": "60b3c3a2d9eb1c04b37c0e5ee6c1cddcf18a44053d399e23b064c9c9932a3a01",
+      "voyage.js": "bb4fb971447e2a2a83c2dbfe343992a1c975a75400f534c184e7f3afdafa6410"
     }
   }
 }
