@@ -120,13 +120,22 @@ def publish(q, md, phone, stats):
         cards.append(f'''<figure><a href="./?v={tag}&amp;play={n}"><img src="{path}" width="960" height="660" alt="{e(title)}"></a>
         <figcaption><small>0.1.{n}　</small><a href="./?v={tag}&amp;play={n}">{e(title)} ↗</a>
         <span>{e(hint)}</span><small><a href="{path}">进阶实景</a>　<a href="views/play-{n}-{tag}.webp">基础实景</a>　<a href="windvale-0.1.{n}.zip">本阶段单文件</a>　<a href="source-0.1.{n}.zip">源码</a></small></figcaption></figure>''')
+    moments=[('wing','侧风里的选择','看下环的风。存下 110 分换一次冲刺，或继续连穿。'),('dial','转动日、海、叶','逐柱推演下一手。走近石柱才能拨动指针。'),('grid','量出埋点','试着找一个从甲1 走两步、从丁1 走一步都能到的格子。'),('pal','小杏的口令','点头记短哨，竖耳记长哨。等它停下再按顺序回应。')]
+    trio=''.join(f'<figure><a href="views/trio-{key}-{tag}.webp"><img class="handheld trio" src="views/trio-{key}-{tag}.webp" width="393" height="852" alt="{name}"></a><figcaption>{name}<span>{hint}</span></figcaption></figure>' for key,name,hint in moments)
     shifts=[('run','冲刺时放线','命中、快提、控竿各亮一点。'),('pack','精选食材','背包星标按件计，存入仓箱也保留。'),('cook','两桌同时开火','点桌签切桌。小条看火候，底边看耐心。'),('menu','把果酱挂成招牌','下轮五桌里有两桌点它，记得留够库存。')]
     food=''.join(f'<figure><a href="views/table-{key}-{tag}.webp"><img class="handheld supper" src="views/table-{key}-{tag}.webp" width="393" height="852" alt="{name}"></a><figcaption>{name}<span>{hint}</span></figcaption></figure>' for key,name,hint in shifts)
     visits=[('ferry','渡口 · 清晨找汐生'),('rain','山雨 · 送货途中回棚避雨'),('market','午市 · 清梨和汐生到食摊'),('dinner','晚归 · 桌上开饭，檐下挂旗')]
     village=''.join(f'<figure><a href="views/village-{key}-{tag}.webp"><img src="views/village-{key}-{tag}.webp" width="960" height="660" alt="{title}"></a><figcaption>{title}</figcaption></figure>' for key,title in visits)
     fields=''.join(f'<figure><a href="views/field-{key}-{tag}.webp"><img class="handheld" src="views/field-{key}-{tag}.webp" width="393" height="852" alt="{name}"></a><figcaption>{name}</figcaption></figure>' for key,name in [('path','启程坡 · 靠近采集'),('lake','原地垂钓 · 抬竿看漂'),('bag','背包 · 选择鱼获加工')])
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="{start}">从启程坡出发 ↗</a><a href="#table">山海一席</a><a href="#village">松帆驿</a><a href="#roam">看竖屏实测</a><a href="#tour">十章玩法</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <nav><a href="{start}">从启程坡出发 ↗</a><a href="#trio">风痕寻迹</a><a href="#table">山海一席</a><a href="#village">松帆驿</a><a href="#roam">看竖屏实测</a><a href="#tour">十章玩法</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <h2 id="trio">风痕寻迹 · 飞行、星盘与小杏</h2>
+    <p>从启程坡出发。东侧的旗旁选「逐风技巧赛」，西北的残卷旁选「星盘解谜」。给草坡上的幼鹿喂两颗红果，同行时在开阔处靠近它选「小杏 · 训练」。手机点屏幕提示，键盘用 E 和 F。</p>
+    <section class="roam">{trio}</section>
+    <p>试试两趟不同的飞法。第一次沿金环飞，急弯前存分。第二次连续切入低处的青环，保留倍率追上一次的残影。漏环丢掉未存分，穿过至少六环才能结算。回到野外，掠地蓄满风可以平冲或拔高。</p>
+    <p>星盘的三个指针按 0、1、2 循环。格图每步只走一格，不能斜走。最少步数解开机关、不看提示、第一次就挖对，可得巧解印。三种宝石可卖，也可以给小杏做坠饰。训练三趟后，出发前可选认土帮忙推理、拾果备菜或迎风练翼。</p>
+    <nav><a href="./?v={tag}&amp;play=27">试飞 ↗</a><a href="./?v={tag}&amp;play=30">解星盘 ↗</a><a href="./?v={tag}&amp;play=32">找小杏 ↗</a><a href="windvale-{prev}.zip">回退 v{prev}</a></nav>
+    <p>四张图来自桌面 Chromium 软件 WebGPU，视口 393 × 852。测试从已收养小杏的存档开始，固定起点，用游戏输入飞行、推演、步行试挖与吹哨。手机帧率及发热要在实际设备上验证。</p>
     <h2 id="table">山海一席 · 从鱼竿到灶台</h2>
     <p>第一次试试两味小馆。采四颗红果，钓一条鱼，在背包里做两份果酱和一份鱼汤。点「指路 · 食摊」，到村口选「野炊 · 开摊」。已有进度时先看菜单，三桌里可能有两桌点汤。</p>
     <section class="roam">{food}</section>

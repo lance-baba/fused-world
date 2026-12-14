@@ -232,7 +232,7 @@ function move(dt){
   const x=s.x,z=s.z,prevY=s.y;
   const speed=flight?flight.speed:s.glide?s.airspeed:s.swimming?3.35:s.running?8.5:4.55;
   const travel=dt*speed*(s.glide?1:push);
-  let vx=sin(dir)*travel,vz=-cos(dir)*travel;
+  let vx=sin(dir)*travel+(flight?.drift||0)*dt,vz=-cos(dir)*travel;
   if(s.draft){vx=s.draft.px-x;vz=s.draft.pz-z}
   if(abs(x-ridgeX)<2.6&&abs(z-66)<12){
     const a=obstacle(false);
@@ -325,7 +325,7 @@ function move(dt){
     else if(s.tailwind>0&&s.glide){s.tailwind-=dt;s.vy=18}
     else if(cruising&&s.gust>0)s.vy=7.5;
     else if(cruising&&!lift){
-      const target=-1.56-5.4*s.dip+4.4*s.flare+.75*s.brake-.37*abs(s.roll);
+      const target=[-1.56,-1.21,-1.93][purse.trimWing]-5.4*s.dip+4.4*s.flare+.75*s.brake-.37*abs(s.roll);
       s.vy=mix(s.vy,target,1-exp(-dt*(s.vy>3?1.6:s.flare>.08?8:4.8)));
     }
     else if(!s.draft)s.vy=clamp(s.vy+dt*((s.glide?-7:-17.2)+lift*36),s.glide?-1.64:-28,s.glide?10:24);

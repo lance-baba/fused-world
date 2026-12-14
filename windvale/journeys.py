@@ -402,6 +402,163 @@ def free_views(d,record):
     picture('bag')
     d.locator('#close').tap()
 
+def dial_logic():
+    # Compare the hint solver to an independent enumeration of the 27
+    # possible move counts, including states reached by a wrong turn.
+    subprocess.run(['node','-'],input=r"""const fs=require('node:fs'),assert=require('node:assert');
+let v=fs.readFileSync('valley.js','utf8'),c=fs.readFileSync('cache.js','utf8');
+let [chart,solve,id]=new Function('field','floor',v.substring(v.indexOf('function sequence'),v.indexOf('\n}',v.indexOf('function sequence'))+2)+c.substring(c.indexOf("field('folios'"),c.indexOf("let orrery"))+";return [chartPuzzle,solveDial,cipherValue]")(()=>{},Math.floor);
+const digits=n=>[n/9|0,n/3%3|0,n%3];
+const cells=new Set();
+for(let j=0;j<16;j++){const x=j%4,z=j>>2;cells.add([x+z,3-x+z].join(','))}
+assert.equal(cells.size,16);
+for(let i=0;i<3;i++){
+ let a=chart(i);
+ for(let s=0;s<27;s++){
+  const from=digits(s),dist=new Map();
+  for(let j=0;j<27;j++){
+   const t=digits(j);let state=from,steps=0;
+   for(let k=0;k<3;k++)for(let n=0;n<t[k];n++){state=a.apply(state,k);steps++}
+   dist.set(id(state),steps)
+  }
+  assert.equal(dist.size,27);
+  for(let j=0;j<27;j++){
+   const target=digits(j);
+   const path=solve({...a,target},from);
+   assert.deepEqual(path.reduce(a.apply,from),target);
+   assert.equal(path.length,dist.get(id(target)));
+  }
+ }
+}
+for(let n=0;n<3000;n++){
+ const a=chart(n);assert.equal(JSON.stringify(a),JSON.stringify(chart(n)));
+ assert.ok(a.cell<16&&a.cell>=0);
+ assert.ok(solve(a,a.start).length>=(a.kind===2?4:3));
+}
+console.log('PASS 2187 start/target combinations on three matrices, 3000 rolls, 16 distances');
+""",text=True,cwd=here,check=True)
+
+def trio(d,ready,record,errors):
+    original=d.viewport_size
+    d.set_viewport_size({'width':393,'height':852})
+    def snap(key):
+        if not record and '--proof' not in sys.argv:return
+        assert d.evaluate('document.body.scrollWidth<=innerWidth')
+        dest=root/'views'/f'trio-{key}-{release.replace(".","")}.webp'
+        subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','92',str(dest)],check=True,input=d.screenshot())
+    def load(save):
+        d.evaluate("v=>localStorage.setItem('windvale-voyage',JSON.stringify(v))",save)
+        d.reload();ready()
+    def play(code):
+        d.evaluate(run,advanced_helpers+r"""
+        const wind=(i,blue=false,bank=false,leak=false)=>{
+          const a=trip();
+          for(const [j,v] of a.gates.entries()){
+            const q=blue&&j<3?a.risky[j]:v;
+            for(let n=0;n<220&&!a.result&&s.z>q.z;n++){
+              wv.steer(leak&&j===2?1:Math.max(-1,Math.min(1,(q.x-s.x)*1.7/Math.max(2,s.z-q.z))));tick(1/90)
+            }
+            if(j===0&&bank){ok(a.pending,'pot');alt();ok(a.banked&&!a.pending,'bank');act()}
+            if(j===2&&leak)ok(a.passed===2&&a.banked&&!a.pending&&!a.result,'lost only pot');
+          }
+          wv.steer(0);
+          ok(a.result&&p['style'+i]&&p['shadow'+i].length>30&&!p['best'+i],'record '+a.result);
+        };
+        const nums=t=>t.match(/[012]/g).map(Number);
+        const rotate=()=>{
+          while(!$('goal').textContent.includes('测距')){
+            const a=nums($('bite').textContent).slice(0,3),b=nums($('goal').textContent);
+            alt();
+            const moves=[...$('entries').querySelectorAll('button')].filter(v=>v.textContent.startsWith('指向'));
+            const diff=moves.map(v=>nums(v.textContent).map((n,i)=>n-a[i]));
+            let best=10,step;
+            for(let n=1;n<27;n++){
+              const t=[n%3,Math.floor(n/3)%3,Math.floor(n/9)],cost=t[0]+t[1]+t[2];
+              if(cost<best&&a.every((v,k)=>(v+t.reduce((s,j,h)=>s+j*diff[h][k],12))%3===b[k])){
+                step=t.findIndex(Boolean);best=cost;
+              }
+            }
+            ok(best<10&&p.turns<10,'unsolvable');moves[step].click();go(trip().pillars[step],.85);act();
+          }
+        };
+        const dig=(wrong=false)=>{
+          const [,a,,b]=$('bite').textContent.match(/\d+/g).map(Number),x=(a-b+3)/2;
+          const j=(x+(a-x)*4+ +wrong)%16;
+          alt();const grid=document.querySelectorAll('.sandGrid button');
+          ok(grid.length===16,'grid');grid[j].click();
+          ok(trip().chart,'pin only');go(trip().cells[j],.72);act();
+        };
+        """+code)
+        assert not errors,errors
+    load(dict(schema=1,wood=12,coins=0))
+    play("""
+      at(-4.6,45.5);interact('星盘解谜');rotate();dig();
+      ok(trip()?.chart&&!p.folios&&!p.coins&&!p.clean&&!p.gem0,'full pack');
+      open(1);press('卖出 香杉木');leave();act();ok(!trip()&&p.folios===1&&p.gem0,'retry full');
+    """)
+    load(dict(schema=1,bond=3,along=1,coins=0))
+    play("open(0);press('逐风 · 晴岬');tick(1.51);wv.traveller.pose(s,1);frame(.03)")
+    snap('wing')
+    play("""
+      wv.jump();wind(0);ok(p.lines0===5&&p.coins===18,'core');
+      wv.jump();wind(0,true);ok(p.lines0===7&&p.coins===27,'risk '+trip().result);
+      wv.jump();wind(0,false,true,true);ok(p.coins===27,'no repeat');
+      open(0);press('逐风 · 青岚');wind(1);ok(p.lines1===5,'slalom');
+      open(0);press('短翼');ok(p.trimWing===2,'wing');
+      at(0,52);wv.jump();wv.jump();s.y+=1.65;tick(1.34);alt();ok(s.jet>1&&!s.windBank,'dash');
+      at(0,52);open(3);press('星盘 ·');wv.orbit(0,.41);wv.traveller.pose(s,1);frame(.05)
+    """)
+    snap('dial')
+    play("rotate();alt()")
+    snap('grid')
+    d.reload();ready()
+    play("""
+      open(3);press('续解');dig();ok(p.clean===1,'resume');
+      for(let j=0;j<2;j++){press('星盘 ·');rotate();dig()}
+      ok(p.folios===3&&p.clean===7&&p.coins===141,'three seals');
+      press('星盘 ·');alt();press('提示一步');leave();
+      go(trip().pillars[1]);act();alt();press('撤回');leave();tick(.02);rotate();dig(true);
+      ok(p.clue&&p.tries&&p.folios===3,'hint and miss');dig();
+      ok(p.folios===4&&p.coins===153,'assisted');
+      at(0,31);frame(.06);at(-4,54);frame(.06);tick(.12);interact('小杏 · 训练');
+      tick(1.23);wv.traveller.pose(s,1);frame(.03);
+    """)
+    snap('pal')
+    play("""
+      const nod=$('bite').textContent.includes('点头');tick(.81);
+      nod?alt():act();
+      for(let i=0;i<3;i++){
+        if(i){at(0,31);frame(.05);at(-4,54);frame(.06);open(5);press('默契训练')}
+        for(let j=0;j<3;j++){
+          const seq=[];
+          for(let k=0;k<120&&$('extra').hidden;k++){
+            tick(.07);
+            const t=$('bite').textContent.match(/第 ([0-9]) 拍 · (.+)/);
+            if(t)seq[+t[1]-1]=t[2];
+          }
+          ok(seq.length===Math.min(4,1+j+Math.floor(i/2)),'hear '+seq+' '+$('bite').textContent);
+          for(const v of seq)v==='点头'?act():alt();
+          const a=trip().path[j];ok(trip().scent===a,'lead');go(a,.72);tick(4.6);act();
+        }
+        ok(p.lessons===i+1,'lesson '+i+' '+$('bite').textContent);
+      }
+      ok(p.flawless===2&&p.bond===5&&p.talent===1&&p.truffle>=3,'growth');
+      press('镶嵌日珀');ok(p.gem0===1,'gem');
+      open(3);press('星盘 ·');go(trip().pillars[1]);act();alt();press('撤回');leave();
+      ok(!p.turns&&p.rewound,'free undo');act();alt();press('撤回');leave();
+      ok(p.turns===1,'once');rotate();alt();ok($('entries').textContent.includes('列线索'),'column');
+      leave();dig();ok(!p.rewound,'reset');
+      open(5);press('拾果');press('镶嵌叶玉');at(1.24,49.6);interact('采集');
+      ok(p.berry===3&&p.q_berry===1&&!p.gem2,'berry');
+      open(5);press('迎风');press('镶嵌海萤石');
+      at(0,52);wv.jump();wv.jump();s.y+=1.65;tick(.56);alt();ok(s.jet>1.8,'long dash');
+    """)
+    d.reload();ready()
+    play("ok(p.charms===7&&p.talent===3&&p.lessons===3&&p.clean===7&&p.lines0===7,'save')")
+    d.evaluate("localStorage.removeItem('windvale-voyage')")
+    d.set_viewport_size(original);d.reload();ready()
+    print('PASS wind, dials, buried grid, calls and training',flush=True)
+
 def supper(d,ready,record,errors):
     # Midgame plot, raw supplies only. No coins, recipes, trophies or upgrades.
     def load(save):
@@ -687,6 +844,9 @@ def verify(d,base,n,gl,record):
         assert d.evaluate('wv.save.mask===3')
         assert '0.1.'+str(n) in d.title()
     ready()
+    if n>=41:
+        trio(d,ready,record,errors)
+        if '--trio' in sys.argv:return
     if n>=40:
         supper(d,ready,record,errors)
         if '--supper' in sys.argv:return
@@ -816,6 +976,7 @@ with tempfile.TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),p
     Thread(target=server.serve_forever,daemon=True).start()
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=flags)
     history='--archive' in sys.argv
+    if not history:dial_logic()
     for n in (range(27,latest) if history else [latest]):
         name='windvale-0.1.'+str(n)
         with zipfile.ZipFile(root/(name+'.zip')) as z:

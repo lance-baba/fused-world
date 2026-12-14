@@ -1,7 +1,7 @@
 """Windvale only. Build into docs/windvale without rebuilding the parent release."""
 import re,lzma,gzip,base64,json,subprocess,shutil,tempfile,sys,os,zipfile,io
 from pathlib import Path
-import guard, pages, hashlib
+import guard, hashlib
 
 here=Path(__file__).resolve().parent
 base=here.parent
@@ -14,7 +14,8 @@ bank=here/'bank.json'
 moduleNames=[row[0] for row in q['modules']]
 guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module names')
 compressed=engine+[here/f for f in moduleNames+['bank.json','check.py','capture.py','reference.py',
-    'measure.py','phone.html','STANDARD.md','timing.py','shell.html','journeys.py']]
+    'measure.py','phone.html','STANDARD.md','timing.py','shell.html','journeys.py','vendor.py',
+    'pages.py','README.md','performance.json','passes.json']]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 packed=here/'sources.xz'
 if packed.exists() and any(not p.exists() for p in compressed):
     sources=json.loads(lzma.decompress(packed.read_bytes()))
@@ -22,6 +23,7 @@ if packed.exists() and any(not p.exists() for p in compressed):
         if not path.exists():
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_text(sources[str(path.relative_to(base))])
+import pages
 local=guard.manifest(here,q)
 checking='--check' in sys.argv or '--public' in sys.argv
 def compute_roots(path,index):
@@ -266,9 +268,11 @@ guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
 files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','vendor.py','journeys.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
                                    'shell.html','README.md','check.py','capture.py','reference.py','measure.py','phone.html','performance.json','passes.json')]
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
-offline=archive([(f'windvale-{version}.html',html),('README.md',readme)])
+guide=readme.split(b'## v0.1.40 ')[0]+('## 游玩'+readme.decode().split('## 游玩',1)[1].split('## 开发',1)[0]).encode()
+offline=archive([(f'windvale-{version}.html',html),('README.md',guide)])
 bundleData=json.dumps({str(p.relative_to(base)):p.read_text() for p in compressed},ensure_ascii=False,separators=(',',':'))
 source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed]+[
+    ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 与 libdeflate 1.23。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。\n').encode()),
     ('windvale/sources.xz',lzma.compress(bundleData.encode(),filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':256}]))])
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')

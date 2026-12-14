@@ -50,11 +50,12 @@ function populate(){
 }
 function pickPatch(a){
   if(purse.regrow[a.id]||distanceTo(a)>2.2||abs(s.y-a.y)>2.1)return;
-  const n=yieldSize();
+  const fruit=a.kind==='berry'&&palGift(2),star=fruit&&charm(2);
+  const n=min(packLimit()-packLoad(),yieldSize()+(fruit?1:0));
   if(!n)return message('背包已满 · 点背包寄售');
-  if(!exchange({[a.kind]:n},{regrow:{...purse.regrow,[a.id]:a.kind==='sand'?120:75}}))return;
+  if(!exchange({[a.kind]:n},{...(star?{q_berry:prime('berry')+1}:{}),regrow:{...purse.regrow,[a.id]:a.kind==='sand'?120:75}}))return;
   if(a.mesh)a.mesh.visible=false;
-  sound.cue('stone');message(items[a.kind].name+' ×'+n+'　·　'+packLoad()+'/'+packLimit());
+  sound.cue('stone');message((star?'★ ':'')+items[a.kind].name+' ×'+n+'　·　'+packLoad()+'/'+packLimit());
 }
 function fieldMarker(tag){
   const g=batch();
@@ -91,7 +92,7 @@ const visiblePatches=[];
 events.push({
   step(dt){
     lastBeat+=dt;
-    if(trip?.id===hunting&&distanceTo(trip.points[0])>29){stopTrip();message('已离开石阵')}
+    if(trip?.id===hunting&&distanceTo((trip.pillars||trip.points)[0])>29){stopTrip();message('已离开石阵')}
     if(trip?.id===racing&&trip.result&&!s.air)stopTrip();
     if(lastBeat<1)return;
     lastBeat--;
@@ -181,7 +182,8 @@ function approach(){
   if(nearAt(windGate,2.1))options.push([['架梁 · 2 木','点亮 · 1 砂 6 币','乘风过湖'][purse.spire],()=>siteTrip(true).act()]);
   if(pal?.mesh.visible&&distanceTo(pal)<2.6&&pal.mode!=='flee'&&!s.running){
     if(purse.bond<3)options.push([purse.bond?'喂小杏':'轻抚小杏',()=>meetPal(true).act()]);
-    else options.push([purse.along?'小杏 · 回家':'小杏 · 同行',()=>{exchange({},{along:1-purse.along});message(purse.along?'小杏跟上了':'小杏回家了')}]);
+    else if(purse.along)options.push(['小杏 · 训练',()=>travel(()=>followScent(true))]);
+    else options.push(['小杏 · 同行',()=>{exchange({},{along:1});message('小杏跟上了')}]);
   }
   const {guest,meal}=serviceOrder();
   if(nearAt(guest,2.7)&&purse[meal])options.push(['交付'+items[meal].name,()=>delivery(true).act()]);
@@ -196,8 +198,8 @@ function approach(){
     }]);
   }
   if(nearAt(plot,4.75))options.push([purse.cabin?'打理小院':'勘察地基',()=>showBook(villageHome)]);
-  if(nearAt(scrollSite,2.25))options.push(['读残卷',()=>travel(()=>seekGem(chartFor(purse.maps),true))]);
-  for(const [j,a] of walkFlags.entries())if(nearAt(a,2.05))options.push(['试飞 · '+circuits[j].name,()=>travel(()=>startCircuit(j,true))]);
+  if(nearAt(scrollSite,2.25))options.push(['读残卷',()=>travel(()=>seekGem(chartFor(purse.maps),true))],['星盘解谜',()=>travel(()=>starHunt(true))]);
+  for(const [j,a] of walkFlags.entries())if(nearAt(a,2.05))options.push(['试飞 · '+circuits[j].name,()=>travel(()=>startCircuit(j,true))],['逐风技巧赛',()=>travel(()=>startCircuit(j,true,true))]);
   if(nearAt(ferry,2.25))options.unshift(['出航 · 迷雾岛',()=>travel(()=>landfall(false,true))],['浓雾 · 双倍运费',()=>travel(()=>landfall(true,true))]);
   localActions(nearAt,options);
   const node=localPatch();
@@ -231,7 +233,10 @@ function fieldHud(){
   }
   if(s.glide&&!s.draft&&s.windBank>0){
     label('goal','掠风 '+floor(100*s.windBank)+'% · '+Math.round(s.airspeed*3.6)+' km/h');
-    if(s.windBank>=1){label('action','借风拔高');el('action').hidden=false}
+    if(s.windBank>=1){
+      label('action','借风拔高');el('action').hidden=false;
+      fieldSecondary='借风平冲';label('extra',fieldSecondary);el('extra').hidden=false;
+    }
   }
   const list=approach();
   if(el('action').hidden&&list.length){
@@ -244,6 +249,9 @@ function fieldHud(){
 function useField(second){
   const name=second?fieldSecondary:fieldPrimary;
   if(!name||paused)return false;
+  if(name==='借风平冲'&&!trip&&s.glide&&s.windBank>=1){
+    s.windBank=0;s.jet=charm(3)?1.85:1.25;s.airspeed=max(18,s.airspeed);ringBell(1);hud();return true;
+  }
   if(trip){
     const alt=trip.alt?.();
     if(alt&&alt[0]===name){alt[1]();if(!paused)hud();return true}

@@ -1,8 +1,31 @@
-# 风铃群岛 Windvale · v0.1.40
+# 风铃群岛 Windvale · v0.1.41
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0140) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0140.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.40.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.40.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0141) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0141.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.41.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.41.zip)
 
-## 山海一席
+## 风痕寻迹
+
+[四张竖屏实景](https://lance-baba.github.io/fused-world/windvale/compare-0141.html#trio) · [回退 v0.1.40](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.40.zip)
+
+### 两条线，三枚飞行标记
+
+启程坡东侧旗旁选「逐风技巧赛」。箭头预告现在和下一环的吹向。穿金环拿 60 分，青环拿 110，命中环心再加 50。每连穿一环，下次多加两成。副操作把分存下，清掉倍率，换一次冲刺，最多存一发。主操作释放。漏环只丢未存分。至少穿六环，终点自动存分，十秒内每快一秒多 75 分。两条路线各有完赛、三青、四心标记，每枚首获 9 币。计时和得分分开追踪最佳残影。
+
+在追风者旅记换翼。完赛解锁长翼，转向慢、滑得远。拿三青或四心解锁短翼，急转快、掉高多。自由飞行贴地蓄风，按主操作拔高，副操作平冲。翼型和小杏的本领不改比赛成绩。
+
+### 两段距离，一处埋点
+
+残卷旁选「星盘解谜」。推演页显示每次转动后的盘面，必须走到石柱前才能转。副操作可推演、撤回或请求提示。解开后，按两个地标到埋点的横竖总步数推理，点格标路，到场试挖。挖错会留下记号并指示方向。刷新后在旅记选「续解」。三种联动规则轮换，每卷重排初态和落点。一次挖对、不看提示且步数最少可得巧解印，每种印首次多 20 币。
+
+### 和小杏学会彼此的暗号
+
+在草坡慢走接近小杏，轻抚后喂两颗红果。同行时靠近选「小杏 · 训练」。点头记短哨、竖耳记长哨，等小杏做完再依序回应。吹错只重听这一组。跟上它，在足迹处停留到它闻完。每趟三处，拿松露，全对再得 6 币。熟练后最长四拍。
+
+前三趟各学一项本领。到森林伙伴旅记选择同行时生效的一项，把对应宝石从背包镶上可永久强化。认土提示埋点所在列，日珀让每卷第一次撤回不计步。拾果增加一颗红果，叶玉让其中一颗成为精选。迎风加快掠地蓄风，海萤石把平冲从 1.25 秒延长到 1.85 秒。
+
+解压单文件包，在该目录执行 `python3 -m http.server 8000 --bind 127.0.0.1`，浏览器打开 http://127.0.0.1:8000/windvale-0.1.41.html 。手机可直接访问上方 HTTPS 入口。
+
+## v0.1.40 山海一席
+
 
 [查看手机比例实景与实测方法](https://lance-baba.github.io/fused-world/windvale/compare-0140.html#table) · [v0.1.39 游戏回退包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.39.zip) · [上一版源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.39.zip)
 
@@ -100,6 +123,7 @@ python3 windvale/journeys.py --depth 运行十章进阶回归。默认双后端�
 | 下潜或上浮 | 深水中点下潜或上浮 | 空格 |
 | 继续下沉 | 按住深潜 | 按住 Shift |
 | 跳跃、展开或收起风筝翼 | 点跳跃，空中再点 | 空格，空中再按 |
+| 玩法主操作、副操作 | 点屏幕对应提示 | E、F |
 | 敲铃、交谈、乘风起飞 | 靠近后点互动按钮 | E |
 | 定格旅拍 | 设置 → 定格旅拍 | P，Esc 返回 |
 | 地图及目标 | 右上地图或左上进度 | M，Esc 返回 |
@@ -122,7 +146,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.40.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.41.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

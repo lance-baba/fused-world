@@ -156,6 +156,7 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     deer.mode=alarm?'flee':follow?'follow':watch?'watch':shelter?'shelter':returning?'return':'graze';
     const seek=follow||(!watch&&(shelter?gap>.8:returning));
     let wish=alarm?escape:seek?Math.atan2(dest.x-x,z-dest.z):face;
+    if(dam===deer&&!alarm)wish=away+PI;
     let target=alarm?4.96:seek?(follow?min(4.8,gap*.98):1.23):0;
     deer.escape=escape;
     const turn=angle=>Math.atan2(sin(angle-face),cos(angle-face));
@@ -187,6 +188,8 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     head.rotation.x=-.22*rain+1.27*grazing+.075*sin(t*4.5+offset);
     head.rotation.y=deer.mode==='watch'?clamp(turn(away+PI),-.97,.97):.184*sin(t*1.7+offset);
     ears.forEach((e,i)=>{e.rotation.z=(i?1:-1)*(-.87+.44*rain+.37*max(0,cos(t*4+i+offset))**14)});
+    if(deer.signal===1)head.rotation.x-=.34+.32*cos(9*t);
+    if(deer.signal===2)ears.forEach((e,i)=>e.rotation.z=(i?1:-1)*(-.13+.09*sin(13*t)));
     tail.rotation.x=.35*sin(t*3+offset)+.73*moving;
     for(const {hip,shin,foot,end,side} of legs){
       const phase=(cycle+(side===1?.5:0)+(end===1?(speed>2?.18:.5):0))%1;
