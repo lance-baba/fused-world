@@ -11,6 +11,7 @@ prev=ref['version']
 ver=q['version']
 tag=ver.replace('.','')
 views=q['release'].get('panels',{})
+coast=q['release'].get('encounters',{})
 stamp=here/'__pycache__/verified.json'
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -55,9 +56,12 @@ def plan():
         if sha(archive)!=ref['source']:raise ValueError('reference source digest')
         with zipfile.ZipFile(archive) as z:
             old=guard.sources(z.read('windvale/sources.xz'))
-            old.update({n:z.read(n).decode() for n in z.namelist() if n!='windvale/sources.xz'})
+            old.update({n:z.read(n).decode() for n in z.namelist() if n not in old and n!='windvale/sources.xz'})
         base=json.loads(old['windvale/quality.json'])
-        if base['version']!=prev or any(base[k]!=q[k] for k in ('budget','modules','frozen','standard')):raise ValueError('manifest')
+        if base['version']!=prev or any(base[k]!=q[k] for k in ('budget','frozen','standard')):raise ValueError('manifest')
+        modules=q['modules']
+        if coast:modules=[m for m in modules if m[0]!='encounters.js'] if all(m[0]!='encounters.js' for m in base['modules']) else modules
+        if modules!=base['modules']:raise ValueError('module order')
         if not (root/'.git').exists():raise ValueError('no repository')
         commit=ref['commit']
         def git(*args):
@@ -70,21 +74,26 @@ def plan():
         dirty.update(git('ls-files','--others','--exclude-standard','--','windvale'))
         oldPacks=sorted(dirty.intersection(history))
         files={row[0] for row in q['modules']}|{'shell.html'}
-        a={k:old['windvale/'+k] for k in files}
+        a={k:old.get('windvale/'+k,'') for k in files}
         b={k:(here/k).read_text() for k in files}
         changed={k for k in files if a[k]!=b[k]}
         # Only the packaging, presentation and runner changed in the migration.
-        tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py'}
+        tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','encounter-checks.py'}
         unknown=dirty-set(history)-{'windvale/'+k for k in files|tools}
         if unknown:raise ValueError('shared or unknown '+str(sorted(unknown)))
         for path in ('windvale/r170.min','src/sound.js','windvale/bank.json'):
             if old[path]!=(root/path).read_text():raise ValueError(path)
         def emitter(code):
             part=code.split('def compute_roots(')[1].split('readme=(here/')[0]
-            return part.replace("zipfile.ZIP_STORED if name.endswith('.xz') else zipfile.ZIP_DEFLATED", "zipfile.ZIP_DEFLATED")
+            return re.sub(r'^def archive\(files\):\n(?:[ \t][^\n]*\n)+','',part,flags=re.M)
         if emitter(old['windvale/build.py'])!=emitter((here/'build.py').read_text()):raise ValueError('emitter')
         scope=select(changed,a,b)
-        if not views or '--full' in sys.argv:scope='full'
+        reviewed=q['release'].get('reviewed',{})
+        if coast:
+            allowed={'encounters.js','adventure.js','roam.js','voyage.js'}
+            intact=changed<=allowed and all(sha(here/k)==reviewed.get(k) for k in changed)
+            scope='coast' if intact else 'full'
+        if not (views or coast) or '--full' in sys.argv:scope='full'
         return scope,sorted(changed),oldPacks
     except (OSError,KeyError,IndexError,ValueError,subprocess.CalledProcessError,lzma.LZMAError,zipfile.BadZipFile) as e:
         return 'full',[str(e)],oldPacks
@@ -92,6 +101,7 @@ def plan():
 def signature():
     files=['index.html',f'compare-{tag}.html','standard.html',f'source-{ver}.zip',f'windvale-{ver}.zip']
     files+=[f'views/ui-{key}-{tag}.webp' for key in views]
+    files+=[f'views/coast-{key}-{tag}.webp' for key in coast]
     return {f:sha(out/f) for f in files}
 def require_pass():
     result=json.loads(stamp.read_text())
@@ -103,7 +113,7 @@ def main(dry=False):
     start=time.monotonic()
     scope,changed,history=plan()
     print('Scope',scope,changed,'| history',history or 'unchanged',flush=True)
-    tasks=[]
+    tasks=['encounter-checks.py'] if coast else []
     if history or '--full' in sys.argv:tasks.append('journeys.py --archive')
     if scope=='full':tasks+=['check.py','reference.py --edges --motion']
     else:tasks+=['reference.py']

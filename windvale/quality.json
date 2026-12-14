@@ -1,13 +1,13 @@
 {
-  "version": "0.1.45",
+  "version": "0.1.46",
   "standard": 1,
   "reference": {
-    "version": "0.1.44",
-    "sha256": "ad47d637a127c8c0bd43a1c26c6b2b2de684a30c142dd2bbf1d70be097a9d479",
+    "version": "0.1.45",
+    "sha256": "d8bd68687fc1b15f8df75b733b8ece9f2910dde9f2aeded71a2e862830bf94b0",
     "mae": 2,
     "rms": 8,
-    "source": "45c5137159cef672f3c699b7f862a88377b9b80781eec59e25d8f01421a57ec2",
-    "commit": "26a0f22240e0c1aea484d189867d0f38387726fa"
+    "source": "b999482a8749ff25d7bc7cacc7e681507ea87a88bc694076dd84be927373acf7",
+    "commit": "184c30aa6030a6084258569a1903cdaf41381849"
   },
   "budget": {
     "vaultCalls": 18,
@@ -286,6 +286,12 @@
       "居民来回、避雨、回礼、共餐与旧档恢复"
     ],
     [
+      "encounters.js",
+      "沿岸偶遇",
+      "湿度、昼夜、旅商路线与旧渡台",
+      "回访、交易、错过窗口和进度读取"
+    ],
+    [
       "adventure.js",
       "交互与相机",
       "输入、目标、存档、旅拍和渲染调度",
@@ -293,35 +299,23 @@
     ]
   ],
   "release": {
-    "title": "行旅图册",
+    "title": "潮痕与归灯",
     "entry": "start=1",
     "cards": [
       {
-        "id": "atlas",
+        "id": "shore",
         "files": [
-          "shell.html",
+          "encounters.js",
           "adventure.js",
+          "roam.js",
           "voyage.js"
         ],
-        "source": "风铃罗盘与手绘地形",
-        "site": "图册、任务、设置与探索画面",
-        "contact": "两处常驻入口，触屏与键盘使用同套导航",
-        "response": "跟踪可取消，菜单滚动与场景触控分离",
-        "cost": "沿用地图位图与文字，无新增场景绘制",
-        "proof": "verify.py 地图、任务、读档、键盘与横竖屏"
-      },
-      {
-        "id": "ledger",
-        "files": [
-          "parcel.js",
-          "companion.js"
-        ],
-        "source": "风车村与森林伙伴",
-        "site": "集市与小杏",
-        "contact": "余额、容量、亲密度与本领",
-        "response": "寄售与强化保存页签，锁定项目标出解锁条件",
-        "cost": "复用物品与伙伴图形",
-        "proof": "verify.py 交易、协同、培养和存档"
+        "source": "原有陆地、旅人鹿群骨架、天气与合批模型",
+        "site": "芦坡、浅湾、东岸与旧渡台",
+        "contact": "岸上可打捞，停步后可救幼鹿，三块刻石就地操作",
+        "response": "商旅随时间避雨换站，遇见写入手记，渡灯保留",
+        "cost": "十四至十六米显示，约十二次每秒更新，沿用材质",
+        "proof": "encounter-checks.py 双后端，九处固定机位与实景"
       }
     ],
     "views": [
@@ -560,22 +554,18 @@
         "北门后可以直取星盘，也能绕到东西双泉。每处只能选取珠或补气。双珠出水会降低下次支路耗气。星盘优先入包，留三格才装得下全部收获。"
       ]
     ],
-    "panels": {
-      "hud": "启程坡 · 两个常驻入口",
-      "atlas": "地形 · 风铃塔与路标",
-      "tasks": "任务 · 风铃之旅",
-      "journal": "旅记 · 十个玩法入口",
-      "pack": "背包 · 物品与行装",
-      "market": "集市 · 买入与寄售",
-      "pal": "小杏 · 同行与本领",
-      "settings": "设置 · 画面与后端"
+    "encounters": {
+      "fawn": "芦坡 · 藤绳里的幼鹿",
+      "drift": "浅滩 · 写有姓名的漂流匣",
+      "trader": "东岸 · 行脚商栖蒲",
+      "light": "雨歇 · 石滩潮纹",
+      "ruin": "旧渡台 · 归灯重亮"
     },
     "reviewed": {
-      "adventure.js": "4dcaa8b410734304ae8e8a5ee9b8587412ca1248b8b26a2e0b10128befac8608",
-      "companion.js": "2a55ee002fe6c2b6e11971b8221e976359e5f7c3811bdb38c4d726fe4662df49",
-      "parcel.js": "e1947026d54a0d53c7543515a58adc12e60fae76a0610dd37df78f704e601fdc",
-      "shell.html": "f9ac5a5f731f00a76395fd9b7f88968a7cba89319c22dd8179f8e493f7ee28f2",
-      "voyage.js": "659512cb0c585b9314cb3599c8576910d791df56c1d8474980664cfbc69aa299"
+      "encounters.js": "9cbee816d69739348c4d524e56d4abc5dc89cd6375424cf992fa5b174591bb7d",
+      "adventure.js": "b9fc5d60f67018d4653d04eddccb0d79fec2d3b5ced4bec4062fb6ac4825e6ef",
+      "roam.js": "5d9f603f18b6c8851ec539f6d2e9c469753dc3d336282744118af57ce27cbc90",
+      "voyage.js": "973fe73fe07faec0fea2c298541ecc874e0e25975c024f1acd125e3f953cee22"
     }
   }
 }

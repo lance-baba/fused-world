@@ -11,14 +11,15 @@ q=json.loads((here/'quality.json').read_text())
 version=q['version']
 panels=q['release'].get('panels')
 motion=q['release'].get('motion')
-metrics=[] if panels or motion else ['performance.json','passes.json']
+coast=q['release'].get('encounters')
+metrics=[] if panels or motion or coast else ['performance.json','passes.json']
 # Share the XZ dictionary across modules. Only restore known missing files.
 bank=here/'bank.json'
 moduleNames=[row[0] for row in q['modules']]
 guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module names')
 compressed=engine+[here/f for f in moduleNames+['bank.json','check.py','capture.py','reference.py',
     'measure.py','phone.html','STANDARD.md','timing.py','shell.html','journeys.py','vendor.py',
-    'pages.py','README.md','verify.py']+metrics]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
+    'pages.py','README.md','verify.py','encounter-checks.py','build.py','guard.py','quality.json']+metrics]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 packed=here/'sources.xz'
 if packed.exists() and any(not p.exists() for p in compressed):
     sources=guard.sources(packed.read_bytes())
@@ -186,7 +187,22 @@ def archive(files):
     with zipfile.ZipFile(stream,'w') as z:
         for name,data in files:
             zi=zipfile.ZipInfo(name,(2026,12,12,0,0,0))
-            z.writestr(zi,data,compress_type=zipfile.ZIP_STORED if name.endswith('.xz') else zipfile.ZIP_DEFLATED,compresslevel=8)
+            if name.endswith('.html'):
+                # Write the same standard ZIP DEFLATE entry with libdeflate.
+                compressed=release_gzip(data)[10:-8]
+                zi.compress_type=zipfile.ZIP_DEFLATED
+                zi.file_size=len(data)
+                zi.compress_size=len(compressed)
+                zi.CRC=zipfile.crc32(data)
+                zi.header_offset=stream.tell()
+                stream.write(zi.FileHeader(False))
+                stream.write(compressed)
+                z.filelist.append(zi)
+                z.NameToInfo[name]=zi
+                z.start_dir=stream.tell()
+            else:
+                method=zipfile.ZIP_STORED if name.endswith('.xz') else zipfile.ZIP_DEFLATED
+                z.writestr(zi,data,compress_type=method,compresslevel=8)
     return stream.getvalue()
 if '--gpu' in sys.argv:compile_gpu()
 def pack(bank):
@@ -275,8 +291,20 @@ guide=readme.split('## 开发'.encode(),1)[0]
 offline=archive([(f'windvale-{version}.html',html),('README.md',guide)])
 bundleData='\0'.join(part for p in compressed for part in (str(p.relative_to(base)),p.read_text()))
 guard.require(bundleData.count('\0')==2*len(compressed)-1,'NUL in source bundle')
-source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed and p.name!='quality.json']+[
-    ('windvale/quality.json',json.dumps(q,ensure_ascii=False,indent=0).encode()),
+# The package entry extracts only the build metadata. The normal build
+# expands the rest using its registered file list.
+bootstrap=b"""import lzma, runpy
+from pathlib import Path
+
+here=Path(__file__).resolve().parent
+parts=lzma.decompress((here/'sources.xz').read_bytes()).decode().split('\\0')
+sources=dict(zip(parts[::2],parts[1::2],strict=True))
+for name in ('guard.py','quality.json','build.py'):
+    (here/name).write_text(sources['windvale/'+name])
+runpy.run_path(str(here/'build.py'),run_name='__main__')
+"""
+source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed]+[
+    ('windvale/build.py',bootstrap),
     ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 与 libdeflate 1.23。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。\n').encode()),
     ('windvale/sources.xz',lzma.compress(bundleData.encode(),filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':240,'depth':190}]))])
 for key,data in [('html',html),('offline',offline),('source',source)]:
@@ -296,7 +324,7 @@ if motion and '--public' in sys.argv:
     for kind,format_report in [('measure',lambda report:pages.results(report,versions,q['budget'])),('passes',lambda report:pages.timings(report,versions))]:
         name=f"{kind}-{version.replace('.','')}.json"
         guard.require('待复测' not in format_report(json.loads((out/name).read_bytes())),'Stale measurements '+name)
-if not panels and not motion:
+if not panels and not motion and not coast:
     report=(here/'performance.json').read_bytes()
     stats=pages.results(json.loads(report),versions,q['budget'])
     timestamps=(here/'passes.json').read_bytes()
@@ -324,7 +352,7 @@ if '--play' in sys.argv:
 if '--media' in sys.argv or '--public' in sys.argv:
     names=guard.media(q,out)
     if '--public' in sys.argv:
-        if panels:
+        if panels or coast:
             import verify
             verify.require_pass()
         if motion:names.extend(f"{kind}-{version.replace('.','')}.json" for kind in ('measure','passes'))

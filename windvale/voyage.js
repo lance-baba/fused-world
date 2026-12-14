@@ -147,6 +147,7 @@ function pageOf(id=-1,text=''){
   el('bookPage').classList.toggle('satchel',id===-2);
   label('bookNote',text);
   if(id===-4)return villagePage();
+  if(id===-5){label('bookTitle','沿岸见闻');return coastJournal()}
   if(id===-3){label('bookTitle','山海风物 · '+lightCount+' / 10');return stampsPage()}
   if(id===-2)return inventory();
   if(page){
@@ -160,6 +161,7 @@ function pageOf(id=-1,text=''){
   }else{
     if(trip)entry('结束 · '+chapters[trip.id].title,abandon,'on');
     else if(fieldTarget)entry('正在追踪 · '+fieldTarget.title+'　'+Math.ceil(distanceTo(fieldTarget))+' m',()=>el('chart').click(),'on');
+    if(purse.encSeen)entry('沿岸见闻',()=>showBook(-5),'townLink');
     entry('村讯 · '+townDay()+' 日　'+periods[watchIndex()]+(locals.some(jobReady)?'　有回礼':''),()=>showBook(-4),'townLink');
     const filter=document.createElement('div');
     filter.className='satTabs partitions';list.append(filter);

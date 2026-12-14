@@ -51,9 +51,11 @@ def manifest(here,q):
     if baseline.exists() or (here.parent/'.git').exists():
         with zipfile.ZipFile(baseline) as archive:
             paths=set(archive.namelist())
-            old=json.loads(archive.read('windvale/quality.json'))['release']['cards'] if 'windvale/quality.json' in paths else []
             packed='windvale/sources.xz'
             parts=sources(archive.read(packed)) if packed in paths else {}
+            manifest=parts.get('windvale/quality.json')
+            if manifest is None and 'windvale/quality.json' in paths:manifest=archive.read('windvale/quality.json')
+            old=json.loads(manifest)['release']['cards'] if manifest else []
             def original(path):
                 if path in parts:return parts[path].encode()
                 if path in paths:return archive.read(path)
@@ -99,6 +101,8 @@ def media(q,out):
         names=[f'views/ui-{key}-{tag}.webp' for key in q['release']['panels']]
     if q['release'].get('motion'):
         names=[f'views/motion-{key}-{tag}.webp' for key in q['release']['motion']]+[f'views/movement-{tag}.mp4']
+    if q['release'].get('encounters'):
+        names=[f'views/coast-{key}-{tag}.webp' for key in q['release']['encounters']]
     for name in names:
         data=(out/name).read_bytes()
         require(data[8:12]==b'WEBP' if name.endswith('webp') else data[4:8]==b'ftyp',name)
@@ -109,7 +113,7 @@ def media(q,out):
 def public(q,out,names):
     tag=q['version'].replace('.','')
     prev=q['reference']['version']
-    versions=[prev] if q['release'].get('panels') or q['release'].get('motion') else ['0.1.'+str(n) for n in range(27,int(prev.split('.')[-1])+1)]
+    versions=[prev] if q['release'].get('panels') or q['release'].get('motion') or q['release'].get('encounters') else ['0.1.'+str(n) for n in range(27,int(prev.split('.')[-1])+1)]
     names=names+[f'{kind}-{v}.zip' for v in versions for kind in ('source','windvale')]
     for name in names:
         path='?v='+tag+'&'+q['release']['entry'] if name=='index.html' else name

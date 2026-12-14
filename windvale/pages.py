@@ -211,6 +211,13 @@ def publish(q, md, phone, stats):
         <section class="roam">{pictures}</section>
         <p>短片为软件 WebGPU 固定步长实录，依次展示走跑停步、自由滑翔俯冲与转弯。录制无声，播放速度与设备帧率无关。</p>
         <p><a href="measure-{tag}.json">开场工作量与耗时原始数据</a>　<a href="passes-{tag}.json">分段计时原始数据</a>　<a href="compare-{prev.replace('.','')}.html">上版界面</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
+    if r.get('encounters'):
+        pictures=''.join(f'<figure><a href="views/coast-{key}-{tag}.webp"><img src="views/coast-{key}-{tag}.webp" width="480" height="600" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['encounters'].items())
+        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　沿岸偶遇</small>
+        <nav><a href="{start}">从启程坡出发</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
+        <p>向启程坡东侧散步，留意藤绳里的动静和浅湾浮木。摸到线索后，可在旅记里查看沿岸见闻。想碰见自然阵雨和山雾，可在设置里选择自动天气。</p>
+        <section class="roam">{pictures}</section>
+        <p>实景取自桌面 Chromium 软件 WebGPU。双后端验证救助、打捞、拒绝交易、天气窗口、刻石顺序和读档。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     manual=brand+f'<a href="{gallery}">本期实景</a></header>'
     toc=[]
     listing=False

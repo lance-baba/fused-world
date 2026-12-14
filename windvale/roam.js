@@ -205,6 +205,7 @@ function approach(){
   if(node)options.unshift(['采集 · '+items[node.kind].name,()=>pickPatch(node)]);
   const bank=shoreCast();
   if(bank)options.push([['湖钓','海钓','溪钓'][bank.kind]+' · 拿竿',()=>travel(()=>angleFish(+(s.x>-4),!!purse.hook,bank))]);
+  coastOptions(options,nearAt);
   villageActions(options,nearAt);
   return options;
 }

@@ -1,20 +1,14 @@
-# 风铃群岛 Windvale · v0.1.45
+# 风铃群岛 Windvale · v0.1.46
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0145) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0145.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.45.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.45.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0146) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0146.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.46.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.46.zip)
 
-## 行旅图册
+## 潮痕与归灯
 
-左上开地图，右上开旅册。图册顶部可在地图、旅记、背包和设置间切换。地图分地形、任务、地点，可查看风铃进度、追踪和取消路标。旅记可去集市或找小杏。设置分游玩、画面、帮助，旅拍在游玩页。
+启程坡向东散步，可遇幼鹿、漂流匣、旅商和旧渡台。潮纹只在雨初歇或雾浓时显现。记下线索后打开旅记的「沿岸见闻」，已救助和复原的进度会保存。商旅轮换和天气错过后可以再去看看。
 
-## 山野行囊
+[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.45.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
 
-默认容量 48 件。每次扩容加 16 件，最高 112 件。原有扩容等级、物品和精选数沿用。木屋附近可开仓箱。背包里的「行装」可前往工坊、扩容、鱼谱和食谱。寄售整叠需要再次确认。
-
-小杏同行时不自动弹出提示。靠近后轻点它，或从背包上方选「小杏」。旅记里的森林伙伴仍可使用。训练开始后按原有节奏回应短哨和长哨。
-
-[实景与用法](https://lance-baba.github.io/fused-world/windvale/compare-0145.html) · [上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.44.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
-
-解压后在游戏文件所在目录执行 `python3 -m http.server 8000 --bind 127.0.0.1`。打开 http://127.0.0.1:8000/windvale-0.1.45.html 或在手机浏览器访问上方 HTTPS 链接。
+背包可扩容至 112 件，木屋旁可用仓箱。小杏可从图册打开，也能靠近后轻点。
 
 ## 游玩
 
@@ -51,7 +45,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.45.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.46.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
