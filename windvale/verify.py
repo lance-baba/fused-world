@@ -1,0 +1,220 @@
+"""Select checks by comparing actual inputs to the pinned release, never HEAD."""
+import hashlib,json,lzma,re,sys,os,zipfile,subprocess,time
+from pathlib import Path
+import guard
+here=Path(__file__).resolve().parent
+root=here.parent
+out=root/'docs/windvale'
+q=json.loads((here/'quality.json').read_text())
+ref=q['reference']
+prev=ref['version']
+ver=q['version']
+tag=ver.replace('.','')
+views=q['release'].get('panels',{})
+stamp=here/'__pycache__/verified.json'
+def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+
+# Compare the untouched portions too: moving code across a boundary or adding
+# another top-level declaration must not qualify for the dialog-only path.
+windows={
+ 'voyage.js':('function again(text)', 'function marker('),
+ 'pack.js':('function equipment(line)',None),
+ 'companion.js':("const friendship=chapter(", 'function recallPet('),
+ 'parcel.js':("const stallsBook=chapter(", 'const guidedSupplies='),
+ 'shell.html':('<div class="veil" id="panel"', '<div id="load">')}
+def outside(name,text):
+    if name=='shell.html':
+        text=text.replace('.satchel #satLand','article:has(.satchel:not([hidden])) #satLand')
+        def scoped(match):
+            css=match[1]
+            if any(not line.strip().startswith(('#panel ', '#panel:', '@media','}')) for line in css.splitlines() if line.strip()):
+                return match[0]
+            return ''
+        text=re.sub(r'/\* sheets \*/(.*?)/\* end sheets \*/\n',scoped,text,flags=re.S)
+    a,b=windows[name]
+    before,body=text.split(a)
+    if b:body,after=body.split(b)
+    else:body,after=body.split('\n}',1)
+    if name=='shell.html' and re.search(r'<(script|style)|\son\w+=',body,re.I):raise ValueError('non-markup panel')
+    return before,after
+
+def select(changed,old,new):
+    if not changed:return 'smoke'
+    if changed<=windows.keys() and all(outside(k,old[k])==outside(k,new[k]) for k in changed):
+        # Dialog code can still change prices, inventory or world state.
+        # Require a review of executable changes, not just region matching.
+        reviewed=q['release'].get('reviewed',{})
+        if all(hashlib.sha256(new[k].encode()).hexdigest()==reviewed.get(k) for k in changed):return 'panels'
+    # These chapters share inventory and rewards. Run all journeys even
+    # when only one chapter changed. Renderer or shared state goes wider.
+    if changed<={'angling.js','garden.js','hearth.js','race.js','cache.js','companion.js','parcel.js','outpost.js','sunken.js'}:return 'journeys'
+    return 'full'
+
+def plan():
+    archive=out/f'source-{prev}.zip'
+    try:
+        if sha(archive)!=ref['source']:raise ValueError('reference source digest')
+        with zipfile.ZipFile(archive) as z:
+            old=json.loads(lzma.decompress(z.read('windvale/sources.xz')))
+            old.update({n:z.read(n).decode() for n in z.namelist() if n!='windvale/sources.xz'})
+        base=json.loads(old['windvale/quality.json'])
+        if base['version']!=prev or any(base[k]!=q[k] for k in ('budget','modules','frozen','standard')):raise ValueError('manifest')
+        if not (root/'.git').exists():raise ValueError('no repository')
+        commit=ref['commit']
+        def git(*args):
+            return subprocess.check_output(['git',*args],cwd=root,text=True).splitlines()
+        tracked=git('ls-tree','-r','--name-only',commit,'docs/windvale')
+        history=[p for p in tracked if p.endswith('.zip')]
+        if hashlib.sha256(subprocess.check_output(['git','show',commit+':'+str(archive.relative_to(root))],cwd=root)).hexdigest()!=ref['source']:
+            raise ValueError('reference commit')
+        dirty=set(git('diff','--name-only',commit,'--','windvale','tools/webgpu','src/sound.js',*history))
+        dirty.update(git('ls-files','--others','--exclude-standard','--','windvale'))
+        oldPacks=sorted(dirty.intersection(history))
+        files={row[0] for row in q['modules']}|{'shell.html'}
+        a={k:old['windvale/'+k] for k in files}
+        b={k:(here/k).read_text() for k in files}
+        changed={k for k in files if a[k]!=b[k]}
+        # Only the packaging, presentation and runner changed in the migration.
+        tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py'}
+        unknown=dirty-set(history)-{'windvale/'+k for k in files|tools}
+        if unknown:raise ValueError('shared or unknown '+str(sorted(unknown)))
+        for path in ('windvale/r170.min','src/sound.js','windvale/bank.json'):
+            if old[path]!=(root/path).read_text():raise ValueError(path)
+        def emitter(code):return code.split('def compute_roots(')[1].split('readme=(here/')[0]
+        if emitter(old['windvale/build.py'])!=emitter((here/'build.py').read_text()):raise ValueError('emitter')
+        scope=select(changed,a,b)
+        if not views or '--full' in sys.argv:scope='full'
+        return scope,sorted(changed),oldPacks
+    except (OSError,KeyError,IndexError,ValueError,subprocess.CalledProcessError,lzma.LZMAError,zipfile.BadZipFile) as e:
+        return 'full',[str(e)],['unverified history']
+
+def signature():
+    files=['index.html',f'compare-{tag}.html','standard.html',f'source-{ver}.zip',f'windvale-{ver}.zip']
+    files+=[f'views/ui-{key}-{tag}.webp' for key in views]
+    return {f:sha(out/f) for f in files}
+def require_pass():
+    result=json.loads(stamp.read_text())
+    expected=list(plan())
+    if result['plan'][0]=='full':expected[0]='full'
+    guard.require(result['files']==signature() and result['plan']==expected,'Stale acceptance, run --check --affected')
+
+def main(dry=False):
+    start=time.monotonic()
+    scope,changed,history=plan()
+    print('Scope',scope,changed,'| history',history or 'unchanged',flush=True)
+    tasks=[]
+    if history or '--full' in sys.argv:tasks.append('journeys.py --archive')
+    if scope=='full':tasks+=['check.py','reference.py --edges --motion']
+    else:tasks+=['reference.py']
+    if scope in ('full','journeys'):tasks+=['journeys.py --touch']
+    print('Dual backend smoke + panel interactions + media +' if views else 'Media +',tasks,flush=True)
+    if dry:return
+    stamp.unlink(missing_ok=True)
+    times={}
+    def run(name,fn):
+        t=time.monotonic();fn();times[name]=round(time.monotonic()-t,2)
+        print('PASS',name,times[name],flush=True)
+    if views:run('ui',ui)
+    for cmd in tasks:
+        run(cmd,lambda:subprocess.run([sys.executable,*cmd.split()],cwd=here,check=True))
+    run('media',lambda:guard.media(q,out))
+    result={'plan':[scope,changed,history],'files':signature(),'seconds':times,'elapsed':round(time.monotonic()-start,2)}
+    stamp.parent.mkdir(exist_ok=True)
+    stamp.write_text(json.dumps(result,ensure_ascii=False,indent=2))
+    print('Acceptance seconds',result['elapsed'])
+
+def ui():
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+    from threading import Thread
+    from playwright.sync_api import sync_playwright
+    class Quiet(SimpleHTTPRequestHandler):
+        def log_message(self,*args):pass
+    with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(out))) as server,sync_playwright() as pw:
+        Thread(target=server.serve_forever,daemon=True).start()
+        url=f'http://127.0.0.1:{server.server_port}/'
+        browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),
+            args=['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader',
+                  '--use-vulkan=swiftshader','--enable-features=Vulkan','--disable-gpu-watchdog'])
+        for gl in (False,True):
+            d=browser.new_page(viewport={'width':393,'height':852},has_touch=True)
+            errors=[]
+            d.on('pageerror',lambda e:errors.append(str(e)))
+            d.on('console',lambda m:errors.append(m.text[:200]) if m.type=='error' else None)
+            d.set_default_timeout(15000)
+            js=d.evaluate
+            def ready():
+                d.wait_for_function('window.wv||document.querySelector("#problem").textContent',timeout=90000)
+                assert js('!!window.wv&&!!wv.renderer.isWebGPU')==(not gl) and js('!!window.wv'),errors
+            def layout():
+                assert js("""()=>{const a=document.querySelector('#panel article');
+                  return a.scrollWidth<=a.clientWidth+1&&a.getBoundingClientRect().bottom<=innerHeight+1}"""),d.viewport_size
+            def snap(name):
+                layout()
+                if not gl:
+                    dest=out/'views'/f'ui-{name}-{tag}.webp'
+                    dest.parent.mkdir(exist_ok=True)
+                    subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','94',str(dest)],check=True,input=d.screenshot())
+            def tap(selector):d.locator(selector).tap()
+            def choose(name):d.locator('#bookPage button:visible',has_text=name).first.tap()
+            d.goto(url+'?inspect'+('&backend=webgl2' if gl else ''),timeout=90000);ready()
+            stats=js('wv.renderer.info.render')
+            if not gl:stats['triangles']+=5*js('wv.renderer.grassCount()')
+            for k in ('triangles','calls'):assert 0<stats[k]<=q['budget'][k],stats
+            start=js('wv.s.z');d.keyboard.down('w');js('wv.advance(.4)');d.keyboard.up('w')
+            assert js('wv.s.z')<start-.5
+            tap('#bag');assert d.locator('.kit').is_visible();tap('#close')
+            js("""localStorage.setItem('windvale-voyage',JSON.stringify({schema:1,coins:142,cabin:1,bond:4,along:1,
+              lessons:3,talent:2,berry:5,wood:7,sand:9,wheat:2,q_berry:2,gem0:1}))""")
+            d.reload();ready()
+            tap('#chart');snap('atlas')
+            tap('#map');tap('#close');js('wv.advance(.05)')
+            assert js("document.getElementById('dest').textContent==='我的路标'")
+            tap('#chart');tap('#map');tap('#close');js('wv.advance(.05)')
+            assert js("document.getElementById('dest').textContent!=='我的路标'")
+            tap('#settings');snap('settings')
+            tap('#rain');assert d.locator('#rain').get_attribute('aria-pressed')=='true'
+            tap('#clear');tap('#pacing');assert '不限' in d.locator('#pacing').inner_text()
+            tap('#pacing');tap('#pacing');tap('#close')
+            tap('#bag');choose('旅记');snap('journal')
+            for name,count in [('探索',2),('生活',5),('远行',3),('全部',10)]:
+                choose(name);assert d.locator('.tile:visible').count()==count,name
+            for i in range(10):
+                d.locator('.tile').nth(i).tap();layout()
+                assert d.locator('#entries button:visible').count()>=2
+                choose('全部玩法')
+            choose('生活');choose('风车村集市');snap('market')
+            choose('买入 红果');assert js('wv.purse.berry===6&&wv.purse.coins===138')
+            choose('寄售');choose('卖出 红果')
+            assert js('wv.purse.berry===5&&wv.purse.coins===140&&wv.purse.q_berry===2')
+            assert d.locator('.goods:visible',has_text='卖出 红果').count()==1
+            choose('全部玩法');assert d.locator('.tile:visible').count()==5
+            choose('小杏');snap('pal')
+            choose('回小院');assert js('!wv.purse.along')
+            choose('一起出发');choose('本领');choose('认土');choose('镶嵌日珀')
+            assert js('wv.purse.charms===1&&!wv.purse.gem0&&wv.purse.talent===1')
+            choose('背包');choose('行装');choose('工坊');choose('制作藤编')
+            assert js('wv.purse.crafted===1&&wv.purse.coins===136')
+            d.reload();ready()
+            assert js('wv.purse.coins===136&&wv.purse.crafted===1&&wv.purse.along&&wv.purse.charms===1')
+            tap('#bag');choose('旅记');choose('追风者');choose('晴岬顺风')
+            assert js('wv.s.glide')
+            tap('#bag');choose('当前活动');choose('结束本次活动')
+            assert not d.locator('#panel').is_visible()
+            for w,h in [(320,568),(852,393)]:
+                d.set_viewport_size({'width':w,'height':h})
+                for button in ('chart','settings','bag'):
+                    tap('#'+button);layout()
+                    if button=='bag':
+                        choose('旅记');layout();choose('风车村集市');layout();choose('小杏');layout()
+                    tap('#close')
+            assert not errors,errors
+            print('PASS touch and persistence','WebGL2' if gl else 'WebGPU',flush=True)
+            d.close()
+        d=browser.new_page()
+        for w,h in [(393,852),(852,393)]:
+            d.set_viewport_size({'width':w,'height':h})
+            for file in ('standard.html',f'compare-{tag}.html'):
+                d.goto(url+file)
+                assert d.evaluate('document.body.scrollWidth<=innerWidth&&Array.from(document.images).every(i=>i.naturalWidth===393&&i.naturalHeight===852)')
+        browser.close();server.shutdown()

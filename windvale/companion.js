@@ -5,35 +5,42 @@ const petMeadow={x:-7,z:53};
 const petHome={x:plot.x+2,z:plot.z+3.4};
 const friendship=chapter('森林伙伴','幼鹿 · 觅食',()=>{
   const known=purse.bond>=3;
-  note('小杏　'+ '♥'.repeat(purse.bond)+'♡'.repeat(5-purse.bond));
+  const card=document.createElement('div');card.className='deerCard';
+  card.innerHTML='<svg viewBox="0 0 80 72" aria-hidden="true"><path fill="#955033" d="M27 34Q4 32 2 9Q19 7 32 25M53 34Q76 32 78 9Q61 7 48 25"/><path fill="#d99350" d="M16 36Q16 11 40 11T64 36Q62 63 40 68Q18 63 16 36"/><path fill="#ffe4b1" d="M18 31Q34 35 37 48H43Q46 35 62 31Q65 58 40 68Q15 58 18 31"/><path fill="#302833" d="M33 50Q40 47 47 50Q40 64 33 50"/><g fill="#302833"><circle cx="26" cy="38" r="4"/><circle cx="54" cy="38" r="4"/></g><path stroke="#ffe5b4" stroke-width="4" d="M40 21v1m-7 4v1m14-1v1"/></svg><div>小杏　'+ '♥'.repeat(purse.bond)+'♡'.repeat(5-purse.bond)+'<small>'+(known?(purse.along?'同行中':'在小院')+' · 默契 '+purse.lessons+' 趟'+(purse.talent?' · '+talents[purse.talent-1].slice(0,2):''):'启程坡的幼鹿')+'</small></div>';
+  el('entries').append(card);
   if(!known){
     note('不要跑。靠近幼鹿，伸手让它闻一闻，再喂两颗红果。');
     entry('去草坡见小杏',()=>travel(meetPal),'on');
   }else{
-    if(purse.along&&!trip){
-      entry('默契训练 · 第 '+(purse.lessons+1)+' 趟',()=>travel(()=>followScent(true)),'on');
-      entry('让小杏寻踪',()=>travel(followScent));
-    }
-    note((purse.along?'正在同行':'正在小院等你')+'。每同行 '+(purse.bond===5?24:40)+' 米自动收好一份松露。水下与高空会暂时分开。');
-    entry(purse.along?'回小院等我':'一起出发',()=>trade({},'小杏听见了你的口哨',{along:1-purse.along}),'on');
-    if(purse.bond<5)entry('分享红果 · 亲密度 +1',()=>{
-      if(!pal?.mesh.visible||distanceTo(pal)>4)return again('先靠近小杏');
-      trade({berry:-1},'小杏蹭了蹭你的手',{bond:purse.bond+1});
-    });
-    note('寻踪 '+purse.trails+' 次 · 紧跟足迹。停在小杏身边等片刻，再交互辨认。第三次起双份松露。');
-    note('默契 '+purse.lessons+' 趟 · 无误 '+purse.flawless+' 趟。记动作顺序，点头回短哨，竖耳回长哨。答对后跟它慢走，按足迹守候。前三趟各学一项本领，同行时选一项。');
-    talents.forEach((v,i)=>{
-      if(purse.lessons>i)entry(v,()=>trade({},'同行本领已更换',{talent:i+1}),purse.talent===i+1?'on':'');
-      else note((i+1)+' 趟 · '+v);
-    });
-    if(purse.talent&&purse.talent<=purse.lessons){
-      const i=purse.talent-1,j=[0,2,1][i],bit=1<<i;
-      note(['每卷首次撤回不计步','每处采到一颗精选红果','低空平冲延长到 1.85 秒'][i]+' · 激活对应本领时生效');
-      if(purse.charms&bit)note('已镶嵌 · '+jewels[j]);
-      else entry('镶嵌'+jewels[j]+' ×1 · 强化'+talents[i].slice(0,2),()=>{
-        if(!(purse.charms&bit))trade({['gem'+j]:-1},'小杏戴上了新的坠饰',{charms:purse.charms|bit});
+    pageGroups(['同行','本领','训练手记'])(()=>{
+      if(purse.along&&!trip){
+        entry('默契训练 · 第 '+(purse.lessons+1)+' 趟',()=>travel(()=>followScent(true)),'on');
+        entry('让小杏寻踪',()=>travel(followScent));
+      }
+      note((purse.along?'正在同行':'正在小院等你')+'。每同行 '+(purse.bond===5?24:40)+' 米自动收好一份松露。水下与高空会暂时分开。');
+      entry(purse.along?'回小院等我':'一起出发',()=>trade({},'小杏听见了你的口哨',{along:1-purse.along}),purse.along?'':'on');
+      if(purse.bond<5)entry('分享红果 · 亲密度 +1',()=>{
+        if(!pal?.mesh.visible||distanceTo(pal)>4)return again('先靠近小杏');
+        trade({berry:-1},'小杏蹭了蹭你的手',{bond:purse.bond+1});
       });
-    }
+    },()=>{
+      note('每完成一趟训练学会一项，同行时可选一项。');
+      talents.forEach((v,i)=>{
+        if(purse.lessons>i)entry(v,()=>trade({},'同行本领已更换',{talent:i+1}),purse.talent===i+1?'on':'');
+        else note((i+1)+' 趟 · '+v);
+      });
+      if(purse.talent&&purse.talent<=purse.lessons){
+        const i=purse.talent-1,j=[0,2,1][i],bit=1<<i;
+        note(['每卷首次撤回不计步','每处采到一颗精选红果','低空平冲延长到 1.85 秒'][i]+' · 激活对应本领时生效');
+        if(purse.charms&bit)note('已镶嵌 · '+jewels[j]);
+        else entry('镶嵌'+jewels[j]+' ×1 · 强化'+talents[i].slice(0,2),()=>{
+          if(!(purse.charms&bit))trade({['gem'+j]:-1},'小杏戴上了新的坠饰',{charms:purse.charms|bit});
+        });
+      }
+    },()=>{
+      note('寻踪 '+purse.trails+' 次 · 紧跟足迹。停在小杏身边等片刻，再交互辨认。第三次起双份松露。');
+      note('默契 '+purse.lessons+' 趟 · 无误 '+purse.flawless+' 趟。记动作顺序，点头回短哨，竖耳回长哨。答对后跟它慢走，按足迹守候。前三趟各学一项本领，同行时选一项。');
+    });
   }
 });
 function recallPet(x,z){

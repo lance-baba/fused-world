@@ -9,13 +9,15 @@ out=base/'docs/windvale'
 engine=[here/'r170.min',base/'src/sound.js']
 q=json.loads((here/'quality.json').read_text())
 version=q['version']
+panels=q['release'].get('panels')
+metrics=[] if panels else ['performance.json','passes.json']
 # Share the XZ dictionary across modules. Only restore known missing files.
 bank=here/'bank.json'
 moduleNames=[row[0] for row in q['modules']]
 guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module names')
 compressed=engine+[here/f for f in moduleNames+['bank.json','check.py','capture.py','reference.py',
     'measure.py','phone.html','STANDARD.md','timing.py','shell.html','journeys.py','vendor.py',
-    'pages.py','README.md','performance.json','passes.json']]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
+    'pages.py','README.md','verify.py']+metrics]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 packed=here/'sources.xz'
 if packed.exists() and any(not p.exists() for p in compressed):
     sources=json.loads(lzma.decompress(packed.read_bytes()))
@@ -25,7 +27,7 @@ if packed.exists() and any(not p.exists() for p in compressed):
             path.write_text(sources[str(path.relative_to(base))])
 import pages
 local=guard.manifest(here,q)
-checking='--check' in sys.argv or '--public' in sys.argv
+checking=any(f in sys.argv for f in ('--check','--public','--affected'))
 def compute_roots(path,index):
     # Naga has already compiled the shared GLSL expressions. Replace only
     # its vertex entry, writing the five varyings to an instance stream.
@@ -266,7 +268,7 @@ html=(here/'shell.html').read_bytes().replace(b'@@VERSION@@',version.encode()).r
 readme=(here/'README.md').read_bytes()
 guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
 files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','vendor.py','journeys.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
-                                   'shell.html','README.md','check.py','capture.py','reference.py','measure.py','phone.html','performance.json','passes.json')]
+                                   'shell.html','README.md','check.py','capture.py','reference.py','measure.py','phone.html','verify.py')+tuple(metrics)]
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 guide=readme.split('## 开发'.encode(),1)[0]
 offline=archive([(f'windvale-{version}.html',html),('README.md',guide)])
@@ -286,19 +288,27 @@ if old.exists():
 versions=[[prev,digest],[version,hashlib.sha256(html).hexdigest()]]
 phone=(here/'phone.html').read_text().replace('@@VERSIONS@@',json.dumps(versions))
 if checking:subprocess.run(['node','--check','-'],input=phone.split('<script>')[1].split('</script>')[0].encode(),check=True)
-report=(here/'performance.json').read_bytes()
-stats=pages.results(json.loads(report),versions,q['budget'])
-timestamps=(here/'passes.json').read_bytes()
-stages=pages.timings(json.loads(timestamps),versions)
-if '待复测' not in stages:products['passes-'+version.replace('.','')+'.json']=timestamps
-if '--public' in sys.argv:guard.require('待复测' not in stats+stages,'Run timing.py --record and measure.py --record for the current pair')
-if '待复测' not in stats:products['measure-'+version.replace('.','')+'.json']=report
+stats=stages=''
+if not panels:
+    report=(here/'performance.json').read_bytes()
+    stats=pages.results(json.loads(report),versions,q['budget'])
+    timestamps=(here/'passes.json').read_bytes()
+    stages=pages.timings(json.loads(timestamps),versions)
+    if '待复测' not in stages:products['passes-'+version.replace('.','')+'.json']=timestamps
+    if '--public' in sys.argv:guard.require('待复测' not in stats+stages,'Run timing.py --record and measure.py --record for the current pair')
+    if '待复测' not in stats:products['measure-'+version.replace('.','')+'.json']=report
 products.update(pages.publish(q,(here/'STANDARD.md').read_text(),phone,stats+stages))
+if '--plan' in sys.argv:checking=True
 if not checking:out.mkdir(parents=True,exist_ok=True)
 for name,data in products.items():
+    if '--plan' in sys.argv:continue
     if checking:guard.require((out/name).read_bytes()==data,'stale output: '+name)
     else:(out/name).write_bytes(data)
     print(name,len(data))
+if '--plan' in sys.argv or '--affected' in sys.argv and '--public' not in sys.argv:
+    import verify
+    verify.main('--plan' in sys.argv)
+    sys.exit()
 if '--reference' in sys.argv:
     extra=[flag for flag in ('--edges','--motion') if flag in sys.argv]
     subprocess.run([sys.executable,str(here/'reference.py'),*extra],check=True)
@@ -306,4 +316,8 @@ if '--play' in sys.argv:
     subprocess.run([sys.executable,str(here/'check.py')],check=True)
 if '--media' in sys.argv or '--public' in sys.argv:
     names=guard.media(q,out)
-    if '--public' in sys.argv:guard.public(q,out,list(products)+names)
+    if '--public' in sys.argv:
+        if panels:
+            import verify
+            verify.require_pass()
+        guard.public(q,out,list(products)+names)

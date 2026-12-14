@@ -89,6 +89,8 @@ def media(q,out):
     names+=[f'views/village-{key}-{tag}.webp' for key in ('ferry','rain','market','dinner')]
     names+=[f'views/field-{key}-{tag}.webp' for key in ('path','lake','bag')]
     names+=[f'views/{key}-{tag}.webp' for key in ('lantern','ledger')]
+    if q['release'].get('panels'):
+        names=[f'views/ui-{key}-{tag}.webp' for key in q['release']['panels']]
     for name in names:
         data=(out/name).read_bytes()
         require(data[8:12]==b'WEBP' if name.endswith('webp') else data[4:8]==b'ftyp',name)
@@ -98,7 +100,9 @@ def media(q,out):
 
 def public(q,out,names):
     tag=q['version'].replace('.','')
-    names=names+[f'{kind}-0.1.{n}.zip' for n in range(27,42) for kind in ('source','windvale')]
+    prev=q['reference']['version']
+    versions=[prev] if q['release'].get('panels') else ['0.1.'+str(n) for n in range(27,int(prev.split('.')[-1])+1)]
+    names=names+[f'{kind}-{v}.zip' for v in versions for kind in ('source','windvale')]
     for name in names:
         path='?v='+tag+'&'+q['release']['entry'] if name=='index.html' else name
         url='https://lance-baba.github.io/fused-world/windvale/'+path

@@ -1,6 +1,10 @@
-# 风铃群岛 Windvale · v0.1.42
+# 风铃群岛 Windvale · v0.1.43
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0142) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0142.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.42.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.42.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0143) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0143.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.43.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.43.zip)
+
+## 群岛手册
+
+从背包进入旅记，按探索、生活、远行找目的地。集市分成买入、寄售和工坊。点小杏查看同行情况，切到本领换专长。地图把风铃塔和任务放在图下，设置把玩法说明和测帧说明收进折叠栏。
 
 ## 山野行囊
 
@@ -8,9 +12,9 @@
 
 小杏同行时不自动弹出提示。靠近后轻点它，或从背包上方选「小杏」。旅记里的森林伙伴仍可使用。训练开始后按原有节奏回应短哨和长哨。
 
-[实景与用法](https://lance-baba.github.io/fused-world/windvale/compare-0142.html#bag) · [上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.41.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
+[实景与用法](https://lance-baba.github.io/fused-world/windvale/compare-0143.html) · [上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.42.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
 
-解压后在游戏文件所在目录执行 `python3 -m http.server 8000 --bind 127.0.0.1`。打开 http://127.0.0.1:8000/windvale-0.1.42.html 或在手机浏览器访问上方 HTTPS 链接。
+解压后在游戏文件所在目录执行 `python3 -m http.server 8000 --bind 127.0.0.1`。打开 http://127.0.0.1:8000/windvale-0.1.43.html 或在手机浏览器访问上方 HTTPS 链接。
 
 ## 游玩
 
@@ -35,6 +39,8 @@
 
 ## 开发
 
+仓库内先运行 `python3 windvale/build.py --plan`。构建后用 `python3 windvale/build.py --check --play --reference --media --affected` 按依赖验收。里程碑追加 `--full`。适用边界见制作标准。
+
 本篇从融合世界 v5.4.2 的提交 `70fa1ff` 起步，复用 Three.js r170、原生 WebGPU 渲染器、声音系统及着色器编译工具，改编旅人骨架。地图、风铃建筑、风筝翼、探索规则、画面材质和界面独立实现。现阶段为单人探索短篇，战斗和完整剧情尚未开放。旧作的海洋、鱼群和飞行模式仍可在[原版页面](https://lance-baba.github.io/fused-world/)游玩。
 
 在仓库或源码包根目录使用 Python 3.12 和 libdeflate 共享库（发布环境 1.23，Debian 包 libdeflate0），构建产物只写入 docs/windvale。日常构建使用随附的 WGSL 库，无需联网。
@@ -45,7 +51,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.42.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.43.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

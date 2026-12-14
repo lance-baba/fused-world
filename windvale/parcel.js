@@ -12,18 +12,21 @@ function trade(delta,text,extra={}){
 function stock(){
   return Object.entries(items).filter(([k])=>purse[k]).map(([k,v])=>v.name+' ×'+purse[k]).join('　')||'暂无物品';
 }
-const stallsBook=chapter('旅行者的行囊','采集 · 贸易',()=>{
-  note('路边也能直接采集。营地有野炊摊，建屋后可储物。');
-  note('随身 '+packLoad()+' / '+packLimit()+'　'+stock());
-  entry('去林间采集',()=>travel(gather),'on');
-  if(purse.pack<4)entry('增加 16 格　−30 币',()=>trade({coins:-30},'行囊已扩充',{pack:purse.pack+1}));
-  workbench();
-  note('风车村寄售行 · 随地交割，每次一件');
-  for(const [k,v] of Object.entries(items)){
-    if(purse[k])entry('卖出 '+v.name+'　+'+v.value+' 币　余 '+purse[k],()=>trade({coins:v.value,[k]:-1},'已寄售'));
-    if(['wood','berry','sand','seed','bait'].includes(k))
-      entry('买入 '+v.name+'　−'+2*v.value+' 币',()=>trade({coins:-2*v.value,[k]:1},'已装入行囊'));
+const stallsBook=chapter('风车村集市','采集 · 贸易',()=>{
+  function supply(k,buy){
+    const v=items[k],price=(buy?-2:1)*v.value;
+    const b=entry('',()=>trade({[k]:buy?1:-1,coins:price},(buy?'已买入':'已寄售')+v.name), 'goods');
+    b.innerHTML=miniature(k)+'<span>'+(buy?'买入 ':'卖出 ')+v.name+'<small>持有 '+purse[k]+' 件</small></span><b>'+(buy?'−':'+')+abs(price)+' 币</b>';
   }
+  pageGroups(['买入','寄售','工坊'])(()=>{
+    note('随身 '+packLoad()+' / '+packLimit()+' 件');
+    for(const k of ['wood','berry','sand','seed','bait'])supply(k,true);
+    if(purse.pack<4)entry('增加 16 格　−30 币',()=>trade({coins:-30},'行囊已扩充',{pack:purse.pack+1}));
+    entry('去林间采集',()=>travel(gather),'on');
+  },()=>{
+    note(packLoad()?'每次寄售一件，优先卖出普通品。':'背包里还没有可寄售的物品。');
+    for(const k in items)if(purse[k])supply(k,false);
+  },workbench);
 });
 const guidedSupplies=[];
 let supplyPin;

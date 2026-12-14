@@ -169,7 +169,9 @@ function equipment(line){
     if(distanceTo(kitchen)<3)packButton(bar,'开摊 · 选菜单',()=>showBook(hearthBook));
     else packButton(bar,'指路 · 食摊',()=>pointWalk({...kitchen,title:'食摊'}));
   }
-  packButton(bar,'工坊 · '+rigs[purse.rig],()=>showBook(stallsBook));
+  packButton(bar,'工坊 · '+rigs[purse.rig],()=>{
+    showBook(stallsBook);el('entries').querySelector('.partitions').children[2].click();
+  });
   packButton(bar,'买卖与扩容',()=>showBook(stallsBook));
   packButton(bar,'鱼谱 '+catches.filter(([k])=>purse['max'+k]).length+'/'+catches.length,()=>showBook(fishing));
   packButton(bar,'食谱与委托',()=>showBook(hearthBook));

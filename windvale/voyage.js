@@ -108,10 +108,32 @@ function note(text){
   const p=document.createElement('p');p.textContent=text;el('entries').append(p);
 }
 function again(text){showBook(bookPage,text)}
+// Only the open sheet owns this navigation state. Never change the world on tab selection.
+function pageGroups(names){
+  const root=el('entries'),bar=document.createElement('div');
+  root.append(bar);bar.className='satTabs partitions';
+  const blocks=names.map(()=>document.createElement('div'));
+  function select(i){
+    root.dataset.leaf=i;
+    blocks.forEach((b,j)=>{b.hidden=j!==i;bar.children[j].setAttribute('aria-pressed',i===j)});
+  }
+  names.forEach((title,i)=>packButton(bar,title,()=>select(i)));
+  return (...draw)=>{
+    draw.forEach((fn,i)=>{
+      const mark=root.childElementCount;fn();
+      blocks[i].append(...Array.from(root.children).slice(mark));
+      root.append(blocks[i]);
+    });
+    select(blocks[root.dataset.leaf]?Number(root.dataset.leaf):0);
+  };
+}
 function pageOf(id=-1,text=''){
+  const list=el('entries');
+  if(bookPage!==id||!text)list.dataset.leaf=0;
+  if(id===-2)delete list.dataset.section;
   bookPage=id;
   const page=chapters[id];
-  label('bookTitle',page?.title||(id===-2?'旅人的背包':'旅记 · 地点与挑战'));
+  label('bookTitle',page?.title||(id===-2?'旅人的背包':'旅人手记'));
   const tabs=el('folio');tabs.replaceChildren();
   packButton(tabs,'背包',()=>showBook(-2),id===-2);
   packButton(tabs,'旅记',()=>showBook(),id===-1);
@@ -127,16 +149,36 @@ function pageOf(id=-1,text=''){
   if(id===-2)return inventory();
   if(page){
     entry('‹  全部玩法',()=>showBook(),'indexLink');
-    if(!trip)guideEntry(id);
+    if(!trip){
+      guideEntry(id);
+      if(list.lastChild!==list.firstChild)list.lastChild.classList.add('direct');
+    }
     page.render();
     if(trip?.id===id)entry('结束本次活动',abandon);
   }else{
     if(trip)entry('结束 · '+chapters[trip.id].title,abandon,'on');
+    else if(fieldTarget)entry('正在追踪 · '+fieldTarget.title+'　'+Math.ceil(distanceTo(fieldTarget))+' m',()=>el('chart').click(),'on');
     entry('村讯 · '+townDay()+' 日　'+periods[watchIndex()]+(locals.some(jobReady)?'　有回礼':''),()=>showBook(-4),'townLink');
+    const filter=document.createElement('div');
+    filter.className='satTabs partitions';list.append(filter);
+    const deck=document.createElement('div');deck.className='chapters';list.append(deck);
+    const groups=[1,2,2,1,2,2,2,3,3,3];
+    ['全部','探索','生活','远行'].forEach((title,k)=>packButton(filter,title,()=>{
+      list.dataset.section=k;
+      Array.from(filter.children).forEach((b,i)=>b.setAttribute('aria-pressed',k===i));
+      Array.from(deck.children).forEach((b,i)=>b.hidden=!!k&&groups[i]!==k);
+    },!k));
+    const icons=['M3 10 12 4 21 10 12 9ZM6 12 12 20 18 12M12 5V20','M4 20V9Q4 6 8 6H16Q20 6 20 9V20ZM9 6V3H15V6M4 12H20M10 13H14',
+      'M2 12Q8 3 17 11L22 7V17L17 13Q8 21 2 12ZM8 12H9','M12 2 21 10 12 22 3 10ZM3 10H21M12 2 8 10 12 22 16 10Z',
+      'M2 12 12 3 22 12M5 10V21H19V10M10 21V15H14V21','M4 7 12 12 20 7M7 11Q12 27 17 11M8 9 5 4M15 9 19 4',
+      'M3 12H21Q20 21 12 21T3 12M8 9 7 5M12 9V3M16 9 18 6','M4 20V8M20 20V8M2 15H22M4 9Q12 19 20 9',
+      'M3 15H21L17 21H7ZM12 3V15M12 3 4 12H12M15 6 20 12H15','M3 4Q12 10 21 4M2 9Q12 15 22 9M12 13V21M8 17 12 21 16 17'];
     for(const [i,c] of chapters.entries()){
       const b=entry(c.title,()=>showBook(i),'tile');
-      const hint=document.createElement('small');hint.textContent=c.subtitle;b.append(hint);
+      deck.append(b);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg><span>'+c.title+'<small>'+c.subtitle+'</small></span>';
+      if(trip?.id===i)b.classList.add('on');
     }
+    if(list.dataset.section)filter.children[list.dataset.section]?.click();
   }
 }
 function marker(c=0xffc955){

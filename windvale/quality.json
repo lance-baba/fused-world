@@ -1,11 +1,13 @@
 {
-  "version": "0.1.42",
+  "version": "0.1.43",
   "standard": 1,
   "reference": {
-    "version": "0.1.41",
-    "sha256": "778fbff69fcd1fcba978c9fef3a25b171685bfc389db89e7d0a5190998e0f4b8",
+    "version": "0.1.42",
+    "sha256": "6ada25c6cd717ddca6523fb0cf3682761874084620022ff5255f426800bf3fa0",
     "mae": 2,
-    "rms": 8
+    "rms": 8,
+    "source": "14f6da2c5ad3d4e66a9cc2a18a9d4e39c7b5fbb3b10076765a16f39a533d8463",
+    "commit": "365dd152dca824e5780efc136d42f488249ff94d"
   },
   "budget": {
     "vaultCalls": 18,
@@ -291,37 +293,35 @@
     ]
   ],
   "release": {
-    "title": "山野行囊 · 轻装同行",
+    "title": "群岛手册 · 随行与导航",
     "entry": "start=1",
     "cards": [
       {
-        "id": "quiet",
+        "id": "panels",
         "files": [
-          "adventure.js",
-          "roam.js",
-          "companion.js"
-        ],
-        "source": "同行不占按键",
-        "site": "小杏与采集点",
-        "contact": "点按幼鹿，滑动或缩放取消",
-        "response": "主动打开伙伴页，训练中保留信号",
-        "cost": "仅松手时投影一次",
-        "proof": "journeys.py · 近身、拖动与训练"
-      },
-      {
-        "id": "bag",
-        "files": [
-          "pack.js",
-          "parcel.js",
           "shell.html",
           "voyage.js"
         ],
-        "source": "随身行囊与仓箱",
-        "site": "背包、住处与横竖屏",
-        "contact": "分区收纳，锁定操作区",
-        "response": "容量继承、批量保护和精选存取",
-        "cost": "仅打开时组装",
-        "proof": "journeys.py · 48 至 112 件、末行和寄售"
+        "source": "行囊的远山、纸签和青绿底色",
+        "site": "地图、旅记、任务、设置",
+        "contact": "横竖屏分区，保留导航与原按键",
+        "response": "分类、当前任务、路线和返回",
+        "cost": "仅打开时绘制面板",
+        "proof": "verify.py 双后端、横竖屏、十章入口"
+      },
+      {
+        "id": "market",
+        "files": [
+          "parcel.js",
+          "pack.js",
+          "companion.js"
+        ],
+        "source": "行装入口与同行关系",
+        "site": "风车村集市、小杏",
+        "contact": "分开购买与寄售，切换伙伴页签",
+        "response": "交易保留分类，显示训练与生效专长",
+        "cost": "复用物品图标，静态头像",
+        "proof": "verify.py 交易、存档、本领和回家"
       }
     ],
     "views": [
@@ -559,6 +559,20 @@
         "沉没的文明",
         "北门后可以直取星盘，也能绕到东西双泉。每处只能选取珠或补气。双珠出水会降低下次支路耗气。星盘优先入包，留三格才装得下全部收获。"
       ]
-    ]
+    ],
+    "panels": {
+      "atlas": "群岛地图",
+      "journal": "旅记与任务",
+      "market": "风车村集市",
+      "pal": "小杏与专长",
+      "settings": "行旅设置"
+    },
+    "reviewed": {
+      "companion.js": "df9c93599bbd682d44352250a1f70ca40e9c88ade392356ad0c68db3a6dbc91a",
+      "pack.js": "d7599443c48635870376c88dd1344dfc62f64b8f1f0ed4163e5601e397597289",
+      "parcel.js": "86f284e5dac87350af80ba84d170b5b10da4b7b184f917932a20349bd781f581",
+      "shell.html": "1b9da0cbe16037e35f852a60e65e64f2a2d73e08d80cd997a9d137223b0b2959",
+      "voyage.js": "1a3acff1c373fe5101e9f60057073651f6fd9797a3e0a1d49186586208ed3ed8"
+    }
   }
 }
