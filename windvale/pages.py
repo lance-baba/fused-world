@@ -128,16 +128,22 @@ def publish(q, md, phone, stats):
     village=''.join(f'<figure><a href="views/village-{key}-{tag}.webp"><img src="views/village-{key}-{tag}.webp" width="960" height="660" alt="{title}"></a><figcaption>{title}</figcaption></figure>' for key,title in visits)
     fields=''.join(f'<figure><a href="views/field-{key}-{tag}.webp"><img class="handheld" src="views/field-{key}-{tag}.webp" width="393" height="852" alt="{name}"></a><figcaption>{name}</figcaption></figure>' for key,name in [('path','启程坡 · 靠近采集'),('lake','原地垂钓 · 抬竿看漂'),('bag','背包 · 选择鱼获加工')])
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="{start}">从启程坡出发 ↗</a><a href="#trio">风痕寻迹</a><a href="#table">山海一席</a><a href="#village">松帆驿</a><a href="#roam">看竖屏实测</a><a href="#tour">十章玩法</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <nav><a href="{start}">从启程坡出发 ↗</a><a href="#bag">行囊与同行</a><a href="#trio">风痕寻迹</a><a href="#table">山海一席</a><a href="#village">松帆驿</a><a href="#roam">看竖屏实测</a><a href="#tour">十章玩法</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <h2 id="bag">山野行囊 · 轻装同行</h2>
+    <p>在野外靠近小杏，直接轻点它，或点背包上方的「小杏」。拖动视角、采集或钓鱼时都不会弹出同行选项。散步找到的松露会自动收进背包。</p>
+    <section class="roam"><figure><a href="views/bag-walk-{tag}.webp"><img class="handheld bag" src="views/bag-walk-{tag}.webp" width="393" height="852" alt="小杏同行"></a><figcaption>草坡同行<span>靠近小杏时，互动位置留给沿途物品。</span></figcaption></figure>
+    <figure><a href="views/bag-full-{tag}.webp"><img class="handheld bag" src="views/bag-full-{tag}.webp" width="393" height="852" alt="接近满载的随身背包"></a><figcaption>随身 47 件<span>选中红果，在详情下方食用、做果酱或存入仓箱。</span></figcaption></figure></section>
+    <p>初始容量 48 件。点「行装」里的「买卖与扩容」，每次花 30 风币多装 16 件，最多 112 件。靠近木屋打开仓箱，可以存整叠，也可按背包空位取回。整叠寄售前可以取消。</p>
+    <p>以上为 393 × 852 桌面 Chromium 软件 WebGPU 画面，固定起点，使用已有木屋、同行伙伴及多种物品的测试存档。<a href="windvale-{prev}.zip">回退 v{prev}</a></p>
     <h2 id="trio">风痕寻迹 · 飞行、星盘与小杏</h2>
-    <p>从启程坡出发。东侧的旗旁选「逐风技巧赛」，西北的残卷旁选「星盘解谜」。给草坡上的幼鹿喂两颗红果，同行时在开阔处靠近它选「小杏 · 训练」。手机点屏幕提示，键盘用 E 和 F。</p>
+    <p>从启程坡出发。东侧的旗旁选「逐风技巧赛」，西北的残卷旁选「星盘解谜」。给草坡上的幼鹿喂两颗红果，同行时在开阔处点它，选「默契训练」。手机点屏幕提示，键盘用 E 和 F。</p>
     <section class="roam">{trio}</section>
     <p>试试两趟不同的飞法。第一次沿金环飞，急弯前存分。第二次连续切入低处的青环，保留倍率追上一次的残影。漏环丢掉未存分，穿过至少六环才能结算。回到野外，掠地蓄满风可以平冲或拔高。</p>
     <p>星盘的三个指针按 0、1、2 循环。格图每步只走一格，不能斜走。最少步数解开机关、不看提示、第一次就挖对，可得巧解印。三种宝石可卖，也可以给小杏做坠饰。训练三趟后，出发前可选认土帮忙推理、拾果备菜或迎风练翼。</p>
     <nav><a href="./?v={tag}&amp;play=27">试飞 ↗</a><a href="./?v={tag}&amp;play=30">解星盘 ↗</a><a href="./?v={tag}&amp;play=32">找小杏 ↗</a><a href="windvale-{prev}.zip">回退 v{prev}</a></nav>
     <p>四张图来自桌面 Chromium 软件 WebGPU，视口 393 × 852。测试从已收养小杏的存档开始，固定起点，用游戏输入飞行、推演、步行试挖与吹哨。手机帧率及发热要在实际设备上验证。</p>
     <h2 id="table">山海一席 · 从鱼竿到灶台</h2>
-    <p>第一次试试两味小馆。采四颗红果，钓一条鱼，在背包里做两份果酱和一份鱼汤。点「指路 · 食摊」，到村口选「野炊 · 开摊」。已有进度时先看菜单，三桌里可能有两桌点汤。</p>
+    <p>第一次试试两味小馆。采四颗红果，钓一条鱼，在背包里做两份果酱和一份鱼汤。点「行装」里的「指路 · 食摊」，到村口选「野炊 · 开摊」。已有进度时先看菜单，三桌里可能有两桌点汤。</p>
     <section class="roam">{food}</section>
     <p>同样三份备菜，可以按顺序做，也可以先做汤，让果酱拿到配餐印。每种菜的完美、精选、配餐三枚印可分次积累。两星后可以投资菌床或果香钩，三连后能挑战主厨席。离开食摊前看一眼下轮预订，再决定去哪钓、田里种什么。</p>
     <p>以上为 393 × 852 桌面 Chromium 软件 WebGPU 实景。测试从已有木屋、扩充背包、原料和零风币的进度开始，固定移动至各地点，以游戏输入完成收获、烹饪、开摊、投资和再次营业。起步路线与后面的十章另测。<a href="windvale-{prev}.zip">下载 v{prev} 回退包</a></p>

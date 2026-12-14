@@ -116,9 +116,11 @@ function pageOf(id=-1,text=''){
   packButton(tabs,'背包',()=>showBook(-2),id===-2);
   packButton(tabs,'旅记',()=>showBook(),id===-1);
   if(trip)packButton(tabs,'当前活动',()=>showBook(trip.id),id===trip.id);
+  if(purse.bond>=3&&!trip)packButton(tabs,'小杏',()=>showBook(friendship),id===friendship);
   packButton(tabs,'印记 '+lightCount,recordPage,id===-3);
   label('balance','◇ '+purse.coins+' 枚风币'+(locked||volatile?' · 仅本次有效':''));
   el('entries').replaceChildren();
+  el('bookPage').classList.toggle('satchel',id===-2);
   label('bookNote',text);
   if(id===-4)return villagePage();
   if(id===-3){label('bookTitle','山海风物 · '+lightCount+' / 10');return stampsPage()}

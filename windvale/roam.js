@@ -182,8 +182,7 @@ function approach(){
   if(nearAt(windGate,2.1))options.push([['架梁 · 2 木','点亮 · 1 砂 6 币','乘风过湖'][purse.spire],()=>siteTrip(true).act()]);
   if(pal?.mesh.visible&&distanceTo(pal)<2.6&&pal.mode!=='flee'&&!s.running){
     if(purse.bond<3)options.push([purse.bond?'喂小杏':'轻抚小杏',()=>meetPal(true).act()]);
-    else if(purse.along)options.push(['小杏 · 训练',()=>travel(()=>followScent(true))]);
-    else options.push(['小杏 · 同行',()=>{exchange({},{along:1});message('小杏跟上了')}]);
+    else if(!purse.along)options.push(['小杏 · 同行',()=>{exchange({},{along:1});message('小杏跟上了')}]);
   }
   const {guest,meal}=serviceOrder();
   if(nearAt(guest,2.7)&&purse[meal])options.push(['交付'+items[meal].name,()=>delivery(true).act()]);
@@ -206,8 +205,6 @@ function approach(){
   if(node)options.unshift(['采集 · '+items[node.kind].name,()=>pickPatch(node)]);
   const bank=shoreCast();
   if(bank)options.push([['湖钓','海钓','溪钓'][bank.kind]+' · 拿竿',()=>travel(()=>angleFish(+(s.x>-4),!!purse.hook,bank))]);
-  if(purse.along&&pal?.mesh.visible&&distanceTo(pal)<2.6&&!s.running)
-    options.push(['小杏 · 寻踪',()=>travel(followScent)]);
   villageActions(options,nearAt);
   return options;
 }

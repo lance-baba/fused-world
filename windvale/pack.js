@@ -69,39 +69,76 @@ function inventory(){
   const stock=owned.filter(k=>!packType||division(k)===packType);
   if(!stock.includes(selected))selected=stock[0];
   const line=cls=>{const n=document.createElement('div');n.className=cls;box.append(n);return n};
-  if(!owned.length&&!storage&&!packType){
-    const tools=line('kit');
-    tools.innerHTML='<span><svg viewBox="0 0 48 40"><path d="M6 35Q15 8 37 4L37 29" stroke="#eed192" stroke-width="2"/><circle cx="37" cy="27" r="3.6" fill="#ed7146"/><circle cx="12" cy="29" r="4" fill="#579590"/></svg>鱼竿</span><span><svg viewBox="0 0 48 40"><path d="M3 20 24 5 45 20 24 16Z" fill="#d88d43"/><path d="M6 20 24 35 42 20M24 5V35" stroke="#ffdd94"/></svg>风筝翼</span>';
-  }
-  const title=line('satHead');
-  title.textContent=storage?'木屋仓箱 · '+owned.length+' 种':'随身物品　'+packLoad()+' / '+packLimit();
+  const title=line('satHead'),load=packLoad(),limit=packLimit();
+  title.innerHTML=storage?'<b>木屋仓箱 · '+owned.length+' 种</b>':
+    '<div>随身 <b>'+load+'</b> / '+limit+'<i style="--fill:'+load/limit*100+'%"></i></div>';
   if(home)packButton(title,storage?'查看背包':'打开仓箱',()=>{storage=!storage;packType=0;again('')});
+  packButton(title,'行装　›',()=>{
+    box.replaceChildren();
+    packButton(line('satHead'),'‹　返回物品',()=>again(''));
+    equipment(line);
+  });
   const tabs=line('satTabs');
   divisions.forEach((n,i)=>packButton(tabs,n,()=>{packType=i;again('')},packType===i));
   const tray=line('tray');
+  function refresh(msg=''){
+    const pos=tray.scrollTop;
+    again(msg);
+    const grid=box.querySelector('.tray'),active=grid.querySelector('[aria-pressed=true]');
+    grid.scrollTop=pos;
+    active?.scrollIntoView({block:'nearest'});
+  }
   for(const k of stock){
-    const b=packButton(tray,'',()=>{selected=k;again('')},selected===k);
+    const b=packButton(tray,'',()=>{selected=k;refresh()},selected===k);
     b.className='slot';
     b.innerHTML=(prime(key(k))?'<em>★</em>':'')+miniature(k)+'<b>'+purse[key(k)]+'</b><span>'+items[k].name+'</span>';
     b.setAttribute('aria-label',items[k].name+' × '+purse[key(k)]);
   }
-  for(let i=stock.length;i<max(8,Math.ceil(stock.length/4)*4);i++)tray.append(document.createElement('i'));
+  if(!stock.length)tray.classList.add('empty');
+  if(!owned.length&&!storage&&!packType){
+    const tools=line('kit');
+    tools.innerHTML='<span><svg viewBox="0 0 48 40"><path d="M6 35Q15 8 37 4L37 29" stroke="#eed192" stroke-width="2"/><circle cx="37" cy="27" r="3.6" fill="#ed7146"/><circle cx="12" cy="29" r="4" fill="#579590"/></svg>鱼竿</span><span><svg viewBox="0 0 48 40"><path d="M3 20 24 5 45 20 24 16Z" fill="#d88d43"/><path d="M6 20 24 35 42 20M24 5V35" stroke="#ffdd94"/></svg>风筝翼</span>';
+  }
   const k=selected;
   if(!k)note(storage?'这里还没存放物品。':packType?'暂未携带这类物品。':'走近路边的果丛就能采摘。靠岸拿竿，起跳后再按跳跃展开风筝翼。');
   else{
     const {name,value}=items[k],n=purse[key(k)],fish=catches.find(f=>f[0]===k);
     const uses={wood:'搭屋、长椅与湖边风门',sand:'搭屋、风门与气囊',seed:'在风车村小院播种',wheat:'烘焙或搓成鱼饵',berry:'喂小杏、做果酱、随时补充体力',truffle:'与金麦一起烤松露派',bait:'装上后每次抛竿消耗一份',pearl:'加固气囊或寄售',disc:'打捞出的沉星遗物'};
-    const detail=line('detail');
-    detail.innerHTML='<strong>'+name+'</strong>　◇ '+value+' / 件<small>'+(fish?fish[5]+' · 最重 '+purse['max'+k]+' 克':uses[k]||(dishes.includes(k)?'恢复全部体力 · 奔跑攀爬消耗减半 90 秒':'收藏或寄售'))+'</small>';
-    if(prime(key(k)))detail.append('★ 精选 '+prime(key(k))+' 件 · 加工、存取和出餐优先用，寄售按普通价。');
+    const detail=line('detail'),q=prime(key(k));
+    const info=fish?fish[5]+' · 最重 '+purse['max'+k]+' 克':uses[k]||
+      (dishes.includes(k)?'恢复全部体力 · 90 秒内体力消耗减半':k.startsWith('gem')?'可镶嵌小杏的坠饰，强化同行本领':'收藏或寄售');
+    detail.innerHTML=miniature(k)+'<div><strong>'+name+'</strong><small>'+info+'</small></div><div>◇ '+value+' / 件'+(q?'<small>★ 精选 '+q+'</small>':'')+'</div>';
     const row=line('satOps');
     const op=(t,delta,msg,extra,after)=>packButton(row,t,()=>{
-      if(!exchange(delta,extra))return again('请检查材料和背包余量');
-      after?.();again(msg);
+      if(!exchange(delta,extra))return label('bookNote','材料不足或背包已满');
+      after?.();refresh(msg);
     });
     const crate='box_'+k;
-    if(storage)op('取回一件',{[crate]:-1,[k]:1},'已取回'+name);
-    else{
+    function storeStack(count){
+      const moved=storage?min(count,packLimit()-packLoad()):min(count,999-purse[crate]);
+      if(!moved)return label('bookNote','空间不足');
+      const from=key(k),to=storage?k:crate,stars=min(q,moved);
+      const extra=stars?{['q_'+from]:q-stars,['q_'+to]:prime(to)+stars}:{};
+      if(!exchange({[from]:-moved,[to]:moved},extra))return label('bookNote','空间不足');
+      refresh((storage?'取回':'存入')+name+' ×'+moved);
+    }
+    const bulk=home&&k==='wheat';
+    function manage(){
+      row.replaceChildren();
+      packButton(row,'返回',()=>refresh());
+      if(bulk)packButton(row,'存一件',()=>storeStack(1));
+      if(home&&n>1)packButton(row,'存整叠',()=>storeStack(n));
+      op('卖一件 +'+value,{[k]:-1,coins:value},'已寄售'+name);
+      if(n>1)packButton(row,'全部寄售',()=>{
+        row.replaceChildren();
+        packButton(row,'取消',()=>refresh());
+        op('确定卖 '+n+' 件 · +'+n*value,{[k]:-n,coins:n*value},'已寄售 '+n+' 件');
+      });
+    }
+    if(storage){
+      packButton(row,'取回一件',()=>storeStack(1));
+      if(n>1)packButton(row,'尽量取回',()=>storeStack(n));
+    }else{
       if(dishes.includes(k)||k==='berry')op('食用',{[k]:-1},'吃掉了'+name,{},()=>{
         if(k==='berry')s.energy=min(1,s.energy+.32);else{s.energy=1;fed=90}
       });
@@ -112,12 +149,14 @@ function inventory(){
       if(k==='bait')op(purse.hook?'卸下鱼饵':'装上鱼饵',{},'钓具已调整',{hook:1-purse.hook});
       if(k==='wheat')op('制饵 ×3',{wheat:-1,bait:3},'搓好麦香饵');
       for(const [dish,,cost] of meals)if(cost[k])op('做'+items[dish].name,{...cost,[dish]:1},'做好了'+items[dish].name);
-      if(home)op('存一件',{[k]:-1,[crate]:1},'已放入仓箱');
-      op('卖一件 +'+value,{[k]:-1,coins:value},'已寄售'+name);
-      if(n>1)op('全部寄售 +'+n*value,{[k]:-n,coins:n*value},'已寄售 '+n+' 件');
+      if(home&&!bulk)packButton(row,'存一件',()=>storeStack(1));
+      packButton(row,bulk||home&&n>1?'管理':'寄售',manage);
     }
   }
-  const bar=line('satOps');
+  tray.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+}
+function equipment(line){
+  const bar=line('satTools');
   // Dense sites can have more local actions than fit under the two thumb prompts.
   const nearby=approach();
   if(nearby.length>1){

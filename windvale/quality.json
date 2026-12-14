@@ -1,9 +1,9 @@
 {
-  "version": "0.1.41",
+  "version": "0.1.42",
   "standard": 1,
   "reference": {
-    "version": "0.1.40",
-    "sha256": "90c029e1697806bed2bf736770bc7151ae30cde9dd1def0c38e70fbcb5f148aa",
+    "version": "0.1.41",
+    "sha256": "778fbff69fcd1fcba978c9fef3a25b171685bfc389db89e7d0a5190998e0f4b8",
     "mae": 2,
     "rms": 8
   },
@@ -291,48 +291,37 @@
     ]
   ],
   "release": {
-    "title": "风痕寻迹 · 飞行、星盘与小杏",
+    "title": "山野行囊 · 轻装同行",
     "entry": "start=1",
     "cards": [
       {
-        "id": "carve",
+        "id": "quiet",
         "files": [
-          "race.js",
           "adventure.js",
-          "roam.js"
+          "roam.js",
+          "companion.js"
         ],
-        "source": "逐风赛与低空借风",
-        "site": "试飞坡两旗、青岚湖上空",
-        "contact": "双线穿环，穿越平面判定与侧风预告",
-        "response": "保分或连段，失误可接回，分路线记录",
-        "cost": "沿用金青风环与飞行姿态",
-        "proof": "journeys.py · 双线、交分、漏环与重飞"
+        "source": "同行不占按键",
+        "site": "小杏与采集点",
+        "contact": "点按幼鹿，滑动或缩放取消",
+        "response": "主动打开伙伴页，训练中保留信号",
+        "cost": "仅松手时投影一次",
+        "proof": "journeys.py · 近身、拖动与训练"
       },
       {
-        "id": "dial",
+        "id": "bag",
         "files": [
-          "cache.js",
-          "shell.html"
+          "pack.js",
+          "parcel.js",
+          "shell.html",
+          "voyage.js"
         ],
-        "source": "三星盘与测距图",
-        "site": "启程坡残卷",
-        "contact": "实地转盘、连动、试挖，地面取样",
-        "response": "撤销、距离交会与无提示复解",
-        "cost": "机关按需创建，离开后隐藏",
-        "proof": "journeys.py · 盘面验证、读档与防重复"
-      },
-      {
-        "id": "signal",
-        "files": [
-          "companion.js",
-          "wildlife.js"
-        ],
-        "source": "小杏的信号与训练",
-        "site": "幼鹿坡及可通行草地",
-        "contact": "观察耳、颈动作，短长哨回应，实地寻踪",
-        "response": "记忆节奏、技能选配与镶嵌",
-        "cost": "只更新同行鹿，复用足印",
-        "proof": "journeys.py · 重听、培养、换专长与宝石消耗"
+        "source": "随身行囊与仓箱",
+        "site": "背包、住处与横竖屏",
+        "contact": "分区收纳，锁定操作区",
+        "response": "容量继承、批量保护和精选存取",
+        "cost": "仅打开时组装",
+        "proof": "journeys.py · 48 至 112 件、末行和寄售"
       }
     ],
     "views": [

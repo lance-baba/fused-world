@@ -268,7 +268,7 @@ guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
 files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','vendor.py','journeys.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
                                    'shell.html','README.md','check.py','capture.py','reference.py','measure.py','phone.html','performance.json','passes.json')]
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
-guide=readme.split(b'## v0.1.40 ')[0]+('## 游玩'+readme.decode().split('## 游玩',1)[1].split('## 开发',1)[0]).encode()
+guide=readme.split('## 开发'.encode(),1)[0]
 offline=archive([(f'windvale-{version}.html',html),('README.md',guide)])
 bundleData=json.dumps({str(p.relative_to(base)):p.read_text() for p in compressed},ensure_ascii=False,separators=(',',':'))
 source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed]+[

@@ -438,7 +438,80 @@ for(let n=0;n<3000;n++){
 console.log('PASS 2187 start/target combinations on three matrices, 3000 rolls, 16 distances');
 """,text=True,cwd=here,check=True)
 
-def trio(d,ready,record,errors):
+def satchel(d,ready,record,errors):
+    original=d.viewport_size
+    d.set_viewport_size({'width':393,'height':852})
+    def play(code):d.evaluate(run,advanced_helpers+code)
+    def load(save):
+        d.evaluate("v=>localStorage.setItem('windvale-voyage',JSON.stringify(v))",save)
+        d.reload();ready()
+    def picture(key):
+        if not record and '--proof' not in sys.argv:return
+        dest=root/'views'/f'bag-{key}-{release.replace(".","")}.webp'
+        subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','95',str(dest)],check=True,input=d.screenshot())
+    load(dict(schema=1,bond=4,along=1,cabin=1,coins=236,wood=7,sand=3,berry=6,q_berry=2,
+              gem0=1,gem1=1,gem2=1,wheat=4,seed=1,dace=2,trout=2,bream=1,jade=1,ray=1,king=1,
+              pearl=2,jam=2,loaf=3,grill=1,bait=1,truffle=2,disc=1,soup=2,carp=1,q_trout=1,maxtrout=1398))
+    play("""
+      at(0,31);frame(.05);at(-4,54);wv.orbit(-2.49,.36);
+      tick(.16);wv.traveller.pose(s,1);frame(.04);tick(.12);
+      ok(wv.pal.mesh.visible&&Math.hypot(wv.pal.x-s.x,wv.pal.z-s.z)<2.6,'pet close');
+      ok(['action','extra'].every(id=>$(id).hidden||!$(id).textContent.includes('小杏'))&&$('panel').hidden,'quiet');
+    """)
+    picture('walk')
+    x,y=d.evaluate("""()=>{
+      const v=wv.pal.mesh.position.clone();v.y+=.56;v.project(wv.camera);
+      return [(1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2];
+    }""")
+    assert 0<x<393 and 0<y<852,(x,y)
+    d.mouse.move(x,y);d.mouse.down();d.mouse.move(x-22,y);d.mouse.move(x,y);d.mouse.up()
+    assert d.locator('#panel').is_hidden()
+    d.touchscreen.tap(x,y)
+    assert d.locator('#bookTitle').text_content()=='森林伙伴' and d.locator('#panel').is_visible(),(errors,x,y)
+    play("""
+      leave();at(1.24,49.6);frame(.05);tick(.1);
+      ok(!$('action').hidden&&$('action').textContent.includes('采集'),'harvest priority');
+      at(-7,18);frame(.04);$('bag').click();press('红果');
+      ok(document.querySelector('.satHead').textContent.includes('47 / 48'),'base capacity');
+    """)
+    picture('full')
+    for w,h in [(320,568),(393,852),(852,393),(680,340),(1280,760)]:
+        d.set_viewport_size({'width':w,'height':h})
+        d.locator('.slot').last.tap()
+        assert d.evaluate("""()=>{
+          const $=s=>document.querySelector(s),a=$('#panel article'),b=$('.satOps').getBoundingClientRect(),
+          grid=$('.tray').getBoundingClientRect(),slot=$('.slot[aria-pressed=true]').getBoundingClientRect();
+          return a.scrollWidth<=a.clientWidth&&b.bottom<=a.getBoundingClientRect().bottom&&
+            slot.top>=grid.top-1&&slot.bottom<=grid.bottom+1&&$('.detail strong').textContent===$('.slot:last-child span').textContent;
+        }"""),(w,h)
+    d.set_viewport_size({'width':393,'height':852})
+    play("""
+      press('食材');press('红果');press('管理');press('全部寄售');press('取消');
+      ok(p.berry===6&&p.coins===236&&p.q_berry===2,'cancel');
+      press('管理');press('存整叠');ok(!p.berry&&p.box_berry===6&&p.q_box_berry===2&&!p.q_berry,'store');
+      press('打开仓箱');press('红果');press('尽量取回');press('查看背包');
+      ok(p.berry===6&&!p.box_berry&&p.q_berry===2&&!p.q_box_berry,'withdraw');
+      press('行装');press('买卖与扩容');for(let i=0;i<4;i++)press('增加 16');
+      ok(p.pack===4&&p.coins===116,'expand');
+    """)
+    d.reload();ready()
+    play("""
+      $('bag').click();ok(document.querySelector('.satHead').textContent.includes('47 / 112'),'upgrade saved');
+      press('红果');press('寄售');press('全部寄售');press('确定卖');
+      ok(!p.berry&&!p.q_berry&&p.coins===128,'sell confirmed');
+    """)
+    load(dict(schema=1,cabin=1,pack=2,wood=79,q_box_berry=2,box_berry=6))
+    play("""
+      at(-7,18);$('bag').click();press('打开仓箱');press('尽量取回');
+      ok(p.berry===1&&p.q_berry===1&&p.box_berry===5&&p.q_box_berry===1,'partial');
+      press('尽量取回');ok(p.box_berry===5&&p.berry===1,'full');
+    """)
+    assert not errors,errors
+    d.evaluate("localStorage.removeItem('windvale-voyage')")
+    d.set_viewport_size(original);d.reload();ready()
+    print('PASS pet tap, camera drag, harvest, satchel, protected sale, storage and capacity',flush=True)
+
+def trio(d,ready,record,errors,n):
     original=d.viewport_size
     d.set_viewport_size({'width':393,'height':852})
     def snap(key):
@@ -490,7 +563,7 @@ def trio(d,ready,record,errors):
         };
         """+code)
         assert not errors,errors
-    load(dict(schema=1,wood=12,coins=0))
+    load(dict(schema=1,wood=48 if n>=42 else 12,coins=0))
     play("""
       at(-4.6,45.5);interact('星盘解谜');rotate();dig();
       ok(trip()?.chart&&!p.folios&&!p.coins&&!p.clean&&!p.gem0,'full pack');
@@ -520,7 +593,12 @@ def trio(d,ready,record,errors):
       go(trip().pillars[1]);act();alt();press('撤回');leave();tick(.02);rotate();dig(true);
       ok(p.clue&&p.tries&&p.folios===3,'hint and miss');dig();
       ok(p.folios===4&&p.coins===153,'assisted');
-      at(0,31);frame(.06);at(-4,54);frame(.06);tick(.12);interact('小杏 · 训练');
+      at(0,31);frame(.06);at(-4,54);frame(.06);tick(.12);
+      if(document.title.includes('0.1.41'))interact('小杏 · 训练');
+      else{
+        ok(['action','extra'].every(id=>$(id).hidden||!$(id).textContent.includes('小杏')),'passive pet');
+        $('bag').click();[...$('folio').children].find(b=>b.textContent==='小杏').click();press('默契训练');
+      }
       tick(1.23);wv.traveller.pose(s,1);frame(.03);
     """)
     snap('pal')
@@ -700,7 +778,7 @@ def supper(d,ready,record,errors):
     d.set_viewport_size(original);d.reload();ready()
     print('PASS fishing, garden, storage, bistro, investment and chef service',flush=True)
 
-def village(d,ready,record,errors):
+def village(d,ready,record,errors,n):
     def load(save):
         d.evaluate("v=>localStorage.setItem('windvale-voyage',JSON.stringify(v))",save)
         d.reload();ready()
@@ -718,7 +796,7 @@ def village(d,ready,record,errors):
         dest=root/'views'/f'village-{key}-{release.replace(".","")}.webp'
         subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','92',str(dest)],check=True,input=d.screenshot())
     # Load an old-schema supply fixture. No clock, errands or meals completed.
-    load(dict(schema=1,wood=1,berry=1,loaf=1,jam=1,coins=80))
+    load(dict(schema=1,wood=1,berry=1,loaf=1,jam=1,coins=80,pearl=36 if n>=42 else 0))
     play("""
       ok(!p.townTick&&!p.dinners&&!gardener.rig&&!sailor.rig,'lazy village');
       placeAt(gardener);frame(.05);interact('清梨');
@@ -844,20 +922,24 @@ def verify(d,base,n,gl,record):
         assert d.evaluate('wv.save.mask===3')
         assert '0.1.'+str(n) in d.title()
     ready()
+    if n>=42:
+        satchel(d,ready,record,errors)
+        if '--bag' in sys.argv:return
     if n>=41:
-        trio(d,ready,record,errors)
+        trio(d,ready,record,errors,n)
         if '--trio' in sys.argv:return
     if n>=40:
         supper(d,ready,record,errors)
         if '--supper' in sys.argv:return
     if n>=39:
-        village(d,ready,record,errors)
+        village(d,ready,record,errors,n)
         if '--village' in sys.argv:return
     if n>=38:
         d.evaluate("v=>localStorage.setItem('windvale-voyage',JSON.stringify(v))",advanced_setup)
         d.reload();ready()
         for i,code in advanced.items():
             before,after=code.split('---')
+            if n>=42 and i==28:after=after.replace("press('村口交货')","press('行装');press('村口交货')")
             d.evaluate(run,advanced_helpers+before+";wv.traveller.pose(s,1);frame(.04)")
             if record:
                 dest=root/'views'/f'master-{i}-{release.replace(".","")}.webp'
@@ -885,7 +967,7 @@ def verify(d,base,n,gl,record):
           go({x:-8,z:29},1.5);ok(p.relayBest&&p.coins>=coins+30,'relay clear');
         ''')
         print('PASS ten stamps and open relay',flush=True)
-        d.evaluate(run,advanced_helpers+'''
+        d.evaluate(run,advanced_helpers+'const limit='+str(112 if n>=42 else 44)+';'+'''
           at(0,52);
           const pin=()=>{
             $('chart').click();const m=$('map'),r=m.getBoundingClientRect();
@@ -901,7 +983,7 @@ def verify(d,base,n,gl,record):
           ok(p.works===7&&!p.amber,'south');
           at(-7.2,20.6);interact('南畦');press('种下红果');tick(35.1);
           ok(p.growth1===70,'irrigation');
-          open(1);for(let i=0;i<44;i++)press('买入 红果');leave();tick(.04);
+          open(1);for(let i=0;i<limit;i++)press('买入 红果');leave();tick(.04);
           const old=p.berry;interact('南畦');press('收获红果');
           ok(p.berry===old&&p.growth1===70&&p.harvests===2,'full pack leaves crop standing');
           open(1);for(let i=0;i<3;i++)press('卖出 红果');leave();tick(.05);
@@ -918,6 +1000,7 @@ def verify(d,base,n,gl,record):
         d.reload();ready()
     for i,case in cases.items():
         if i>n:break
+        if n>=42 and i==28:case=case.replace('增加 8','增加 16').replace('i<7','i<6')
         if record:
             # Allow the traveller to settle after warping between routes.
             case=case.replace("shot();","wv.traveller.pose(s,1);frame(.01);shot();")

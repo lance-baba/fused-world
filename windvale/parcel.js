@@ -5,7 +5,7 @@ function packLoad(delta={}){
   for(const k in items)n+=delta[k]??purse[k];
   return n;
 }
-function packLimit(){return 12+8*purse.pack}
+function packLimit(){return 48+16*purse.pack}
 function trade(delta,text,extra={}){
   again(exchange(delta,extra)?text:'请检查余额、材料和背包余量');
 }
@@ -16,7 +16,7 @@ const stallsBook=chapter('旅行者的行囊','采集 · 贸易',()=>{
   note('路边也能直接采集。营地有野炊摊，建屋后可储物。');
   note('随身 '+packLoad()+' / '+packLimit()+'　'+stock());
   entry('去林间采集',()=>travel(gather),'on');
-  if(purse.pack<4)entry('增加 8 格　−30 币',()=>trade({coins:-30},'行囊已扩充',{pack:purse.pack+1}));
+  if(purse.pack<4)entry('增加 16 格　−30 币',()=>trade({coins:-30},'行囊已扩充',{pack:purse.pack+1}));
   workbench();
   note('风车村寄售行 · 随地交割，每次一件');
   for(const [k,v] of Object.entries(items)){
