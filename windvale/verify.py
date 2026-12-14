@@ -13,6 +13,7 @@ tag=ver.replace('.','')
 views=q['release'].get('panels',{})
 coast=q['release'].get('encounters',{})
 economy=q['release'].get('economy',{})
+economyCheck=q['release'].get('economyCheck','economy-checks.py')
 stamp=here/'__pycache__/verified.json'
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -61,7 +62,7 @@ def plan():
         base=json.loads(old['windvale/quality.json'])
         if base['version']!=prev or any(base[k]!=q[k] for k in ('budget','frozen','standard')):raise ValueError('manifest')
         modules=q['modules']
-        addition='guild.js' if economy else 'encounters.js' if coast else None
+        addition='supper.js' if economyCheck=='supper-checks.py' else 'guild.js' if economy else 'encounters.js' if coast else None
         if addition and all(m[0]!=addition for m in base['modules']):
             modules=[m for m in modules if m[0]!=addition]
         if modules!=base['modules']:raise ValueError('module order')
@@ -81,7 +82,7 @@ def plan():
         b={k:(here/k).read_text() for k in files}
         changed={k for k in files if a[k]!=b[k]}
         # Only the packaging, presentation and runner changed in the migration.
-        tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py'}
+        tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
         unknown=dirty-set(history)-{'windvale/'+k for k in files|tools}
         if unknown:raise ValueError('shared or unknown '+str(sorted(unknown)))
         for path in ('windvale/r170.min','src/sound.js','windvale/bank.json'):
@@ -100,6 +101,7 @@ def plan():
             scope='coast' if intact else 'full'
         if economy:
             allowed={'guild.js','village.js','roam.js','voyage.js','hearth.js','garden.js','angling.js'}
+            if economyCheck=='supper-checks.py':allowed={'supper.js','hearth.js','voyage.js'}
             scope='economy' if changed<=allowed and all(sha(here/k)==reviewed.get(k) for k in changed) else 'full'
         if not (views or coast or economy) or '--full' in sys.argv:scope='full'
         return scope,sorted(changed),oldPacks
@@ -122,7 +124,7 @@ def main(dry=False):
     start=time.monotonic()
     scope,changed,history=plan()
     print('Scope',scope,changed,'| history',history or 'unchanged',flush=True)
-    tasks=['encounter-checks.py'] if coast else ['economy-checks.py'] if economy else []
+    tasks=['encounter-checks.py'] if coast else [economyCheck] if economy else []
     if scope=='economy':tasks.insert(0,'journeys.py --supper')
     if history or '--full' in sys.argv:tasks.append('journeys.py --archive')
     if scope=='full':tasks+=['check.py','reference.py --edges --motion']

@@ -148,6 +148,7 @@ function pageOf(id=-1,text=''){
   label('bookNote',text);
   if(id===-4)return villagePage();
   if(id===-6)return guildPage();
+  if(id===-7)return supperPage();
   if(id===-5){label('bookTitle','沿岸见闻');return coastJournal()}
   if(id===-3){label('bookTitle','山海风物 · '+lightCount+' / 10');return stampsPage()}
   if(id===-2)return inventory();
@@ -163,6 +164,7 @@ function pageOf(id=-1,text=''){
     if(trip)entry('结束 · '+chapters[trip.id].title,abandon,'on');
     else if(fieldTarget)entry('正在追踪 · '+fieldTarget.title+'　'+Math.ceil(distanceTo(fieldTarget))+' m',()=>el('chart').click(),'on');
     entry('松帆商会 · 商单与专精',()=>showBook(-6));
+    entry('预约晚席 · 菜单与熟客',()=>showBook(-7));
     if(purse.encSeen)entry('沿岸见闻',()=>showBook(-5),'townLink');
     entry('村讯 · '+townDay()+' 日　'+periods[watchIndex()]+(locals.some(jobReady)?'　有回礼':''),()=>showBook(-4),'townLink');
     const filter=document.createElement('div');

@@ -15,6 +15,7 @@ function serviceOrder(){
 let fed=0;
 const hearthBook=chapter('群岛生活','料理 · 村民',()=>{
   const nearby=!trip&&distanceTo(kitchen)<3;
+  if(!trip)entry('预约晚席',()=>showBook(-7),'on');
   if(nearby)marketStove();
   note('随身　'+stock());
   const {meal,guest,value}=serviceOrder();
@@ -155,15 +156,18 @@ function cookNotes(){
   }
 }
 function sweet(k){return k==='jam'||k==='pie'}
-function rushHour(hard=false,small){
+function rushHour(hard=false,small,booking){
   if(distanceTo(kitchen)>3||s.air||s.swimming)return;
   const menu=dishes;
   if(!menu.some(k=>purse[k])){showBook(hearthBook,'先准备至少一道成品');return}
+  if(booking&&!exchange({},{supperBooking:0,supperLast:townDay()}))return;
   flames??=cookFire();flames.visible=true;notice=0;
-  const queue=small||restaurantMenu(),total=queue.length,sign=!small&&menuOrder[purse.special-1];
+  const queue=small?.slice()||restaurantMenu(),total=queue.length,sign=!small&&menuOrder[purse.special-1];
   const tickets=el('tickets'),seats=[],training=guildRank(2);
   tickets.replaceChildren();tickets.hidden=false;
   let focus,choice=menu.findIndex(k=>purse[k]),streak=0,pay=0,done=0,hits=0,lastDish='',elapsed=0;
+  let bookedRight=0,bookedScore=0;
+  const familiar=booking?(purse.supperMarks>>(2*booking.lane))&3:0;
   const stock=()=>menu.filter(k=>purse[k]);
   const receipts=[];
   function inStock(){
@@ -174,7 +178,8 @@ function rushHour(hard=false,small){
   function seat(){
     if(!queue.length)return;
     const k=queue.shift(),i=menuOrder.indexOf(k),j=total-queue.length;
-    const patience=(11-j*.78+(j===2?2:0))*(hard?.69:1)+training*1.5;
+    const patience=(11-j*.78+(j===2?2:0))*(hard?.69:1)+training*1.5+
+      (familiar===3?2:Number(!!familiar))-(booking?.lane===2&&j<=2?2:0);
     const ticket={k,patience,left:patience,age:0,cursor:0,center:[.36,.64,.74,.28,.51][i],
       half:(.105+.015*purse.counter)*(hard?.68:1)+(!hard&&training===2?.02:0),rate:(2+.32*j)*(hard?1.18:1)};
     const b=ticket.b=packButton(tickets,'',()=>{
@@ -186,7 +191,7 @@ function rushHour(hard=false,small){
     seats.push(ticket);focus??=ticket;
   }
   function close(text){
-    stopTrip();showBook(hearthBook,text+' · '+hits+' 星 · 本场 '+pay+' 币');
+    stopTrip();showBook(booking?-7:hearthBook,text+' · '+hits+' 星 · 本场 '+pay+' 币');
     const report=document.createElement('div');report.className='bill';
     for(const receipt of receipts){
       const row=document.createElement('div');row.textContent=receipt;report.append(row);
@@ -204,10 +209,20 @@ function rushHour(hard=false,small){
     const tips=(right?5:sweet(k)===sweet(q.k)?3:0)+(perfect?6:0)+chain*3+
       min(8,floor(purse.stars/3))+purse.counter*2+(star?8:0)+(paired?6:0)+
       (bonus&&k===sign?10:0)+(hard&&bonus?8:0)+(sweep?hard?45:20:0);
-    const value=skip?0:items[k].value+tips;
+    let prize=0,stamp=0;
+    if(booking){
+      bookedRight+=Number(!skip&&right);
+      bookedScore+=Number(!![paired,bonus&&star,bonus][booking.lane]);
+      if(done+1===total&&bookedRight===total&&bookedScore>=booking.house.target){
+        stamp=1<<(booking.id-1);
+        prize=booking.house.bonus+(booking.marked?0:6);
+      }
+    }
+    const value=skip?0:items[k].value+tips+prize;
     const extra={tables:purse.tables+1,stars:purse.stars+Number(bonus),runBest:max(purse.runBest,chain),
       feasts:purse.feasts+Number(sweep),[record]:small?purse[record]:max(purse[record],pay+value)};
     if(bonus)extra['craft_'+k]=purse['craft_'+k]|1|(star?2:0)|(paired?4:0);
+    if(stamp)extra.supperMarks=purse.supperMarks|stamp;
     if(star)extra['q_'+k]=prime(k)-1;
     if(!exchange(skip?{}:{[k]:-1,coins:value},extra))return close('无法结算');
     lastDish=bonus?k:'';pay+=value;streak=chain;done++;if(bonus)hits++;
@@ -216,10 +231,11 @@ function rushHour(hard=false,small){
     if(paired&&seats.length)seats[0].left+=2;
     if(!skip)ringBell(bonus?2:0);
     const msg=skip?'等太久了':!right?'换菜救场':!perfect?q.cursor<q.center?'火候不足':'火候过了':paired?'甜咸配餐':'完美 '+streak+' 连';
-    receipts.push(items[q.k].name+'　'+(star?'★ ':'')+msg+'　+'+value);
+    receipts.push(items[q.k].name+'　'+(star?'★ ':'')+msg+'　+'+(value-prize));
+    if(prize)receipts.push('晚席加赏　+'+prize+(booking.marked?'':' · 新菜单印'));
     if(!skip)s.ring=1;
     message(msg+' +'+value);
-    if(done===total)return close(sweep?'五桌满席！':msg);
+    if(done===total)return close(booking?(prize?'晚席目标达成':'已收席 · 挑战待完成'):sweep?'五桌满席！':msg);
     if(!stock().length)return close('已售罄');
     if(!purse[k])choice=menu.findIndex(key=>purse[key]);
     seat();
@@ -228,7 +244,8 @@ function rushHour(hard=false,small){
     remaining:()=>[...seats.map(q=>q.k),...queue],
     hud(){
       if(!inStock())return '';
-      label('goal',(done+1)+'/'+total+' · '+streak+' 连 · '+pay+' 币');label('jumpLabel','切桌');
+      const progress=booking?booking.house.goal+' '+bookedScore+'/'+booking.house.target:streak+' 连 · '+pay+' 币';
+      label('goal',(done+1)+'/'+total+' · '+progress);label('jumpLabel','切桌');
       for(const q of seats){
         const b=q.b,sec=Math.ceil(q.left);
         const px=Math.round(q.cursor*100);

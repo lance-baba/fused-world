@@ -1,13 +1,13 @@
 {
-  "version": "0.1.47",
+  "version": "0.1.48",
   "standard": 1,
   "reference": {
-    "version": "0.1.46",
-    "sha256": "1ec066e2bba38890ac00deeca0ef9978bd9e15bd76732f32b92b3a5819c616ea",
+    "version": "0.1.47",
+    "sha256": "ece9989b676fe6704b43f686b76f69b7bff443916667fe074ecbacea035a4016",
     "mae": 2,
     "rms": 8,
-    "source": "f9786098945933b935b7e353d91d0ded044366bd7f2cd0f9da0c380e9930c8a0",
-    "commit": "2791b4fb6d5ad667e12194b2fecf80e7f5aed9ff"
+    "source": "70d062bdbf2c166ea79bde06df64f7693fd0047caa276ec1cf444403469ecf2d",
+    "commit": "ae5d8c8ac896eed420178f5ad3439b0e4c127480"
   },
   "budget": {
     "vaultCalls": 18,
@@ -298,6 +298,12 @@
       "跨日、精选、交割与投资"
     ],
     [
+      "supper.js",
+      "预约晚席",
+      "预约、菜品库存与熟客菜单印",
+      "开席、落选回访与重复结算"
+    ],
+    [
       "adventure.js",
       "交互与相机",
       "输入、目标、存档、旅拍和渲染调度",
@@ -305,37 +311,33 @@
     ]
   ],
   "release": {
-    "title": "松帆商会",
+    "title": "松帆灯下",
     "entry": "start=1",
     "cards": [
       {
-        "id": "guild",
+        "id": "supper",
         "files": [
-          "guild.js",
-          "roam.js",
-          "voyage.js",
-          "village.js"
+          "supper.js",
+          "voyage.js"
         ],
-        "source": "原有账本、资材、村落时钟与旅册",
-        "site": "松帆驿、渡口、食摊",
-        "contact": "签单后在目的地交货，提示随库存切换",
-        "response": "跨日锁价，可撤单，精选精准扣减，报酬一次结算",
-        "cost": "无新增场景对象和计时器",
-        "proof": "economy-checks.py 双后端经营循环、旧档与重载"
+        "source": "旅记、菜品品质、游戏日与食摊",
+        "site": "食摊与旅记",
+        "contact": "预约一份菜单，跨日备菜，到食摊开席",
+        "response": "三组熟客、六份菜单与永久印记，熟客延长耐心",
+        "cost": "无新增模型、常驻界面或逐帧计时器",
+        "proof": "双后端签改、备货、回访、存档与菜单挑战"
       },
       {
-        "id": "practice",
+        "id": "seat",
         "files": [
-          "garden.js",
-          "angling.js",
           "hearth.js"
         ],
-        "source": "原有田畦、钓具与连续营业",
-        "site": "南北畦、岸边与小馆",
-        "contact": "原动作沿用原入口",
-        "response": "生产改良和营业工具的常驻效果",
-        "cost": "沿用原生长、收线和桌签逻辑",
-        "proof": "economy-checks.py 投资前后收获、沉漂和桌签"
+        "source": "现有桌签、火候、配餐与结账",
+        "site": "食摊",
+        "contact": "熟客各有挑战，席中沿用切桌、换菜与起锅",
+        "response": "准确出餐与挑战加赏一次结算，旧营业保留",
+        "cost": "复用桌签与同一营业状态机",
+        "proof": "双后端配餐、精选、长桌、缺货与旧营业"
       }
     ],
     "views": [
@@ -575,19 +577,16 @@
       ]
     ],
     "economy": {
-      "market": "商会 · 三行商单",
-      "signed": "精选订单 · 备货和交付",
-      "license": "专精 · 查看阶段与工具",
-      "ledger": "账簿 · 货款与投入"
+      "booking": "预约 · 选好菜单",
+      "prep": "备菜 · 库存与精选",
+      "service": "开席 · 长桌火候",
+      "notebook": "札记 · 熟客与菜单印"
     },
     "reviewed": {
-      "angling.js": "3e53aa17a2d2d61c6f1fa69c3341b3edf49720ddd8bb91afcf0118e36a9f5429",
-      "garden.js": "c2ffdf7447993a882efd0c7ab88eb4ab4c296f0a461ba612ff9097163c7163a3",
-      "guild.js": "4a2929a6902c59ade9e4a795d41481425916193cec9b4f21c6514016f5d6b9d5",
-      "hearth.js": "8b07b3524e2912255754bdfd5fa7833faf06bf8d0e6f767181061d2c9f51bbf7",
-      "roam.js": "1d26d8b6478e224e22ee1ee2e6d0b54e147d45b21aba701ea3425cbca202cd15",
-      "village.js": "60b3c3a2d9eb1c04b37c0e5ee6c1cddcf18a44053d399e23b064c9c9932a3a01",
-      "voyage.js": "bb4fb971447e2a2a83c2dbfe343992a1c975a75400f534c184e7f3afdafa6410"
-    }
+      "hearth.js": "243e171b0d4780f50faf0086a8fc661f3130edff8fdbabe71b34749b07352847",
+      "supper.js": "a92d9e46e6923a3bfea395539c77b189cdad3890e8e340b0662d72767b0db557",
+      "voyage.js": "ed94d7eaca8f3eb9abe3dcd6f943bb57ca636381d2eb4a393629fe9c0b438cef"
+    },
+    "economyCheck": "supper-checks.py"
   }
 }

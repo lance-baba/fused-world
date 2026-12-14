@@ -222,9 +222,9 @@ def publish(q, md, phone, stats):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="480" height="600" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
         body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　经营与成长</small>
         <nav><a href="{start}">从启程坡出发</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p>旅记打开松帆商会。选园圃、渔业或料理订单，备货后到驿站、渡口或食摊交付。在松帆驿用风币置办工具，开放精选单并改良日常操作。</p>
+        <p>从旅记预约晚席。先选客人和菜单，备齐后到食摊开席。穗禾看配餐，汐生看精选，两人的菜单都盖过印后会收到松帆驿长桌邀请。</p>
         <section class="roam">{pictures}</section>
-        <p>实景取自桌面 Chromium 软件 WebGPU。双后端验证跨日锁价、重复交货、精选扣减、撤单、读档和专精。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
+        <p>实景取自桌面 Chromium 软件 WebGPU。双后端验证预约、备货、离场、出餐、菜单印、旧营业与读档。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     manual=brand+f'<a href="{gallery}">本期实景</a></header>'
     toc=[]
     listing=False

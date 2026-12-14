@@ -14,6 +14,7 @@ panels=q['release'].get('panels')
 motion=q['release'].get('motion')
 coast=q['release'].get('encounters')
 economy=q['release'].get('economy')
+economyCheck=q['release'].get('economyCheck','economy-checks.py')
 metrics=[] if panels or motion or coast or economy else ['performance.json','passes.json']
 # Share the XZ dictionary across modules. Only restore known missing files.
 bank=here/'bank.json'
@@ -22,7 +23,7 @@ guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module 
 compressed=engine+[here/f for f in moduleNames+['bank.json','check.py','reference.py',
     'phone.html','STANDARD.md','shell.html','journeys.py','vendor.py','pages.py','README.md','verify.py',
     'build.py','guard.py','quality.json']+metrics+(['capture.py','measure.py','timing.py'] if not economy else [])+
-    (['encounter-checks.py'] if coast else ['economy-checks.py'] if economy else [])]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
+    (['encounter-checks.py'] if coast else [economyCheck] if economy else [])]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 packed=here/'sources.xz'
 if packed.exists() and any(not p.exists() for p in compressed):
     sources=guard.sources(packed.read_bytes())
@@ -295,7 +296,7 @@ payload=encode85(raw)
 html=(here/'shell.html').read_bytes().replace(b'@@VERSION@@',version.encode()).replace(b'@@BYTES@@',str(len(raw)).encode()).replace(b'@@PAYLOAD@@',payload)
 readme=(here/'README.md').read_bytes()
 guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
-files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','vendor.py','journeys.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
+files=engine+local+([] if economy else [base/'AGENTS.md'])+[here/p for p in ('build.py','vendor.py','journeys.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
                                    'shell.html','README.md','check.py','capture.py','reference.py','measure.py','phone.html','verify.py')+tuple(metrics)]
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 guide=readme.split('## 开发'.encode(),1)[0]

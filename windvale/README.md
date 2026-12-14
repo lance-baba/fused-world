@@ -1,12 +1,12 @@
-# 风铃群岛 Windvale · v0.1.47
+# 风铃群岛 Windvale · v0.1.48
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0147) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0147.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.47.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.47.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0148) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0148.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.48.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.48.zip)
 
-## 松帆商会
+## 松帆灯下
 
-从旅记进入商会，选园圃、渔业或料理的商单，备好货到指定地点交付。接下的订单保留价格，可跨日或撤单。回松帆驿投资工具，逐步解锁精选单和专精。账簿可查各行交付、货款与投入。
+从食摊或旅记预约晚席。穗禾看配餐，汐生看精选，分别赢得两人的菜单印后会收到松帆驿长桌邀请。备好菜才开席，一天一场。集齐熟客的两份菜单，他们以后会多等两秒。商会订单仍可独立进行。
 
-[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.46.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
+[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.47.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
 
 背包可扩容至 112 件，木屋旁可用仓箱。小杏可从图册打开，也能靠近后轻点。
 
@@ -45,7 +45,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.47.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.48.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
