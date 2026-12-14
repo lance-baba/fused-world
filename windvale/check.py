@@ -1614,7 +1614,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
             assert page.evaluate('document.body.scrollWidth<=innerWidth')
             assert page.evaluate('Array.from(document.links).filter(a=>a.hash).every(a=>document.getElementById(a.hash.slice(1)))')
             if name.startswith('compare') and (root/f'views/trail-{tag}.mp4').exists():
-                assert page.evaluate("Array.from(document.images).every(i=>i.classList.contains('handheld')?i.naturalWidth===393&&i.naturalHeight===852:i.naturalWidth===960)&&document.querySelectorAll('img.handheld').length===3")
+                assert page.evaluate("Array.from(document.images).every(i=>i.classList.contains('handheld')?i.naturalWidth===393&&i.naturalHeight===852:i.naturalWidth===960)&&document.querySelectorAll('img.handheld:not(.supper)').length===3&&document.querySelectorAll('img.handheld.supper').length===4")
                 if width==393:
                     page.locator('#pair').tap()
                     page.wait_for_function('document.getElementById("trial").hidden',timeout=90000)

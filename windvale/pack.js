@@ -4,6 +4,29 @@ const dishes=['loaf','jam','soup','pie','grill'];
 const fishList=catches.map(row=>row[0]);
 item('grill','炙海鱼',29);
 for(const k in items)field('box_'+k,0,999);
+// ★ is a subset of a stack, never an extra item. Commodity trades use
+// ordinary units first. For recipes, storage and service take the best.
+const graded=['berry','wheat',...fishList,...dishes];
+for(const k of graded){
+  field('q_'+k,0,999);field('q_box_'+k,0,999);
+}
+function prime(k){return purse['q_'+k]||0}
+function goldStar(k){return prime(k)?'★ ':''}
+function gradeMove(delta,next){
+  const cooking=dishes.find(k=>delta[k]===1);
+  for(const k in delta){
+    if(delta[k]>=0||!prime(k))continue;
+    const other=k.startsWith('box_')?k.slice(4):'box_'+k;
+    const key='q_'+k;
+    if(delta[other]===1||cooking){
+      const output='q_'+(cooking||other);
+      if(!cooking||next[output]===undefined){
+        next[key]=prime(k)-1;next[output]=purse[output]+1;
+      }
+    }
+    next[key]=min(next[k],next[key]??prime(k));
+  }
+}
 field('hook',0,1);field('suppers');field('counter',0,2);
 let packType=0,selected='',storage=false;
 function division(k){
@@ -59,7 +82,7 @@ function inventory(){
   for(const k of stock){
     const b=packButton(tray,'',()=>{selected=k;again('')},selected===k);
     b.className='slot';
-    b.innerHTML=miniature(k)+'<b>'+purse[key(k)]+'</b><span>'+items[k].name+'</span>';
+    b.innerHTML=(prime(key(k))?'<em>★</em>':'')+miniature(k)+'<b>'+purse[key(k)]+'</b><span>'+items[k].name+'</span>';
     b.setAttribute('aria-label',items[k].name+' × '+purse[key(k)]);
   }
   for(let i=stock.length;i<max(8,Math.ceil(stock.length/4)*4);i++)tray.append(document.createElement('i'));
@@ -70,6 +93,7 @@ function inventory(){
     const uses={wood:'搭屋、长椅与湖边风门',sand:'搭屋、风门与气囊',seed:'在风车村小院播种',wheat:'烘焙或搓成鱼饵',berry:'喂小杏、做果酱、随时补充体力',truffle:'与金麦一起烤松露派',bait:'装上后每次抛竿消耗一份',pearl:'加固气囊或寄售',disc:'打捞出的沉星遗物'};
     const detail=line('detail');
     detail.innerHTML='<strong>'+name+'</strong>　◇ '+value+' / 件<small>'+(fish?fish[5]+' · 最重 '+purse['max'+k]+' 克':uses[k]||(dishes.includes(k)?'恢复全部体力 · 奔跑攀爬消耗减半 90 秒':'收藏或寄售'))+'</small>';
+    if(prime(key(k)))detail.append('★ 精选 '+prime(key(k))+' 件 · 加工、存取和出餐优先用，寄售按普通价。');
     const row=line('satOps');
     const op=(t,delta,msg,extra,after)=>packButton(row,t,()=>{
       if(!exchange(delta,extra))return again('请检查材料和背包余量');
@@ -101,6 +125,10 @@ function inventory(){
       const action=approach().find(a=>a[0]===name);
       if(action){backToWorld();action[1]();if(!paused)hud()}
     });
+  }
+  if(!trip&&dishes.some(k=>purse[k])){
+    if(distanceTo(kitchen)<3)packButton(bar,'开摊 · 选菜单',()=>showBook(hearthBook));
+    else packButton(bar,'指路 · 食摊',()=>pointWalk({...kitchen,title:'食摊'}));
   }
   packButton(bar,'工坊 · '+rigs[purse.rig],()=>showBook(stallsBook));
   packButton(bar,'买卖与扩容',()=>showBook(stallsBook));

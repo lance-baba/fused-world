@@ -22,7 +22,11 @@ function localActions(nearAt,options){
   worksOptions(nearAt,options);
   if(nearAt(kitchen,2.2)){
     options.push(['村口交货',deliverLot]);
-    if(dishes.some(k=>purse[k]))options.unshift(['连续营业',()=>travel(rushHour)]);
+    if(dishes.some(k=>purse[k])){
+      const guided=purse.tables||dishes.filter(k=>purse[k]).length>=4;
+      const run=['连续营业',()=>travel(rushHour)];
+      if(guided)options.unshift(run);else options.push(run);
+    }
   }
 }
 function pointWalk(p,title){

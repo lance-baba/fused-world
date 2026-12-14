@@ -12,17 +12,25 @@ const catches=[
   ['loach','溪花鳅',6,65,305,'溪流缓滩 · 短抛']
 ];
 for(const [k,n,v] of catches){item(k,n,v);field('max'+k,0,10000)}
-field('casts');field('released',0,1023);
+field('casts');field('expertFish',0,1023);field('trophies');
+const runsByFish=[
+ // first burst, duration, recovery, lateral speed
+ [1.34,.37,.66,4.2],[1.05,.61,.83,3.4],[.88,.81,1.07,2.6],[1.42,1,.98,1.68],[.77,.55,.64,4],
+ [1.18,1.12,.94,2.1],[1.24,.66,.81,3.69],[.99,.86,.92,3.04],[.94,1.2,.85,1.52],[.74,.31,.7,5.21]
+];field('released',0,1023);
 const fishing=chapter('湖畔垂钓','抛竿 · 鱼谱',()=>{
   note('点蓄力，指针越靠右抛得越远。等浮漂下沉再提竿。按住收线，接近红区时放手。太紧会断线，太松会脱钩。移动或跳跃收竿。');
   note('上钩后顺箭头反打摇杆能卸力。收线成功可以放流，放流三种以上，等待时间缩短四分之一。');
+  note('岸边可换浅滩或深槽。抛进金色水圈、沉漂半秒内提竿，冲刺时放线或反打收线两次，三项齐全得精选。精选鱼做出的菜能冲击食摊招牌。');
+  note('深槽精准极远投配麦香饵可锁定湖王。鱼蓄力时留些张力，冲刺时硬收容易断线，放线后趁回气追收。');
+  note('精选 '+purse.trophies+' 尾 · '+catches.filter((_,i)=>purse.expertFish&1<<i).length+' 种');
   note('放流 '+catches.filter((_,i)=>purse.released&1<<i).length+' / 10');
   for(const [i,t] of ['南岸芦湾','东侧石滩'].entries()){
     entry(t+' · 普通钩',()=>travel(()=>angleFish(i,false)),'on');
     if(purse.bait)entry(t+' · 麦香饵 ×'+purse.bait,()=>travel(()=>angleFish(i,true)));
   }
   note('鱼谱　'+catches.filter(([k])=>purse['max'+k]).length+' / '+catches.length+'　·　抛竿 '+purse.casts+' 次');
-  for(const [k,n,,, ,hint] of catches)note((purse.released&1<<fishList.indexOf(k)?'≈ ':'')+n+'　'+(purse['max'+k]?purse['max'+k]+' 克':'未收录')+'　'+hint);
+  for(const [k,n,,, ,hint] of catches)note((purse.expertFish&1<<fishList.indexOf(k)?'★ ':'')+(purse.released&1<<fishList.indexOf(k)?'≈ ':'')+n+'　'+(purse['max'+k]?purse['max'+k]+' 克':'未收录')+'　'+hint);
 });
 let tackle;
 function metre(x,lo=0,hi=1){
@@ -90,37 +98,70 @@ function angleFish(site,lure,bank){
     wake.ring(0,0,0,1,.024,0xbefff9,0,24);
     const flash=batch();
     flash.orb(0,0,0,.125,.144,.41,0x539b99);
+    for(const j of [-1,1]){
+      flash.orb(j*.083,.036,.205,.03,.033,.03,0x122638,4,6);
+      flash.face([j*.08,0,.08],[j*.23,-.085,-.08],[j*.08,-.04,-.13],null,0xb6b898);
+      for(let i=-3;i<=2;i++)flash.orb(j*.12,.027,.057*i,.01,.017,.02,0xf5d089,3,4);
+    }
     flash.orb(0,.034,.02,.094,.133,.32,0x265973);
     for(const j of [-1,1])flash.face([0,0,-.23],[0,j*.16,-.55],[0,0,-.45],null,0xd4834a);
-    tackle=[g,bob,line,wake,flash].map(m=>m.mesh(scene));
-    tackle[3].rotation.x=PI/2;
+    const aim=batch();
+    aim.ring(0,0,0,1,.034,0xffd166,0,32);
+    aim.ring(0,0,0,.72,.014,0xffefa1,0,32);
+    tackle=[g,bob,line,wake,flash,aim].map(m=>m.mesh(scene));
+    tackle[5].rotation.x=tackle[3].rotation.x=PI/2;
   }
-  const [rod,bob,line,wake,flash]=tackle;
+  const [rod,bob,line,wake,flash,aim]=tackle;
   rod.visible=true;
   const heading=s.face,cs=cos(heading),sn=sin(heading);rod.rotation.y=-heading;
   let phase=0,t=0,power=0,fish,weight,delay,tension,left,rest=0,outcome='';
   const tip=new V(),vec=new V(),up=new V(0,1,0),hand=new V(s.x+.34*cs+.34*sn,s.y+1.078,s.z+.34*sn-.34*cs);
   let hold=0,pull=0,lean=0,dart=0,landed=false;
+  const strip=el('bite');
+  let deepLane=true,fruit=false,accurate=false,fast=false,outplay=0,starred=false;
+  let beat=0,restUntil=0,profile,turn=0;
+  const spot=()=>fruit?.82:deepLane?lure&&purse.bait?.942:.68+.13*sin(2.4*purse.casts):.23+.075*sin(1.2*purse.casts);
+  const radius=()=>deepLane&&lure&&purse.bait?.051:.088;
+  function letRun(){
+    if(phase!==4||beat!==2)return;
+    hold=0;outplay+=2;left=min(1,left+.095);
+    restUntil=t+.93;tension=max(.28,tension-.29);beat=3;sound.cue('splash');
+  }
   const oppose=()=>-Math.sign(dart)*lean;
   const reward=catches.filter((_,i)=>purse.released&1<<i).length>=3;
   function shorten(){
     const control=oppose();
-    tension+=(purse.rig===2?.18:.215)-.07*control;rest=.14;
+    const surge=beat===2,tired=beat===3;
+    tension+=(purse.rig===2?.18:.215)-.07*control+(surge?.102:tired?-.066:0);rest=.14;
+    if(control>.48)outplay++;
     if(tension>=1)return end('绷断了线');
-    left-=(.16+.072*control)/(1+weight/8500);
+    left-=(.16+.072*control)*(surge?.51:tired?1.43:1)/(1+weight/8500);
     if(left>0)return;
     const key=fish[0],record='max'+key,first=!purse[record];
-    if(!exchange({[key]:1},{[record]:max(weight,purse[record])}))return end('满包 · 已放流');
-    landed=true;ringBell(2);end((first?'新鱼 · ':'')+fish[1]+' '+weight+' 克');
+    starred=accurate&&fast&&outplay>=2;
+    const extra={[record]:max(weight,purse[record])};
+    if(starred)Object.assign(extra,{['q_'+key]:prime(key)+1,trophies:purse.trophies+1,
+      expertFish:purse.expertFish|1<<catches.indexOf(fish)});
+    if(!exchange({[key]:1},extra))return end('满包 · 已放流');
+    landed=true;ringBell(starred?3:2);end((starred?'★ 精选 · ':first?'新鱼 · ':'')+fish[1]+' '+weight+' 克');
   }
   function change(n){phase=n;t=0}
   function end(msg){hold=0;change(5);outcome=msg;message(msg);bob.visible=line.visible=wake.visible=false}
   return {id:fishing,stationary:true,timed:true,get phase(){return phase},get tension(){return tension},
     lean(x){lean=clamp(x,-1,1)},
     alt(){
-      if(!landed||!purse[fish[0]])return;
+      if(phase<=1||phase===5&&!landed){
+        const scent=!deepLane&&purse.scentBait&&purse.berry;
+        return [fruit?'改投深槽':deepLane?'改投浅滩':scent?'果香钩 · 红果 ×1':'改投深槽',()=>{
+          if(fruit)fruit=false;
+          else{fruit=!!scent;deepLane=!deepLane}
+        }];
+      }
+      if(phase===4&&beat===2)return ['放线 · 诱它回气',letRun];
+      if(!landed||!purse[fish[0]]||starred&&!prime(fish[0])||!starred&&purse[fish[0]]<=prime(fish[0]))return;
       return ['放流 · '+fish[1],()=>{
-        if(!exchange({[fish[0]]:-1},{released:purse.released|1<<catches.indexOf(fish)}))return;
+        if(!landed||starred&&!prime(fish[0])||!starred&&purse[fish[0]]<=prime(fish[0]))return;
+        if(!exchange({[fish[0]]:-1},{['q_'+fish[0]]:prime(fish[0])-Number(starred),released:purse.released|1<<catches.indexOf(fish)}))return;
         landed=false;end('游回了水中');sound.cue('splash');
       }];
     },
@@ -129,21 +170,24 @@ function angleFish(site,lure,bank){
     act(){
       if(phase===0||phase===5){
         if(packLoad()>=packLimit())return message('请先腾出一个空位');
-        landed=false;lean=0;change(1);
+        landed=starred=accurate=fast=false;outplay=lean=0;notice=0;change(1);
       }else if(phase===1){
-        const bait=lure&&purse.bait;
+        const bait=!fruit&&lure&&purse.bait;accurate=abs(power-spot())<=radius();
         const r=sequence(203+purse.casts*179);
-        if(!exchange(bait?{bait:-1}:{},{casts:purse.casts+1}))return;
+        if(!exchange(fruit?{berry:-1}:bait?{bait:-1}:{},{casts:purse.casts+1})){
+          fruit=false;return end('红果用完了');
+        }
         const rain=uniforms.weather.value.x>.42,deep=power>.47;
-        const pick=bank?.kind===2?(deep?rain||bait?4:1:9):
+        const pick=fruit&&accurate?(bank?.kind===1?8:4):bank?.kind===2?(deep?rain||bait?4:1:9):
           bank?.kind===1?(deep?(rain||dusk||bait&&power>.9?8:7):6):
-          bait&&power>.88&&r()<.35?5:!deep?0:rain?4:dusk?3:1+site;
-        fish=catches[pick];weight=Math.round(mix(fish[3],fish[4],r()));
+          bait&&power>.88&&(accurate||r()<.35)?5:!deep?0:rain?4:dusk?3:1+site;
+        profile=runsByFish[pick];fish=catches[pick];weight=Math.round(mix(fish[3],fish[4],accurate?.38+.62*r():r()));
+        turn=weight*.013;
         delay=(1.25+r()*2.7)*(reward?.75:1)*(purse.works&2?.8:1);
-        change(2);sound.cue('splash');
+        fruit=false;change(2);sound.cue('splash');
       }else if(phase===2)end('提竿太早');
       else if(phase===3){
-        change(4);left=1;tension=.41;rest=0;sound.cue('splash');
+        fast=t<=.5;beat=restUntil=0;change(4);left=1;tension=.41;rest=0;sound.cue('splash');
       }else if(rest<=0)shorten();
     },
     step(dt){
@@ -152,7 +196,18 @@ function angleFish(site,lure,bank){
       if(phase===2&&t>delay){change(3);sound.cue('splash')}
       if(phase===3&&t>1.12)end('鱼跑了');
       if(phase===4){
-        dart=sin(t*(2.25+weight/6500)+fish[2])+.26*sin(t*6);
+        const [first,duration,breath,rate]=profile;
+        const cycle=t<first?t-first:(t-first)%(duration+breath+1.2);
+        const next=t<restUntil?3:cycle<0?cycle>-.51?1:0:
+          cycle<duration?2:cycle<duration+breath?3:cycle>duration+breath+.69?1:0;
+        if(next===2&&beat!==2)sound.cue('splash');
+        beat=next;
+        dart=sin(t*rate+turn)*(beat===2?1.4:beat===3?.43:.9)+.18*sin(t*6);
+        if(beat===2){
+          tension+=dt*(.34+.09*(weight/9800)-.11*oppose());
+          left=min(1,left+.096*dt);
+          if(tension>=1)return end('冲刺断线 · 放线卸力');
+        }
         tension-=dt*(.29+.15*sin(t*5)+weight/62000+(bank?.08*sin(t*8+fish[2]):0));
         if(tension<=0)return end('鱼脱钩了');
         if(hold&&(hold+=dt)>.21&&rest<=0){shorten();hold=.01}
@@ -160,7 +215,14 @@ function angleFish(site,lure,bank){
     },
     draw(dt){
       const tilt=phase===1?.22+.49*power:phase===2?.71*power*max(0,1-t*6):phase===4?.24*tension+.065*sin(t*7):.023*sin(s.time*2);
-      pull=mix(pull,tilt,1-exp(-dt*15));
+      aim.visible=phase<=1;
+      if(aim.visible){
+        const d=bank?mix(bank.start,bank.end,spot()):6.3+7.3*spot();
+        if(bank?.kind===2)aim.position.set(bank.x+(spot()-.5)*bank.span,bank.y+.1,bank.z);
+        else aim.position.set(s.x+d*sn,.14,s.z-d*cs);
+        aim.scale.setScalar(bank?.kind===2?.24:max(.35,radius()*(bank?bank.end-bank.start:7.3))+.034*sin(4*s.time));
+      }
+      pull=mix(pull,tilt+(phase===4&&beat===2?.125:0),1-exp(-dt*15));
       rod.rotation.set(pull,-heading-(phase===4?lean*.23:0),0,'YXZ');
       rod.position.copy(hand).sub(vec.set(.34,1.078,-.34).applyQuaternion(rod.quaternion));
       tip.set(.48,2.23,-2.98).applyQuaternion(rod.quaternion).add(rod.position);
@@ -180,7 +242,10 @@ function angleFish(site,lure,bank){
       if(phase===4){
         flash.position.copy(bob.position);flash.position.y-=.16+.078*sin(t*10);
         flash.rotation.y=-heading+dart*1.1+.2*sin(t*19);
-        flash.scale.setScalar(.59+Math.sqrt(weight/4000));
+        const size=.59+Math.sqrt(weight/4000);
+        const flat=fish[0]==='ray',round=fish[0]==='carp'||fish[0]==='bream';
+        flash.scale.set(size*(flat?2.55:round?1.29:1),size*(flat?.58:round?1.46:1),size);
+        flash.rotation.z=(beat===2?.43:.15)*sin(16*t);
       }
       line.position.copy(tip);vec.subVectors(bob.position,tip);
       line.scale.y=vec.length();line.quaternion.setFromUnitVectors(up,vec.normalize());
@@ -189,12 +254,20 @@ function angleFish(site,lure,bank){
     },
     hud(){
       label('jumpLabel','收竿');
-      label('goal',[['湖畔垂钓','海岸垂钓','溪流垂钓'][bank?.kind||0]+(lure&&purse.bait?' · 麦香饵':''), '抛竿力度','等浮漂下沉','咬钩了！',(dart>0?'←':'→')+(oppose()>.35?' 卸力 ':' 控竿 ')+'余 '+Math.ceil(100*(left||0))+'%',outcome][phase]);
-      if(phase===1)metre(power);
+      label('goal',[['湖畔垂钓','海岸垂钓','溪流垂钓'][bank?.kind||0]+(fruit?' · 红果':lure&&purse.bait?' · 麦香饵':''), '抛竿力度','等浮漂下沉','咬钩了！',(dart>0?'←':'→')+(oppose()>.35?' 卸力 ':' 控竿 ')+'余 '+Math.ceil(100*(left||0))+'%',outcome][phase]);
+      strip.hidden=false;
+      const msg=phase<2?(fruit?'果香钩':deepLane?'深槽':'浅滩')+' · 瞄准绿区 '+Math.round(100*spot())+'%':
+        phase<4?(accurate?'命中 · ':'')+(phase===2?'等沉漂':'现在提竿'):
+        phase===5&&!landed?'点蓄力再试':(phase===5?(starred?'★ 可做精选料理':!accurate?'下次瞄准绿区':!fast?'提竿再快些':'试试冲刺时放线'):
+        ['平游','蓄力 · 缓收','冲刺 · 放线','回气 · 追收'][beat]+'　'+(accurate?'●':'○')+(fast?'●':'○')+(outplay>=2?'●':'○'));
+      if(strip.textContent!==msg)strip.textContent=msg;
+      const danger=phase===4&&beat===2?'1':'0';
+      if(strip.dataset.rush!==danger)strip.dataset.rush=danger;
+      if(phase===1)metre(power,spot()-radius(),spot()+radius());
       else if(phase===4)metre(tension,.16,.84);
       else el('meter').hidden=true;
       return ['蓄力','抛竿','提竿','快提竿','按住收线','再来一竿'][phase];
     },
-    stop(){s.fishing=false;zoom=previous;yaw+=.245;for(const m of tackle)m.visible=false}
+    stop(){strip.hidden=true;s.fishing=false;zoom=previous;yaw+=.245;for(const m of tackle)m.visible=false}
   };
 }

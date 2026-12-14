@@ -23,6 +23,10 @@ function loadPurse(reset){
     for(const k of Object.keys(items))purse[k]=0;
     volatile=true;
   }
+  for(const k of graded){
+    purse['q_'+k]=min(prime(k),purse[k]);
+    purse['q_box_'+k]=min(prime('box_'+k),purse['box_'+k]);
+  }
   if(purse.bond<3)purse.along=0;
   lightLedger();
 }
@@ -43,6 +47,7 @@ function exchange(delta,extra={}){
     next[k]=v;
   }
   if(packLoad(next)>packLimit())return false;
+  gradeMove(delta,next);
   Object.assign(purse,next);lightLedger();bank();return true;
 }
 function resetJourney(){

@@ -402,6 +402,147 @@ def free_views(d,record):
     picture('bag')
     d.locator('#close').tap()
 
+def supper(d,ready,record,errors):
+    # Midgame plot, raw supplies only. No coins, recipes, trophies or upgrades.
+    def load(save):
+        d.evaluate("v=>localStorage.setItem('windvale-voyage',JSON.stringify(v))",save)
+        d.reload();ready()
+    def play(code):
+        d.evaluate(run,advanced_helpers+r"""
+        const bag=()=>{if(!$('panel').hidden)leave();$('bag').click()};
+        const stall=()=>{at(-15.5,23.74);wv.orbit(-.87,.6)};
+        const slot=t=>{
+          const b=[...document.querySelectorAll('.slot')].find(e=>e.textContent.includes(t));
+          ok(b,'missing item '+t);b.click();
+        };
+        const aim=()=>{
+          act();
+          for(let i=0;i<90&&meter()<parseInt($('bite').textContent.match(/[0-9]+/)[0])-2;i++)tick(1/90);
+          act();
+          for(let j=0;j<70&&trip().phase===2;j++)tick(.075);
+          ok(trip().phase===3,'bite');act();
+        };
+        const land=()=>{
+          for(let j=0;j<400&&trip().phase===4;j++){
+            if(!$('extra').hidden&&$('extra').textContent.includes('放线'))alt();
+            else if(trip().tension<.49)act();
+            tick(.06);
+          }
+          ok(trip().phase===5&&$('goal').textContent.includes('精选'),'land '+$('notice').textContent);
+        };
+        const serve=()=>{
+          const k=document.querySelector('#tickets [aria-pressed=true] strong').textContent;
+          for(let j=0;j<6&&!$('action').textContent.includes(k);j++)alt();
+          ok($('action').textContent.includes(k),'no '+k);
+          const c={'果酱':36,'麦香面包':64,'湖鱼浓汤':74,'松露派':28,'炙海鱼':51}[k];
+          for(let n=0;n<120&&Math.abs(meter()-c)>5;n++)tick(.025);
+          ok(Math.abs(meter()-c)<=5,'heat');act();
+        };
+        """+code)
+        assert not errors,errors
+    def snap(key):
+        if not record and '--proof' not in sys.argv:return
+        assert d.evaluate('document.body.scrollWidth<=innerWidth')
+        dest=root/'views'/f'table-{key}-{release.replace(".","")}.webp'
+        subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','92',str(dest)],check=True,input=d.screenshot())
+    original=d.viewport_size
+    d.set_viewport_size({'width':393,'height':852})
+    load(dict(schema=1,coins=0,cabin=1,pack=3,seed=2,berry=9,wood=3))
+    play("""
+      at(-7.2,18);interact('北畦');press('种下金麦');
+      at(-7.2,20.6);interact('南畦');press('种下红果');interact('南畦');press('疏苗');
+      tick(24);ok(p.trim1&&p.companions0===20&&p.companions1===20,'pollination');
+      at(-10,9);interact('湖钓');aim();tick(.49);act();tick(.62);frame(.04);
+      ok($('extra').textContent.includes('放线'),'sprint');
+    """)
+    snap('run')
+    d.locator('#extra').tap()
+    play("""
+      ok($('bite').textContent.includes('回气'),'tired');land();
+      ok(p.q_trout===1&&p.trophies===1&&p.expertFish===2,'quality trout');wv.jump();
+      tick(55);at(-7.2,18);interact('北畦');press('留种');
+      at(-7.2,20.6);interact('南畦');press('收获红果');
+      ok(p.seed===3&&p.wheat===2&&p.q_wheat===1&&p.berry===10&&p.q_berry===2,'harvest');
+      bag();slot('霞鳍鳟');press('存一件');ok(!p.q_trout&&p.q_box_trout===1,'store');
+    """)
+    d.reload();ready()
+    play("""
+      at(-7,18);bag();press('打开仓箱');slot('霞鳍鳟');press('取回一件');press('查看背包');
+      slot('霞鳍鳟');press('炖鱼汤');ok(!p.q_trout&&!p.q_box_trout&&p.q_soup===1,'soup');
+      slot('红果');press('做果酱');slot('红果');press('做果酱');
+      ok(!p.q_berry&&p.jam===2&&p.q_jam===2,'two quality servings');
+      slot('果酱');
+    """)
+    snap('pack')
+    play("""
+      stall();open(6);press('两味小馆');frame(.26);
+      ok(trip().service&&$('tickets').children.length===2,'bistro');
+      const time=$('tickets').innerText;bag();frame(12);ok(time===$('tickets').innerText,'frozen');leave();
+    """)
+    snap('cook')
+    d.locator('#tickets button').nth(1).tap()
+    play("""
+      ok(document.querySelector('#tickets [aria-pressed=true] strong').textContent==='湖鱼浓汤','switch');
+      serve();serve();serve();
+      ok(!trip()&&p.stars===3&&p.runBest===3&&p.craft_jam===7&&!p.q_jam&&!p.q_soup&&p.coins>=98,'signature');
+      press('添置菌床');press('添置果香钩');press('挂招牌');
+      ok(p.nursery&&p.scentBait&&p.special===1,'reinvest');
+    """)
+    d.locator('#entries button',has_text='摘牌').scroll_into_view_if_needed()
+    snap('menu')
+    d.reload();ready()
+    play("""
+      ok(p.nursery&&p.scentBait&&p.special===1,'tools saved');
+      at(-7.2,18);interact('北畦');press('种下红果');
+      at(-7.2,20.6);interact('南畦');press('种下金麦');
+      tick(22);interact('南畦');press('埋菌木');ok(p.wood===2&&p.fungus1,'inoculate');
+      tick(55);interact('南畦');press('收获金麦');
+      ok(p.truffle===1&&!p.fungus1&&p.wheat===7,'rotation');
+      at(-7.2,18);interact('北畦');press('收获红果');
+      const berries=p.berry;
+      at(0,125);interact('海钓');alt();alt();aim();land();
+      ok(p.berry===berries-1&&p.q_ray===1,'bait sea');wv.jump();
+      at(-10,9);interact('湖钓');alt();alt();aim();land();
+      ok(p.berry===berries-2&&p.q_jade===1,'bait lake');wv.jump();
+      bag();slot('暮光鳐');press('加金麦炙烤');slot('翡翠鳜');press('炖鱼汤');
+      slot('金麦');press('做松露派');slot('金麦');press('做麦香面包');
+      for(let i=0;i<3;i++){slot('红果');press('做果酱')}
+      ok(p.q_grill&&p.q_soup&&p.q_pie,'advanced prep');
+      stall();open(6);press('主厨席');
+      ok(trip().remaining().filter(k=>k==='jam').length===2,'double order');
+      for(let i=0;i<5;i++)serve();
+      ok(!trip()&&p.feasts===1&&p.chefBest>150&&p.stars===8,'hard sweep');
+      press('摘牌');press('连续营业');const money=p.coins;tick(10.3);
+      ok(p.coins===money&&p.tables===9&&p.stars===8,'timeout no pay');
+      walk('KeyD',1.2);ok(!trip()&&$('tickets').hidden,'clear stove');
+    """)
+    d.reload();ready()
+    play("ok(!p.special&&p.feasts===1&&p.chefBest>150&&p.trophies===3,'ledger')")
+    # Isolated rod balance check. Only two fruit and a bait in the kit.
+    load(dict(schema=1,berry=2,bait=1,scentBait=1))
+    play("""
+      function specimen(key){
+        aim();land();ok(p['q_'+key]===1&&p['max'+key]>0,'species '+key);wv.jump();
+      }
+      at(-10,9);interact('湖钓');alt();specimen('dace');
+      at(-10,9);interact('湖钓');specimen('trout');
+      open(2);press('东侧石滩 · 普通');specimen('bass');
+      $('dusk').click();at(-10,9);interact('湖钓');specimen('carp');$('dusk').click();
+      at(-10,9);interact('湖钓');alt();alt();specimen('jade');
+      open(2);press('南岸芦湾 · 麦香饵');specimen('king');
+      at(0,125);interact('海钓');alt();specimen('mullet');
+      at(0,125);interact('海钓');specimen('bream');
+      at(0,125);interact('海钓');alt();alt();specimen('ray');
+      at(-15.5,-69);interact('溪钓');alt();specimen('loach');
+      ok(p.trophies===10&&p.expertFish===1023&&!p.berry&&!p.bait,'all profiles');
+    """)
+    print('PASS all ten fishing profiles',flush=True)
+    load(dict(schema=1,berry=1,q_berry=88,q_ray=5,q_box_jam=8))
+    play("ok(p.q_berry===1&&!p.q_ray&&!p.q_box_jam,'clamp old stack')")
+    d.evaluate("localStorage.removeItem('windvale-voyage')")
+    d.set_viewport_size(original);d.reload();ready()
+    print('PASS fishing, garden, storage, bistro, investment and chef service',flush=True)
+
 def village(d,ready,record,errors):
     def load(save):
         d.evaluate("v=>localStorage.setItem('windvale-voyage',JSON.stringify(v))",save)
@@ -546,6 +687,9 @@ def verify(d,base,n,gl,record):
         assert d.evaluate('wv.save.mask===3')
         assert '0.1.'+str(n) in d.title()
     ready()
+    if n>=40:
+        supper(d,ready,record,errors)
+        if '--supper' in sys.argv:return
     if n>=39:
         village(d,ready,record,errors)
         if '--village' in sys.argv:return

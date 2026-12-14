@@ -120,11 +120,18 @@ def publish(q, md, phone, stats):
         cards.append(f'''<figure><a href="./?v={tag}&amp;play={n}"><img src="{path}" width="960" height="660" alt="{e(title)}"></a>
         <figcaption><small>0.1.{n}　</small><a href="./?v={tag}&amp;play={n}">{e(title)} ↗</a>
         <span>{e(hint)}</span><small><a href="{path}">进阶实景</a>　<a href="views/play-{n}-{tag}.webp">基础实景</a>　<a href="windvale-0.1.{n}.zip">本阶段单文件</a>　<a href="source-0.1.{n}.zip">源码</a></small></figcaption></figure>''')
+    shifts=[('run','冲刺时放线','命中、快提、控竿各亮一点。'),('pack','精选食材','背包星标按件计，存入仓箱也保留。'),('cook','两桌同时开火','点桌签切桌。小条看火候，底边看耐心。'),('menu','把果酱挂成招牌','下轮五桌里有两桌点它，记得留够库存。')]
+    food=''.join(f'<figure><a href="views/table-{key}-{tag}.webp"><img class="handheld supper" src="views/table-{key}-{tag}.webp" width="393" height="852" alt="{name}"></a><figcaption>{name}<span>{hint}</span></figcaption></figure>' for key,name,hint in shifts)
     visits=[('ferry','渡口 · 清晨找汐生'),('rain','山雨 · 送货途中回棚避雨'),('market','午市 · 清梨和汐生到食摊'),('dinner','晚归 · 桌上开饭，檐下挂旗')]
     village=''.join(f'<figure><a href="views/village-{key}-{tag}.webp"><img src="views/village-{key}-{tag}.webp" width="960" height="660" alt="{title}"></a><figcaption>{title}</figcaption></figure>' for key,title in visits)
     fields=''.join(f'<figure><a href="views/field-{key}-{tag}.webp"><img class="handheld" src="views/field-{key}-{tag}.webp" width="393" height="852" alt="{name}"></a><figcaption>{name}</figcaption></figure>' for key,name in [('path','启程坡 · 靠近采集'),('lake','原地垂钓 · 抬竿看漂'),('bag','背包 · 选择鱼获加工')])
     body+=f'''<h1>{e(r["title"])}</h1><small>V{ver}　 /　 WEBGPU 实景</small>
-    <nav><a href="{start}">从启程坡出发 ↗</a><a href="#village">松帆驿</a><a href="#roam">看竖屏实测</a><a href="#tour">十章玩法</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <nav><a href="{start}">从启程坡出发 ↗</a><a href="#table">山海一席</a><a href="#village">松帆驿</a><a href="#roam">看竖屏实测</a><a href="#tour">十章玩法</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-{ver}.zip">单文件包</a><a href="source-{ver}.zip">源码包</a></nav>
+    <h2 id="table">山海一席 · 从鱼竿到灶台</h2>
+    <p>第一次试试两味小馆。采四颗红果，钓一条鱼，在背包里做两份果酱和一份鱼汤。点「指路 · 食摊」，到村口选「野炊 · 开摊」。已有进度时先看菜单，三桌里可能有两桌点汤。</p>
+    <section class="roam">{food}</section>
+    <p>同样三份备菜，可以按顺序做，也可以先做汤，让果酱拿到配餐印。每种菜的完美、精选、配餐三枚印可分次积累。两星后可以投资菌床或果香钩，三连后能挑战主厨席。离开食摊前看一眼下轮预订，再决定去哪钓、田里种什么。</p>
+    <p>以上为 393 × 852 桌面 Chromium 软件 WebGPU 实景。测试从已有木屋、扩充背包、原料和零风币的进度开始，固定移动至各地点，以游戏输入完成收获、烹饪、开摊、投资和再次营业。起步路线与后面的十章另测。<a href="windvale-{prev}.zip">下载 v{prev} 回退包</a></p>
     <h2 id="village">松帆驿的一天</h2>
     <p>沿路捡一颗红果和一份木料。在背包的「旅记」里点「村讯」，跟着罗盘去找清梨和汐生。走近交谈，把东西亲手交给他们。跟着看一次送货，或先去钓鱼，稍后到松帆驿取回礼。修过水车和鱼道再去试试。亲近达到 3 后，清梨会帮忙照料田畦，汐生会给远征避风灯添油。</p>
     <section>{village}</section>

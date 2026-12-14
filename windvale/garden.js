@@ -5,6 +5,7 @@ const recipes=[null,{wood:1,berry:1},{wood:1,sand:1},{wood:1,star:1},{disc:1,pea
 const costText=cost=>Object.entries(cost).map(([k,v])=>items[k].name+'×'+v).join(' ');
 for(let i=0;i<6;i++)field('lamp'+i,0,19);
 for(let i=0;i<2;i++){
+  field('fungus'+i,0,1);field('companions'+i,0,20);field('trim'+i,0,1);
   field('plant'+i,0,2);field('growth'+i,0,70);field('soil'+i,0,2);field('wet'+i,0,1);
 }
 const produce=['','wheat','berry'];
@@ -37,7 +38,10 @@ const plots=[{x:-7.2,z:18},{x:-7.2,z:20.6}];
 function tend(i,msg=''){
   spread(villageHome,(i?'南':'北')+'畦 · '+(purse['works']&1?'水车灌溉':'靠雨滋养'),msg);
   const plant='plant'+i,n=purse[plant],growth='growth'+i,soil='soil'+i,wet='wet'+i;
-  const count=j=>3+(purse[soil]&&purse[soil]!==j?2:0);
+  const together='companions'+i,trim='trim'+i;
+  const count=j=>3+(purse[soil]&&purse[soil]!==j?2:0)-purse[trim];
+  const paired=purse[together]===20,log='fungus'+i;
+  note('两畦分种金麦、红果，同时生长 20 秒各得 1 件精选。疏苗少收 1 件，其余全为精选。精选食材可做招牌菜。');
   function use(cost,changes,text){
     if(!exchange(cost,changes))return tend(i,'检查种料和行囊空位');
     backToWorld();sound.cue('grass');message(text);hud();
@@ -46,12 +50,28 @@ function tend(i,msg=''){
     note('上季 · '+(items[produce[purse[soil]]]?.name||'休耕')+'　换种能让土地恢复肥力。');
     for(const j of [1,2]){
       const seed=j===1?'seed':'berry',crop=items[produce[j]].name;
-      entry('种下'+crop+' · 需 1 '+items[seed].name+' · 预计收 '+count(j),()=>use({[seed]:-1},{[plant]:j,[growth]:1,[wet]:0},crop+'已栽好'));
+      entry('种下'+crop+' · 需 1 '+items[seed].name+' · 预计收 '+count(j),()=>use({[seed]:-1},{[plant]:j,[growth]:1,[wet]:0,[together]:0,[trim]:0},crop+'已栽好'));
     }
   }else if(purse[growth]<70){
     note('生长 '+purse[growth]+'/70 · 雨天或水车灌溉速度翻倍');
+    note('伴种 '+purse[together]+'/20 秒 · '+(purse[trim]?'已疏苗':paired?'已授粉':'可在成熟前疏苗'));
+    if(purse.nursery&&!purse[trim]){
+      if(purse[log])note('菌床养护中 · 丰收时另得松露。');
+      else if(paired)entry('埋菌木 · 用木料 1 换收获时松露 1',()=>use({wood:-1},{[log]:1},'埋下菌木'));
+      else note('伴种满 20 秒可埋菌木，保留枝叶，不能疏苗。');
+    }
+    if(!purse[trim]&&!purse[log])entry('疏苗 · 改收 ★ '+(count(n)-1)+' 件',()=>use({},{[trim]:1},'留足养分'));
     if(!purse[wet])entry('铺草保湿 · 1 木 · 生长 +25',()=>use({wood:-1},{[wet]:1,[growth]:min(70,purse[growth]+25)},'铺好杉叶'));
-  }else entry('收获'+items[produce[n]].name+' ×'+count(n),()=>use({[produce[n]]:count(n)},{[plant]:0,[growth]:0,[soil]:n,harvests:purse.harvests+1},'丰收 · '+count(n)+' 份'),'on');
+  }else{
+    const crop=produce[n],size=count(n),quality=purse[trim]?size:Number(paired);
+    function harvest(saveSeed){
+      const total=size-saveSeed,q=min(quality,total);
+      use({[crop]:total,seed:saveSeed*2,truffle:purse[log]},{[log]:0,[plant]:0,[growth]:0,[trim]:0,[together]:0,[soil]:n,
+        ['q_'+crop]:prime(crop)+q,harvests:purse.harvests+1},'丰收 '+total+' 件 · 精选 '+q+(purse[log]?' · 松露':'')+(saveSeed?' · 麦种 ×2':''));
+    }
+    entry('收获'+items[crop].name+' ×'+size+'　含 ★ '+quality,()=>harvest(0),'on');
+    if(n===1)entry('留种 · 金麦 ×'+(size-1)+' 和麦种 ×2',()=>harvest(1));
+  }
 }
 function yardOptions(nearAt,list){
   if(!purse.cabin)return;
@@ -103,6 +123,14 @@ events.push({
   step(dt){
     if(!purse.cabin||(gardenTime+=dt)<1)return;
     gardenTime--;
+    if(purse.plant0&&purse.plant1&&purse.plant0!==purse.plant1&&purse.growth0<70&&purse.growth1<70){
+      const bloomed=purse.companions0===19||purse.companions1===19;
+      for(const k of ['companions0','companions1'])if(purse[k]<20)purse[k]++;
+      if(bloomed){
+        if(distanceTo(plot)<12&&!trip)message('伴种授粉 · 丰收时有精选');
+        bank();
+      }
+    }
     for(let i=0;i<2;i++){
       const k='growth'+i;
       if(!purse['plant'+i]||purse[k]>=70)continue;
@@ -134,7 +162,11 @@ events.push({
         }
         return g.mesh(scene);
       });
-      if(m)m.scale.y=.15+purse['growth'+i]*.014;
+      if(m){
+        m.scale.y=.15+purse['growth'+i]*.014;
+        const rich=purse['trim'+i]||purse['companions'+i]===20;
+        m.scale.x=m.scale.z=rich?1.12:1;
+      }
     });
   },
   reset(){gardenTime=0}

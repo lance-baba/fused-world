@@ -1,0 +1,287 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102c30"><title>山海一席 · 从鱼竿到灶台 · 风铃群岛</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e262c;color:#f5f2df;font:16px/1.85 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:960px;margin:auto;padding:30px clamp(18px,4vw,36px) 72px}
+header{display:flex;gap:1em;flex-wrap:wrap;align-items:center;font-size:.93rem}
+b,small{color:#ecc78b;letter-spacing:.12em}b{margin-right:auto}
+h1,h2,h3{font-family:serif;line-height:1.4;text-wrap:balance}h1{font-size:clamp(29px,6vw,52px);margin:1.2em 0 .5em}
+h2{margin:2em 0 .6em;padding-top:1em;border-top:1px solid #b1d8bd44;color:#ffdc9a}
+h3{color:#9fe2ce;margin-top:1.7em}a{color:#a8edd3;text-underline-offset:4px}
+nav{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0}
+nav a{display:inline-block;border:1px solid #9fcebf66;border-radius:28px;padding:7px 16px;text-decoration:none}
+nav a:first-child{color:#10272a;background:#ffdb91}
+p,li{color:#daE7df}code{color:#ffe7bc;background:#081c21;padding:.16em .24em;border-radius:4px}
+ol,ul{padding-left:1.4em}li{margin:.55em 0}video,img{border-radius:12px;width:100%;height:auto;display:block;background:#102c30}
+table{width:100%;border-collapse:collapse;font-size:clamp(13px,3.65vw,16px);font-variant-numeric:tabular-nums}
+th,td{padding:9px 3px;border-bottom:1px solid #b1d8bd33;text-align:right}th:first-child,td:first-child{text-align:left}th{color:#ffdc9a}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr));gap:28px 20px;margin:28px auto}
+.roam{grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}figure{margin:0}figcaption{margin:.65em .3em}figcaption span{display:block;color:#cadaD0;font-size:.94em}footer{margin-top:3em}
+</style><main id="top"><header><b>◇　风铃群岛　 WINDVALE</b><a href="./?v=0140">开始探索</a><a href="standard.html">制作标准</a></header><h1>山海一席 · 从鱼竿到灶台</h1><small>V0.1.40　 /　 WEBGPU 实景</small>
+    <nav><a href="./?v=0140&amp;start=1">从启程坡出发 ↗</a><a href="#table">山海一席</a><a href="#village">松帆驿</a><a href="#roam">看竖屏实测</a><a href="#tour">十章玩法</a><a href="#compare">本机测帧</a><a href="#timing">分段耗时</a><a href="windvale-0.1.40.zip">单文件包</a><a href="source-0.1.40.zip">源码包</a></nav>
+    <h2 id="table">山海一席 · 从鱼竿到灶台</h2>
+    <p>第一次试试两味小馆。采四颗红果，钓一条鱼，在背包里做两份果酱和一份鱼汤。点「指路 · 食摊」，到村口选「野炊 · 开摊」。已有进度时先看菜单，三桌里可能有两桌点汤。</p>
+    <section class="roam"><figure><a href="views/table-run-0140.webp"><img class="handheld supper" src="views/table-run-0140.webp" width="393" height="852" alt="冲刺时放线"></a><figcaption>冲刺时放线<span>命中、快提、控竿各亮一点。</span></figcaption></figure><figure><a href="views/table-pack-0140.webp"><img class="handheld supper" src="views/table-pack-0140.webp" width="393" height="852" alt="精选食材"></a><figcaption>精选食材<span>背包星标按件计，存入仓箱也保留。</span></figcaption></figure><figure><a href="views/table-cook-0140.webp"><img class="handheld supper" src="views/table-cook-0140.webp" width="393" height="852" alt="两桌同时开火"></a><figcaption>两桌同时开火<span>点桌签切桌。小条看火候，底边看耐心。</span></figcaption></figure><figure><a href="views/table-menu-0140.webp"><img class="handheld supper" src="views/table-menu-0140.webp" width="393" height="852" alt="把果酱挂成招牌"></a><figcaption>把果酱挂成招牌<span>下轮五桌里有两桌点它，记得留够库存。</span></figcaption></figure></section>
+    <p>同样三份备菜，可以按顺序做，也可以先做汤，让果酱拿到配餐印。每种菜的完美、精选、配餐三枚印可分次积累。两星后可以投资菌床或果香钩，三连后能挑战主厨席。离开食摊前看一眼下轮预订，再决定去哪钓、田里种什么。</p>
+    <p>以上为 393 × 852 桌面 Chromium 软件 WebGPU 实景。测试从已有木屋、扩充背包、原料和零风币的进度开始，固定移动至各地点，以游戏输入完成收获、烹饪、开摊、投资和再次营业。起步路线与后面的十章另测。<a href="windvale-0.1.39.zip">下载 v0.1.39 回退包</a></p>
+    <h2 id="village">松帆驿的一天</h2>
+    <p>沿路捡一颗红果和一份木料。在背包的「旅记」里点「村讯」，跟着罗盘去找清梨和汐生。走近交谈，把东西亲手交给他们。跟着看一次送货，或先去钓鱼，稍后到松帆驿取回礼。修过水车和鱼道再去试试。亲近达到 3 后，清梨会帮忙照料田畦，汐生会给远征避风灯添油。</p>
+    <section><figure><a href="views/village-ferry-0140.webp"><img src="views/village-ferry-0140.webp" width="960" height="660" alt="渡口 · 清晨找汐生"></a><figcaption>渡口 · 清晨找汐生</figcaption></figure><figure><a href="views/village-rain-0140.webp"><img src="views/village-rain-0140.webp" width="960" height="660" alt="山雨 · 送货途中回棚避雨"></a><figcaption>山雨 · 送货途中回棚避雨</figcaption></figure><figure><a href="views/village-market-0140.webp"><img src="views/village-market-0140.webp" width="960" height="660" alt="午市 · 清梨和汐生到食摊"></a><figcaption>午市 · 清梨和汐生到食摊</figcaption></figure><figure><a href="views/village-dinner-0140.webp"><img src="views/village-dinner-0140.webp" width="960" height="660" alt="晚归 · 桌上开饭，檐下挂旗"></a><figcaption>晚归 · 桌上开饭，檐下挂旗</figcaption></figure></section>
+    <p>每分钟换一次班。食摊开过张、完成过订单或交货后，晴天晚归时带两道不同的料理去聚餐。村讯可选「日光 · 跟随作息」。找齐残图或带回水下遗物后，到驿站读潮汐图，下一次远征的浓潮计时会放慢。</p>
+    <p>上图为桌面 Chromium 软件 WebGPU 实景，固定机位并推进游戏时间。前两张从旧存档补给开始，后两张使用已有订单、修复和寻宝进度的存档。回礼和晚餐通过现场操作结算。<a href="windvale-0.1.39.zip">下载 v0.1.39 回退包</a></p>
+    <p>先沿小路走。红果在身前偏右，木料和晶砂在下一个坡口。走到青岚湖岸就能拿竿，手指按提示蓄力、抛竿，沉漂后点提竿，按住收线，张力到红区前松手。前后移动或点收竿结束，鱼上钩后左右控竿。</p>
+    <h2 id="roam">不打开旅记，从出发到第一条鱼</h2>
+    <section class="roam"><figure><a href="views/field-path-0140.webp"><img class="handheld" src="views/field-path-0140.webp" width="393" height="852" alt="启程坡 · 靠近采集"></a><figcaption>启程坡 · 靠近采集</figcaption></figure><figure><a href="views/field-lake-0140.webp"><img class="handheld" src="views/field-lake-0140.webp" width="393" height="852" alt="原地垂钓 · 抬竿看漂"></a><figcaption>原地垂钓 · 抬竿看漂</figcaption></figure><figure><a href="views/field-bag-0140.webp"><img class="handheld" src="views/field-bag-0140.webp" width="393" height="852" alt="背包 · 选择鱼获加工"></a><figcaption>背包 · 选择鱼获加工</figcaption></figure></section>
+    <p>以上为 Chromium 的 393 × 852 竖屏操作实景。背包会显示品种、重量纪录、售价和可做的料理。走到村东的小院能搭屋，田边可以播种、施肥和收割。试试把金麦做成面包，和鱼汤一起带到灶边上桌。游戏进度保存在本站的浏览器里。</p>
+    <p>朝坡边跳起，再点跳跃展开翼。左右连续盘旋，按住俯冲提速，放手拉起，摇杆后拉减速。启程坡东面的两面旗可直接进入计时赛。背包里的旅记保留沿途指引和旧版快捷入口。打开地图可以点选路标，滑翔时低空掠过可蓄风拔高。以下章节卡片直接打开当前版旅记，下载链接保留各阶段原文件。</p>
+    <p>十章连续测试从旧主线存档出发，核对失败、重试、收益、物品消耗、刷新与清档。WebGPU 和 WebGL2 使用同一路线。测试环境为桌面 Chromium 软件渲染，不能据此判断真实玩家是否愿意反复挑战。</p>
+    <h2 id="tour">十章进阶与山海接力</h2>
+    <p>打开背包的「印记」页。每枚印记在村南点亮一盏灯。四盏后到灯门开跑，自选顺序经过石阵、草坡、东林与湖畔，90 秒内回到起点。七盏可以借风起跑，十盏后可以在灯门自由起飞。键盘用 E 和 F 操作主副提示，手机直接点提示。</p>
+    <section><figure><a href="views/ledger-0140.webp"><img src="views/ledger-0140.webp" width="960" height="660" alt="十枚山海印记"></a><figcaption>风物印记 · 在背包查看进度</figcaption></figure><figure><a href="views/lantern-0140.webp"><img src="views/lantern-0140.webp" width="960" height="660" alt="点满十盏灯的村南灯门"></a><figcaption>村南灯门 · 十盏齐明</figcaption></figure></section>
+    <p>印记与灯门、下方各章进阶画面来自同一份进阶测试存档，起始已建木屋、收养小杏、修好风门并备有物资。测试用固定起点、游戏时间和输入验证操作与结算。点击图片打开对应旅记，进度沿用你的本机存档。<a href="windvale-0.1.39.zip">下载上一版 v0.1.39 回退包</a></p>
+    <section><figure><a href="./?v=0140&amp;play=27"><img src="views/master-27-0140.webp" width="960" height="660" alt="追风者"></a>
+        <figcaption><small>0.1.27　</small><a href="./?v=0140&amp;play=27">追风者 ↗</a>
+        <span>金环走稳，青环走险。连续穿过两个青环就能冲刺。两条线各自保存连段与计时，试着用俯冲换取高度，再挑战自己的残影。</span><small><a href="views/master-27-0140.webp">进阶实景</a>　<a href="views/play-27-0140.webp">基础实景</a>　<a href="windvale-0.1.27.zip">本阶段单文件</a>　<a href="source-0.1.27.zip">源码</a></small></figcaption></figure><figure><a href="./?v=0140&amp;play=28"><img src="views/master-28-0140.webp" width="960" height="660" alt="旅行者的行囊"></a>
+        <figcaption><small>0.1.28　</small><a href="./?v=0140&amp;play=28">旅行者的行囊 ↗</a>
+        <span>在工坊做背篓、缓冲轮和雾灯。背篓多采一份，缓冲轮降低收线张力，雾灯延长航时。只能佩戴一件。四组交货需求在村口食摊轮换。</span><small><a href="views/master-28-0140.webp">进阶实景</a>　<a href="views/play-28-0140.webp">基础实景</a>　<a href="windvale-0.1.28.zip">本阶段单文件</a>　<a href="source-0.1.28.zip">源码</a></small></figcaption></figure><figure><a href="./?v=0140&amp;play=29"><img src="views/master-29-0140.webp" width="960" height="660" alt="湖畔垂钓"></a>
+        <figcaption><small>0.1.29　</small><a href="./?v=0140&amp;play=29">湖畔垂钓 ↗</a>
+        <span>岸边可改投浅滩或深槽，瞄准绿区，沉漂半秒内提竿。遇冲刺放线，趁回气收线。打开鱼谱查十种精选纪录。</span><small><a href="views/master-29-0140.webp">进阶实景</a>　<a href="views/play-29-0140.webp">基础实景</a>　<a href="windvale-0.1.29.zip">本阶段单文件</a>　<a href="source-0.1.29.zip">源码</a></small></figcaption></figure><figure><a href="./?v=0140&amp;play=30"><img src="views/master-30-0140.webp" width="960" height="660" alt="遗失的藏宝图"></a>
+        <figcaption><small>0.1.30　</small><a href="./?v=0140&amp;play=30">遗失的藏宝图 ↗</a>
+        <span>每开一匣得到一张拓片。到地标附近，在五米外、内各听一次。按方位寻找金砂，三片合图可获得能带回庭院的雾岛星核。</span><small><a href="views/master-30-0140.webp">进阶实景</a>　<a href="views/play-30-0140.webp">基础实景</a>　<a href="windvale-0.1.30.zip">本阶段单文件</a>　<a href="source-0.1.30.zip">源码</a></small></figcaption></figure><figure><a href="./?v=0140&amp;play=31"><img src="views/master-31-0140.webp" width="960" height="660" alt="风铃小屋"></a>
+        <figcaption><small>0.1.31　</small><a href="./?v=0140&amp;play=31">风铃小屋 ↗</a>
+        <span>南北畦异种同时生长二十秒，各收一件精选。疏苗可少收一件换整批精选。麦田可以留种。添置菌床后，伴种成功还能埋菌木。</span><small><a href="views/master-31-0140.webp">进阶实景</a>　<a href="views/play-31-0140.webp">基础实景</a>　<a href="windvale-0.1.31.zip">本阶段单文件</a>　<a href="source-0.1.31.zip">源码</a></small></figcaption></figure><figure><a href="./?v=0140&amp;play=32"><img src="views/master-32-0140.webp" width="960" height="660" alt="森林伙伴"></a>
+        <figcaption><small>0.1.32　</small><a href="./?v=0140&amp;play=32">森林伙伴 ↗</a>
+        <span>小杏同行时在开阔处寻踪，跟着蹄印慢下来，等它靠近再辨认。连追三处找到松露。亲密度会延长寻踪时间，第三次成功起有双份收获。</span><small><a href="views/master-32-0140.webp">进阶实景</a>　<a href="views/play-32-0140.webp">基础实景</a>　<a href="windvale-0.1.32.zip">本阶段单文件</a>　<a href="source-0.1.32.zip">源码</a></small></figcaption></figure><figure><a href="./?v=0140&amp;play=33"><img src="views/master-33-0140.webp" width="960" height="660" alt="群岛生活"></a>
+        <figcaption><small>0.1.33　</small><a href="./?v=0140&amp;play=33">群岛生活 ↗</a>
+        <span>两味小馆三桌，常席五桌。两桌同时等菜，点桌签切换。完美出餐甜咸交替增加耐心。挂上招牌改变下轮预订。三连解锁主厨席。</span><small><a href="views/master-33-0140.webp">进阶实景</a>　<a href="views/play-33-0140.webp">基础实景</a>　<a href="windvale-0.1.33.zip">本阶段单文件</a>　<a href="source-0.1.33.zip">源码</a></small></figcaption></figure><figure><a href="./?v=0140&amp;play=34"><img src="views/master-34-0140.webp" width="960" height="660" alt="重建家园"></a>
+        <figcaption><small>0.1.34　</small><a href="./?v=0140&amp;play=34">重建家园 ↗</a>
+        <span>修好湖畔风门后看地图上的三个齿轮。实地交料，八步内让两轮都朝上。左轮会牵动右轮。修复后分别灌溉庭院、缩短等鱼时间、开启高空起飞。</span><small><a href="views/master-34-0140.webp">进阶实景</a>　<a href="views/play-34-0140.webp">基础实景</a>　<a href="windvale-0.1.34.zip">本阶段单文件</a>　<a href="source-0.1.34.zip">源码</a></small></figcaption></figure><figure><a href="./?v=0140&amp;play=35"><img src="views/master-35-0140.webp" width="960" height="660" alt="迷雾远征"></a>
+        <figcaption><small>0.1.35　</small><a href="./?v=0140&amp;play=35">迷雾远征 ↗</a>
+        <span>搭红旗渡船上岛。浓潮中计时变快，蓝灯下能补时。先后拿雾珠、潮珀、星核，契约返航多得 30 币。时间不够可舍货，错过船会失去这趟收获。</span><small><a href="views/master-35-0140.webp">进阶实景</a>　<a href="views/play-35-0140.webp">基础实景</a>　<a href="windvale-0.1.35.zip">本阶段单文件</a>　<a href="source-0.1.35.zip">源码</a></small></figcaption></figure><figure><a href="./?v=0140&amp;play=36"><img src="views/master-36-0140.webp" width="960" height="660" alt="沉没的文明"></a>
+        <figcaption><small>0.1.36　</small><a href="./?v=0140&amp;play=36">沉没的文明 ↗</a>
+        <span>北门后可以直取星盘，也能绕到东西双泉。每处只能选取珠或补气。双珠出水会降低下次支路耗气。星盘优先入包，留三格才装得下全部收获。</span><small><a href="views/master-36-0140.webp">进阶实景</a>　<a href="views/play-36-0140.webp">基础实景</a>　<a href="windvale-0.1.36.zip">本阶段单文件</a>　<a href="source-0.1.36.zip">源码</a></small></figcaption></figure></section>
+    <h2>双后端复验</h2>
+    <nav><a href="./?v=0140&amp;gpu=safe">兼容 WebGPU</a><a href="./?v=0140&amp;backend=webgl2">手选 WebGL2</a><a href="./?v=0140&amp;taa=1">时域抗锯齿</a><a href="./?v=0140&amp;shoal=cave">自由潜水</a><a href="#edges">画质对照</a></nav>
+    <p>如果手机出现 Metal 编译错误，游戏会自动尝试一次兼容 WebGPU。也可直接点上方兼容入口，使用顶点草地和解析水纹。兼容档暂时关闭时域、柔化和 GPU 测时。行旅设置可重试标准模式。若仍失败，请展开「技术详情」查看错误末尾。</p>
+    <p>已在软件 WebGPU 中模拟编译失败，并用 Naga 检查 Metal 源码转换。v0.1.24 已有 iPhone 16 Pro 标准 WebGPU 运行反馈。新版潜水性能与发热仍待真机复验。下方本机对照使用标准模式，旧版或新版无法运行时，可直接用兼容入口。</p>
+    <video style="max-width:536px;margin:auto" width="640" height="800" playsinline muted controls preload="none" poster="views/duet-0140.webp" src="views/trail-0140.mp4"></video>
+    <p><a href="views/trail-0140.mp4">播放八秒同步对照</a>　上方为默认原画，下方加了时域抗锯齿。两边都是 WebGPU，镜头、动作和时间相同。前四秒看穿环与俯冲，后四秒看沉星任务中的穿洞和解印。实录取自游戏画布，不含界面。固定时间步长录制，隐藏操作界面，无声音。短片播放速度与设备帧率无关。</p>
+    <h2>移动时的画面误差</h2>
+    <p>320 × 518 固定路线，边走边转镜，再停步。用相同动作和时间的 640 × 1036 画面缩小作为参照。数值越低，越接近参照。第二列误差衡量单帧差异，第三列衡量相邻两帧误差的变化，可帮助检查闪烁。</p>
+    <table><thead><tr><th>WebGPU 模式</th><th>全图误差</th><th>帧间变化</th></tr></thead><tbody><tr><td>原画</td><td>5.527</td><td>7.508</td></tr><tr><td>细边柔化</td><td>5.146</td><td>6.923</td></tr><tr><td>仅镜头重投影</td><td>5.036</td><td>6.568</td></tr><tr><td>时域含运动矢量</td><td>5.005</td><td>6.521</td></tr></tbody></table>
+    <p>以上为软件渲染的 RGB 均方根误差。时域处理用深度找回上一帧的对应像素。快速转头或传送后重新采样。人物和动物使用前帧关节位置，草叶按种子匹配，花草树叶按风摆回查。相比只跟踪镜头，旅人区域的帧间误差从 9.763 降到 9.614，近草从 7.036 降到 6.977。远山从 3.860 变为 3.862。水面与透明特效仍按镜头和颜色变化处理。可在「行旅设置」中开关。</p>
+    <style>
+#phone{scroll-margin-top:16px}
+#phone button,#trial button{background:#ffdb91;color:#10272a;border:0;border-radius:28px;padding:12px 18px;font:inherit;line-height:1.4;cursor:pointer}
+#phone button:disabled{opacity:.5}
+#phone label{display:inline-block;margin:.5em}
+#trial{position:fixed;inset:0;background:#10272a;z-index:10;overscroll-behavior:none;touch-action:none}
+#trial iframe{position:absolute;inset:0;width:100%;height:100%;border:none;pointer-events:none}
+#trial div{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:#10272aee;border-radius:18px;font-size:14px}
+#trial button{flex-shrink:0}
+#results{white-space:pre-line;color:#ffdc9a;font-variant-numeric:tabular-nums}
+#modes{scroll-margin-top:10px}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+#tabs button{font-size:14px;padding:9px 10px}
+#tabs button[aria-pressed=false]{color:#ffe4ad;background:#254448}
+#shots{overflow:hidden;border-radius:12px}
+#shots img{border-radius:0}#shots img[hidden]{display:none}
+#shots.zoom{aspect-ratio:1.3}
+#shots.zoom img{height:100%;object-fit:cover;object-position:50% 65%;transform:scale(1.8)}
+</style>
+<div id="phone">
+<h2 id="edges">同机位看草叶和树梢</h2>
+<p>在这台设备上依次绘制新版的 WebGPU 和 WebGL2 画面。固定开场的时间和尺寸。时域选项先回放四步轻微转镜，最后一帧与其他模式同机位。画面仅留在本页。请保持屏幕方向不变。</p>
+<button id="pair" type="button">生成本机对比图</button>
+<div id="modes" hidden>
+<div id="tabs"><button>WebGPU</button><button>柔化</button><button>时域</button><button>WebGL2</button></div>
+<div id="shots" class="zoom"></div>
+<label><input type="checkbox" id="whole"> 查看全图</label>
+</div>
+<p id="detail" role="status"></p>
+<p>柔化与时域抗锯齿在 WebGPU 下二选一，都增加一次全屏绘制。时域还需保存上一帧、深度、运动矢量和草丛历史，默认关闭。进入游戏后可在行旅设置里开关。两种后端都能选择高清档。</p>
+<h2>在这台设备上测性能</h2>
+<p>默认对照上版和新版原画，下载约 0.9 MB。勾选下方选项可单独测本版时域抗锯齿的代价。请保持方向不变，测试期间会自动转动视角。可随时停止，数据只留在本页。</p>
+<p><label><input type="checkbox" id="temporalTrial"> 仅对照本版原画与时域抗锯齿</label></p>
+<button id="compare" type="button">开始本机对照</button>
+<label><input type="checkbox" id="reverse"> 反向测试</label>
+<p role="status" id="results"></p>
+<p>两次均用 WebGPU 和相同的绘制尺寸。每版预热 5 帧，原地 24 帧，转镜 36 帧。计时从发起绘制到 GPU 队列完成，不含等待屏幕刷新。数值越小越好。建议冷却后交换顺序再试，避免第二次受发热影响。</p>
+</div>
+<div id="trial" hidden><div><span id="progress"></span><button type="button" id="stop">停止</button></div></div>
+<script>
+(()=>{
+  const versions=[["0.1.39", "2b62a8de71fd4cd73205f484649e41c344c6bc4fde1f67fa920aff7dbebdd8e1"], ["0.1.40", "90c029e1697806bed2bf736770bc7151ae30cde9dd1def0c38e70fbcb5f148aa"]];
+  const find=id=>document.getElementById(id),button=find('compare'),trial=find('trial'),progress=find('progress'),results=find('results');
+  const wait=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  const median=values=>{
+    const sorted=values.slice().sort((a,b)=>a-b),i=sorted.length/2;
+    return (sorted[i-1]+sorted[i])/2;
+  };
+  // build.py writes a standard, single-volume ZIP with the HTML first.
+  // Verify the complete uncompressed HTML before starting either build.
+  async function load([version,expected],signal){
+    const res=await fetch('windvale-'+version+'.zip',{signal});
+    if(!res.ok)throw Error('下载失败，请稍后重试');
+    const zip=await res.arrayBuffer(),d=new DataView(zip);
+    if(d.getUint32(0,true)!==0x04034b50||d.getUint16(8,true)!==8||d.getUint32(22,true)>1000000)throw Error('离线包格式不符');
+    const start=30+d.getUint16(26,true)+d.getUint16(28,true);
+    const body=zip.slice(start,start+d.getUint32(18,true));
+    const html=await new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    const digest=await crypto.subtle.digest('SHA-256',html);
+    if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==expected)
+      throw Error('版本校验失败，请刷新验收页');
+    // An srcdoc frame has no query string. Enable the existing inspect
+    // entry in memory, equivalent to loading the game with ?inspect.
+    return new TextDecoder().decode(html).replace('script.textContent=code;',
+      'script.textContent=code.replace("new URLSearchParams(location.search)","new URLSearchParams(\'inspect\')");');
+  }
+  const pair=find('pair'),modes=find('modes'),shots=find('shots');
+  find('whole').onchange=e=>shots.classList.toggle('zoom',!e.target.checked);
+  const choose=i=>{
+    [...shots.children].forEach((im,j)=>{
+      im.hidden=i!==j;
+      find('tabs').children[j].setAttribute('aria-pressed',String(i===j));
+    });
+  };
+  [...find('tabs').children].forEach((b,i)=>b.onclick=()=>choose(i));
+  pair.onclick=button.onclick=async event=>{
+    const pictures=event.currentTarget===pair;
+    const status=pictures?find('detail'):results;
+    if(pictures){shots.replaceChildren();modes.hidden=true}
+    const task=new AbortController(),signal=task.signal;
+    const cancel=()=>task.abort();
+    const check=()=>{if(signal.aborted)throw Error('已停止')};
+    const hint=()=>{if(document.hidden)cancel()};
+    document.addEventListener('visibilitychange',hint);
+    find('stop').onclick=cancel;
+    const reverse=find('reverse').checked;
+    const aa=!pictures&&find('temporalTrial').checked;
+    const labels=pictures?['WebGPU','WebGL2']:aa?['本版原画','时域抗锯齿']:versions.map(v=>'v'+v[0]);
+    const rows=[];
+    let pixels='';
+    pair.disabled=button.disabled=true;status.textContent='';
+    try{
+      if(!navigator.gpu||!isSecureContext)throw Error('需要在支持 WebGPU 的 HTTPS 浏览器中打开');
+      progress.textContent='正在校验离线包…';trial.hidden=false;
+      const sources=(pictures||aa)?[await load(versions[1],signal)]:await Promise.all(versions.map(v=>load(v,signal)));
+      if(aa)sources.push(sources[0].replace("Params('inspect')","Params('inspect&taa=1')"));
+      if(pictures)sources.push(sources[0].replace("Params('inspect')","Params('inspect&backend=webgl2')"));
+      for(const index of !pictures&&reverse?[1,0]:[0,1]){
+        check();
+        const name=labels[index],frame=document.createElement('iframe');
+        progress.textContent=name+' · 准备中';
+        frame.title='开场对照';frame.tabIndex=-1;frame.srcdoc=sources[index];trial.prepend(frame);
+        let game;
+        try{
+          const start=performance.now();
+          while(!(game=frame.contentWindow.wv)){
+            check();
+            const issue=frame.contentDocument?.getElementById('problem')?.textContent;
+            if(issue||performance.now()-start>60000)throw Error(issue||'初始化超时');
+            await wait();
+          }
+          const {device,domElement}=game.renderer;
+          const size=()=>domElement.width+' × '+domElement.height;
+          if(!pixels)pixels=size();
+          if(pictures){
+            if(!!device!==(index===0))throw Error('渲染后端不符');
+            for(const mode of index?[3]:[0,1,2]){
+              check();
+              if(device)game.renderer.fine=mode===1;
+              if(mode===2){
+                const c=game.camera,q=c.quaternion.clone();
+                game.renderer.temporal=true;
+                for(let i=4;i>0;i--){
+                  c.quaternion.copy(q);c.rotateY(.001*i);
+                  game.draw();await device.queue.onSubmittedWorkDone();check();
+                }
+                c.quaternion.copy(q);
+              }
+              game.draw();
+              const img=new Image();
+              img.src=domElement.toDataURL();
+              img.alt=find('tabs').children[mode].textContent+' · 开场';
+              await img.decode();
+              if(size()!==pixels)throw Error('绘制尺寸发生变化');
+              const error=frame.contentDocument.getElementById('problem').textContent;
+              if(error)throw Error(error);
+              shots.append(img);
+            }
+            continue;
+          }
+          if(!!game.renderer.temporal!==(aa&&index===1))throw Error('时域开关与测试档位不符');
+          await device.queue.onSubmittedWorkDone();
+          const times=[];
+          for(let i=-5;i<60;i++){
+            await wait();check();
+            if(size()!==pixels)throw Error('绘制尺寸有变化，请保持方向不变再测');
+            if(i<0||i%4===0)progress.textContent=name+' · '+(i<0?'预热':i<24?'原地 '+(i+1)+' / 24':'转镜 '+(i-23)+' / 36');
+            if(i>=24)game.orbit(.025*(i-23),.091);
+            const t=performance.now();
+            game.frame(1/60);
+            await device.queue.onSubmittedWorkDone();
+            if(i>=0)times.push(performance.now()-t);
+            const error=frame.contentDocument.getElementById('problem').textContent;
+            if(error)throw Error(error);
+          }
+          rows[index]=[median(times.slice(0,24)),median(times.slice(24))];
+        }finally{
+          game?.renderer.device?.destroy();
+          game?.renderer.dispose?.();
+          frame.remove();
+        }
+      }
+      check();
+      if(pictures){
+        status.textContent=pixels+' · 轻点上方按钮切换同一位置';
+        choose(0);modes.hidden=false;modes.scrollIntoView();return;
+      }
+      const report=rows.map(([a,b],i)=>labels[i]+'　原地 '+a.toFixed(1)+' ms　转镜 '+b.toFixed(1)+' ms');
+      results.textContent=['本机中位耗时 · '+pixels+' · '+labels[reverse?1:0]+'先跑',...report].join('\n');
+    }catch(e){
+      if(pictures)shots.replaceChildren();
+      status.textContent=signal.aborted?'已停止，本次未计入结果。':'无法完成对照 · '+e.message+'。也可以在游戏内使用测帧。';
+    }finally{
+      document.removeEventListener('visibilitychange',hint);
+      trial.hidden=true;pair.disabled=button.disabled=false;
+    }
+  };
+})();
+</script>
+
+    <h2>近草与高分辨率参照的差异</h2>
+    <p>在 Chromium 软件渲染环境下，取画面下方近草区域，与宽高各两倍的 WebGPU 原画缩小后比较。RGB 三通道中最大的均方根误差越低，越接近这张参照图。结果只适用于这两个机位。</p>
+    <p>按 WebGPU 原画、WebGL2、WebGPU 柔化的顺序，开场为 6.18、5.85、5.74，坡地为 6.05、5.94、5.58。柔化默认关闭，性能表使用默认原画。</p>
+    <h2>在游戏里连续测一分钟</h2>
+    <p>用 Safari 进入启程坡，等半分钟，打开「行旅设置」并向下滚动。点「测帧 · 60 秒」后先预热 5 秒，再开始统计。保持同一方向和画质，结束后回到设置查看首尾各 15 秒帧率、平均帧率和分辨率。支持时间戳的 WebGPU 还会显示主绘制通道的中位耗时，排除计算、倒影和后处理。P99 反映较慢的那部分帧，数值越低越好。记录只保留在当前页面。</p>
+    <p>平时默认智能帧率，操作时最高 60 帧，停留四秒后最高 30 帧，二十秒后最高 20 帧。自动画质连续三次低于 43 帧时会暂限 30 帧，20 秒后恢复尝试。长时间游玩可以点两次「帧率 · 智能」，选择「上限 30」。测帧时固定当前分辨率并暂时解除限帧。此模式适合检查卡顿，评估发热请回到日常模式。</p>
+    <h2>开场对照</h2>
+    <p>水下使用独立图层，首次潜水才创建。开场仍用原来的地面与阴影。30 条鱼共用一次绘制，远离湖心时停止模拟。石窟与湖床合批，自由潜水保留原有 5 次绘制和 60354 个三角形。任务遗迹仅参与本次潜水。草地历史按每丛六个向量保存，满档额外缓冲为 1.84 MB。每丛草有 9 个顶点。WebGPU 沿视线检查整丛草的覆盖范围，只有确实被地形完全挡住时才额外剔除。相机位于洞口或贴地时保留更多余量。WebGL2 继续在顶点着色器中使用同一套公式。</p>
+    <p>两版均为 Chromium 软件 WebGPU，393 × 852，四倍抗锯齿。批次基准版原画、本版原画、本版时域三档各启动三次，轮换顺序测试，原地和转镜各取 18 帧中位数，计时包含等待 GPU 完成。本轮云端可用算力波动明显，绝对毫秒数不能与以往验收页直接对比，亦无法代表 iPhone 的帧率、温度或功耗。</p>
+    <table><thead><tr><th>指标</th><th>v0.1.39</th><th>v0.1.40</th></tr></thead><tbody><tr><td>首帧完成</td><td>4.689 s</td><td>4.726 s</td></tr><tr><td>主画面绘制次数</td><td>43</td><td>43</td></tr><tr><td>主画面三角形</td><td>160,950</td><td>160,950</td></tr><tr><td>首帧总三角形</td><td>665,389</td><td>665,389</td></tr><tr><td>首帧写入</td><td>30.092 MB</td><td>30.092 MB</td></tr><tr><td>原地每帧</td><td>954.90 ms</td><td>1104.40 ms</td></tr><tr><td>转镜每帧</td><td>974.40 ms</td><td>1075.10 ms</td></tr><tr><td>原地 CPU 提交</td><td>3.25 ms</td><td>3.80 ms</td></tr><tr><td>转镜 CPU 提交</td><td>3.80 ms</td><td>4.15 ms</td></tr><tr><td>原地每帧写入</td><td>0.039 MB</td><td>0.039 MB</td></tr><tr><td>转镜每帧写入</td><td>0.327 MB</td><td>0.327 MB</td></tr></tbody></table>
+    <p>上表使用默认原画。另开时域抗锯齿后，原地 1049.85 ms（-4.9%），转镜 1042.85 ms（-3.0%）。差值包含运行波动。这一档需多画一次全屏、保存深度，另用三张全尺寸颜色纹理、四倍采样运动矢量和草丛历史。</p>
+    <p>开场实际绘制草丛，前版 1,990 丛，本版 1,990 丛。间接绘制数量在每帧计时结束后读取。</p>
+    <p>首帧等待时间增加0.8%。原地单帧耗时增加15.7%，转镜增加10.3%。转镜时，CPU 提交耗时变化 +0.35 ms。尚未达到百倍提速，真机发热待测。</p>
+    <p>缓冲区写入量在首帧不变，原地时不变，转镜时不变。本版转镜写入最高的一帧为 1.565 MB。这些数据只衡量传输量。</p>
+    <p><a href="measure-0140.json">查看全部九轮原始记录</a>　包含两个 HTML 文件的 SHA-256 校验值、浏览器版本和每帧采样值。</p><h2 id="timing">时间花在哪里</h2>
+    <p>在 Chromium 156.0.8078.79 / SwiftShader 下，用实验性 WebGPU 时间戳测量材质批次，单位为毫秒。各机位预热一帧，再取五帧中位数。两版都在水下 5.2 米处悬停，两版均绘制鱼群。坡地的林木、岩石和花草按同一组比较。云层和着色器内的阴影采样计入各自材质。湖心转镜时单列倒影更新。</p>
+    <table><thead><tr><th>区域与阶段</th><th>v0.1.39</th><th>v0.1.40</th></tr></thead><tbody><tr><td>坡地 · 林木花草</td><td>298.01</td><td>301.22</td></tr><tr><td>坡地 · 地面</td><td>195.77</td><td>207.15</td></tr><tr><td>坡地 · 天空</td><td>79.31</td><td>88.95</td></tr><tr><td>坡地 · 人物和动物</td><td>121.52</td><td>117.12</td></tr><tr><td>坡地 · 动态投影</td><td>3.87</td><td>4.63</td></tr><tr><td>坡地 · 草地计算</td><td>21.77</td><td>10.37</td></tr><tr><td>坡地 · 草叶绘制</td><td>18.59</td><td>18.24</td></tr><tr><td>坡地 · 水面</td><td>34.65</td><td>48.96</td></tr><tr><td>湖心 · 水面</td><td>90.88</td><td>94.60</td></tr><tr><td>湖心 · 草地计算</td><td>6.85</td><td>7.34</td></tr><tr><td>转镜 · 倒影</td><td>20.86</td><td>21.33</td></tr><tr><td>水下 · 湖床与岩体</td><td>89.30</td><td>116.49</td></tr><tr><td>水下 · 旅人</td><td>25.81</td><td>40.44</td></tr><tr><td>水下 · 气泡与悬粒</td><td>0.27</td><td>0.37</td></tr><tr><td>水下 · 水面与散射</td><td>16.37</td><td>24.46</td></tr><tr><td>水下 · 淡水鱼群</td><td>8.68</td><td>13.30</td></tr></tbody></table>
+    <p>分段插入时间戳会影响调度，结果有波动，各行不能直接加成整帧。上表只列部分批次。<a href="passes-0140.json">下载全部分段记录</a></p>
+    <p>开场、坡地、集市、湿地、湖面、洞口、林下、折返和雨天的固定画面对比均通过。单通道平均绝对误差上限为 2，均方根误差上限为 8。默认关闭细边柔化。九处 WebGPU 机位与上版对照，单通道平均绝对误差和均方根误差均在验收线内（色值范围 0 至 255）。</p>
+    <p>主画面统计不含阴影和倒影。首帧总量包含离屏绘制。写入量只统计缓冲区，排除纹理。测试方法见<a href="standard.html">制作标准</a>，可下载<a href="windvale-0.1.39.zip">v0.1.39 基准版</a>。主线沿用旧档，十章共用单独的成长档。</p>
+    <h2>十二处固定机位</h2>
+    <p>点开图片查看原图，前六张复看陆地和水面，后六张检查水下照明、石窟和鱼群。</p><section><figure><a href="views/start-0140.webp"><img src="views/start-0140.webp" width="960" height="660" alt="启程坡"></a>
+        <figcaption><small>01　</small>启程坡<span>与实际开场相同的相机位置，保留主角和接触影。</span></figcaption></figure><figure><a href="views/meadow-0140.webp"><img src="views/meadow-0140.webp" width="960" height="660" alt="风过近草"></a>
+        <figcaption><small>02　</small>风过近草<span>贴地检查花穗、草叶密度和树荫边缘。</span></figcaption></figure><figure><a href="views/slope-0140.webp"><img src="views/slope-0140.webp" width="960" height="660" alt="远山与林海"></a>
+        <figcaption><small>03　</small>远山与林海<span>从坡上向东，检查树梢和天际线。</span></figcaption></figure><figure><a href="views/wake-0140.webp"><img src="views/wake-0140.webp" width="960" height="660" alt="清湖尾波"></a>
+        <figcaption><small>04　</small>清湖尾波<span>从侧后方观察划水掀起的涟漪和倒影。</span></figcaption></figure><figure><a href="views/coast-0140.webp"><img src="views/coast-0140.webp" width="960" height="660" alt="海风洞口"></a>
+        <figcaption><small>05　</small>海风洞口<span>检查花草遮挡和岩拱后方的溪流。</span></figcaption></figure><figure><a href="views/river-0140.webp"><img src="views/river-0140.webp" width="960" height="660" alt="循溪"></a>
+        <figcaption><small>06　</small>循溪<span>从地表进入山腹后，检查涉水涟漪和光线。</span></figcaption></figure><figure><a href="views/lakebed-0140.webp"><img src="views/lakebed-0140.webp" width="960" height="660" alt="青岚湖底"></a>
+        <figcaption><small>07　</small>青岚湖底<span>贴近沙纹、卵石和水草。观察光斑经过旅人和湖床。</span></figcaption></figure><figure><a href="views/sunpath-0140.webp"><img src="views/sunpath-0140.webp" width="960" height="660" alt="水下天光"></a>
+        <figcaption><small>08　</small>水下天光<span>向西北仰望折射的天空、波纹与上浮的气泡。</span></figcaption></figure><figure><a href="views/grotto-0140.webp"><img src="views/grotto-0140.webp" width="960" height="660" alt="两色荧石"></a>
+        <figcaption><small>09　</small>两色荧石<span>从南侧顺着荧石望向北口，观察石拱遮光和贴壁的鱼。</span></figcaption></figure><figure><a href="views/silver-0140.webp"><img src="views/silver-0140.webp" width="960" height="660" alt="银线鲦"></a>
+        <figcaption><small>10　</small>银线鲦<span>侧逆光下的银色侧线、叉尾和同伴的间距。</span></figcaption></figure><figure><a href="views/trout-0140.webp"><img src="views/trout-0140.webp" width="960" height="660" alt="霞鳍鳟"></a>
+        <figcaption><small>11　</small>霞鳍鳟<span>深潭巡游，侧看鳃盖、斑点、鱼鳞与赤色侧带。</span></figcaption></figure><figure><a href="views/perch-0140.webp"><img src="views/perch-0140.webp" width="960" height="660" alt="金纹鲈"></a>
+        <figcaption><small>12　</small>金纹鲈<span>洞壁与亮水交界处，观察鱼背斑纹、腹鳍和眼睛。</span></figcaption></figure></section><footer><a href="#top">回到页首 ↑</a></footer></main></html>

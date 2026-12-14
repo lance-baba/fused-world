@@ -247,8 +247,20 @@ def release_gzip(raw):
         return packed
     finally:
         lib.libdeflate_free_compressor(ctx)
-payload=base64.b64encode(release_gzip(code.encode()))
-html=(here/'shell.html').read_bytes().replace(b'@@PAYLOAD@@',payload).replace(b'@@VERSION@@',version.encode())
+raw=release_gzip(code.encode())
+digits=bytes(i for i in range(33,127) if i not in (39,60,92))[:85]
+def encode85(raw):
+    result=bytearray()
+    for i in range(0,len(raw),4):
+        value=int.from_bytes(raw[i:i+4].ljust(4,b'\0'),'big')
+        block=bytearray(5)
+        for j in range(4,-1,-1):
+            value,r=divmod(value,85)
+            block[j]=digits[r]
+        result.extend(block)
+    return bytes(result)
+payload=encode85(raw)
+html=(here/'shell.html').read_bytes().replace(b'@@VERSION@@',version.encode()).replace(b'@@BYTES@@',str(len(raw)).encode()).replace(b'@@PAYLOAD@@',payload)
 readme=(here/'README.md').read_bytes()
 guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
 files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','vendor.py','journeys.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
