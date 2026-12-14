@@ -24,10 +24,10 @@ const friendship=chapter('森林伙伴','幼鹿 · 觅食',()=>{
         trade({berry:-1},'小杏蹭了蹭你的手',{bond:purse.bond+1});
       });
     },()=>{
-      note('每完成一趟训练学会一项，同行时可选一项。');
+      note('已掌握 '+min(3,purse.lessons)+' / 3 项 · 同行时启用一项');
       talents.forEach((v,i)=>{
         if(purse.lessons>i)entry(v,()=>trade({},'同行本领已更换',{talent:i+1}),purse.talent===i+1?'on':'');
-        else note((i+1)+' 趟 · '+v);
+        else note('第 '+(i+1)+' 趟训练解锁 · '+v.split(' · ')[0]);
       });
       if(purse.talent&&purse.talent<=purse.lessons){
         const i=purse.talent-1,j=[0,2,1][i],bit=1<<i;

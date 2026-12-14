@@ -127,20 +127,22 @@ function pageGroups(names){
     select(blocks[root.dataset.leaf]?Number(root.dataset.leaf):0);
   };
 }
-function pageOf(id=-1,text=''){
-  const list=el('entries');
-  if(bookPage!==id||!text)list.dataset.leaf=0;
-  if(id===-2)delete list.dataset.section;
-  bookPage=id;
-  const page=chapters[id];
-  label('bookTitle',page?.title||(id===-2?'旅人的背包':'旅人手记'));
+function bookNav(id){
   const tabs=el('folio');tabs.replaceChildren();
   packButton(tabs,'背包',()=>showBook(-2),id===-2);
-  packButton(tabs,'旅记',()=>showBook(),id===-1);
+  packButton(tabs,'旅记',()=>showBook(),id!==null&&id!==-2);
   if(trip)packButton(tabs,'当前活动',()=>showBook(trip.id),id===trip.id);
   if(purse.bond>=3&&!trip)packButton(tabs,'小杏',()=>showBook(friendship),id===friendship);
   packButton(tabs,'印记 '+lightCount,recordPage,id===-3);
-  label('balance','◇ '+purse.coins+' 枚风币'+(locked||volatile?' · 仅本次有效':''));
+}
+function pageOf(id=-1,text=''){
+  const list=el('entries'),page=chapters[id];
+  if(bookPage!==id||!text)list.dataset.leaf=0;
+  if(id===-2)delete list.dataset.section;
+  bookPage=id;
+  label('bookTitle',page?.title||(id===-2?'背包':'旅记'));
+  bookNav(id);
+  label('balance','◇ '+purse.coins+' 风币'+(locked||volatile?' · 仅本次有效':''));
   el('entries').replaceChildren();
   el('bookPage').classList.toggle('satchel',id===-2);
   label('bookNote',text);
@@ -175,7 +177,7 @@ function pageOf(id=-1,text=''){
       'M3 15H21L17 21H7ZM12 3V15M12 3 4 12H12M15 6 20 12H15','M3 4Q12 10 21 4M2 9Q12 15 22 9M12 13V21M8 17 12 21 16 17'];
     for(const [i,c] of chapters.entries()){
       const b=entry(c.title,()=>showBook(i),'tile');
-      deck.append(b);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg><span>'+c.title+'<small>'+c.subtitle+'</small></span>';
+      deck.append(b);b.dataset.group=groups[i];b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[i]+'"/></svg><span>'+c.title+'<small>'+c.subtitle+'</small></span>';
       if(trip?.id===i)b.classList.add('on');
     }
     if(list.dataset.section)filter.children[list.dataset.section]?.click();

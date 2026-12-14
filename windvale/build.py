@@ -21,7 +21,7 @@ compressed=engine+[here/f for f in moduleNames+['bank.json','check.py','capture.
     'pages.py','README.md','verify.py']+metrics]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 packed=here/'sources.xz'
 if packed.exists() and any(not p.exists() for p in compressed):
-    sources=json.loads(lzma.decompress(packed.read_bytes()))
+    sources=guard.sources(packed.read_bytes())
     for path in compressed:
         if not path.exists():
             path.parent.mkdir(parents=True,exist_ok=True)
@@ -273,10 +273,12 @@ files=engine+local+[base/'AGENTS.md']+[here/p for p in ('build.py','vendor.py','
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 guide=readme.split('## 开发'.encode(),1)[0]
 offline=archive([(f'windvale-{version}.html',html),('README.md',guide)])
-bundleData=json.dumps({str(p.relative_to(base)):p.read_text() for p in compressed},ensure_ascii=False,separators=(',',':'))
-source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed]+[
+bundleData='\0'.join(part for p in compressed for part in (str(p.relative_to(base)),p.read_text()))
+guard.require(bundleData.count('\0')==2*len(compressed)-1,'NUL in source bundle')
+source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed and p.name!='quality.json']+[
+    ('windvale/quality.json',json.dumps(q,ensure_ascii=False,indent=0).encode()),
     ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 与 libdeflate 1.23。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。\n').encode()),
-    ('windvale/sources.xz',lzma.compress(bundleData.encode(),filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':273,'depth':180}]))])
+    ('windvale/sources.xz',lzma.compress(bundleData.encode(),filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':240,'depth':190}]))])
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')
 products={'index.html':html,f'windvale-{version}.zip':offline,f'source-{version}.zip':source}

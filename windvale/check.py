@@ -12,6 +12,17 @@ flags = ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader',
          '--enable-features=Vulkan', '--disable-gpu-watchdog']
 
 
+def tap_ui(page,name):
+    control=page.locator('#'+name)
+    if name=='chart' and page.locator('#panel').is_hidden():
+        control=page.locator('#quest')
+    if name=='settings' and page.locator('#panel').is_hidden():
+        page.locator('#bag').tap()
+    if not control.is_visible():
+        group=control.evaluate("el=>el.closest('#atlas>div[id],#config>div[id]')?.id")
+        if group:page.locator(f'[data-show={group}]').tap()
+    control.tap()
+
 def play(browser, base, gl):
     page = browser.new_page(viewport={'width': 393, 'height': 852}, has_touch=True)
     errors = []
@@ -19,7 +30,7 @@ def play(browser, base, gl):
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
     page.goto(base + '?inspect' + ('&backend=webgl2' if gl else ''))
     js = page.evaluate
-    tap = lambda name: page.locator('#' + name).tap()
+    tap = lambda name: tap_ui(page,name)
 
     def ready():
         page.wait_for_function('window.wv || document.getElementById("problem").textContent', timeout=60000)
@@ -1321,7 +1332,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     page.goto(url)
     page.wait_for_selector('#load', state='hidden', timeout=60000)
     assert page.locator('#fail').is_hidden()
-    page.locator('#settings').tap()
+    tap_ui(page,'settings')
     assert 'WebGPU' in page.locator('#device').text_content()
     page.locator('#close').tap()
     # The previous schema has no echo field. A direct trail entry must
@@ -1331,8 +1342,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     page.wait_for_function('window.wv',timeout=60000)
     assert page.evaluate("wv.save.mask===5&&wv.save.letter===1&&!wv.save.echo&&wv.save.seek.every(n=>!n)&&!wv.save.stars")
     assert page.locator('#action').text_content()=='循迹前行'
-    page.locator('#chart').tap()
-    page.locator('#path').tap()
+    tap_ui(page,'chart')
+    tap_ui(page,'path')
     assert '2 / 3' in page.locator('#goal').text_content()
     print('Legacy save and direct trail entry OK',flush=True)
     page.evaluate('''localStorage.setItem('windvale-0.1-bells',JSON.stringify({
@@ -1423,7 +1434,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
           return wv.s.depth===0&&!wv.s.diving&&wv.camera.position.y>0&&wv.scene.children.filter(m=>m.layers.mask===16).length===4;
         }""")
         # Test the real chart and shutter, then drive the passage from both ends.
-        d.locator('#chart').tap()
+        tap_ui(d,'chart')
+        d.locator('[data-show=placeView]').tap()
         d.locator('#waterBook summary').tap()
         d.locator('#pool').tap()
         js('wv.frame(.04)')

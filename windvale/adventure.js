@@ -562,6 +562,12 @@ function view(dt=1/60){
   camera.lookAt(tx+cos(angle)*pan+ahead*sin(s.face),focusY+.22*pan,tz+sin(angle)*pan-ahead*cos(s.face));
 }
 function label(id,value){const node=el(id);if(node.textContent!==value)node.textContent=value}
+function actionLabel(id,plain){
+  const control=el(id),caption=el(id+'Label'),label=caption.textContent;
+  if(control.getAttribute('aria-label')===label)return;
+  control.setAttribute('aria-label',label);
+  caption.toggleAttribute('data-plain',label===plain);
+}
 function hud(){
   const cave=inGrotto(),rune=cave?stoneHere():-1;
   if(cave&&hollows.includes(walkingTo))walkingTo=null;
@@ -610,6 +616,8 @@ function hud(){
   el('stamina').style.background=exhausted?'#ffad56':'#aeffbb';
   el('notice').hidden=notice<=0;
   journeyHud();fieldHud();
+  el('goal').hidden=!(trip||s.depth||cave||lane||hunt||inn||course||onPeak||s.draft||s.glide&&s.windBank>0||guide>=0);
+  actionLabel('run','疾跑');actionLabel('jump','跳跃');
 }
 let wetLens=0;
 function frame(dt){
@@ -827,11 +835,6 @@ function drawMap(){
   }
   for(const [x,z] of currents)label('≋',px(x),pz(z),'#ffeeac',22);
   label('风车村',px(-57),pz(25),'#ffead0',19);label('启程坡',px(0),pz(82),'#fff4cc',19);
-  if(lightCount)label('灯门',px(festival.x),pz(festival.z)+7,'#ffb654',20);
-  if(trip?.relay)for(const a of trip.targets)label('◇',px(a.x),pz(a.z),'#ffd791',24);
-  label('驿',px(lodge.x)+22,pz(lodge.z)+13,'#ffca7d',19);
-  if(fieldTarget)label('⚑',px(fieldTarget.x),pz(fieldTarget.z),'#ff9566',36);
-  if(purse.spire===2)for(const [i,a] of works.entries())label(purse.works&1<<i?'✓':'⚙',px(a.x),pz(a.z),'#faf691',24);
   label('↑ N',w-48,49);label('千  帆  海',101,449,'#abd8d5',21);
   ctx.beginPath();
   for(const q of trail)ctx.lineTo(px(q.x),pz(q.z));
@@ -964,26 +967,66 @@ function controls(args){
       showBook(friendship);
   };
   canvas.onwheel=e=>{if(photo)magnify(exp(e.deltaY*.0017));else zoom=clamp(zoom+e.deltaY*.006,3,11);e.preventDefault()};
+  const hudRoot=el('hud'),scroll=el('sheetBody');
+  let returnFocus;
   function close(){
-    panel.hidden=true;paused=false;release();resumeClock();label('reset','重新启程');
-    document.activeElement?.blur();
+    const wasOpen=!panel.hidden;
+    panel.hidden=true;hudRoot.inert=false;paused=false;release();resumeClock();label('reset','重新启程');
+    if(wasOpen)(returnFocus||el('bag')).focus({preventScroll:true});
+    returnFocus=null;
   }
-  el('map').onclick=markPath;
+  const sliceButtons=[...panel.querySelectorAll('[data-show]')];
+  const switchPage=button=>{
+    for(const tab of button.parentElement.children){
+      const active=tab===button;
+      tab.setAttribute('aria-pressed',active);el(tab.dataset.show).hidden=!active;
+    }
+    scroll.scrollTop=0;
+    if(button.dataset.show==='taskView')updateTracking();
+  };
+  for(const button of sliceButtons)button.onclick=()=>switchPage(button);
+  function updateTracking(){
+    const marker=fieldTarget||walkingTo||(followLetter&&save.letter<2?world.people[save.letter]:guide>=0?trail[guide]:null);
+    el('trailStatus').hidden=!marker;
+    if(marker)label('trailName',marker.title||'水帘秘径');
+  }
+  el('untrack').onclick=()=>{
+    walkingTo=fieldTarget=null;followLetter=false;stopTrail();
+    updateTracking();drawMap();hud();sliceButtons[1].focus();
+  };
+  el('map').onclick=e=>{markPath(e);updateTracking()};
   backToWorld=close;
-  showBook=(id=-1,text='')=>{open('bookPage');pageOf(id,text)};
+  showBook=(id=-1,text='')=>{
+    const repeat=!panel.hidden&&!el('bookPage').hidden&&bookPage===id&&text;
+    const previousScroll=repeat?scroll.scrollTop:0;
+    const name=button=>button.getAttribute('aria-label')||button.textContent;
+    const active=repeat?name(document.activeElement):'';
+    if(!repeat)open('bookPage');
+    pageOf(id,text);
+    scroll.scrollTop=previousScroll;
+    if(active){
+      const buttons=[...el('entries').querySelectorAll('button')];
+      (buttons.find(b=>name(b)===active&&!b.closest('[hidden]'))||
+        el('entries').querySelector('.partitions [aria-pressed=true]')||el('close')).focus({preventScroll:true});
+    }
+  };
   el('bag').onclick=()=>showBook(-2);
   el('extra').onclick=()=>useField(true);
   function open(tab){
+    if(panel.hidden)returnFocus=hudRoot.contains(document.activeElement)?document.activeElement:null;
     el('bookPage').hidden=tab!=='bookPage';
-    release();world.wind.mute();paused=true;panel.hidden=false;
+    release();world.wind.mute();paused=true;panel.hidden=false;hudRoot.inert=true;
     el('chat').hidden=tab!=='chat';panel.classList.toggle('dialogue',tab==='chat');
     el('atlas').hidden=tab!=='atlas';el('config').hidden=tab!=='config';
-    panel.firstElementChild.scrollTop=0;el('close').focus();
+    el('shelf').classList.toggle('ledger',tab==='bookPage');
+    el('chart').setAttribute('aria-pressed',tab==='atlas');
+    el('settings').setAttribute('aria-pressed',tab==='config');
+    if(tab!=='bookPage')bookNav(null);
+    scroll.scrollTop=0;el('close').focus();
     if(tab==='atlas'){
-      drawMap();fieldBook(close);laneBook(close);rootsBook(close);
-      el('story').textContent=save.done?'四声和鸣，云冠重现。选择风铃塔可传送。':
-        save.mask===7?'三座塔都已苏醒。去北方山顶的石门，奏响最后一音。':
-        '找齐三座风铃塔，在塔下敲铃。空中再按跳跃可以滑翔，沿陡坡前进会自动攀爬。';
+      switchPage(sliceButtons[0]);drawMap();fieldBook(close);laneBook(close);rootsBook(close);
+      label('story',save.done?'四声和鸣 · 云冠已开启':save.mask===7?
+        '前往北方石门，奏响最后一音。':'在三座风铃塔下敲铃。已唤醒 '+goals.slice(0,3).filter((g,i)=>lit(i)).length+' / 3');
       label('errand',save.letter===0?'✉　麦穗来信 · 找到风车村的穗禾':save.letter===1?
         '✉　麦穗来信 · 送往赤陶岭的陶伯':'✓　信已送达 · 已获得青瓷翼');
       el('errand').disabled=save.letter===2;
@@ -1011,12 +1054,14 @@ function controls(args){
       el('bloomTrip').hidden=!save.bloom;
       label('bloomTrip','云樱台 · 峰顶花树');
       el('bloomTrip').onclick=()=>{toBloom();close();hud()};
-      el('pins').replaceChildren();
+      el('pins').replaceChildren();el('bells').replaceChildren();
       goals.forEach((g,i)=>{
         const pin=document.createElement('button'),tag=document.createElement('b');
         pin.style.color=g.css;pin.textContent=(lit(i)?'◆　':'◇　')+g.title;
         tag.textContent=lit(i)?'传送':(!walkingTo&&!followLetter&&aim===i?'引导中':'设为目标')+'　'+Math.round(hypot(g.x-s.x,g.z-s.z))+' m';
         pin.append(tag);el('pins').append(pin);
+        const step=packButton(el('bells'),(lit(i)?'✓　':'◇　')+g.title,()=>pin.click());
+        if(i===aim&&!lit(i))step.setAttribute('aria-current','step');
         pin.onclick=()=>{
           stopTrail();walkingTo=null;followLetter=false;
           if(i===3&&save.done)skyLanding();
@@ -1026,7 +1071,7 @@ function controls(args){
         };
       });
     }else if(tab==='config'){
-      buttonText();
+      switchPage(sliceButtons[sample||report?4:3]);buttonText();
       label('device',(renderer.isWebGPU?'WebGPU':'WebGL2')+'　'+(fps?'刚才 '+(fps<1?'<1':Math.round(fps))+' fps　':'采样中　')+canvas.width+' × '+canvas.height+(renderer.safe?' · 兼容模式':renderer.isWebGPU?' · 计算草地':''));
       label('backend','切换到 '+(renderer.isWebGPU?'WebGL2':'WebGPU'));
     }
@@ -1221,6 +1266,14 @@ function controls(args){
     }
     if(e.code==='KeyP'&&!paused&&!e.repeat&&!e.ctrlKey&&!e.metaKey){enterPhoto();return}
     if(e.code==='Escape'&&paused){close();return}
+    if(e.code==='Tab'&&!panel.hidden){
+      const stops=[...panel.querySelectorAll('button:not([disabled]),input,summary')].filter(n=>n.getClientRects().length);
+      const edge=e.shiftKey?stops[0]:stops.at(-1);
+      if(document.activeElement===edge||!panel.contains(document.activeElement)){
+        e.preventDefault();(e.shiftKey?stops.at(-1):stops[0])?.focus();
+      }
+      return;
+    }
     if(e.code==='KeyB'&&!e.repeat){paused?close():showBook(-2);return}
     if(e.code==='KeyM'&&!e.repeat){paused?close():open('atlas');return}
     if(paused||e.ctrlKey||e.metaKey||e.altKey)return;

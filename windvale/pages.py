@@ -198,9 +198,9 @@ def publish(q, md, phone, stats):
         pictures=''.join(f'<figure><a href="views/ui-{key}-{tag}.webp"><img class="handheld" src="views/ui-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['panels'].items())
         body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　界面更新</small>
         <nav><a href="{start}">从启程坡出发</a><a href="./?v={tag}&amp;play=28">集市</a><a href="./?v={tag}&amp;play=32">森林伙伴</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p>点地图查看风铃塔和任务。背包里的旅记可按探索、生活、远行筛选。到风车村集市买卖或制作装备，找小杏可切换同行本领。设置中的操作和测帧说明按需展开。</p>
+        <p>探索时点地图或旅册。图册顶部能在地图、旅记、背包和设置之间切换。地图里的任务页可看主线进度和当前追踪。</p>
         <section class="roam">{pictures}</section>
-        <p>桌面 Chromium 软件 WebGPU，393 × 852。使用已收养小杏、已训练并备有物资的测试进度。实测切换分类、买卖、伙伴本领、标路、天气和读档。横屏及 WebGL2 另测。</p>
+        <p>桌面 Chromium 软件 WebGPU，393 × 852。使用已收养小杏、已训练并备有物资的测试进度。实测标路、主线、切换分类、交易、伙伴培养、画面设置和读档。横屏及 WebGL2 另测。</p>
         <p>本期未重新采集整套性能数据与岛屿影片。<a href="compare-{prev.replace('.','')}.html">查看上一版实景和历史测试</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     if r.get('motion'):
         pictures=''.join(f'<figure><a href="views/motion-{key}-{tag}.webp"><img src="views/motion-{key}-{tag}.webp" width="480" height="600" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['motion'].items())

@@ -1,14 +1,10 @@
-# 风铃群岛 Windvale · v0.1.44
+# 风铃群岛 Windvale · v0.1.45
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0144) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0144.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.44.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.44.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0145) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0145.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.45.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.45.zip)
 
-## 踏风而行
+## 行旅图册
 
-走跑间速度平滑衔接，急转或收步时旅人会调整重心。鞋踩过坡草后，草叶会逐渐直起。展开翼后左右盘旋，往后拉减速，按住俯冲积攒速度，松开后借势拉升。开启音效可以听到飞行时的风声。
-
-## 群岛手册
-
-从背包进入旅记，按探索、生活、远行找目的地。集市分成买入、寄售和工坊。点小杏查看同行情况，切到本领换专长。地图把风铃塔和任务放在图下，设置把玩法说明和测帧说明收进折叠栏。
+左上开地图，右上开旅册。图册顶部可在地图、旅记、背包和设置间切换。地图分地形、任务、地点，可查看风铃进度、追踪和取消路标。旅记可去集市或找小杏。设置分游玩、画面、帮助，旅拍在游玩页。
 
 ## 山野行囊
 
@@ -16,9 +12,9 @@
 
 小杏同行时不自动弹出提示。靠近后轻点它，或从背包上方选「小杏」。旅记里的森林伙伴仍可使用。训练开始后按原有节奏回应短哨和长哨。
 
-[实景与用法](https://lance-baba.github.io/fused-world/windvale/compare-0144.html) · [上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.43.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
+[实景与用法](https://lance-baba.github.io/fused-world/windvale/compare-0145.html) · [上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.44.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
 
-解压后在游戏文件所在目录执行 `python3 -m http.server 8000 --bind 127.0.0.1`。打开 http://127.0.0.1:8000/windvale-0.1.44.html 或在手机浏览器访问上方 HTTPS 链接。
+解压后在游戏文件所在目录执行 `python3 -m http.server 8000 --bind 127.0.0.1`。打开 http://127.0.0.1:8000/windvale-0.1.45.html 或在手机浏览器访问上方 HTTPS 链接。
 
 ## 游玩
 
@@ -55,7 +51,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.44.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.45.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

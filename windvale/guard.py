@@ -5,6 +5,12 @@ import lzma, hashlib, json, math, re, subprocess, zipfile
 def require(ok,msg):
     if not ok:raise ValueError(msg)
 
+def sources(data):
+    plain=lzma.decompress(data).decode()
+    if plain.startswith('{'):return json.loads(plain)
+    pairs=plain.split('\0')
+    return dict(zip(pairs[::2],pairs[1::2],strict=True))
+
 def manifest(here,q):
     require(q['standard']==1 and re.fullmatch(r'\d+\.\d+\.\d+',q['version']),'standard / version')
     modules=[m[0] for m in q['modules']]
@@ -47,7 +53,7 @@ def manifest(here,q):
             paths=set(archive.namelist())
             old=json.loads(archive.read('windvale/quality.json'))['release']['cards'] if 'windvale/quality.json' in paths else []
             packed='windvale/sources.xz'
-            parts=json.loads(lzma.decompress(archive.read(packed))) if packed in paths else {}
+            parts=sources(archive.read(packed)) if packed in paths else {}
             def original(path):
                 if path in parts:return parts[path].encode()
                 if path in paths:return archive.read(path)

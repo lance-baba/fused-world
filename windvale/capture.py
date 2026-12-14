@@ -141,7 +141,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
                 x,y,z,size=js(f'Array.from(wv.school.poses.slice({16*subject},{16*subject+4}))')
                 view=[c*size+[x,y,z][i%3] for i,c in enumerate(view[:6])]+view[6:]
             if j==4:
-                tap('chart')
+                tap('quest')
+                page.locator('[data-show=placeView]').tap()
                 if not js('document.getElementById("deep").open'):tap('rootsTitle')
                 tap('west')
             if j==5:

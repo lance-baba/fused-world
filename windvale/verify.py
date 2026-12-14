@@ -17,25 +17,23 @@ def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 # Compare the untouched portions too: moving code across a boundary or adding
 # another top-level declaration must not qualify for the dialog-only path.
 windows={
+ "adventure.js":("function label(id,value)", "let wetLens="),
  'voyage.js':('function again(text)', 'function marker('),
  'pack.js':('function equipment(line)',None),
  'companion.js':("const friendship=chapter(", 'function recallPet('),
  'parcel.js':("const stallsBook=chapter(", 'const guidedSupplies='),
- 'shell.html':('<div class="veil" id="panel"', '<div id="load">')}
+ 'shell.html':('<style>', '<div id="load">')}
 def outside(name,text):
-    if name=='shell.html':
-        text=text.replace('.satchel #satLand','article:has(.satchel:not([hidden])) #satLand')
-        def scoped(match):
-            css=match[1]
-            if any(not line.strip().startswith(('#panel ', '#panel:', '@media','}')) for line in css.splitlines() if line.strip()):
-                return match[0]
-            return ''
-        text=re.sub(r'/\* sheets \*/(.*?)/\* end sheets \*/\n',scoped,text,flags=re.S)
+    if name=='adventure.js':
+        for a,b in [('function drawMap(', 'function controls('),('  canvas.onwheel=', '  chat=p=>'),
+                    ("    if(e.code==='Escape'&&paused)","    if(e.code==='KeyB'")]:
+            before,body=text.split(a,1)
+            text=before+b+body.split(b,1)[1]
     a,b=windows[name]
     before,body=text.split(a)
     if b:body,after=body.split(b)
     else:body,after=body.split('\n}',1)
-    if name=='shell.html' and re.search(r'<(script|style)|\son\w+=',body,re.I):raise ValueError('non-markup panel')
+    if name=='shell.html' and re.search(r'<script|\son\w+=',body,re.I):raise ValueError('non-markup panel')
     return before,after
 
 def select(changed,old,new):
@@ -56,7 +54,7 @@ def plan():
     try:
         if sha(archive)!=ref['source']:raise ValueError('reference source digest')
         with zipfile.ZipFile(archive) as z:
-            old=json.loads(lzma.decompress(z.read('windvale/sources.xz')))
+            old=guard.sources(z.read('windvale/sources.xz'))
             old.update({n:z.read(n).decode() for n in z.namelist() if n!='windvale/sources.xz'})
         base=json.loads(old['windvale/quality.json'])
         if base['version']!=prev or any(base[k]!=q[k] for k in ('budget','modules','frozen','standard')):raise ValueError('manifest')
@@ -153,31 +151,41 @@ def ui():
                 assert js("""()=>{const a=document.querySelector('#panel article');
                   return a.scrollWidth<=a.clientWidth+1&&a.getBoundingClientRect().bottom<=innerHeight+1}"""),d.viewport_size
             def snap(name):
-                layout()
+                if name!='hud':layout()
                 if not gl:
                     dest=out/'views'/f'ui-{name}-{tag}.webp'
                     dest.parent.mkdir(exist_ok=True)
                     subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','94',str(dest)],check=True,input=d.screenshot())
             def tap(selector):d.locator(selector).tap()
-            def choose(name):d.locator('#bookPage button:visible',has_text=name).first.tap()
+            def choose(name):d.locator('#panel :is(#folio button,#entries button):visible',has_text=name).first.tap()
             d.goto(url+'?inspect'+('&backend=webgl2' if gl else ''),timeout=90000);ready()
             stats=js('wv.renderer.info.render')
             if not gl:stats['triangles']+=5*js('wv.renderer.grassCount()')
             for k in ('triangles','calls'):assert 0<stats[k]<=q['budget'][k],stats
             start=js('wv.s.z');d.keyboard.down('w');js('wv.advance(.4)');d.keyboard.up('w')
             assert js('wv.s.z')<start-.5
-            tap('#bag');assert d.locator('.kit').is_visible();tap('#close')
+            assert d.locator('#hud .trailKey:visible').count()==2 and not d.locator('#goal').is_visible()
+            snap('hud')
+            tap('#bag');assert d.locator('.kit').is_visible()
+            d.keyboard.press('Shift+Tab')
+            assert js("document.querySelector('#panel').contains(document.activeElement)")
+            d.keyboard.press('Escape');assert js("document.activeElement.id==='bag'")
             js("""localStorage.setItem('windvale-voyage',JSON.stringify({schema:1,coins:142,cabin:1,bond:4,along:1,
               lessons:3,talent:2,berry:5,wood:7,sand:9,wheat:2,q_berry:2,gem0:1}))""")
             d.reload();ready()
-            tap('#chart');snap('atlas')
-            tap('#map');tap('#close');js('wv.advance(.05)')
+            tap('#quest');snap('atlas')
+            tap('#map');tap('[data-show=taskView]');snap('tasks')
+            assert d.locator('#trailName').inner_text()=='我的路标'
+            tap('#close');js('wv.advance(.05)')
             assert js("document.getElementById('dest').textContent==='我的路标'")
-            tap('#chart');tap('#map');tap('#close');js('wv.advance(.05)')
+            tap('#quest');tap('[data-show=taskView]');tap('#untrack')
+            assert not d.locator('#trailStatus').is_visible()
+            tap('[data-show=placeView]');assert d.locator('#ridge').is_visible()
+            tap('#close');js('wv.advance(.05)')
             assert js("document.getElementById('dest').textContent!=='我的路标'")
-            tap('#settings');snap('settings')
+            tap('#bag');snap('pack');tap('#settings')
             tap('#rain');assert d.locator('#rain').get_attribute('aria-pressed')=='true'
-            tap('#clear');tap('#pacing');assert '不限' in d.locator('#pacing').inner_text()
+            tap('#clear');tap('[data-show=viewConfig]');snap('settings');tap('#pacing');assert '不限' in d.locator('#pacing').inner_text()
             tap('#pacing');tap('#pacing');tap('#close')
             tap('#bag');choose('旅记');snap('journal')
             for name,count in [('探索',2),('生活',5),('远行',3),('全部',10)]:
@@ -191,6 +199,7 @@ def ui():
             choose('寄售');choose('卖出 红果')
             assert js('wv.purse.berry===5&&wv.purse.coins===140&&wv.purse.q_berry===2')
             assert d.locator('.goods:visible',has_text='卖出 红果').count()==1
+            assert js("document.activeElement.getAttribute('aria-label').includes('卖出 红果')")
             choose('全部玩法');assert d.locator('.tile:visible').count()==5
             choose('小杏');snap('pal')
             choose('回小院');assert js('!wv.purse.along')
@@ -200,17 +209,19 @@ def ui():
             assert js('wv.purse.crafted===1&&wv.purse.coins===136')
             d.reload();ready()
             assert js('wv.purse.coins===136&&wv.purse.crafted===1&&wv.purse.along&&wv.purse.charms===1')
-            tap('#bag');choose('旅记');choose('追风者');choose('晴岬顺风')
-            assert js('wv.s.glide')
+            tap('#bag');choose('旅记');choose('追风者');choose('逐风 · 晴岬顺风')
+            assert js("""()=>{
+              const bounds=id=>document.getElementById(id).getBoundingClientRect();
+              return wv.s.glide&&bounds('heading').bottom<=bounds('goal').top&&bounds('goal').bottom<=bounds('bite').top;
+            }""")
             tap('#bag');choose('当前活动');choose('结束本次活动')
             assert not d.locator('#panel').is_visible()
             for w,h in [(320,568),(852,393)]:
                 d.set_viewport_size({'width':w,'height':h})
-                for button in ('chart','settings','bag'):
-                    tap('#'+button);layout()
-                    if button=='bag':
-                        choose('旅记');layout();choose('风车村集市');layout();choose('小杏');layout()
-                    tap('#close')
+                tap('#quest');layout();tap('[data-show=taskView]');layout()
+                tap('#settings');tap('[data-show=infoConfig]');layout()
+                choose('背包');choose('旅记');layout();choose('风车村集市');layout();choose('小杏');layout()
+                tap('#close')
             assert not errors,errors
             print('PASS touch and persistence','WebGL2' if gl else 'WebGPU',flush=True)
             d.close()

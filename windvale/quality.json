@@ -1,13 +1,13 @@
 {
-  "version": "0.1.44",
+  "version": "0.1.45",
   "standard": 1,
   "reference": {
-    "version": "0.1.43",
-    "sha256": "67f90171f1a42e858b60605c6ff4abe80b3d3a4d402f060bbc0eb0dcc33d7db3",
+    "version": "0.1.44",
+    "sha256": "ad47d637a127c8c0bd43a1c26c6b2b2de684a30c142dd2bbf1d70be097a9d479",
     "mae": 2,
     "rms": 8,
-    "source": "dfa6aa5c7985b7defad504cb6220b470fd71a064dec8a75107463ad08e3da96f",
-    "commit": "31da154bb9129197588d73c8b2ff728218a61c6e"
+    "source": "45c5137159cef672f3c699b7f862a88377b9b80781eec59e25d8f01421a57ec2",
+    "commit": "26a0f22240e0c1aea484d189867d0f38387726fa"
   },
   "budget": {
     "vaultCalls": 18,
@@ -293,35 +293,35 @@
     ]
   ],
   "release": {
-    "title": "踏风而行",
+    "title": "行旅图册",
     "entry": "start=1",
     "cards": [
       {
-        "id": "stride",
+        "id": "atlas",
         "files": [
+          "shell.html",
           "adventure.js",
-          "traveller.js",
-          "details.js"
+          "voyage.js"
         ],
-        "source": "旅人步相与贴地关节",
-        "site": "启程坡、村道、草地",
-        "contact": "分步压草，停止即停位",
-        "response": "走跑过渡、急转重心、落脚声",
-        "cost": "复用草地压力图与双腿骨架",
-        "proof": "check.py 步相、握点、主线对照"
+        "source": "风铃罗盘与手绘地形",
+        "site": "图册、任务、设置与探索画面",
+        "contact": "两处常驻入口，触屏与键盘使用同套导航",
+        "response": "跟踪可取消，菜单滚动与场景触控分离",
+        "cost": "沿用地图位图与文字，无新增场景绘制",
+        "proof": "verify.py 地图、任务、读档、键盘与横竖屏"
       },
       {
-        "id": "airflow",
+        "id": "ledger",
         "files": [
-          "race.js",
-          "wind.js"
+          "parcel.js",
+          "companion.js"
         ],
-        "source": "自由滑翔与山谷声音",
-        "site": "启程坡飞向村落",
-        "contact": "镜头预判受净空限制",
-        "response": "翼面随转弯侧倾，风声随空速",
-        "cost": "原有声音通道、零新增绘制",
-        "proof": "自由滑翔和计时赛实走、双后端"
+        "source": "风车村与森林伙伴",
+        "site": "集市与小杏",
+        "contact": "余额、容量、亲密度与本领",
+        "response": "寄售与强化保存页签，锁定项目标出解锁条件",
+        "cost": "复用物品与伙伴图形",
+        "proof": "verify.py 交易、协同、培养和存档"
       }
     ],
     "views": [
@@ -560,10 +560,22 @@
         "北门后可以直取星盘，也能绕到东西双泉。每处只能选取珠或补气。双珠出水会降低下次支路耗气。星盘优先入包，留三格才装得下全部收获。"
       ]
     ],
-    "motion": {
-      "walk": "坡草 · 步态与落脚",
-      "dive": "迎风 · 俯冲与收翼",
-      "bank": "转向 · 翼面侧倾"
+    "panels": {
+      "hud": "启程坡 · 两个常驻入口",
+      "atlas": "地形 · 风铃塔与路标",
+      "tasks": "任务 · 风铃之旅",
+      "journal": "旅记 · 十个玩法入口",
+      "pack": "背包 · 物品与行装",
+      "market": "集市 · 买入与寄售",
+      "pal": "小杏 · 同行与本领",
+      "settings": "设置 · 画面与后端"
+    },
+    "reviewed": {
+      "adventure.js": "4dcaa8b410734304ae8e8a5ee9b8587412ca1248b8b26a2e0b10128befac8608",
+      "companion.js": "2a55ee002fe6c2b6e11971b8221e976359e5f7c3811bdb38c4d726fe4662df49",
+      "parcel.js": "e1947026d54a0d53c7543515a58adc12e60fae76a0610dd37df78f704e601fdc",
+      "shell.html": "f9ac5a5f731f00a76395fd9b7f88968a7cba89319c22dd8179f8e493f7ee28f2",
+      "voyage.js": "659512cb0c585b9314cb3599c8576910d791df56c1d8474980664cfbc69aa299"
     }
   }
 }

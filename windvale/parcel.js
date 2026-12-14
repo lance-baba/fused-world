@@ -16,10 +16,13 @@ const stallsBook=chapter('风车村集市','采集 · 贸易',()=>{
   function supply(k,buy){
     const v=items[k],price=(buy?-2:1)*v.value;
     const b=entry('',()=>trade({[k]:buy?1:-1,coins:price},(buy?'已买入':'已寄售')+v.name), 'goods');
+    b.setAttribute('aria-label',(buy?'买入 ':'卖出 ')+v.name+' · '+abs(price)+' 风币');
     b.innerHTML=miniature(k)+'<span>'+(buy?'买入 ':'卖出 ')+v.name+'<small>持有 '+purse[k]+' 件</small></span><b>'+(buy?'−':'+')+abs(price)+' 币</b>';
   }
+  const status=document.createElement('div');status.className='storeState paper';
+  status.innerHTML='<strong>行囊 '+packLoad()+' / '+packLimit()+'</strong><meter aria-label="行囊占用" min="0" max="'+packLimit()+'" value="'+packLoad()+'"></meter>';
+  el('entries').append(status);
   pageGroups(['买入','寄售','工坊'])(()=>{
-    note('随身 '+packLoad()+' / '+packLimit()+' 件');
     for(const k of ['wood','berry','sand','seed','bait'])supply(k,true);
     if(purse.pack<4)entry('增加 16 格　−30 币',()=>trade({coins:-30},'行囊已扩充',{pack:purse.pack+1}));
     entry('去林间采集',()=>travel(gather),'on');

@@ -19,17 +19,9 @@ svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.7;stroke-linecap:r
 #load{z-index:9}
 #load svg{width:60px;height:60px;color:var(--gold);animation:turn 5s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
-#quest{position:absolute;top:var(--t);left:var(--l);display:flex;align-items:center;gap:11px;text-shadow:inherit;text-align:left}
-#quest svg{width:39px;height:43px;color:#ffeab4;filter:drop-shadow(0 1px 3px #172827ae)}
-#quest strong{font:600 22px/1.3 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:3px}
-#goal{display:block;font-size:12px;letter-spacing:1px;margin-top:3px;color:#fff4d3}
-nav{position:absolute;right:var(--r);top:var(--t);display:flex;gap:9px}
 .circle,#pad,#action,#rest{display:grid;place-items:center;background:#132f38a3;border:1px solid #ffedbf97;box-shadow:inset 0 0 0 3px #122c3036,0 2px 9px #0d303141}
 .circle{border-radius:50%;width:45px;height:45px}
-#heading{position:absolute;top:calc(var(--t) + 1px);left:50%;transform:translateX(-50%);text-align:center;font-size:13px;letter-spacing:2px;white-space:nowrap}
-#heading:before,#heading:after{content:'';position:absolute;top:12px;width:85px;height:1px;background:linear-gradient(90deg,transparent,#fff5cb)}
-#heading:before{right:calc(100% + 12px)}
-#heading:after{left:calc(100% + 10px);transform:rotate(180deg)}
+#heading{white-space:nowrap}
 #bearing{display:inline-block;font-size:18px;margin-right:6px;color:var(--gold)}
 #range{margin-left:7px;font-variant-numeric:tabular-nums}
 #pad{position:absolute;bottom:calc(var(--b) + 6px);left:calc(var(--l) + 8px);width:119px;height:119px;border-radius:50%;background:#20372c3d;box-shadow:inset 0 0 0 7px #fbffd31c}
@@ -62,7 +54,7 @@ small{color:#b7d2c5;line-height:1.7}
 #crossing{position:fixed;inset:0;pointer-events:none;opacity:0;background:linear-gradient(172deg,#bafff1 2%,#7addd5 43%,#399da7 52%,#095368)}
 body:has(#studio:not([hidden])) #crossing{display:none}
 #problem,#log{overflow-wrap:anywhere;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
-@media(max-width:680px){#heading{top:calc(var(--t) + 58px);font-size:12px}#heading:before,#heading:after{width:54px}#quest strong{font-size:19px}#quest svg{width:33px}#quest{gap:7px}#energy{bottom:calc(var(--b) + 2px);width:91px}#buttons{gap:7px}#pad{width:103px;height:103px;left:var(--l)}#buttons #jump{width:70px;height:70px}#buttons button{width:56px;height:56px}}
+@media(max-width:680px){#energy{bottom:calc(var(--b) + 2px);width:91px}#buttons{gap:7px}#pad{width:103px;height:103px;left:var(--l)}#buttons #jump{width:70px;height:70px}#buttons button{width:56px;height:56px}}
 @media(max-height:470px){#pad{height:94px;width:94px}#buttons #jump{width:67px;height:67px;margin-bottom:12px}#buttons button{width:56px;height:56px}#action{bottom:calc(var(--b) + 40px)}#rest{bottom:calc(var(--b) + 99px)}}
 .dialogue{align-items:end;padding-bottom:var(--b);background:linear-gradient(transparent 28%,#06171796)}
 .dialogue article{width:min(520px,100%);padding:20px 24px}
@@ -96,7 +88,6 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 #balance{color:#ffdc97}#bookNote{margin-top:9px;color:#9df0d5}
 #meter{position:absolute;bottom:calc(var(--b) + 83px);left:50%;transform:translateX(-50%);height:12px;width:min(46vw,280px);border-radius:9px;border:2px solid #132b36;background:#243134}
 @media(max-height:470px){#meter{bottom:calc(var(--b) + 43px)}}
-@media(max-width:374px){nav{gap:4px}nav .circle{width:40px;height:40px}#quest strong{font-size:16px}#goal{max-width:135px}}
 #bookTitle{font-size:clamp(18px,5vw,24px);letter-spacing:1px}
 #bookPage .tile small{flex-shrink:0}
 #bookPage .tile{min-height:53px;border-color:#e1ca864f}
@@ -104,23 +95,14 @@ body:has(#studio:not([hidden])) #crossing{display:none}
 #bookPage .on{font-weight:600}
 @media(max-width:390px){#entries .tile{font-size:15px;padding-inline:9px}.tile small{font-size:12px}}
 #bookTitle{margin-bottom:4px}
-#folio,.satTabs,.satOps,.satHead{display:flex;align-items:center;gap:6px}
-#folio{margin:14px 0 8px;border-block:1px solid #f5cf802b}
+.satTabs,.satOps,.satHead{display:flex;align-items:center;gap:6px}
 #folio button,.satTabs button{flex:1;min-height:44px;font-size:14px;color:#bcd9cb}
-#folio button[aria-pressed=true]{color:#ffe6a8;box-shadow:inset 0 -2px #ffda84}
-#satLand{display:none;stroke:none}
-#panel article:has(.satchel:not([hidden])) #close{border-radius:50%;background:#0b252dcc;outline-offset:-2px}
 .satchel:has(#bookNote:not(:empty)) #balance{display:none}
-#panel article:has(.satchel:not([hidden])){
-  position:relative;isolation:isolate;width:min(490px,100%);border:1px solid #d8bc8088;border-radius:20px;
-  padding:20px 16px 16px;background:linear-gradient(160deg,#1e4846,#102e36 50%,#0b232b);box-shadow:0 18px 72px #00161c99;
-  max-height:min(calc(100dvh - var(--t) - var(--b)),960px);scrollbar-width:none
-}
-article:has(.satchel:not([hidden])) #satLand{display:block;position:absolute;inset:0 0 auto auto;width:min(90%,340px);height:82px;pointer-events:none;z-index:-1}
+
 .satchel #bookTitle{font:600 24px/1.25 serif;letter-spacing:3px;color:#ffedbf}
 .satchel #balance{font-size:14px}
-.satchel #folio{border-top:0;margin:10px 0 0;gap:0}
-.satchel #folio button{font-size:15px;letter-spacing:1px}
+
+
 .satchel #bookNote:empty{display:none}
 .satchel #bookNote{font-size:13px;margin:0}
 .satHead{font-size:13px;color:#b4d0c4;gap:10px}
@@ -150,11 +132,9 @@ article:has(.satchel:not([hidden])) #satLand{display:block;position:absolute;ins
 #entries .satTools button{flex:1 0 44%;padding:6px}
 @media(max-width:360px){.satchel #folio button{font-size:13px}.detail{padding:10px;gap:6px}.detail svg{width:35px}.satHead{gap:5px}.satHead i{display:none}#entries .satOps button{font-size:13px}}
 @media(min-width:680px){
-  #panel article:has(.satchel:not([hidden])){width:min(850px,100%);padding:16px 21px}
-  article:has(.satchel:not([hidden])) #satLand{width:41%;height:54px}
   .satchel #bookNote{display:inline-block}
   .satchel #bookTitle{display:inline-block;margin-right:22px}
-  .satchel #folio{margin:0}
+
   .satchel #entries:has(.detail){display:grid;grid-template-columns:1.3fr 1fr;grid-template-rows:auto auto auto 1fr;gap:0 22px}
   .satHead,.satTabs{grid-column:1}
   .tray{grid-column:1;grid-row:3/5;margin:9px 0 0;max-height:clamp(92px,100dvh - var(--t) - var(--b) - 232px,450px)}
@@ -177,7 +157,6 @@ article:has(.satchel:not([hidden])) #satLand{display:block;position:absolute;ins
 @media(max-width:360px){article:has(#bookPage:not([hidden])){padding:16px}.tray{gap:4px}#entries .slot{font-size:11px}}
 #action:active,#extra:active{transform:translateX(-50%) scale(.96)}
 #action,#extra{touch-action:none}
-@media(max-width:430px){#goal{max-width:37vw;overflow-wrap:anywhere}}
 .kit{display:flex;gap:10px;margin-top:10px}
 .kit span{flex:1;display:flex;align-items:center;gap:9px;background:#1d4342;color:#ffe4af;font-size:13px;padding:6px 11px;border-radius:7px}
 .kit svg{width:36px;height:35px}
@@ -193,11 +172,10 @@ article:has(.satchel:not([hidden])) #satLand{display:block;position:absolute;ins
 @media(max-width:365px){.seals svg{width:22px}.seals button{gap:3px}}
 @media(max-height:470px) and (min-width:680px){#extra{min-height:44px}#notice{top:20%;font-size:15px}}
 #entries .townLink{color:#ffe2a0;background:#39645c45;border-color:#cfa96791}.shifts{display:flex;align-items:center;margin:14px 0 10px;gap:4px}.shifts span{flex:1;text-align:center;color:#a1c4bb;font:14px/2 serif;border-bottom:3px solid #54847d6b}.shifts .now{color:#ffdd92;border-color:#e6b75e}
-#bite,#tickets{position:absolute;top:calc(var(--t) + 74px);left:50%;transform:translateX(-50%);display:flex;gap:7px}
+#bite,#tickets{display:flex;gap:7px}
 #bite{padding:7px 15px;border:1px solid #d4c48b80;border-radius:20px;background:#133439df;color:#ffdf9b;font-size:14px;white-space:nowrap;font-weight:bold}
 #bite[data-rush="1"]{background:#843d25eb;color:white}
 .slot em{position:absolute;top:1px;left:4px;color:var(--gold);font-style:normal}
-@media(max-height:470px){#bite,#tickets{top:var(--t)}}
 
 #tickets button{display:flex;align-items:center;gap:6px;position:relative;overflow:hidden;border-radius:10px;padding:6px 8px 18px;border:1px solid #e2e5c060;background:#0f3038e8;font:12px/1.5 system-ui;text-align:left;color:#d1e7dd}
 #tickets [aria-pressed=true]{border-color:#ffda87;background:#563b25eb;color:#fff1b5}
@@ -209,79 +187,113 @@ article:has(.satchel:not([hidden])) #satLand{display:block;position:absolute;ins
 #entries .wide small{font-size:12px;margin-top:3px;color:#b4dbd0}
 body:has(#tickets:not([hidden])) #notice{top:30%}
 @media(max-width:365px),(max-height:470px){#tickets svg{display:none}}
-@media(max-height:470px){#tickets{top:calc(var(--t) + 48px)}body:has(#tickets:not([hidden])) #notice{top:39%}}
+@media(max-height:470px){body:has(#tickets:not([hidden])) #notice{top:39%}}
 
 #tickets u{position:absolute;bottom:8px;height:6px;left:9px;right:9px;border-radius:4px}
 #tickets b{position:absolute;width:3px;background:ivory;top:-1px;bottom:-1px;transform:translateX(-50%);border-radius:2px}
 .bill{margin:12px 0;text-align:right;font:14px/1.95 system-ui;color:#f4d596;border-block:1px dashed #cfaf725e;padding:8px 4px}
 @media(max-width:400px){#tickets svg{width:24px}#tickets button{padding-inline:6px;gap:4px}#tickets strong{font-size:13px}}
-#bite.route{top:calc(var(--t) + 93px);font-size:13px;max-width:94vw;white-space:normal;text-align:center}
-@media(min-width:690px){#bite.route{top:calc(var(--t) + 54px)}}
+#bite.route{font-size:13px;max-width:94vw;white-space:normal;text-align:center}
 .sandGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0}
 #entries .sandGrid button{text-align:center;background:#19484a;border:1px solid #c5cc9566;border-radius:8px;padding:0}
 #entries .sandGrid button[aria-pressed=true]{color:#ffdc8d;border-color:currentColor}
 .sandGrid button:disabled{opacity:.5}
 /* sheets */
-#panel:not(.dialogue){padding:var(--t) max(12px,env(safe-area-inset-right)) var(--b) max(12px,env(safe-area-inset-left))}
-#panel:not(.dialogue) article{position:relative;isolation:isolate;width:min(480px,100%);border-radius:20px;border-color:#d8bc8088;background:linear-gradient(155deg,#205049,#112f36 54%,#0b252b);box-shadow:0 20px 66px #07202688;padding:18px;scrollbar-width:thin;scrollbar-color:#729e9288 transparent}
-#panel:not(.dialogue) #close{position:sticky;z-index:2;top:0;border-radius:50%;background:#0b252ded;outline-offset:-2px}
-#panel:not(.dialogue) h2{font-size:22px;line-height:30px;letter-spacing:2px;color:#ffedbf;margin:1px 38px 3px 0}
-#panel:not(.dialogue) article:not(:has(.satchel:not([hidden]))) #satLand{display:block;position:absolute;top:0;right:0;width:69%;height:76px;pointer-events:none;z-index:-1}
-#panel #folio{margin:10px 0 8px;border-top:none}
-#panel #folio button{font-size:14px;min-height:44px}
+#hud .trailKey{position:absolute;top:var(--t);display:flex;align-items:center;gap:7px;min-height:44px;padding:0 11px;border:1px solid #f9e8bb60;border-radius:23px;background:#123239df;color:#fff0ce;text-shadow:inherit}
+#quest{left:var(--l)}
+#hud #quest svg,#hud #bag svg{width:23px;height:23px;color:#f7d99e}
+#bag{right:var(--r)}
+#readout{position:absolute;top:calc(var(--t) + 53px);left:50%;transform:translateX(-50%);width:min(92vw,440px);display:grid;justify-items:center;gap:4px}
+#readout :is(#heading,#goal,#tickets,#bite){position:static;transform:none;max-width:100%;margin:0;letter-spacing:.2px}
+#readout #heading{padding:3px 9px;border-radius:18px;background:#123239c9;font-size:12px}
+#hud #goal{width:max-content;padding:3px 10px;border-radius:15px;background:#123239da;font-size:13px;letter-spacing:.2px;line-height:1.5;text-align:center}
+#hud :is(#runLabel,#jumpLabel)[data-plain]{display:none}
+#pad{border-color:#f3e7b365;box-shadow:inset 0 0 0 5px #fbffd31c}
+#hud #knob{background:#ffeccf42}
+#buttons #jump{border-color:#fff1bc92;background:#14383c9c}
+/* Cabinet and paper share the same ink, rule, and accent colours. */
+#panel{--ink:#122e33;--paper:#f5e7c9;--rule:#a3c7b63a;--sage:#9be2c4;--bronze:#f0cb83}
+#hud[inert]{visibility:hidden}
+#panel:not(.dialogue){align-items:start;padding:var(--t) max(10px,env(safe-area-inset-right)) var(--b) max(10px,env(safe-area-inset-left));background:#0c262765}
+#panel:not(.dialogue) article{position:relative;display:flex;flex-direction:column;width:min(460px,100%);padding:0;overflow:hidden;border-radius:23px;background:#142f35;box-shadow:0 16px 50px #03181b99}
+#panel:not(.dialogue) #close{position:absolute;right:10px;top:9px;margin:0;z-index:3;border-radius:50%;background:#0a262ccc;outline-offset:-2px}
+#cover{position:relative;flex:none;padding:13px 14px 3px;background:radial-gradient(ellipse at 18% -20%,#3e796c,transparent 74%),#153941;border-bottom:1px solid var(--rule)}
+#cover>svg{vertical-align:middle;width:27px;height:27px;color:var(--bronze);margin-right:7px}
+#cover>strong{vertical-align:middle;font:600 16px serif;letter-spacing:3px;color:#ffedc6}
+#shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-top:8px}
+#panel #folio{display:contents}
+#panel #shelf #chart{grid-area:1/1}
+#panel #shelf #settings{grid-area:1/4}
+#panel #folio button:nth-child(1){grid-area:1/3}
+#panel #folio button:nth-child(2){grid-area:1/2}
+#panel #shelf button{min-height:44px;color:#d3e9df;border-radius:10px;font-size:14px}
+#panel #shelf button[aria-pressed=true]{color:#1b342f;background:var(--paper);font-weight:650;box-shadow:none}
+#panel #shelf:not(.ledger) #folio button:nth-child(n+3){display:none}
+#panel #folio button:nth-child(n+3){font-size:12px;color:var(--bronze)}
+#panel #folio button[aria-pressed=true]:nth-child(n+3){color:#1b342f}
+#panel.dialogue #cover{display:none}
+#sheetBody{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#85b9a067 transparent}
+#panel:not(.dialogue) #sheetBody{padding:16px}
+#panel h2{font-size:24px;line-height:1.2;letter-spacing:1px;color:#ffeed0;margin:2px 0 9px}
 #panel #bookNote:empty,#panel #testResult:empty{display:none}
-#panel #bookNote{font-size:13px;margin:4px 0}
-#panel #entries .indexLink,#panel #entries .direct{width:auto;margin:0;padding:4px;font-size:13px;min-height:44px}
-#panel #entries .direct{float:right;color:#ffdc92;background:none;border:0}
-#panel #entries .townLink{background:linear-gradient(115deg,#ffefcb,#dec390);color:#254439;border:0;font-size:15px;font-weight:bold;margin:4px 0}
-#panel .partitions{margin:9px 0 12px}
-#panel .chapters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#panel #entries .tile{margin:0;justify-content:flex-start;padding:11px 7px;gap:8px;font-size:15px;line-height:1.5;color:#fff1c7;background:linear-gradient(135deg,#2e5957,#1a3c43);border:1px solid #a9d7c735}
-#panel #entries .tile svg{flex:none;color:#f6c476;width:25px;height:25px}
-#panel .tile small{display:block;color:#b5d9cb;font:12px/1.6 system-ui}
-#panel #entries .tile:nth-child(3n+1) svg{color:#9ce5c8}
-#panel #entries .tile:nth-child(3n) svg{color:#9edbfa}
-#panel #entries .goods{display:flex;gap:11px;align-items:center;min-height:62px;padding:6px 11px}
-#panel .goods svg{width:36px;height:36px;stroke:#ffe3b8;stroke-width:1}
-#panel .goods b{margin-left:auto;color:#ffda91;font-weight:500}
-#panel .deerCard{display:flex;align-items:center;gap:14px;padding:10px 16px;background:linear-gradient(110deg,#ffefcb,#e7c791);color:#854627;font:600 18px serif;border-radius:14px;clear:both}
-#panel .deerCard small{display:block;color:#425646;font:14px/1.55 system-ui;margin-top:5px}
-#panel .deerCard svg{width:62px;height:62px;stroke:none}
-#panel :is(.wide,.row button){min-height:44px;white-space:normal;border-radius:11px;border-color:#9bcab94d;line-height:1.5}
-#panel button.wide.on,#panel #compose{background:#9ae2bd;color:#113835;border:0}
-#panel :is(#atlas,#config) h2{margin-bottom:17px}
-#panel :is(#atlas,#config) h3{color:#ffdd9c;font:600 15px serif;letter-spacing:2px;margin:18px 0 7px}
-#panel :is(#atlas,#config) details{border:0;border-bottom:1px solid #86aca837;margin:0;padding:0}
-#panel :is(#atlas,#config) summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;min-height:46px;list-style:none;font-size:14px;color:#d5e8dc}
+#panel #bookNote{padding:8px 11px;margin:9px 0;background:#315854;color:#e7fff1;border-radius:9px}
+#panel #bookPage #balance{font-size:13px;font-variant-numeric:tabular-nums}
+#panel #entries .indexLink,#panel #entries .direct{width:auto;margin:0;padding:4px 6px;min-height:44px;background:none;font-size:13px}
+#panel #entries .direct{float:right;color:var(--bronze);border:0}
+#panel #entries .townLink{background:var(--paper);color:#26423a;border:0;font-weight:bold;margin:5px 0}
+#panel .partitions,#panel .switcher{margin:12px 0}
+#panel .chapters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#panel #entries .tile{margin:0;justify-content:flex-start;gap:9px;padding:11px 8px;font-size:14px;color:#ffedc9;background:#20464b;border:1px solid var(--rule);border-radius:12px}
+#panel .tile svg{width:25px;flex:none;color:var(--bronze)}
+#panel .tile small{display:block;color:#b9dcd0;font-size:12px}
+#panel .tile[data-group="2"] svg{color:#9ae2bd}
+#panel .tile[data-group="3"] svg{color:#aed9ec}
+#panel #entries .goods{display:flex;gap:11px;align-items:center;min-height:57px;padding:6px 9px}
+#panel .goods svg{width:33px;height:33px;flex:none;stroke:#ffe3b8;stroke-width:1}
+#panel .goods b{margin-left:auto;color:var(--bronze);font-weight:600}
+#panel :is(.deerCard,.paper){padding:12px 14px;background:linear-gradient(130deg,#fff1d3,var(--paper));color:#2d433b;border-radius:13px;clear:both}
+#panel .deerCard{display:flex;align-items:center;gap:12px;font:600 18px serif}
+#panel .deerCard small{display:block;color:#435948;font:13px/1.5 system-ui;margin-top:4px}
+#panel .deerCard svg{width:54px;height:54px;stroke:none}
+#panel .storeState{display:flex;gap:12px;align-items:center;font-size:13px}
+#panel .storeState meter{flex:1;min-width:0}
+#panel .paper h3,#panel .paper p{color:inherit;margin:0 0 7px}
+#panel :is(.wide,.row button){min-height:44px;white-space:normal;border-radius:10px;border-color:var(--rule);line-height:1.5}
+#panel button.wide.on,#panel #entries .on{background:var(--sage);color:#153a34;font-weight:650;border:0}
+#panel h3{color:var(--bronze);font:600 15px serif;margin:15px 0 7px}
+#panel :is(#atlas,#config) details{border:0;border-bottom:1px solid var(--rule);margin:0;padding:0}
+#panel :is(#atlas,#config) summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;min-height:44px;list-style:none;color:#daeee4}
 #panel summary::-webkit-details-marker{display:none}
-#panel :is(#atlas,#config) summary:after{content:'＋';color:#f4ce82}
+#panel :is(#atlas,#config) summary:after{content:'＋';color:var(--bronze)}
 #panel :is(#atlas,#config) details[open]>summary:after{content:'−'}
-#panel #map{border-radius:14px}
-#panel #story{color:#473a26;background:#f4e5c2;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.55}
-#panel #pins{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}
-#panel #pins button{display:block;border:0;background:#071e2977;padding:10px;text-align:left;border-radius:12px}
-#panel #pins b{display:block;margin-top:4px}
-#panel #config input{min-width:0}
+#panel #map{border-radius:12px}
+#panel #pins,#panel .bells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+#panel #pins button,#panel .bells button{display:block;border:1px solid var(--rule);background:#0f2a33;padding:8px 11px;text-align:left;border-radius:9px;min-height:44px}
+#panel #pins b{display:block;margin-top:3px}
+#panel .bells button{color:#254034;background:#d7dfbb;font-size:13px}
+#panel .bells button[aria-current]{background:#f7cb83}
+#panel #untrack{min-height:44px;color:#904f2a;margin-left:9px}
+#panel #config :is(input,.row button){min-width:0}
 #panel #config .row{margin:7px 0}
-#panel #config .row button{min-width:0;padding:8px 3px}
-#panel #device{display:block;background:#09242e90;border-radius:10px;padding:9px 12px}
+#panel #device{display:block;background:#0b2630;border-radius:10px;padding:9px 12px}
 #panel #reset{color:#ffbfa6}
-#panel #weather button[aria-pressed=true]{background:#ffdd94;color:#132d2d}
 @media(max-width:374px){
- #panel #entries .tile{display:block;font-size:14px;text-align:center}
- #panel #entries .tile svg{display:block;margin:0 auto 4px}
- #panel:not(.dialogue) article{padding:14px}
- #panel #entries .indexLink,#panel #entries .direct{font-size:12px}
- #panel #folio button{font-size:13px}
+ #panel #entries .tile{display:block;text-align:center}
+ #panel #entries .tile svg{display:block;margin:0 auto 3px}
+ #panel:not(.dialogue) #sheetBody{padding:12px}
 }
-@media(min-width:710px){
- #panel:not(.dialogue) article:not(:has(.satchel:not([hidden]))){width:min(780px,100%)}
+@media(min-width:705px){
+ #panel:not(.dialogue) article{width:min(830px,100%)}
  #panel #entries .chapters{grid-template-columns:repeat(3,minmax(0,1fr))}
- #panel .panes{display:grid;grid-template-columns:1fr 1fr;gap:25px;clear:both}
- #panel #atlas .panes>div:first-child{position:sticky;top:0;align-self:start}
- #panel:not(.dialogue) article:not(:has(.satchel:not([hidden]))) #satLand{width:43%}
+ #panel .mapGrid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+ #panel #pins{align-content:start;margin:0}
+ #panel :is(#taskView,#playConfig,#viewConfig,#infoConfig){max-width:560px}
+ #shelf{margin-top:3px}
+ #panel #shelf.ledger{grid-template-columns:repeat(7,minmax(0,1fr))}
+ #panel #shelf.ledger #settings{grid-area:1/7}
+ #panel #shelf.ledger #folio button:nth-child(n+3){min-height:44px;font-size:13px}
 }
-@media(max-height:490px){#panel #atlas .panes>div:first-child{position:static}}
+@media(min-width:540px){#readout{top:var(--t)}}
 /* end sheets */
 </style></head><body>
 <svg style="position:absolute;width:0;height:0"><defs>
@@ -289,10 +301,10 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 </defs></svg>
 <canvas id="gl"></canvas><div id="crossing"></div>
 <main id="hud">
-<button id="quest" aria-label="探索进度"><svg><use href="#rose"/></svg><span><strong>风铃群岛</strong><span id="goal">唤醒风铃　0 / 3</span></span></button>
-<div id="heading"><span id="bearing">↑</span><span id="dest"></span><span id="range"></span></div>
-<div hidden id="meter"></div><nav><button class="circle" id="bag" aria-label="背包与旅记"><svg viewBox="0 0 24 24"><path d="M9 6V3h6v3M5 10Q5 6 9 6h6q4 0 4 4v10H5ZM5 11h14M10 11v3h4v-3"/></svg></button><button class="circle" id="chart" aria-label="地图"><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg></button><button class="circle" aria-label="设置" id="settings"><svg viewBox="0 0 24 24"><path d="M4 6h10m4 0h2M4 12h2m5 0h9M4 18h11m4 0h1"/><circle cx="16" cy="6" r="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button></nav>
-<div id="tickets" hidden></div><div id="bite" hidden></div><div id="notice" hidden></div><div id="pad"><div id="knob"></div></div>
+<button id="quest" class="trailKey"><svg aria-hidden="true"><use href="#rose"/></svg>地图</button>
+<button id="bag" class="trailKey"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13v16H7a2 2 0 0 1 0-4h11M5 18V6a2 2 0 0 1 2-2M9 8h5m-5 4h5"/></svg>旅册</button>
+<div id="readout"><div id="heading"><span id="bearing">↑</span><span id="dest"></span><span id="range"></span></div>
+<div id="goal" hidden></div><div id="tickets" hidden></div><div id="bite" hidden></div></div><div id="meter" hidden></div><div id="notice" hidden></div><div id="pad"><div id="knob"></div></div>
 <div id="energy" hidden><div id="stamina"></div></div>
 <button id="extra" hidden></button><button id="rest" hidden></button><button id="action" hidden></button>
 <div id="buttons"><button class="circle" id="run"><svg viewBox="0 0 24 24"><circle cx="15" cy="4" r="2"/><path d="m5 12 3-5 5 1 3 5h5M6 21l5-6 3-7m-4 6 5 2 1 5M2 16h5"/></svg><span id="runLabel">疾跑</span></button>
@@ -303,17 +315,21 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 <div class="film"><button id="leave">退出</button><button id="reverse">反向</button><button id="lens">特写</button><button id="snap">拍照</button></div>
 <div id="print" hidden><img alt="风铃群岛旅拍" id="still"><div class="film"><button id="retake">返回</button><span>可长按图片保存</span><a id="save" download="Windvale.png">下载</a></div></div>
 </div>
-<div class="veil" id="panel" hidden><article>
+<div class="veil" id="panel" role="dialog" aria-modal="true" aria-label="行旅图册" hidden><article>
 <button class="close" aria-label="返回" id="close">×</button>
-<svg id="satLand" viewBox="0 0 360 84" preserveAspectRatio="none" aria-hidden="true">
-<circle cx="265" cy="34" r="21" fill="#ffdb8c"/><path fill="#53897c" d="M115 80L175 44 185 46 200 37 241 51 273 36 286 39 314 23 360 42V82Z"/>
-<path fill="#33685f" d="M98 80L176 58 205 44 252 60 296 48 307 50 360 32V84Z"/>
-<path fill="#153838" d="M50 84L175 68 198 69 229 59 267 69 309 62 317 32 325 58 332 41 336 56 343 27 350 52 360 47V84Z"/>
-<path d="M180 19l6 4 7-6m5 11 4 2 6-5m7-10 5 3 4-4" fill="none" stroke="#f8e0ae" stroke-width="1.5"/></svg><section hidden id="bookPage"><h2 id="bookTitle"></h2><small id="balance"></small><div id="folio"></div><div id="bookNote" role="status"></div><div id="entries"></div></section>
+<header id="cover"><svg aria-hidden="true"><use href="#rose"/></svg><strong>行旅图册</strong>
+<div id="shelf" role="navigation" aria-label="行旅图册">
+<button id="chart">地图</button><div id="folio"></div><button id="settings">设置</button></div></header>
+<div id="sheetBody"><section hidden id="bookPage"><h2 id="bookTitle"></h2><small id="balance"></small><div id="bookNote" role="status"></div><div id="entries"></div></section>
 <section id="chat" hidden><h2 id="speaker"></h2><p id="words"></p>
 <div class="row"><button id="later">稍后再说</button><button id="reply">告别</button></div></section>
-<section id="atlas"><h2>群岛地图</h2><div class="panes"><div><canvas id="map" width="688" height="555"></canvas><small>点地图标路，再点取消。滑翔贴地蓄风，满后可借风拔高。</small>
-<div id="pins"></div></div><div><h3>旅途目标</h3><p id="story"></p><button id="errand" class="wide"></button><h3>沿途去处</h3><div class="row"><button id="bread">麦香面包房</button><button id="tea">山茶屋</button></div><button id="ridge" class="wide">风绳岭 · 山野行者</button><button id="path" class="wide"></button><button id="summitTrip" class="wide" hidden></button><button id="bloomTrip" class="wide" hidden></button><h3>地区手记</h3><details id="places"><summary>沿途生活 · 地图记号</summary><p>启程坡两侧有试飞旗 ⚑ 和藏宝图 ×。小院 ⌂ 在风车村东侧，旁边是食摊 ♨。往北走能找到渡口 ⚓ 和跨湖风门 ◇。贴近水边拿竿就能钓鱼。背包里的旅记可指引方向。</p></details>
+<section id="atlas"><h2>群岛地图</h2>
+<div class="satTabs switcher" role="group" aria-label="地图分类"><button data-show="mapView">地形</button><button data-show="taskView">任务</button><button data-show="placeView">地点</button></div>
+<div id="mapView"><div class="mapGrid"><div><canvas id="map" width="688" height="555" aria-label="群岛地形图"></canvas><small>点地图标路，再点取消</small></div><div id="pins"></div></div></div>
+<div id="taskView" hidden><div class="paper"><h3>主线 · 风铃之旅</h3><p id="story"></p><div class="bells" id="bells"></div></div>
+<h3>支线</h3><button id="errand" class="wide"></button><button class="wide" id="path"></button>
+<div id="trailStatus" hidden><h3>正在追踪</h3><div class="paper"><strong id="trailName"></strong><button id="untrack">取消追踪</button></div></div></div>
+<div id="placeView" hidden><h3>沿途去处</h3><div class="row"><button id="bread">麦香面包房</button><button id="tea">山茶屋</button></div><button id="ridge" class="wide">风绳岭 · 山野行者</button><button id="summitTrip" class="wide" hidden></button><button id="bloomTrip" class="wide" hidden></button><h3>地区手记</h3><details id="places"><summary>地图记号</summary><p>⚑ 试飞　× 寻宝　⌂ 小院　♨ 食摊　⚓ 渡口　◇ 风门</p></details>
 <details id="waterBook"><summary>青岚湖 · 鱼影石窟</summary><p>浅层的银线鲦总爱结伴。跟着霞鳍鳟往深处游，穿过两排荧石，停下等金纹鲈从岩缝探头。旅拍可以对焦鱼。洞中点上浮会先游向近处洞口，拨动摇杆可接管。</p>
 <div class="row"><button id="pool">浅水观鱼</button><button id="rock">石窟南口</button></div></details>
 <details id="deep"><summary id="rootsTitle">树海下的星河</summary><p id="rootNote"></p>
@@ -321,21 +337,22 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 <details id="lane"><summary id="laneTitle">村南见闻</summary><p id="news"></p><small id="notes"></small>
 <button id="toLane" class="wide">徒步追踪下一处</button><div class="row"><button id="hare">旧竹筐</button><button id="dew">雨盏花</button><button id="fair">找阿绫</button></div></details>
 <details id="journal"><summary id="book">旅行图鉴</summary><p>循地图上的花朵寻宝，集齐三枚纪念章可换上流萤星翼。</p><button class="wide" id="wear" hidden></button><div id="pages"></div></details>
-<button id="home" class="wide">返回启程坡</button></div></div></section>
-<section id="config" hidden><h2>行旅设置</h2><div class="panes"><div><h3>声音</h3>
+<button id="home" class="wide">返回启程坡</button></div></section>
+<section id="config" hidden><h2>行旅设置</h2>
+<div class="satTabs switcher" role="group" aria-label="设置分类"><button data-show="playConfig">游玩</button><button data-show="viewConfig">画面</button><button data-show="infoConfig">帮助</button></div>
+<div id="playConfig"><h3>声音</h3>
 <div class="row"><button id="music">音乐 · 关</button><button id="effects">音效 · 关</button></div><label class="row">音量<input type="range" min="0" max="100" id="volume" value="46"></label>
 <h3>时光与天气</h3><div class="row"><button id="dusk">切换黄昏</button></div>
 <div id="weather" class="row" role="group" aria-label="天气">
 <button id="clear">晴朗</button><button id="fog">山雾</button><button id="rain">阵雨</button><button id="auto">自动</button></div>
-<button class="wide" id="compose">定格旅拍</button><details><summary>操作指南</summary><p>左侧摇杆移动，按住疾跑加速。拖动画面环视，双指缩放。游到深水点下潜，按住深潜继续下沉，松开悬停，抬头前游可升高，点上浮返回。键盘用空格下潜或上浮，Shift 深潜。朝陡坡前进可攀爬，空中再按跳跃展开风筝翼。左右盘旋，后拉减速，按住俯冲、松手拉升。滑翔和攀爬消耗体力，平地休息即可恢复。风车旁有金色飞絮，展开翼穿过它们就能借风升高。</p>
+<button class="wide on" id="compose">定格旅拍</button></div><div id="infoConfig" hidden><details open><summary>操作指南</summary><p>左侧摇杆移动，按住疾跑加速。拖动画面环视，双指缩放。游到深水点下潜，按住深潜继续下沉，松开悬停，抬头前游可升高，点上浮返回。键盘用空格下潜或上浮，Shift 深潜。朝陡坡前进可攀爬，空中再按跳跃展开风筝翼。左右盘旋，后拉减速，按住俯冲、松手拉升。滑翔和攀爬消耗体力，平地休息即可恢复。风车旁有金色飞絮，展开翼穿过它们就能借风升高。</p>
 <p>键盘 WASD 移动，Shift 疾跑，空格跳跃或滑翔，E 交互，F 第二个提示，B 背包，M 地图，P 定格旅拍，Esc 返回。在已唤醒的塔下再次互动可乘风起飞。地图上可传送到已唤醒的塔。</p>
-</details></div><div><h3>画面与性能</h3><button id="quality" class="wide">画质 · 自动</button><div class="row"><button hidden id="fine"></button><button hidden id="taa"></button></div>
+</details><button class="wide" id="reset">重新启程</button><p>风铃群岛 · Windvale v@@VERSION@@</p></div><div id="viewConfig" hidden><h3>画面与性能</h3><button id="quality" class="wide">画质 · 自动</button><div class="row"><button hidden id="fine"></button><button hidden id="taa"></button></div>
 <div class="row"><button id="pacing">帧率 · 智能</button><button id="measure">测帧 · 60 秒</button></div>
 <details><summary>帧率与测量说明</summary><small>智能模式最高 60 帧。停留 4 秒降至 30 帧，20 秒后降至 20 帧。自动画质持续吃紧时暂限 30 帧。测帧时保持当前分辨率，暂时解除限帧，预热 5 秒后开始统计。结果仅留在本页。</small></details>
 <p id="testResult" aria-live="polite"></p>
-<small id="device"></small><button class="wide" id="normal" hidden>重试标准 WebGPU</button><div class="row"><button id="backend"></button><button id="reset">重新启程</button></div>
-</div></div><small>风铃群岛 · Windvale v@@VERSION@@<br>源自融合世界 v5.4.2 的独立探险篇</small></section>
-</article></div>
+<small id="device"></small><button class="wide" id="normal" hidden>重试标准 WebGPU</button><button id="backend" class="wide"></button></div></section>
+</div></article></div>
 <div id="load"><svg><use href="#rose"/></svg></div>
 <div class="veil" id="fail" hidden><article><h2>暂时无法进入</h2><p id="problem"></p><button class="wide" id="retry">重新加载</button><button class="wide" id="compat">使用 WebGL2</button><details id="diagnostic"><summary>技术详情</summary><small id="log"></small></details></article></div>
 <script>
