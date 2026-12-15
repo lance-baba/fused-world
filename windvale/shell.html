@@ -378,7 +378,7 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 <div id="taskView" hidden><div class="paper"><h3>主线 · 风铃之旅</h3><p id="story"></p><div class="bells" id="bells"></div></div>
 <h3>支线</h3><button id="errand" class="wide"></button><button class="wide" id="path"></button>
 <div id="trailStatus" hidden><h3>正在追踪</h3><div class="paper"><strong id="trailName"></strong><button id="untrack">取消追踪</button></div></div></div>
-<div id="placeView" hidden><h3>沿途去处</h3><div class="row"><button id="bread">麦香面包房</button><button id="tea">山茶屋</button></div><button id="ridge" class="wide">风绳岭 · 山野行者</button><button id="summitTrip" class="wide" hidden></button><button id="bloomTrip" class="wide" hidden></button><h3>地区手记</h3><details id="places"><summary>地图记号</summary><p>⚑ 试飞　× 寻宝　⌂ 小院　♨ 食摊　⚓ 渡口　◇ 风门</p></details>
+<div id="placeView" hidden><h3>沿途去处</h3><button class="wide" id="snow">雪山前哨 · 北岸山口</button><button class="wide" hidden id="campTrip">雪线营地 · 回到营火</button><div class="row"><button id="bread">麦香面包房</button><button id="tea">山茶屋</button></div><button id="ridge" class="wide">风绳岭 · 山野行者</button><button id="summitTrip" class="wide" hidden></button><button id="bloomTrip" class="wide" hidden></button><h3>地区手记</h3><details id="places"><summary>地图记号</summary><p>⚑ 试飞　× 寻宝　⌂ 小院　♨ 食摊　⚓ 渡口　◇ 风门</p></details>
 <details id="waterBook"><summary>青岚湖 · 鱼影石窟</summary><p>浅层的银线鲦总爱结伴。跟着霞鳍鳟往深处游，穿过两排荧石，停下等金纹鲈从岩缝探头。旅拍可以对焦鱼。洞中点上浮会先游向近处洞口，拨动摇杆可接管。</p>
 <div class="row"><button id="pool">浅水观鱼</button><button id="rock">石窟南口</button></div></details>
 <details id="deep"><summary id="rootsTitle">树海下的星河</summary><p id="rootNote"></p>
@@ -441,7 +441,7 @@ window.addEventListener('unhandledrejection',e=>problem(e.reason));
   }
   const data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   const split=data.indexOf('\n'),words=data.slice(0,split).split(' ');
-  const code=data.slice(split+1).replace(/[\x01-\x08\x0b-\x1f][ -\x7f]/g,m=>words[(m.charCodeAt(0)-(m.charCodeAt(0)>10?3:1))*96+m.charCodeAt(1)-32]);
+  const code=data.slice(split+1).replace(/[\x01-\x08\x0b-\x1f][\x00-\x7f]/g,m=>words[(m.charCodeAt(0)-(m.charCodeAt(0)>10?3:1))*128+m.charCodeAt(1)]);
   const script=document.createElement('script');script.textContent=code;document.body.appendChild(script);
 })().catch(problem);
 </script></body></html>

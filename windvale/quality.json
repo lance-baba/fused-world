@@ -1,13 +1,13 @@
 {
-  "version": "0.1.62",
+  "version": "0.1.63",
   "standard": 1,
   "reference": {
-    "version": "0.1.61",
-    "sha256": "669f02092aa5249e1c45d0f596af4c202870724ef4554ddadbadf505e0a7f6a4",
+    "version": "0.1.62",
+    "sha256": "7ab2fbe2b1dc5bf559ecba918ff3a227ac8422b5e29310412ce5c46f2d83a253",
     "mae": 2,
     "rms": 8,
-    "source": "b097aa98db2dac7ef73d3e6ff9dc5a9c8cb4672d1c63cb01eb7f1d67982e0358",
-    "commit": "7a83c4a76f9956dbee3f6008c79b6ce3fb3d7d2c"
+    "source": "d0bad0e3f0a66a4fb67dccfb9fb76c4867cd3ba3f529398045ef2e3832c3e013",
+    "commit": "d0b5a55cc29fe795fe59e1d775a5efd624f961df"
   },
   "budget": {
     "vaultCalls": 18,
@@ -328,6 +328,12 @@
       "拖放、旋转、图纸与回访"
     ],
     [
+      "snow.js",
+      "雪山前哨",
+      "北岸延伸地形、驿站、雪松与营地",
+      "往返、坡面、收放和营火"
+    ],
+    [
       "adventure.js",
       "交互与相机",
       "输入、目标、存档、旅拍和渲染调度",
@@ -335,21 +341,24 @@
     ]
   ],
   "release": {
-    "title": "远岭近坡",
-    "entry": "palette=season",
+    "title": "雪山前哨",
+    "entry": "snow=1",
     "cards": [
       {
-        "id": "land",
+        "id": "snow",
         "files": [
-          "visibility.js",
-          "valley.js"
+          "snow.js",
+          "valley.js",
+          "adventure.js",
+          "roam.js",
+          "shell.html"
         ],
-        "source": "地形三角网与高度格",
-        "site": "主岛山地",
-        "contact": "远眺、接近、传送",
-        "response": "远处简化，近处原网格",
-        "cost": "独立线程生成，复用原绘制",
-        "proof": "land-checks.py 接缝与碰撞"
+        "source": "北岸山口、松林与溪谷",
+        "site": "雪山前哨",
+        "contact": "徒步上山、点火、折返",
+        "response": "山野营火与休整",
+        "cost": "近处挂接，远处释放",
+        "proof": "snow-checks.py 双端往返与回收"
       }
     ],
     "views": [
@@ -589,12 +598,14 @@
       ]
     ],
     "economy": {
-      "start": "启程坡",
-      "lake": "东岸",
-      "north": "北岭",
-      "back": "返回启程坡"
+      "passroad": "北岸山口",
+      "inn": "松雪驿",
+      "brook": "融雪溪谷",
+      "camp": "雪线营地",
+      "night": "暮色营火",
+      "view": "俯瞰归途"
     },
     "reviewed": {},
-    "economyCheck": "land-checks.py"
+    "economyCheck": "snow-checks.py"
   }
 }

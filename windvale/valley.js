@@ -136,6 +136,7 @@ function surface(x,z,y){
   if(y>38)for(const [cx,h,cz,r] of skyRocks){
     if(y>=h-.05&&hypot(cx-x,cz-z)<r*.978)return h;
   }
+  if(z< -113&&x>=-54&&x<22)return max(bed(x,z),snowFloor(x,z));
   if(underHill(x,y,z))return shelf(x,z);
   // The roof over each cut reaches the arch, not the floor at its foot.
   if((x>=-109&&x< -108&&abs(z-39)<3||x> -83&&x<=-82&&abs(z-49)<3)&&y>=soffit(x,z)){
@@ -577,8 +578,9 @@ function makeWorld(renderer,scene,save){
   partition(scene,shops,64);partition(scene,gates,64);partition(scene,grotto.shell,64);
   partition(scene,cascade,64);if(!renderer.isWebGPU||renderer.safe)passSet(scene).meadow=grassList(grass);
   partition(scene,ground,64,true);partition(scene,plants,72);partition(scene,houses,64);
-  return {delve,fair,hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
-    delve.update(p,t);fair.update(p,t,dt);
+  const snow=snowPass(scene);
+  return {snow,delve,fair,hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
+    snow.update(p,t);delve.update(p,t);fair.update(p,t,dt);
     for(const h of hunts)h.update(p,t);
     for(const inn of inns)inn.update(p,t,dt);
     for(const person of people)person.update(p,dt,save);

@@ -255,7 +255,7 @@ function move(dt){
   const wasClimbing=s.climb;
   const up=(surface(x+vx,z+vz,s.y)-surface(x,z,s.y))/max(.0001,travel);
   s.climb=!s.air&&!s.swimming&&up>.93&&push>.04;
-  if(s.climb&&s.y>38)s.climb=false;
+  if(s.climb&&s.y>38&&z> -119)s.climb=false;
   s.crest=wasClimbing&&!s.climb&&push>.1?1:max(0,s.crest-3.2*dt);
   // Stopping partway up a wall keeps the pose, without changing the
   // movement, stamina or collision rules.
@@ -265,7 +265,7 @@ function move(dt){
     const factor=exhausted?0:min(1,2.6/(up*speed));
     vx*=factor;vz*=factor;
   }
-  let nx=clamp(x+vx,-172,172),nz=clamp(z+vz,-172,172);
+  let nx=clamp(x+vx,-172,172),nz=clamp(z+vz,-172-clamp(86-2*abs(nx+16),0,42),172);
   for(const p of barriers){
     if(s.y<(p.bottom??-Infinity)||abs(nx-p.x)>p.r+.26||abs(nz-p.z)>p.r+.26||s.y>p.top+.25)continue;
     // A return point can be inside a rock at ground height. Resolve that
@@ -621,6 +621,7 @@ function hud(){
   el('stamina').style.transform='scaleX('+s.energy+')';
   el('stamina').style.background=exhausted?'#ffad56':'#aeffbb';
   el('notice').hidden=notice<=0;
+  if(s.z< -120&&abs(s.x+16)<35&&!trip&&!walkingTo&&!fieldTarget)pointTo(!purse.snowFire?snowPost:snowCamp,!purse.snowFire?'松雪驿':'雪线营地');
   journeyHud();fieldHud();
   el('goal').hidden=!(trip||s.depth||cave||lane||hunt||inn||course||onPeak||s.draft||s.glide&&s.windBank>0||guide>=0);
   actionLabel('run','疾跑');actionLabel('jump','跳跃');
@@ -781,7 +782,8 @@ async function start(){
   for(const m of [traveller.mesh,traveller.contact,wing.mesh,world.chime.halo])m.layers.enable(3);
   traveller.mesh.layers.enable(4);
   castHero=movingShadow(renderer,traveller.mesh,wing.mesh,world);
-  if(['west','east'].includes(args.get('cave')))rootEntry(Number(args.get('cave')==='east'));
+  if(args.has('snow'))snowEntry();
+  else if(['west','east'].includes(args.get('cave')))rootEntry(Number(args.get('cave')==='east'));
   else if(args.has('shoal'))lakeTrip(args.get('shoal')!=='shallow');
   else if(args.get('dive')==='1'){
     place({x:4,z:-25.6});yaw=.2;pitch=.24;
@@ -822,11 +824,12 @@ function drawMap(){
   const map=el('map'),ctx=map.getContext('2d'),w=map.width,h=map.height,unit=1.55;
   const px=x=>w/2+unit*x,pz=z=>h/2+unit*z;
   if(!relief){
+    const landAt=(x,z)=>z< -113&&abs(x+16)<38?max(bed(x,z),alpinePoint(x,-119-z)):bed(x,z);
     relief=ctx.createImageData(w,h);
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-      const x=(i-w/2)/unit,z=(j-h/2)/unit,v=bed(x,z),land=v>0;
-      const light=.94+.19*clamp(bed(x+1,z+1)-v,-1,1)+.042*sin(i*70+j*117);
-      let c=land?blend(0x63864e,0xd4c679,v/36):blend(0x478d86,0x123e4b,min(1,-v/15));
+      const x=(i-w/2)/unit,z=(j-h/2)/unit,v=landAt(x,z),land=v>0;
+      const light=.94+.19*clamp(landAt(x+1,z+1)-v,-1,1)+.042*sin(i*70+j*117);
+      let c=z< -113&&v>34?color(0xc1d8ea):land?blend(0x63864e,0xd4c679,v/36):blend(0x478d86,0x123e4b,min(1,-v/15));
       if(abs(v)<.5||land&&road(x,z)<1.15)c=color(0xffe29b);
       else if(land&&v%4<.43)c=tint(c,.78);
       else if(!land&&i%67!==0&&j%67!==0)c=tint(c,.94);
@@ -854,6 +857,7 @@ function drawMap(){
   for(const [i,h] of finds.entries())label(save.seek[i]===5?'✧':'✿',px(h.x),pz(h.z),'#ffeb9d',24);
   for(const a of hollows)label('⌒',px(a.x),pz(a.z),'#7afcd8',27);
   label('✦',px(-35),pz(38),'#ffb156',23);
+  label('雪山前哨',px(-16),pz(-157),'#d8f7ff',20);
   label('风绳岭',px(76),pz(68),'#ffda95',18);
   if(save.echo===7)label('✧ 云樱台',px(-46),pz(-118),'#ffc7ae',18);
   label('水帘秘径',px(31),pz(-56),'#ffdd85',18);
@@ -874,7 +878,7 @@ function drawMap(){
   if(trip?.relay)for(const a of trip.targets)label('◇',px(a.x),pz(a.z),'#ffd791',24);
   label('驿',px(lodge.x)+22,pz(lodge.z)+13,'#ffca7d',19);
   if(fieldTarget)label('◎',px(fieldTarget.x),pz(fieldTarget.z)+9,'#8bfbea',30);
-  ctx.translate(px(s.x),pz(s.z));ctx.rotate(s.face);ctx.beginPath();
+  ctx.translate(px(s.x),max(12,pz(s.z)));ctx.rotate(s.face);ctx.beginPath();
   ctx.moveTo(0,-17);ctx.lineTo(11,12);ctx.lineTo(0,7);ctx.lineTo(-11,12);ctx.closePath();
   ctx.lineWidth=4;ctx.strokeStyle='#214242';ctx.stroke();ctx.fillStyle='#fff';ctx.fill();ctx.restore();
 }
@@ -1063,6 +1067,9 @@ function controls(args){
         button.textContent=(save.tastes&a.bit?'✓　':'')+a.title;
         button.onclick=()=>{visitShop(i);close();hud()};
       });
+      el('campTrip').hidden=purse.snowFire!==2;
+      el('campTrip').onclick=()=>{snowEntry(true);close();hud()};
+      el('snow').onclick=()=>{snowEntry();close();hud()};
       el('ridge').onclick=()=>{enterRidge();close();hud()};
       el('summitTrip').hidden=save.echo!==7;
       label('summitTrip','星环遗迹 · 乘风起点');

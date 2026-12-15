@@ -261,7 +261,7 @@ function approach(){
   const bank=shoreCast();
   if(bank)options.push([['湖钓','海钓','溪钓'][bank.kind]+' · 拿竿',()=>travel(()=>angleFish(+(s.x>-4),!!purse.hook,bank))]);
   coastOptions(options,nearAt);
-  villageActions(options,nearAt);
+  villageActions(options,nearAt);snowAction(options);
   const depot=depots.find(a=>nearAt(a,2.5)&&hereAt(a));
   if(depot){
     if(purse.islandSeed&&atCaravan())options.unshift(['行商 · 岑舟',()=>showBook(-9)]);
