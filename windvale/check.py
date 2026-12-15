@@ -1453,7 +1453,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
         d.locator('#retake').tap()
         d.locator('#leave').tap()
         d.keyboard.press('m')
-        d.locator('#rock').tap()
+        tap_ui(d,'rock')
         js('wv.frame(.04)')
         assert js('wv.s.depth===9.4&&wv.school.mesh.geometry.index.count===6372*3')
         def swim(key,seconds):

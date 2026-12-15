@@ -294,6 +294,16 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
  #panel #shelf.ledger #folio button:nth-child(n+3){min-height:44px;font-size:13px}
 }
 @media(min-width:540px){#readout{top:var(--t)}}
+.cargoBoard{border-collapse:collapse;width:100%;table-layout:fixed;text-align:center;color:#d2e7dd;font:14px/1.25 system-ui;font-variant-numeric:tabular-nums}
+.cargoBoard td{border-bottom:1px solid var(--rule);padding:5px 0}
+.cargoBoard tr:first-child,.cargoBoard small{color:#afcbbf;font-size:12px}
+.cargoBoard :is(svg,small){display:block;margin:auto}
+.cargoBoard .source{background:#23534c;color:#a9f4cf}
+.cargoBoard .wanted{background:#54462e;color:#ffdb8c}
+.cargoLine{display:flex;align-items:center;gap:9px;margin-top:12px;color:#ffe4a7}
+.cargoLine span{margin-left:auto;color:#beded1;font-size:14px}
+:is(.cargoLine,.cargoBoard) svg{width:27px;stroke:#fff0bf}
+#entries .yard button:disabled{opacity:.55}
 /* end sheets */
 </style></head><body>
 <svg style="position:absolute;width:0;height:0"><defs>

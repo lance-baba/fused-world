@@ -1,13 +1,13 @@
 {
-  "version": "0.1.48",
+  "version": "0.1.49",
   "standard": 1,
   "reference": {
-    "version": "0.1.47",
-    "sha256": "ece9989b676fe6704b43f686b76f69b7bff443916667fe074ecbacea035a4016",
+    "version": "0.1.48",
+    "sha256": "487aa3cb68e4bbfac1fe7214958cd59470a19aea8ae776a46a46c43b77b4e36e",
     "mae": 2,
     "rms": 8,
-    "source": "70d062bdbf2c166ea79bde06df64f7693fd0047caa276ec1cf444403469ecf2d",
-    "commit": "ae5d8c8ac896eed420178f5ad3439b0e4c127480"
+    "source": "6e89ceec9b0d81f5e815a9232ee105b39e93b1e8134316e5456925db6fb17976",
+    "commit": "7f263f6dddda974a11d9052ff209f84041467678"
   },
   "budget": {
     "vaultCalls": 18,
@@ -262,6 +262,12 @@
       "步行拾取、河湖海抛竿、修复、旧交互优先"
     ],
     [
+      "routes.js",
+      "群岛商路",
+      "地区供需、玩家种子、运货和图章",
+      "异地交割、跨日、储存、缺货与限量"
+    ],
+    [
       "pack.js",
       "图形背包与仓储",
       "行囊账本、物品、订单与小院",
@@ -311,33 +317,36 @@
     ]
   ],
   "release": {
-    "title": "松帆灯下",
+    "title": "群岛商路",
     "entry": "start=1",
     "cards": [
       {
-        "id": "supper",
+        "id": "trade",
         "files": [
-          "supper.js",
-          "voyage.js"
+          "routes.js",
+          "guild.js",
+          "voyage.js",
+          "shell.html"
         ],
-        "source": "旅记、菜品品质、游戏日与食摊",
-        "site": "食摊与旅记",
-        "contact": "预约一份菜单，跨日备菜，到食摊开席",
-        "response": "三组熟客、六份菜单与永久印记，熟客延长耐心",
-        "cost": "无新增模型、常驻界面或逐帧计时器",
-        "proof": "双后端签改、备货、回访、存档与菜单挑战"
+        "source": "松帆商会、旅记与村落时钟",
+        "site": "四地货栈",
+        "contact": "查价、选目的地、带货到场成交",
+        "response": "同日余量与价格联动，走通商路可打听次日需求",
+        "cost": "行情打开时计算",
+        "proof": "route-checks.py 旧档、买卖、换货与补货"
       },
       {
-        "id": "seat",
+        "id": "posts",
         "files": [
-          "hearth.js"
+          "roam.js",
+          "pack.js"
         ],
-        "source": "现有桌签、火候、配餐与结账",
-        "site": "食摊",
-        "contact": "熟客各有挑战，席中沿用切桌、换菜与起锅",
-        "response": "准确出餐与挑战加赏一次结算，旧营业保留",
-        "cost": "复用桌签与同一营业状态机",
-        "proof": "双后端配餐、精选、长桌、缺货与旧营业"
+        "source": "沿途交互、批量建模和图形背包",
+        "site": "晴岬、赤陶岭、青岚湖与雾松林",
+        "contact": "彩旗下就地交易，货物占背包格，可存小屋",
+        "response": "精选留包，交易失败保留全部物资",
+        "cost": "货栈只在八米内绘制，每站合成一批",
+        "proof": "双后端四地实测、开场预算和固定机位"
       }
     ],
     "views": [
@@ -577,16 +586,19 @@
       ]
     ],
     "economy": {
-      "booking": "预约 · 选好菜单",
-      "prep": "备菜 · 库存与精选",
-      "service": "开席 · 长桌火候",
-      "notebook": "札记 · 熟客与菜单印"
+      "board": "行情 · 横看一行找价差",
+      "post": "晴岬 · 彩旗与货箱",
+      "trade": "货栈 · 当地买卖与换货",
+      "journal": "商路志 · 四地送达记录"
     },
     "reviewed": {
-      "hearth.js": "243e171b0d4780f50faf0086a8fc661f3130edff8fdbabe71b34749b07352847",
-      "supper.js": "a92d9e46e6923a3bfea395539c77b189cdad3890e8e340b0662d72767b0db557",
-      "voyage.js": "ed94d7eaca8f3eb9abe3dcd6f943bb57ca636381d2eb4a393629fe9c0b438cef"
+      "routes.js": "5eb7bca3b8cd56911f2ba978f5ba3c8d52a0a3a315db0d775bd22c1aed5011fc",
+      "guild.js": "85545dc254c7c2ed109303921547b9e1dc58fc193ae3a857bcb26940a93de549",
+      "voyage.js": "3f7d966b029ad30380d8039cae0a8f99e602d2c5d7396c6cd6b1562c57ac9a5a",
+      "shell.html": "32be08d56d53db48e2220e11970a776429dd698b4c446861191c3be4a4ae0fcf",
+      "roam.js": "e2d7a7215e0a8c42aebee94b92565e15d1dfa552e71c058348cdeb8b83044038",
+      "pack.js": "af9e729556f9d2f275e5a751da7239fb7ac741fda72126741518630be23b5ac5"
     },
-    "economyCheck": "supper-checks.py"
+    "economyCheck": "route-checks.py"
   }
 }

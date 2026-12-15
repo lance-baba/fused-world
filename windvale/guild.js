@@ -82,6 +82,7 @@ function guildCard(title,text){
 }
 function guildPage(){
   label('bookTitle','松帆商会');
+  entry('群岛商路 · 查价与跑商',()=>showBook(-8),'townLink');
   const active=signedGuild(),day=townDay();
   pageGroups(['商单','专精','账簿'])(()=>{
     if(active){

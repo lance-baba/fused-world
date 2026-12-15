@@ -32,9 +32,12 @@ let packType=0,selected='',storage=false;
 function division(k){
   if(fishList.includes(k))return 2;
   if(['berry','truffle','wheat',...dishes].includes(k))return 1;
-  return ['wood','sand','seed','bait'].includes(k)?3:4;
+  return ['wood','sand','seed','bait'].includes(k)||depots.some(a=>a.key===k)?3:4;
 }
 const art={
+  salt:'<path fill="#69a6ad" d="M4 21 12 11 20 16 28 6 40 21 36 38H8Z"/><path fill="#fff6db" d="M4 21 12 11 20 16 28 6 40 21Z"/>',
+  pot:'<path fill="#c96943" d="M14 5H30L27 13Q45 22 30 39H14Q-1 22 17 13Z"/><path d="M9 24H35M10 28H34M15 10H29"/>',
+  herbs:'<path fill="#78ba79" d="M22 40Q0 23 5 8Q23 12 22 30Q20 8 37 4Q42 26 22 40Z"/><path d="M11 29 32 31M14 33 28 35" stroke-width="3"/>',
   wood:'<path fill="#b76737" d="M5 28 29 6Q40 6 40 17L17 39Z"/><circle cx="11" cy="33" r="8" fill="#f6bd74"/><path d="M9 35q-4-7 4-5m6-12 13-10M16 21l8 7" fill="none"/>',
   berry:'<path fill="#80c552" d="M22 18Q7 20 7 4Q21 4 22 15Q28 1 40 6Q38 19 22 18"/><g fill="#ed5345"><circle cx="13" cy="25" r="9"/><circle cx="31" cy="23" r="9"/><circle cx="23" cy="32" r="9"/></g><path d="M10 22l2-1m16-1 2-1m-11 11 2-1" stroke="white" stroke-width="3"/>',
   wheat:'<path d="M8 40 34 4" stroke="#e6bb54" stroke-width="3"/><path fill="#ffcd59" d="M25 17Q24 7 35 3L34 11L26 17Q32 13 41 16Q32 24 23 21Q12 18 19 8ZM16 30Q20 21 34 25Q26 34 16 30Q6 26 11 17Z"/>',
@@ -47,7 +50,7 @@ const art={
 };
 function miniature(k){
   let body=art[k];
-  if(fishList.includes(k)||k==='grill'){
+  if(fishList.includes(k)||k==='grill'||k==='catchBox'){
     const colors=['#9adce3','#f18f66','#ecc050','#ec646f','#56d49e','#d3e3fb','#5daee4','#55cbbd','#ac90da','#e8bdaa'];
     body='<g fill="'+(colors[fishList.indexOf(k)]||'#dd873b')+'"><path d="M19 16 27 6 33 17M5 22Q14 4 32 19L41 12 39 22 41 32 32 26Q14 40 5 22"/><path d="M16 17q4 5 0 10M24 15l1 5m4-2 1 4" fill="none" stroke="#215963"/><circle cx="12" cy="21" r="2" fill="#0a252e"/></g>';
   }
@@ -105,7 +108,8 @@ function inventory(){
     const {name,value}=items[k],n=purse[key(k)],fish=catches.find(f=>f[0]===k);
     const uses={wood:'搭屋、长椅与湖边风门',sand:'搭屋、风门与气囊',seed:'在风车村小院播种',wheat:'烘焙或搓成鱼饵',berry:'喂小杏、做果酱、随时补充体力',truffle:'与金麦一起烤松露派',bait:'装上后每次抛竿消耗一份',pearl:'加固气囊或寄售',disc:'打捞出的沉星遗物'};
     const detail=line('detail'),q=prime(key(k));
-    const info=fish?fish[5]+' · 最重 '+purse['max'+k]+' 克':uses[k]||
+    const goods=depots.find(a=>a.key===k);
+    const info=goods?goods.title+'特产 · 运往外地货栈':fish?fish[5]+' · 最重 '+purse['max'+k]+' 克':uses[k]||
       (dishes.includes(k)?'恢复全部体力 · 90 秒内体力消耗减半':k.startsWith('gem')?'可镶嵌小杏的坠饰，强化同行本领':'收藏或寄售');
     detail.innerHTML=miniature(k)+'<div><strong>'+name+'</strong><small>'+info+'</small></div><div>◇ '+value+' / 件'+(q?'<small>★ 精选 '+q+'</small>':'')+'</div>';
     const row=line('satOps');
@@ -139,6 +143,7 @@ function inventory(){
       packButton(row,'取回一件',()=>storeStack(1));
       if(n>1)packButton(row,'尽量取回',()=>storeStack(n));
     }else{
+      if(goods)packButton(row,'查行情',()=>showBook(-8));
       if(dishes.includes(k)||k==='berry')op('食用',{[k]:-1},'吃掉了'+name,{},()=>{
         if(k==='berry')s.energy=min(1,s.energy+.32);else{s.energy=1;fed=90}
       });

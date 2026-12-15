@@ -59,6 +59,35 @@ function pickPatch(a){
 }
 function fieldMarker(tag){
   const g=batch();
+  if(tag.port){
+    const wood=0x99512f,trim=0xf4be70;
+    g.rod([-.5,-.45,0],[-.5,2.8,0],.065,wood);
+    g.rod([-.64,2.67,0],[.54,2.67,0],.05,trim);
+    g.face([-.4,2.65,0],[.42,2.65,0],[.42,1.28,0],[-.4,1.28,0],tag.port.color);
+    for(const side of [-1,1]){
+      const z=.02*side;
+      g.face([0,2.35,z],[.26*side,2,z],[0,1.65,z],[-.26*side,2,z],0xffefb9);
+    }
+    for(const x of [-.29,.4]){
+      const h=x<0?.7:.47;
+      g.box(x,h/2-.09,.31,.66,h+.16,.63,wood);
+      for(const y of [.08,h-.05])g.box(x,y,.31,.7,.07,.67,trim);
+    }
+    if(tag.port.key==='pot'){
+      for(const x of [-.42,-.14])g.lathe(x,.7,.32,[[0,.08],[.18,.14],[.29,.07],[.34,.09]],8,0xb95027);
+    }else if(tag.port.key==='herbs'){
+      for(let j=0;j<9;j++)g.rod([-.29,.7,.3],[-.29+.24*cos(j*2),1+.12*sin(j*5),.3+.2*sin(j*2)],.055,0x74a844);
+    }else if(tag.port.key==='salt'){
+      g.lathe(-.29,.7,.3,[[0,.28],[.1,.28],[.23,.23],[.29,.26]],10,0xc19661);
+      g.orb(-.29,1,.3,.23,.13,.23,0xfff4cb,7,5);
+    }else for(let j=0;j<3;j++)g.orb(-.3,.74,.13+.17*j,.25,.074,.07,0xb3ced0,6,4);
+    // End the index buffer with three ribbons. Reveal one quad per route.
+    for(let i=-1;i<=1;i++){
+      const x=.24*i;
+      g.face([x-.068,1.32,.03],[x+.068,1.32,.03],[x+.068,.99,.03],[x-.068,.91,.03],0xffc653);
+    }
+    return g.mesh(scene);
+  }
   if(tag==='plot'||tag==='chart'){
     g.rod([0,-.17,0],[0,1.38,0],.073,0x7b4636);
     g.box(0,1,0,1.24,.75,.16,0x94552e);
@@ -85,6 +114,7 @@ function fieldMarker(tag){
 }
 function buildField(){
   populate();
+  for(const [origin,a] of depots.entries())outdoors.push({a,tag:{port:a,origin}});
   for(const [a,tag] of [[plot,'plot'],[scrollSite,'chart'],[ferry,'ferry'],[kitchen,'kitchen'],[walkFlags[0],0],[walkFlags[1],1]])
     outdoors.push({a,tag});
 }
@@ -146,10 +176,15 @@ events.push({
     stallArt.forEach((m,i)=>m.visible=purse.counter>i&&distanceTo(kitchen)<16);
     for(const o of outdoors){
       const {a,tag}=o,d=distanceTo(a);
-      if(d>16||tag==='plot'&&purse.cabin||tag==='chart'&&trip?.id===hunting){if(o.m)o.m.visible=false;continue}
+      const range=tag.port?8:16;
+      if(d>range||tag==='plot'&&purse.cabin||tag==='chart'&&trip?.id===hunting){if(o.m)o.m.visible=false;continue}
       o.m??=fieldMarker(tag);o.m.visible=true;
+      if(tag.port){
+        const geo=o.m.geometry;
+        geo.setDrawRange(0,geo.index.count-6*(3-routeCount(tag.origin)));
+      }
       o.m.position.set(a.x,bed(a.x,a.z),a.z);
-      o.m.scale.setScalar(1-sstepGL(12,16,d));
+      o.m.scale.setScalar(1-sstepGL(range*.75,range,d));
     }
   },
   reset(){lastBeat=0;fieldTarget=null;shoreCache=null}
@@ -207,6 +242,8 @@ function approach(){
   if(bank)options.push([['湖钓','海钓','溪钓'][bank.kind]+' · 拿竿',()=>travel(()=>angleFish(+(s.x>-4),!!purse.hook,bank))]);
   coastOptions(options,nearAt);
   villageActions(options,nearAt);
+  const depot=depots.find(a=>nearAt(a,2.5)&&hereAt(a));
+  if(depot)options.unshift([depot.title+'货栈',visitDepot]);
   const counter=guildSites[floor((purse.guildOrder-1)/4)];
   const order=counter&&nearAt(counter,2.55)?signedGuild():null;
   if(order){

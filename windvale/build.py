@@ -301,7 +301,14 @@ files=engine+local+([] if economy else [base/'AGENTS.md'])+[here/p for p in ('bu
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 guide=readme.split('## 开发'.encode(),1)[0]
 offline=archive([(f'windvale-{version}.html',html),('README.md',guide)])
-bundleData='\0'.join(part for p in compressed for part in (str(p.relative_to(base)),p.read_text()))
+def source_part(p):
+    text=p.read_text()
+    if p==bank:
+        delta=guard.shader_numbers(text)
+        guard.require(guard.shader_numbers(delta,True)==text,'shader archive round trip')
+        return 'windvale/bank.delta',delta
+    return str(p.relative_to(base)),text
+bundleData='\0'.join(part for p in compressed for part in source_part(p))
 guard.require(bundleData.count('\0')==2*len(compressed)-1,'NUL in source bundle')
 # The package entry extracts only the build metadata. The normal build
 # expands the rest using its registered file list.

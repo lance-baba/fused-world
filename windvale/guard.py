@@ -5,11 +5,25 @@ import lzma, hashlib, json, math, re, subprocess, zipfile
 def require(ok,msg):
     if not ok:raise ValueError(msg)
 
+def shader_numbers(text,decode=False):
+    """Store generated register numbers as local differences in the source ZIP."""
+    previous=0
+    def replace(match):
+        nonlocal previous
+        number=int(match[1])
+        value=previous+number if decode else number-previous
+        previous=value if decode else number
+        return '_e'+str(value)
+    return re.sub(r'_e(-?\d+)' if decode else r'_e(\d+)',replace,text)
+
 def sources(data):
     plain=lzma.decompress(data).decode()
     if plain.startswith('{'):return json.loads(plain)
     pairs=plain.split('\0')
-    return dict(zip(pairs[::2],pairs[1::2],strict=True))
+    result=dict(zip(pairs[::2],pairs[1::2],strict=True))
+    if 'windvale/bank.delta' in result:
+        result['windvale/bank.json']=shader_numbers(result.pop('windvale/bank.delta'),True)
+    return result
 
 def manifest(here,q):
     require(q['standard']==1 and re.fullmatch(r'\d+\.\d+\.\d+',q['version']),'standard / version')
