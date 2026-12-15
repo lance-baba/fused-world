@@ -576,7 +576,7 @@ function makeWorld(renderer,scene,save){
   const reflect=lakeMirror(renderer,[ground,plants,houses,gates,cascade,grotto.shell,delve.exterior,hunts[2].frame]);
   partition(scene,shops,64);partition(scene,gates,64);partition(scene,grotto.shell,64);
   partition(scene,cascade,64);if(!renderer.isWebGPU||renderer.safe)passSet(scene).meadow=grassList(grass);
-  partition(scene,ground,64);partition(scene,plants,72);partition(scene,houses,64);
+  partition(scene,ground,64,true);partition(scene,plants,72);partition(scene,houses,64);
   return {delve,fair,hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
     delve.update(p,t);fair.update(p,t,dt);
     for(const h of hunts)h.update(p,t);

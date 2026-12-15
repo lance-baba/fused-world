@@ -119,13 +119,66 @@ function changedRange(a,count,start=0){
   a.liveBytes=count*a.array.BYTES_PER_ELEMENT;
   a.clearUpdateRanges();a.addUpdateRange(start,count-start);a.needsUpdate=true;
 }
-function partition(scene,mesh,size){
+// Collapse independent six-triangle fans. The extrema of the height
+// error are at the old centre and two half-edge crossings. Keep every
+// tile boundary, shoreline and incomplete fan on the original mesh.
+function simplifyLand({data:[xyz,ids]}){
+  const count=xyz.length/3,remap=new Uint32Array(count),degree=new Uint8Array(count);
+  const key=new Map(),h=i=>xyz[i*3+1],ring=[-513,-1,512,513,1,-512];
+  for(let i=0;i<count;i++){
+    key.set(xyz[3*i]+512*xyz[3*i+2],i);remap[i]=i;
+  }
+  for(const id of ids)degree[id]++;
+  for(let i=0;i<count;i++){
+    const x=xyz[3*i],z=xyz[3*i+2],k=x+512*z,b=h(i);
+    if(degree[i]!==6||b<3||x%5===0||z%5===0)continue;
+    const r=ring.map(d=>key.get(k+d));
+    if(r.some(j=>remap[j]!==j||h(j)<2))continue;
+    let best=.13;
+    for(let j=0;j<6;j++){
+      const y=h(r[j]),H=d=>h(r[(j+d)%6]);
+      const error=Math.max(Math.abs(y+H(3)-2*b),Math.abs(y+H(2)-H(1)-b),Math.abs(y+H(4)-H(5)-b));
+      if(error<best){best=error;remap[i]=r[j]}
+    }
+  }
+  for(let i=0;i<ids.length;i++)ids[i]=remap[ids[i]];
+  postMessage(ids,[ids.buffer]);
+}
+function prepareLand(src,tiles,g,set){
+  let worker,url;
+  function stop(){
+    worker?.terminate();
+    if(url)URL.revokeObjectURL(url);
+  }
+  try{
+    url=URL.createObjectURL(new Blob(['onmessage='+simplifyLand.toString()],{type:'text/javascript'}));
+    worker=new Worker(url);
+    worker.onerror=e=>{e.preventDefault();stop()};
+    worker.onmessage=({data:a})=>{
+      stop();
+      let n=0;
+      for(const t of tiles){
+        const start=n;
+        for(let i=t.start;i<t.cursor;i+=3){
+          const x=a[i],y=a[i+1],z=a[i+2];
+          if(x!==y&&x!==z&&y!==z){a[n++]=x;a[n++]=y;a[n++]=z}
+        }
+        if(n-start<t.n)t.far=a.subarray(start,n);
+      }
+      g.relief=tiles;set.rebuild=true;
+    };
+    const ids=new src.index.array.constructor(tiles[0].ids.buffer.slice(0));
+    worker.postMessage([src.attributes.position.array,ids],[ids.buffer]);
+  }catch{stop()}
+}
+function partition(scene,mesh,size,land=false){
   const src=mesh.geometry,g=new THREE.BufferGeometry();
   for(const [name,a] of Object.entries(src.attributes))g.setAttribute(name,a);
   const tiles=tilesFor(src,size>=200?24:5);
   const index=new THREE.BufferAttribute(new src.index.array.constructor(src.index.count),1);
   index.setUsage(THREE.DynamicDrawUsage);g.setIndex(index);
   mesh.geometry=g;mesh.frustumCulled=false;
+  if(land)prepareLand(src,tiles,g,passSet(scene));
   if(mesh.material===crown){
     g.cuts=tiles.filter(a=>a.cut);
     // Only specialise when all interpolated kinds stay in a supported
@@ -149,6 +202,15 @@ function partition(scene,mesh,size){
     for(let i=0;i<tiles.length;i++){
       const tile=tiles[i],zoneNow=tileZone(tile,planes,eye);
       const z=zone[i]=full?zoneNow||1:zoneNow&&terrain&&hiddenByLand(tile,eye)?0:zoneNow;
+      if(tile.far&&z){
+        const d=(eye.x-(tile.x+tile.u)*.5)**2+(eye.z-(tile.z+tile.w)*.5)**2;
+        const far=d>(tile.low?85:100)**2;
+        if(far!==!!tile.low){
+          tile.low=far;
+          dirty=true;
+          if(state[i]===2)reset=true;
+        }
+      }
       if((z===0)!==(state[i]===0))dirty=true;
       if(!z&&state[i]===2)reset=true;
     }
@@ -158,7 +220,7 @@ function partition(scene,mesh,size){
       for(let i=0;i<tiles.length;i++){
         state[i]=zone[i];
         if(state[i]===2){
-          index.array.set(tiles[i].ids,base);base+=tiles[i].n;
+          const a=tiles[i],ids=a.low?a.far:a.ids;index.array.set(ids,base);base+=ids.length;
         }
       }
     }
@@ -166,7 +228,7 @@ function partition(scene,mesh,size){
     for(let i=0;i<tiles.length;i++)if(state[i]!==2){
       state[i]=zone[i]?1:0;
       if(state[i]){
-        index.array.set(tiles[i].ids,n);n+=tiles[i].n;
+        const a=tiles[i],ids=a.low?a.far:a.ids;index.array.set(ids,n);n+=ids.length;
       }
     }
     g.setDrawRange(0,n);
@@ -233,14 +295,14 @@ function preparePass(stage,camera,full=false){
   if(!set||camera.layers.mask!==1)return;
   camera.updateMatrixWorld();
   set.vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-  const changed=full!==set.full||!set.vp.equals(set.last);
+  const changed=set.rebuild||full!==set.full||!set.vp.equals(set.last);
   if(changed){
     set.frustum.setFromProjectionMatrix(set.vp);
     set.last.copy(set.vp);set.full=full;
-    if(set.selected!==full||!set.lens.equals(camera.projectionMatrix)||
+    if(set.rebuild||set.selected!==full||!set.lens.equals(camera.projectionMatrix)||
       set.eye.distanceToSquared(camera.position)>guardShift**2||
       4*(1-set.rotation.dot(camera.quaternion)**2)>guardTurn**2){
-      set.lens.copy(camera.projectionMatrix);set.selected=full;
+      set.lens.copy(camera.projectionMatrix);set.selected=full;set.rebuild=false;
       set.eye.copy(camera.position);set.rotation.copy(camera.quaternion);
       const terrain=stage===scene&&aboveLand(set.eye);
       for(const job of set.jobs)job(set.frustum.planes,full,set.eye,terrain);

@@ -1,13 +1,13 @@
 {
-  "version": "0.1.61",
+  "version": "0.1.62",
   "standard": 1,
   "reference": {
-    "version": "0.1.60",
-    "sha256": "16584675b4391e97b6a1c6fc048862809215bd4e01e325bf746d1f2bc675904c",
+    "version": "0.1.61",
+    "sha256": "669f02092aa5249e1c45d0f596af4c202870724ef4554ddadbadf505e0a7f6a4",
     "mae": 2,
     "rms": 8,
-    "source": "54fcb13dbca219886a47c1eec46a07e3c6f7dec65d6b247530c4fa90d65f3b7a",
-    "commit": "ab1dd411ce0805185fe71a1727848f1042bbfa9b"
+    "source": "b097aa98db2dac7ef73d3e6ff9dc5a9c8cb4672d1c63cb01eb7f1d67982e0358",
+    "commit": "7a83c4a76f9956dbee3f6008c79b6ce3fb3d7d2c"
   },
   "budget": {
     "vaultCalls": 18,
@@ -335,20 +335,21 @@
     ]
   ],
   "release": {
-    "title": "山野分区",
+    "title": "远岭近坡",
     "entry": "palette=season",
     "cards": [
       {
-        "id": "regions",
+        "id": "land",
         "files": [
-          "woodland.js"
+          "visibility.js",
+          "valley.js"
         ],
-        "source": "林下、湿地与林间光束",
-        "site": "全岛近景分区",
-        "contact": "连续移动、折返和传送",
-        "response": "按需挂接、提前准备、远端回收",
-        "cost": "每帧最多预取一格，常驻上限32",
-        "proof": "region-checks.py 环岛三圈及双端边界"
+        "source": "地形三角网与高度格",
+        "site": "主岛山地",
+        "contact": "远眺、接近、传送",
+        "response": "远处简化，近处原网格",
+        "cost": "独立线程生成，复用原绘制",
+        "proof": "land-checks.py 接缝与碰撞"
       }
     ],
     "views": [
@@ -589,11 +590,11 @@
     ],
     "economy": {
       "start": "启程坡",
-      "lake": "湿地",
+      "lake": "东岸",
       "north": "北岭",
       "back": "返回启程坡"
     },
     "reviewed": {},
-    "economyCheck": "region-checks.py"
+    "economyCheck": "land-checks.py"
   }
 }
