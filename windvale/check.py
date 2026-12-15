@@ -1413,7 +1413,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
             assert js('wv.camera.position.y<0')
         d.keyboard.press('Space')
         assert js('(()=>{wv.advance(6);wv.frame(.04);return !wv.s.depth&&!wv.s.diving&&wv.s.swimming&&wv.camera.position.y>0})()')
-        d.locator('#jump').tap()
+        # If an async GPU error blocks this tap, surface its diagnostic.
+        try:
+            d.locator('#jump').tap()
+        except Exception:
+            print('Second dive', mode, errors, js('document.querySelector("#log").textContent'),flush=True)
+            raise
         js('wv.advance(2.8);wv.orbit(0,.12);wv.frame(.04)')
         assert js('wv.s.depth===5.2')
         d.keyboard.down('w')

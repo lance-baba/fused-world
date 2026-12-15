@@ -44,6 +44,7 @@ const misty=chapter('迷雾远征','三航 · 风印 · 返航',()=>{
   if(!el('bookNote').textContent)guildCard('雾岛三航　'+marks(purse.seaSeals)+' / 3','红旗下可选航路。开箱两次，各选一枚风印。回到红旗交货才入包。');
   entry('登岛 · 轻雾 46 秒',()=>travel(()=>landfall(false)),'on');
   entry('登岛 · 浓雾 22 秒 / 双倍运费',()=>travel(()=>landfall(true)));
+  if(!trip)entry(purse.bento?boxName(purse.bento)+' · 登岛换航路时开饭':'远行船饭 · 行前备餐',()=>provisions());
   if(crewTip())note(crewTip());
   pageGroups(['航印','风印录','船长手记'])(()=>{
     passages.forEach(([name,goal,pay],k)=>note((purse.seaSeals>>k&1?'✓ ':'◇ ')+name+' · '+goal+'　+'+pay+' 币'));
@@ -157,6 +158,7 @@ function landfall(hard,fromFerry=false){
   if(bell){
     camp.bell??=northBelfry(bell);camp.bell.enter();
   }
+  let lunch=0;
   let swing=0,rung=false,cool=0,spare=0,ready=0;
   const striking=()=>bell&&!rung&&at(bell)&&goods.includes('star');
   const beat=()=>.5+.5*sin(time*3.5);
@@ -269,6 +271,7 @@ function landfall(hard,fromFerry=false){
         seaButton(seaWays[k]+'　'+imprints[i][0]+(same?' · 共鸣':''),imprints[i][1]+(same?'，'+extra:''),()=>{
           if(closed||offer!==choices)return;
           picked.push(i);offer=null;
+          if(lunch===4)left+=4;
           if(picked.length===2&&!same)left+=3;
           if(i===4&&lit)left+=7;
           if(i===8&&!cargo[4].m.visible)left+=8;
@@ -279,6 +282,17 @@ function landfall(hard,fromFerry=false){
     }
     if(canPlan()){
       guildCard('雾岛三航','选定后从旗边出发。达标有额外运费，也可以只取一件就回来。');
+      const box=purse.bento;
+      if(!lunch&&box){
+        const eat=entry('开饭 · '+boxName(box),()=>{
+          const tip=boxEffect(box),hot=purse.sear===2;
+          if(!eat.isConnected||!paused||closed||trip?.journal!==journal||!canPlan()||lunch||purse.bento!==box||!exchange({},{bento:0,sear:0}))return;
+          lunch=1+(box-1)%4;
+          left+=(lunch===1?purse.along?7:5:0)+(box>4?3:0)+(hot?2:0);
+          ringBell(1);again(boxName(box)+' · '+tip);
+        },'on');
+        note(boxEffect(box)+'。仅本航有效。');
+      }
       passages.forEach(([t,goal,n],k)=>seaButton((k===course?'◆ ':'')+t+'　+'+n+' 币',goal,()=>{
         if(closed||!canPlan())return;
         route(k);resume(t+' · '+goal);
@@ -308,6 +322,7 @@ function landfall(hard,fromFerry=false){
         packButton(row,title(q)+' '+Math.ceil(distanceTo(q))+' m',()=>{track=q;backToWorld();hud()},q===next());
       }
     }
+    if(lunch)note(shipMenu[lunch-1][0]+' · '+mealEffect(lunch));
     if(crewTip())note(crewTip());
   }
   return {id:misty,timed:true,cancel:returnAt,goods,cargo,shelter,side,picked,journal,
@@ -330,12 +345,13 @@ function landfall(hard,fromFerry=false){
     step(dt){
       time+=dt;cool=max(0,cool-dt);
       if(has(1)&&s.running)s.energy=min(1,s.energy+.16*dt);
-      const weight=max(0,goods.length-(has(6)?1:0)-(joined(1)?.5:0)-(branch===0&&encounter===1?1:0));
+      const weight=max(0,goods.length-(lunch===2?joined(1)?1.5:1:0)-(has(6)?1:0)-(joined(1)?.5:0)-(branch===0&&encounter===1?1:0));
       let speed=inside()?.68:1;
       if(tide()){
         if(pair(1))speed=0;
         else if(has(10))speed=.5;
         else if(!inside()&&!has(3))speed=purse.soundings?1.18:1.55;
+        if(lunch===3)speed=min(speed,joined(2)?.4:.6);
       }
       if(has(5)&&left<=8)speed*=.5;
       if(has(2)&&goods.length&&s.running&&cos(bearing(s,outpost)-s.face)>.74)speed*=.5;

@@ -313,11 +313,13 @@ bundleData='\0'.join(part for p in compressed for part in source_part(p))
 guard.require(bundleData.count('\0')==2*len(compressed)-1,'NUL in source bundle')
 # The package entry extracts only the build metadata. The normal build
 # expands the rest using its registered file list.
+encoded=bytes([255])+bundleData.encode('gb18030')
+guard.require(encoded[1:].decode('gb18030')==bundleData,'source encoding round trip')
 bootstrap=b"""import lzma, runpy
 from pathlib import Path
 
 here=Path(__file__).resolve().parent
-parts=lzma.decompress((here/'sources.xz').read_bytes()).decode().split('\\0')
+parts=lzma.decompress((here/'sources.xz').read_bytes())[1:].decode('gb18030').split('\\0')
 sources=dict(zip(parts[::2],parts[1::2],strict=True))
 for name in ('guard.py','quality.json','build.py'):
     (here/name).write_text(sources['windvale/'+name])
@@ -326,7 +328,7 @@ runpy.run_path(str(here/'build.py'),run_name='__main__')
 source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed and (not economy or p.name not in ('measure.py','capture.py'))]+[
     ('windvale/build.py',bootstrap),
     ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 与 libdeflate 1.23。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。\n').encode()),
-    ('windvale/sources.xz',lzma.compress(bundleData.encode(),filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':240,'depth':190}]))])
+    ('windvale/sources.xz',lzma.compress(encoded,filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':240,'depth':190}]))])
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')
 products={'index.html':html,f'windvale-{version}.zip':offline,f'source-{version}.zip':source}

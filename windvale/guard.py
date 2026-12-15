@@ -17,7 +17,8 @@ def shader_numbers(text,decode=False):
     return re.sub(r'_e(-?\d+)' if decode else r'_e(\d+)',replace,text)
 
 def sources(data):
-    plain=lzma.decompress(data).decode()
+    raw=lzma.decompress(data)
+    plain=raw[1:].decode('gb18030') if raw.startswith(b'\xff') else raw.decode()
     if plain.startswith('{'):return json.loads(plain)
     pairs=plain.split('\0')
     result=dict(zip(pairs[::2],pairs[1::2],strict=True))

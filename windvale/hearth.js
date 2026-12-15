@@ -15,6 +15,7 @@ function serviceOrder(){
 let fed=0;
 const hearthBook=chapter('群岛生活','料理 · 村民',()=>{
   const nearby=!trip&&distanceTo(kitchen)<3;
+  if(!trip)entry('远行船饭'+(purse.bento?' · '+boxName(purse.bento):' · 选鱼装盒'),()=>provisions());
   if(!trip)entry('预约晚席',()=>showBook(-7),'on');
   if(nearby)marketStove();
   note('随身　'+stock());
@@ -289,5 +290,119 @@ function rushHour(hard=false,small,booking){
         if(q.left<=0)return serve(q,true);
       }
     }
+  };
+}
+
+// One persistent box. Upper four recipes use a selected prime fish.
+field('bento',0,8);
+const shipMenu=[
+  ['清波鱼汤','任意鱼','',''],
+  ['麦香鱼包','淡水鱼','loaf','一处钓场集齐三印，或食摊得两星'],
+  ['果釉海烧','海鱼','jam','钓起一种海鱼，放流过任意鱼'],
+  ['回游羹','金尾记录同种鱼','truffle','放流一尾金尾鱼']
+];
+function mealEffect(i){
+  return [purse.along?'小杏分汤 · 航时 +7 秒':'航时 +5 秒',
+    joined(1)?'栗团帮厨 · 再免一件半负重':'免一件负重',
+    joined(2)?'蓝哨探潮 · 浓潮计时上限 ×0.4':'浓潮计时上限 ×0.6','每选一枚风印 +4 秒'][i];
+}
+function boxName(n){return (n>4?'★ ':'')+shipMenu[(n-1)%4][0]}
+function boxEffect(n){return mealEffect((n-1)%4)+(n>4?'，精选 +3 秒':'')+(purse.sear===2?'，掌火 +2 秒':'')}
+function learned(i){
+  return [true,purse.stars>=2||fisheries.some((_,j)=>purse['bank'+j]===7),
+    purse.released&&(purse.maxmullet||purse.maxbream||purse.maxray),purse.goldFree][i];
+}
+function provisions(i){
+  if(trip)return;
+  const list=el('entries'),box=purse.bento;
+  list.replaceChildren();label('bookTitle','远行船饭');label('bookNote','');
+  const detail=i!==undefined;
+  const from=bookPage;
+  entry(detail?'‹  重选食谱':'‹  '+chapters[from].title,()=>detail?provisions():showBook(from),'indexLink');
+  if(!detail){
+    if(box)guildCard('已装盒 · '+boxName(box),boxEffect(box)+'。登岛后点「换航路」开饭。');
+    else guildCard('随行食盒　'+shipMenu.filter((_,j)=>learned(j)).length+' / 4','一航一盒，红旗边开饭。精选鱼额外补 3 秒。');
+    if(box&&!purse.sear){
+      if(distanceTo(kitchen)<3&&!s.air&&!s.swimming){
+        entry('掌火 · 试做两段火候',()=>{if(!trip&&purse.bento===box&&!purse.sear)travel(()=>warmBox(box))},'on');
+        note('点添柴让指针留在绿区。过半换火候。每盒一次，成功加 2 秒，离场或超时保留原餐。');
+      }else entry('去食摊掌火 · 指路',()=>pointWalk(kitchen,'食摊'));
+    }
+    if(box)entry('去迷雾远征',()=>showBook(misty),'on');
+    shipMenu.forEach(([name,kind,side,hint],j)=>{
+      const open=learned(j);
+      const b=entry((purse.fireMarks>>j&1?'♨ ':open?'':'◇ ')+name+'　·　'+(open?kind+(side?' + '+items[side].name:''):'待学'),()=>provisions(j));
+      b.insertAdjacentHTML('afterbegin',miniature(['trout','loaf','jam','truffle'][j]));
+      b.firstChild.style='width:38px;float:left;margin-right:10px';
+      const sub=document.createElement('small');sub.textContent=open?mealEffect(j):hint;b.append(sub);
+      b.disabled=!!box||!open;
+    });
+    note('掌火印 '+marks(purse.fireMarks)+' / 4 · 集齐后每盒自动加 2 秒。');
+    if(!box&&from!==fishing)entry('查看湖畔垂钓',()=>showBook(fishing));
+    return;
+  }
+  if(box||!learned(i))return provisions();
+  const [name,kind,side]=shipMenu[i];
+  guildCard(name+'　·　'+mealEffect(i),kind+' ×1'+(side?' + '+(purse[side]&&prime(side)===purse[side]?'★ ':'')+items[side].name+' ×1（有 '+purse[side]+'）':'')+'。选鱼即装盒。');
+  let count=0;
+  fishList.forEach((k,j)=>{
+    const sea=j>=6&&j<=8;
+    if(i===1&&sea||i===2&&!sea||i===3&&!(purse.goldFish&1<<j))return;
+    for(const best of [false,true]){
+      const n=best?prime(k):purse[k]-prime(k);
+      if(!n)continue;
+      count++;
+      const b=entry((best?'★ ':'')+items[k].name+'（有 '+n+'） · 装盒'+(best?' +3 秒':''),()=>{
+        if(!b.isConnected||!paused||trip||purse.bento||!learned(i)||!(best?prime(k):purse[k]-prime(k)))return;
+        const extra={bento:i+1+(best?4:0),sear:purse.fireMarks===15?2:0};
+        if(best)extra['q_'+k]=prime(k)-1;
+        if(!exchange({[k]:-1,...side&&{[side]:-1}},extra))return;
+        ringBell(2);provisions();
+      },best?'on':'');
+      b.disabled=!!side&&!purse[side];
+    }
+  });
+  if(!count)note('还缺'+kind+'，可去湖畔垂钓查水情。');
+  if(side&&!purse[side])note(side==='truffle'?'去庭院培育松露。':'在群岛生活制作'+items[side].name+'。');
+}
+
+// A box has one turn on the fire. Reserve it before starting the clock,
+// so closing the journal or reloading never yields a second attempt.
+field('sear',0,2);field('fireMarks',0,15);
+function warmBox(box){
+  if(!box||purse.bento!==box||purse.sear||distanceTo(kitchen)>=3||s.air||s.swimming||!exchange({},{sear:1}))return;
+  const face=Math.atan2(kitchen.x-s.x,s.z-kitchen.z);
+  const angle=yaw,lift=pitch;
+  pitch=.55;boom=Infinity;
+  const space=a=>viewRange(zoom,s.x,s.y+1.18,s.z,-sin(a)*cos(pitch),sin(pitch),cos(a)*cos(pitch));
+  yaw=face+(space(face+.52)>=space(face-.52)?.52:-.52);
+  const i=(box-1)%4,heatSteps=[[.62,.3],[.36,.68],[.73,.38],[.32,.65]][i];
+  let heat=.18,seconds=12,done=0,wait=0;
+  const center=()=>heatSteps[Number(done>=1.6)],band=.14-.012*i;
+  flames??=cookFire();flames.visible=true;notice=0;
+  function finish(won){
+    if(won)exchange({},{sear:2,fireMarks:purse.fireMarks|1<<i});
+    stopTrip();showBook(hearthBook);provisions();
+    label('bookNote',won?'火候刚好 · 出航再加 2 秒':'已收火 · 船饭照常保留');
+    if(won)ringBell(2);
+  }
+  return {id:hearthBook,timed:true,
+    hud(){
+      label('goal',(done<1.6?'入味':'收汁')+' '+Math.floor(done/3.2*100)+'% · '+Math.ceil(seconds)+' 秒');
+      metre(heat,center()-band,center()+band);
+      return heat>center()+band?'等火小些':'添柴';
+    },
+    act(){if(wait<=0&&heat<=center()+band){heat=min(1,heat+.17);wait=.17}},
+    step(dt){
+      seconds-=dt;wait-=dt;
+      if(distanceTo(kitchen)>=3||s.air||s.swimming||purse.bento!==box)return finish(false);
+      heat=max(0,heat-dt*(.17+.1*heat));
+      if(abs(heat-center())<=band)done+=dt;
+      if(done>=3.2||seconds<=0)return finish(done>=3.2);
+      s.face=steer(s.face,Math.atan2(kitchen.x-s.x,s.z-kitchen.z),min(1,dt*7));
+      s.work=min(1,(s.work||0)+dt*4);
+    },
+    draw(){flames.scale.y=.28+heat+.04*sin(seconds*22);flames.rotation.y=seconds},
+    stop(){s.work=0;flames.visible=false;yaw=angle;pitch=lift;boom=Infinity}
   };
 }

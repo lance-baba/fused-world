@@ -8,7 +8,7 @@ const catches=[
   ['king','银冠湖王',42,4600,9800,'麦香饵 · 极远投'],
   ['mullet','潮纹鲻',7,280,950,'海岸 · 短抛'],
   ['bream','青脊鲷',17,740,3240,'海岸 · 远投'],
-  ['ray','暮光鳐',36,1800,9200,'海岸 · 雨暮远投'],
+  ['ray','暮光鳐',36,1800,9200,'海岸 · 雨天或黄昏远投'],
   ['loach','溪花鳅',6,65,305,'溪流缓滩 · 短抛']
 ];
 for(const [k,n,v] of catches){item(k,n,v);field('max'+k,0,10000)}
@@ -18,25 +18,56 @@ const runsByFish=[
  [1.34,.37,.66,4.2],[1.05,.61,.83,3.4],[.88,.81,1.07,2.6],[1.42,1,.98,1.68],[.77,.55,.64,4],
  [1.18,1.12,.94,2.1],[1.24,.66,.81,3.69],[.99,.86,.92,3.04],[.94,1.2,.85,1.52],[.74,.31,.7,5.21]
 ];field('released',0,1023);
-const fishing=chapter('湖畔垂钓','抛竿 · 鱼谱',()=>{
-  note('点蓄力，指针越靠右抛得越远。等浮漂下沉再提竿。按住收线，接近红区时放手。太紧会断线，太松会脱钩。移动或跳跃收竿。');
-  note('上钩后顺箭头反打摇杆能卸力。收线成功可以放流，放流三种以上，等待时间缩短四分之一。');
-  note('岸边可换浅滩或深槽。抛进金色水圈、沉漂半秒内提竿，冲刺时放线或反打收线两次，三项齐全得精选。精选鱼做出的菜能冲击食摊招牌。');
-  note('深槽精准极远投配麦香饵可锁定湖王。鱼蓄力时留些张力，冲刺时硬收容易断线，放线后趁回气追收。');
-  note('精选 '+purse.trophies+' 尾 · '+catches.filter((_,i)=>purse.expertFish&1<<i).length+' 种');
-  note('放流 '+catches.filter((_,i)=>purse.released&1<<i).length+' / 10');
-  for(const [i,t] of ['南岸芦湾','东侧石滩'].entries()){
-    entry(t+' · 普通钩',()=>travel(()=>angleFish(i,false)),'on');
-    if(purse.bait)entry(t+' · 麦香饵 ×'+purse.bait,()=>travel(()=>angleFish(i,true)));
-  }
-  note('鱼谱　'+catches.filter(([k])=>purse['max'+k]).length+' / '+catches.length+'　·　抛竿 '+purse.casts+' 次');
-  for(const [k,n,,, ,hint] of catches)note((purse.expertFish&1<<fishList.indexOf(k)?'★ ':'')+(purse.released&1<<fishList.indexOf(k)?'≈ ':'')+n+'　'+(purse['max'+k]?purse['max'+k]+' 克':'未收录')+'　'+hint);
+const fisheries=['南岸芦湾','东侧石滩','外海沙滩','瀑上溪流'];
+field('goldFish',0,1023);field('goldFree',0,1023);
+for(let i=0;i<4;i++)field('bank'+i,0,7);
+function goldLane(i){return !((watchIndex()+i+(purse.islandSeed>>>i))&1)}
+function localFish(i,deep,bait=false){
+  const rain=uniforms.weather.value.x>.42;
+  if(i===3)return deep?rain||bait?4:1:9;
+  if(i===2)return deep?rain||dusk||bait?8:7:6;
+  return !deep?0:rain?4:dusk?3:1+i;
+}
+const fishing=chapter('湖畔垂钓','水情 · 金尾 · 鱼谱',()=>{
+  ensureIsland();
+  pageGroups(['抛竿','水情','鱼谱'])(()=>{
+    guildCard('金尾鱼汛　'+marks(purse.goldFish)+' / 10','看水情选渔场。瞄准绿区内的金线，浮漂下沉半秒内提竿。冲刺时放线，回气再收。');
+    for(const [i,t] of fisheries.slice(0,2).entries()){
+      entry(t+' · 普通钩',()=>travel(()=>angleFish(i,false)),'on');
+      if(purse.bait)entry(t+' · 麦香饵 ×'+purse.bait,()=>travel(()=>angleFish(i,true)));
+    }
+    if(!trip)entry('远行船饭'+(purse.bento?' · '+boxName(purse.bento):' · 选鱼装盒'),()=>provisions());
+    note('点蓄力再抛竿。按住收线，红区前松手。顺箭头反打两次也能卸力拿精选。移动或跳跃收竿。');
+    note('麦香饵配深槽极远投可锁定湖王。放流三种后等待缩短四分之一。收竿后到群岛生活做船饭。');
+  },()=>{
+    guildCard(periods[watchIndex()]+'　'+(uniforms.weather.value.x>.42?'雨':dusk?'黄昏':'晴')+' · '+Math.ceil((600-purse.townTick%600)/10)+' 秒后换层','普通钩预报 · 金尾只在标记水层出没。浅钓、深钓、放流各留一印。');
+    fisheries.forEach((title,i)=>{
+      const deep=goldLane(i),stamp=purse['bank'+i];
+      const [x,z]=[[-10,9],[0,6.7],[0,125],[-15.5,-69]][i];
+      seaButton(title+'　'+(deep?'深槽':'浅滩')+' · '+catches[localFish(i,deep)][1],
+        ['浅','深','放流'].map((t,j)=>(stamp>>j&1?'✓':'○')+t).join('　')+(trip?'':'　指路 ›'),()=>{
+          if(!trip)pointWalk({x,z},title)
+        },i).disabled=!!trip;
+    });
+    note('一印延长咬钩，两印放宽金尾准心，三印精准抛竿更快来鱼。每处单独计算。');
+  },()=>{
+    guildCard('金尾 '+marks(purse.goldFish)+'　精选 '+marks(purse.expertFish)+'　放流 '+marks(purse.released),'共 '+purse.casts+' 竿 · 精选 '+purse.trophies+' 尾。金尾放流仍留记录。');
+    catches.forEach(([k,n,,, ,hint],i)=>{
+      const bit=1<<i;
+      const row=document.createElement('div');
+      row.className='goods';row.style.borderBottom='1px solid var(--rule)';
+      row.innerHTML=miniature(k)+'<span>'+n+'<small style="display:block;color:#9eccc1">'+hint+'</small></span><span style="margin-left:auto;text-align:right">'+(purse['max'+k]?purse['max'+k]+' 克':'未收录')+'<small style="display:block;color:var(--bronze)">'+(purse.goldFish&bit?'金尾 ':purse.expertFish&bit?'★ ':'')+(purse.released&bit?'放流':'')+'</small></span>';
+      el('entries').append(row);
+    });
+  });
 });
 let tackle;
-function metre(x,lo=0,hi=1){
+function metre(x,lo=0,hi=1,gold=0){
   const m=el('meter'),a=clamp(x*100,0,100);
   m.hidden=false;
-  m.style.background='linear-gradient(to right,transparent '+(a-1.5)+'%,#fff '+a+'%,transparent '+(a+1.5)+'%),linear-gradient(to right,#b06645 '+lo*100+'%,#49bfa5 '+lo*100+'% '+hi*100+'%,#ce714a '+hi*100+'%)';
+  const mid=(lo+hi)*50;
+  const stripe=gold?'#49bfa5 '+(mid-100*gold)+'%,#ffd468 '+(mid-100*gold)+'% '+(mid+100*gold)+'%,#49bfa5 '+(mid+100*gold)+'%,':'';
+  m.style.background='linear-gradient(to right,transparent '+(a-1.5)+'%,#fff '+a+'%,transparent '+(a+1.5)+'%),linear-gradient(to right,#b06645 '+lo*100+'%,#49bfa5 '+lo*100+'%,'+stripe+'#49bfa5 '+hi*100+'%,#ce714a '+hi*100+'%)';
 }
 // Probe actual water, not proximity to a list of fishing spots. A cast
 // along a narrow channel stays on one shelf for the full reel-in.
@@ -79,6 +110,9 @@ function shoreCast(){
   return cache.hit;
 }
 function angleFish(site,lure,bank){
+  ensureIsland();
+  const zone=bank?.kind?bank.kind+1:site,stampKey='bank'+zone;
+  const mastery=()=>marks(purse[stampKey]);
   if(bank){yaw=s.face=bank.a;pace=ridgeWalk=false;visit=null}
   else arrive(site?0:-10,site?6.7:9);
   pitch=bank?clamp(.23+Math.atan2(s.y-bank.y,10)*.55,.2,.73):.35;
@@ -109,6 +143,9 @@ function angleFish(site,lure,bank){
     aim.ring(0,0,0,1,.034,0xffd166,0,32);
     aim.ring(0,0,0,.72,.014,0xffefa1,0,32);
     tackle=[g,bob,line,wake,flash,aim].map(m=>m.mesh(scene));
+    const fins=batch();
+    for(const j of [-1,1])fins.face([0,0,-.19],[0,j*.21,-.61],[0,j*.07,-.54],null,0xffdb54);
+    fins.mesh(tackle[4]);
     tackle[5].rotation.x=tackle[3].rotation.x=PI/2;
   }
   const [rod,bob,line,wake,flash,aim]=tackle;
@@ -127,8 +164,10 @@ function angleFish(site,lure,bank){
   let hold=0,pull=0,lean=0,dart=0,landed=false;
   const strip=el('bite');
   let deepLane=true,fruit=false,accurate=false,fast=false,outplay=0,starred=false;
+  let golden=false,depthBit=0;
   let beat=0,restUntil=0,profile,turn=0;
   const spot=()=>fruit?.82:deepLane?lure&&purse.bait?.942:.68+.13*sin(2.4*purse.casts):.23+.075*sin(1.2*purse.casts);
+  const bullseye=()=>mastery()>=2?.046:.029;
   const radius=()=>deepLane&&lure&&purse.bait?.051:.088;
   function letRun(){
     if(phase!==4||beat!==2)return;
@@ -147,7 +186,9 @@ function angleFish(site,lure,bank){
     if(left>0)return;
     const key=fish[0],record='max'+key,first=!purse[record];
     starred=accurate&&fast&&outplay>=2;
-    const extra={[record]:max(weight,purse[record])};
+    golden=golden&&starred;
+    const extra={[record]:max(weight,purse[record]),[stampKey]:purse[stampKey]|depthBit};
+    if(golden)extra.goldFish=purse.goldFish|1<<catches.indexOf(fish);
     if(starred)Object.assign(extra,{['q_'+key]:prime(key)+1,trophies:purse.trophies+1,
       expertFish:purse.expertFish|1<<catches.indexOf(fish)});
     const delta={[key]:1},before=heart(2);
@@ -159,7 +200,7 @@ function angleFish(site,lure,bank){
       }
     }
     if(!exchange(delta,extra))return end('满包 · 已放流');
-    landed=true;ringBell(starred?3:2);end((starred?'★ 精选 · ':first?'新鱼 · ':'')+fish[1]+' '+weight+' 克'+(delta.catchBox?' · 鱼干 +1':'')+closer(2,before));
+    landed=true;ringBell(starred?3:2);end((golden?'金尾 · ':'')+(starred?'★ 精选 · ':first?'新鱼 · ':'')+fish[1]+' '+weight+' 克'+(delta.catchBox?' · 鱼干 +1':'')+closer(2,before));
   }
   function change(n){phase=n;t=0}
   function end(msg){hold=0;change(5);outcome=msg;message(msg);bob.visible=line.visible=wake.visible=false}
@@ -179,13 +220,15 @@ function angleFish(site,lure,bank){
       return ['放流 · '+fish[1],()=>{
         if(!landed||starred&&!prime(fish[0])||!starred&&purse[fish[0]]<=prime(fish[0]))return;
         const bit=1<<catches.indexOf(fish),extra={['q_'+fish[0]]:prime(fish[0])-Number(starred),released:purse.released|bit};
+        extra[stampKey]=purse[stampKey]|4;
+        if(golden)extra.goldFree=purse.goldFree|bit;
         const delta={[fish[0]]:-1},before=heart(2);
         if(scout){
           extra.birdFree=purse.birdFree|bit;
           if(purse.along)delta.bait=1;
         }
         if(!exchange(delta,extra))return;
-        landed=false;end((delta.bait?'游回水中 · 麦香饵 +1':'游回了水中')+closer(2,before));sound.cue('splash');
+        landed=false;end((golden?'金尾归水 · 可做回游羹':delta.bait?'游回水中 · 麦香饵 +1':'游回了水中')+closer(2,before));sound.cue('splash');
       }];
     },
     reel(down){hold=down&&phase===4?.01:0},
@@ -193,20 +236,22 @@ function angleFish(site,lure,bank){
     act(){
       if(phase===0||phase===5){
         if(packLoad()>=packLimit())return message('请先腾出一个空位');
-        saved=landed=starred=accurate=fast=false;outplay=lean=0;notice=0;change(1);
+        saved=landed=starred=accurate=fast=false;outplay=lean=power=0;notice=0;change(1);
       }else if(phase===1){
-        const bait=!fruit&&lure&&purse.bait;accurate=abs(power-spot())<=radius();
+        const bait=!fruit&&lure&&purse.bait,offset=abs(power-spot());accurate=offset<=radius();
         const r=sequence(203+purse.casts*179);
         if(!exchange(fruit?{berry:-1}:bait?{bait:-1}:{},{casts:purse.casts+1})){
           fruit=false;return end('红果用完了');
         }
-        const rain=uniforms.weather.value.x>.42,deep=power>.47;
-        const pick=fruit&&accurate?(bank?.kind===1?8:4):bank?.kind===2?(deep?rain||bait?4:1:9):
-          bank?.kind===1?(deep?(rain||dusk||bait&&power>.9?8:7):6):
-          bait&&power>.88&&(accurate||r()<.35)?5:!deep?0:rain?4:dusk?3:1+site;
+        const deep=power>.47;
+        depthBit=deep?2:1;
+        golden=deep===goldLane(zone)&&offset<=bullseye();
+        const pick=fruit&&accurate?(zone===2?8:4):
+          zone<2&&bait&&power>.88&&(accurate||r()<.35)?5:localFish(zone,deep,bait&&(zone!==2||power>.9));
         profile=runsByFish[pick];fish=catches[pick];weight=Math.round(mix(fish[3],fish[4],accurate?.38+.62*r():r()));
         turn=weight*.013;
         delay=(1.25+r()*2.7)*(reward?.75:1)*(purse.works&2?.8:1)*(scout&&!guardLine?veteran?.6:.75:1);
+        if(accurate&&mastery()===3)delay*=.7;
         fruit=false;change(2);sound.cue('splash');
       }else if(phase===2)end('提竿太早');
       else if(phase===3){
@@ -217,7 +262,7 @@ function angleFish(site,lure,bank){
       t+=dt;rest-=dt;
       if(phase===1)power=.5-.5*cos(4*t);
       if(phase===2&&t>delay){change(3);sound.cue('splash')}
-      if(phase===3&&t>1.12+(training?.22:0))end('鱼跑了');
+      if(phase===3&&t>1.12+(mastery()?.18:0)+(training?.22:0))end('鱼跑了');
       if(phase===4){
         const [first,duration,breath,rate]=profile;
         const cycle=t<first?t-first:(t-first)%(duration+breath+1.2);
@@ -263,6 +308,7 @@ function angleFish(site,lure,bank){
         const u=t/.32;bob.position.lerp(tip,1-u);bob.position.y+=4*u*(1-u);
       }
       if(phase===4){
+        flash.children[0].visible=golden;
         flash.position.copy(bob.position);flash.position.y-=.16+.078*sin(t*10);
         flash.rotation.y=-heading+dart*1.1+.2*sin(t*19);
         const size=.59+Math.sqrt(weight/4000);
@@ -279,14 +325,14 @@ function angleFish(site,lure,bank){
       label('jumpLabel','收竿');
       label('goal',[['湖畔垂钓','海岸垂钓','溪流垂钓'][bank?.kind||0]+(fruit?' · 红果':lure&&purse.bait?' · 麦香饵':''), '抛竿力度',scout?guardLine?'蓝哨 · 护线':'蓝哨 · 探水':'等浮漂下沉','咬钩了！',(dart>0?'←':'→')+(oppose()>.35?' 卸力 ':' 控竿 ')+'余 '+Math.ceil(100*(left||0))+'%',outcome][phase]);
       strip.hidden=false;
-      const msg=phase<2?(fruit?'果香钩':deepLane?'深槽':'浅滩')+' · 瞄准绿区 '+Math.round(100*spot())+'%':
-        phase<4?(accurate?'命中 · ':'')+(phase===2?'等沉漂':'现在提竿'):
-        phase===5&&!landed?'点蓄力再试':(phase===5?(starred?'★ 可做精选料理':!accurate?'下次瞄准绿区':!fast?'提竿再快些':'试试冲刺时放线'):
+      const msg=phase<2?((fruit||deepLane)===goldLane(zone)?'金尾 · ':'')+(fruit?'果香钩':deepLane?'深槽':'浅滩')+' · 瞄准绿区 '+Math.round(100*spot())+'%':
+        phase<4?(golden?'金尾 · ':accurate?'命中 · ':'')+(phase===2?'等沉漂':'现在提竿'):
+        phase===5&&!landed?'点蓄力再试':(phase===5?(golden?'可放流学菜 · 或留作精选':starred?'★ 可做精选料理':!accurate?'下次瞄准绿区':!fast?'提竿再快些':'试试冲刺时放线'):
         ['平游','蓄力 · 缓收','冲刺 · 放线','回气 · 追收'][beat]+'　'+(accurate?'●':'○')+(fast?'●':'○')+(outplay>=2?'●':'○'));
       if(strip.textContent!==msg)strip.textContent=msg;
       const danger=phase===4&&beat===2?'1':'0';
       if(strip.dataset.rush!==danger)strip.dataset.rush=danger;
-      if(phase===1)metre(power,spot()-radius(),spot()+radius());
+      if(phase===1)metre(power,spot()-radius(),spot()+radius(),(fruit||deepLane)===goldLane(zone)?bullseye():0);
       else if(phase===4)metre(tension,.16,.84);
       else el('meter').hidden=true;
       return ['蓄力','抛竿','提竿','快提竿','按住收线','再来一竿'][phase];
