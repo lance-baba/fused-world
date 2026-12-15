@@ -1,14 +1,16 @@
+import { ease } from "./acting.ts";
+import { cat } from "./kitten.ts";
 import * as T from "three/webgpu";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
 import {
   group,
+  batch,
   box,
   ball,
   line,
   rod,
   mesh,
   shadow,
-  cat,
   surface,
   type Parent,
 } from "./art.ts";
@@ -40,41 +42,6 @@ function plane(
   );
   if (flat) m.rotation.x = -Math.PI / 2;
   return m;
-}
-// Bake the fixed, opaque props into a single draw with per-vertex paint.
-function batch(g: T.Group) {
-  const parts: T.BufferGeometry[] = [];
-  g.updateMatrixWorld();
-  const baked: T.Mesh[] = [];
-  g.traverse((o) => {
-    if (
-      !(o instanceof T.Mesh) ||
-      !o.material.isMeshLambertMaterial ||
-      o.material.map
-    )
-      return;
-    const part = (
-      o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()
-    ).applyMatrix4(o.matrixWorld);
-    const attr = new T.BufferAttribute(
-      new Float32Array(part.attributes.position.count * 3),
-      3,
-    );
-    const c = o.material.color;
-    for (let i = 0; i < attr.count; i++) attr.setXYZ(i, c.r, c.g, c.b);
-    part.setAttribute("color", attr);
-    parts.push(part);
-    baked.push(o);
-  });
-  baked.forEach((o) => o.removeFromParent());
-  mesh(
-    g,
-    mergeGeometries(parts),
-    new T.MeshLambertMaterial({ vertexColors: true }),
-    0,
-    0,
-    0,
-  );
 }
 function floor() {
   return surface(2048, 1536, (c) => {
@@ -358,7 +325,7 @@ function room(scene: T.Scene) {
     rod(g, "#db9d59", -3.45, 0.25 + j * 0.115, -2.78, 0.287, 0.04);
   rod(g, "#e88d53", -3.45, 1.61, -2.78, 0.85, 0.26);
   ball(g, "#ffc873", -3.45, 1.74, -2.78, 0.816, 0.14, 0.816);
-  batch(g);
+  batch(g, true);
 }
 function carton(p: Parent) {
   const g = group(p);
@@ -383,6 +350,7 @@ function carton(p: Parent) {
       0.02,
     );
   shadow(g, 0, 0, 3, 2.8);
+  batch(g, true);
   return g;
 }
 function feather(p: Parent) {
@@ -403,6 +371,7 @@ function feather(p: Parent) {
   }
   ball(g, "#e38b37", 0, -0.068, 0, 0.121);
   ball(g, "#ffe77b", 0, -0.112, 0.016, 0.096);
+  batch(g, true);
   return g;
 }
 export function stage(s: State, canvas: HTMLCanvasElement) {
@@ -424,6 +393,37 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
   shadow(scene, 0, 0.04, 6.98, 6.26, 0.009);
   const cats = [0, 1, 2].map((i) => cat(scene, i));
   const toy = feather(scene);
+  const snack = group(scene);
+  const biscuit = group(snack);
+  ball(biscuit, "#e38739", 0, 0, 0, 0.2, 0.133, 0.063);
+  for (const x of [-1, 1])
+    ball(
+      biscuit,
+      "#f4ab4e",
+      -0.175,
+      0.055 * x,
+      0,
+      0.06,
+      0.102,
+      0.053,
+    ).rotation.z = x * 0.73;
+  ball(biscuit, "#713c22", 0.106, 0.014, 0.054, 0.026);
+  for (const x of [-1, 0, 1])
+    ball(biscuit, "#ffdd89", x * 0.047 - 0.05, 0, 0.062, 0.009, 0.06, 0.009);
+  batch(biscuit);
+  const shape = new T.Shape();
+  shape.moveTo(0, -0.8);
+  shape.bezierCurveTo(-1.85, 0.58, -0.54, 1.25, 0, 0.47);
+  shape.bezierCurveTo(0.54, 1.25, 1.85, 0.58, 0, -0.8);
+  const heartShape = new T.ShapeGeometry(shape);
+  const hearts = [0, 1, 2].map(() =>
+    mesh(
+      scene,
+      heartShape,
+      new T.MeshBasicMaterial({ color: "#ff7772", side: T.DoubleSide }),
+    ),
+  );
+
   toy.userData.toy = true;
   const guestBox = carton(scene);
   const bed = group(scene);
@@ -431,6 +431,7 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
   ball(bed, "#ffbb7f", 0, 0.255, 0, 1.19, 0.19, 0.95);
   shadow(bed, 0, 0, 3.76, 3.31, 0.023);
   shadow(bed, 0, 0.08, 1.83, 1.24, 0.46);
+  batch(bed);
   const props: Record<string, T.Group> = {};
   for (const k of ["mirror", "water", "box", "tunnel", "sleep", "pair"])
     props[k] = group(scene);
@@ -468,6 +469,7 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
   box(props.sleep, "#ed9f76", 0, 0.078, 0, 3.57, 0.14, 1.98, 0.065);
   for (let j = -6; j <= 6; j++)
     box(props.sleep, "#ffdda3", j * 0.249, 0.151, 0, 0.06, 0.009, 1.93);
+  for (const p of Object.values(props)) batch(p);
   const motes = group(scene);
   const fleck = new T.MeshBasicMaterial({ color: 0xfff7bb });
   for (let i = 0; i < 17; i++)
@@ -479,8 +481,11 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
       rand() * 4 - 3,
       0.009 + rand() * 0.016,
     );
+  batch(motes);
   let mobile = false,
     span = 2.48;
+  const home = new T.Vector3();
+  const near = new T.Vector3();
   function resize() {
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
     mobile = camera.aspect < 1.05;
@@ -490,12 +495,75 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
       1 + dist * (mobile ? 0.49 : 0.36),
       dist * (mobile ? 0.872 : 0.933),
     );
+    home.copy(camera.position);
+    const nearDistance = Math.max(6.38, 6.47 / camera.aspect);
+    near.set(0, 1.79 + nearDistance * 0.22, nearDistance * 0.976);
     camera.lookAt(0, mobile ? 1.17 : 1, 0);
     camera.updateProjectionMatrix();
     span = mobile ? 1.88 : 2.56;
   }
   resize();
-  function draw(t: number, move: string, f: number) {
+  const toyPlane = new T.Plane(new T.Vector3(0, 0, 1), -1.51);
+  function toyAt(x: number, y: number) {
+    ray.setFromCamera(
+      new T.Vector2(
+        (x / canvas.clientWidth) * 2 - 1,
+        1 - (y / canvas.clientHeight) * 2,
+      ),
+      camera,
+    );
+    const point = ray.ray.intersectPlane(toyPlane, new T.Vector3())!;
+    return {
+      x: T.MathUtils.clamp(point.x, -2.18, 2.18),
+      y: T.MathUtils.clamp(point.y - 0.28, 0.2, 2.98),
+    };
+  }
+  type Input = {
+    close: number;
+    x: number;
+    y: number;
+    toy?: { x: number; y: number };
+  };
+  function draw(
+    t: number,
+    move: string,
+    f: number,
+    input: Input = { close: 0, x: 0, y: 0 },
+  ) {
+    const zoom = input.close;
+    camera.position.lerpVectors(home, near, zoom);
+    camera.lookAt(0, (mobile ? 1.17 : 1) * (1 - zoom) + 1.79 * zoom, 0);
+    camera.updateMatrixWorld();
+    const love = ["nose", "cheek", "pet", "chin", "snack", "knead"].includes(
+      move,
+    );
+    hearts.forEach((heart, j) => {
+      const pct = (f - 0.22 - j * 0.108) * 2.22;
+      heart.visible = love && !s.calm && pct > 0 && pct < 1;
+      if (!heart.visible) return;
+      heart.position.set(
+        (j === 1 ? -1 : 1) * (0.954 + 0.268 * pct),
+        2.27 + pct * 1.02,
+        0.99,
+      );
+      heart.rotation.z = (j === 1 ? 0.23 : -0.27) + Math.sin(pct * 7) * 0.15;
+      heart.scale.setScalar(
+        (0.174 - 0.012 * j) * Math.sin(pct * Math.PI) ** 0.6,
+      );
+    });
+    snack.visible = move === "snack" && f < 0.78;
+    if (snack.visible) {
+      const approach = ease(0, 0.36, f);
+      const chew = ease(0.37, 0.765, f);
+      snack.position.set(
+        1.12 * (1 - approach),
+        0.28 + approach * 1.08 - 0.043 * Math.sin(f * 62),
+        1.39 - 0.18 * approach,
+      );
+      snack.rotation.z = 0.4 * Math.cos(f * 11);
+      snack.scale.setScalar(1.12 * (1 - chew));
+    }
+
     if (fabric !== s.fabric) {
       fabric = s.fabric;
       const m = mat.material as T.MeshBasicMaterial;
@@ -531,6 +599,8 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
       )[decor] || decor;
     for (const name in props) props[name].visible = name === prop;
     const resting = !move;
+    if (zoom > 0.08)
+      for (const item of Object.values(props)) item.visible = false;
     const side = resting ? 1.68 : 0;
     props.box.position.set(
       resting ? side : move === "mail" ? 1.084 : 0,
@@ -614,11 +684,38 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
             : move === "sun"
               ? "sun"
               : "mail";
-      if (!lead && x < 0) anim = "blink";
+      if (!lead && x < 0 && !s.calm && t % 17 < 4.9) anim = "sleep";
       if (!lead && x === 1 && !s.calm)
         c.root.position.y += 0.075 * Math.sin(t * 1.8);
       if (lead && move === "mail" && active) c.root.position.y += 0.16 * w;
-      c.pose(t, anim, lead ? f : 0.5, s.calm);
+      const interest = lead
+        ? input.x
+        : -x * (0.47 + 0.27 * Math.sin(t * 1.2 + i));
+      c.pose(
+        t,
+        anim,
+        lead ? f : anim === "sleep" ? (t % 17) / 4.9 : 0,
+        s.calm,
+        interest,
+        lead ? input.y : 0.02,
+      );
+      if (prop === "mirror" && active) {
+        const copy = faces[i];
+        copy.rotation.copy(c.head.rotation);
+        copy.rotation.y *= -1;
+        copy.scale.set(0.423, 0.422, 0.425);
+        function sync(source: T.Object3D, target: T.Object3D) {
+          source.children.forEach((bone, j) => {
+            const mirror = target.children[j];
+            mirror.visible = bone.visible;
+            mirror.position.copy(bone.position);
+            mirror.scale.copy(bone.scale);
+            mirror.rotation.copy(bone.rotation);
+            sync(bone, mirror);
+          });
+        }
+        sync(c.head, copy);
+      }
     });
     if (move === "sun") {
       cats[0].tail.rotation.y = -0.82;
@@ -626,22 +723,29 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
     }
     const high = ["hug", "lick", "hide", "return"].includes(move);
     toy.visible =
-      !move || high || ["pair", "mail", "pin", "welcome"].includes(move);
+      (!move || high || ["pair", "mail", "pin", "welcome"].includes(move)) &&
+      zoom < 0.4;
     toy.position.set(0.94, 0.25, 1.51);
     toy.rotation.set(-0.16, 0.18, -1.15);
     if (high) {
+      const flight = ease(0, 0.32, f);
+      const fall = ease(0.31, 0.68, f);
+      const leave = ease(0.7, 1, f);
+      const passed = move === "lick";
+      const hold = move === "return" ? ease(0.44, 0.82, f) : leave;
       toy.position.set(
-        0.94 - w * 0.84,
-        0.25 + q * (move === "lick" ? 2.22 : 1.05),
-        1.51 - 0.4 * w,
+        0.94 - 0.91 * flight + (passed ? -1.04 * fall : hold * 0.91),
+        0.25 +
+          Math.sin(flight * Math.PI) * (passed ? 2.16 : 1.75) +
+          flight * 1.05 * (1 - (passed ? fall : hold)),
+        1.51 - 0.22 * flight + (move === "return" ? hold * 0.68 : 0),
       );
-      if (move === "return" && f > 0.48) {
-        toy.position.z += (f - 0.48) * 2.4;
-        toy.position.y += 0.47 * (f - 0.48);
+      if (passed) {
+        toy.position.x += 2.02 * leave;
+        toy.position.z += 0.25 * Math.sin(f * Math.PI);
       }
-      if (move === "hide") toy.position.y += 0.25 * w;
-      toy.rotation.z = -1.15 + w * 0.98;
-      if (move === "lick") toy.position.x += Math.sin(f * tau) * 0.52;
+      if (move === "hide") toy.position.y -= fall * 0.99;
+      toy.rotation.z = -1.15 + flight * 1.06 + (passed ? -1.11 * fall : 0);
     } else if (move === "pin") toy.position.x = 1.7 - 1.44 * w;
     else if (duo)
       toy.position.set(
@@ -650,9 +754,33 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
         1,
       );
     else if (!move && !s.calm) toy.rotation.z += Math.sin(t * 2) * 0.13;
+    if (input.toy) {
+      const follow = move ? 1 - ease(0, 0.26, f) : 1;
+      toy.position.x += (input.toy.x - toy.position.x) * follow;
+      toy.position.y += (input.toy.y - toy.position.y) * follow;
+      toy.rotation.z += (-0.21 * input.toy.x - toy.rotation.z) * follow;
+    }
     motes.position.y = s.calm ? 0 : 0.24 * Math.sin(t * 0.61);
   }
   const ray = new T.Raycaster();
+  function touchAt(x: number, y: number) {
+    const head = cats[s.selected].head;
+    ray.setFromCamera(
+      new T.Vector2(
+        (x / canvas.clientWidth) * 2 - 1,
+        1 - (y / canvas.clientHeight) * 2,
+      ),
+      camera,
+    );
+    const result = ray
+      .intersectObject(head, true)
+      .find((h) => h.object.visible);
+    if (!result) return undefined;
+    const local = head.worldToLocal(result.point);
+    if (local.y > 0.08) return "pet";
+    if (Math.abs(local.x) < 0.276 && local.y > -0.46) return "nose";
+    return "cheek";
+  }
   function hit(x: number, y: number) {
     ray.setFromCamera(
       new T.Vector2(
@@ -684,5 +812,5 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
           ? cats.find((c) => c.root.position.x === -span)?.root.userData.cat
           : o.userData.cat;
   }
-  return { scene, camera, hit, resize, draw };
+  return { scene, camera, hit, toyAt, touchAt, resize, draw };
 }

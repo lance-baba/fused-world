@@ -1,3 +1,4 @@
+import { profiles, touches } from "./acting.ts";
 export const titles = [
   "刚才要干嘛",
   "镜子那边",
@@ -27,7 +28,7 @@ export const clues = [
   "邀请墨点和栗子，再把纸箱送到窗边",
 ];
 export const fabrics = ["鼠尾草", "蜜桃粉", "晴空蓝", "蜂蜜黄", "丁香紫"];
-export const names = ["年糕", "墨点", "栗子"];
+export const names = profiles.map((p) => p.name as string);
 export const stages = ["初来乍到", "有点熟了", "小屋熟客", "已经安家"];
 export function fresh() {
   return {
@@ -36,6 +37,8 @@ export function fresh() {
     met: [true, false, false],
     likes: [[], [], []] as string[][],
     slept: [false, false, false],
+    expressions: [[], [], []] as string[][],
+    portraits: {} as Record<string, string>,
     found: [] as number[],
     notes: titles.map(() => [] as string[]),
     last: Date.now(),
@@ -111,7 +114,25 @@ export function plan(s: State, i: number, a: string): Result {
     case "blink":
       return act(a, "慢慢眨眼 → 收到一枚困困的回应");
     case "pet":
-      return act(a, "摸摸额头 → 呼噜噜……");
+    case "nose":
+    case "cheek": {
+      const slot = touches.findIndex((x) => x === a);
+      return act(
+        a,
+        ["揉揉额头", "挠挠脸颊", "点点鼻尖"][slot] +
+          " → " +
+          profiles[i].faces[slot],
+      );
+    }
+    case "snack":
+      return act(
+        a,
+        [
+          "饼干呢？ → 嘴里已经有一块了！",
+          "两口吃掉 → 又盯上了你的手",
+          "闻一闻 → 偷偷吃完 → 舔舔嘴",
+        ][i],
+      );
     case "sleep":
       return act(
         a,
@@ -151,11 +172,14 @@ export function finish(s: State, e: Result) {
   if (e.hint) return;
   const { cat: i, move, id } = e;
   s.selected = i;
+  if (touches.some((a) => a === move) && !s.expressions[i].includes(move))
+    s.expressions[i].push(move);
   if (move === "welcome") s.met[i] = true;
   else if (move === "sleep") {
     if (rank(s, i) >= 2) s.slept[i] = true;
   } else {
-    const kind = id === 0 ? "feather" : move;
+    const kind =
+      id === 0 ? "feather" : touches.some((a) => a === move) ? "pet" : move;
     if (!s.likes[i].includes(kind)) s.likes[i].push(kind);
   }
   if (
@@ -193,4 +217,9 @@ export function returnHome(s: State, now: number) {
         : [],
     );
   s.last = Math.max(s.last, now);
+}
+
+// Distance in CSS pixels, height in room units. A tap always tosses the toy.
+export function releaseToy(distance: number, height: number) {
+  return distance < 9 || height >= 0.9 ? "high" : "low";
 }
