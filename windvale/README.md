@@ -1,6 +1,10 @@
-# 风铃群岛 Windvale · v0.1.51
+# 风铃群岛 Windvale · v0.1.52
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0151) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0151.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.51.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.51.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0152) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0152.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.52.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.52.zip)
+
+## 雾岛三航
+
+走到村西红旗码头出航，或在旅记里打开「迷雾远征」。旗边可以选航路，前两次开箱时各选一枚风印。薄雾中赶路，浓潮时绕去点蓝灯或找金帆。留意返航时间，货物要在红旗旁交付才进包。
 
 ## 伙伴同行
 
@@ -14,7 +18,7 @@
 
 旅册 → 旅记 → 松帆商会 → 群岛商路。横看一行，绿色是产地进价，金色是急收价。点地名指路，到彩旗下买卖。也能用普通晶砂、香杉木、银线鲦或红果换当地特产。每个游戏日约四分钟，次日补货。走通四条商路后可提前看明日急收，八条后各站增加存货。
 
-[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.50.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
+[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.51.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
 
 背包可扩容至 112 件，木屋旁可用仓箱。小杏可从图册打开，也能靠近后轻点。
 
@@ -53,7 +57,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.51.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.52.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -86,6 +90,7 @@ woodland.js 根据 375 棵树的位置生成根系、蕨类、阔叶丛、落叶
 
 ```sh
 python3 windvale/check.py
+python3 windvale/mist-checks.py
 ```
 
 Three.js 的版权归 Three.js Authors 所有，使用 MIT 许可。代码来源及许可声明保留在 src/three.js。

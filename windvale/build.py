@@ -22,7 +22,7 @@ moduleNames=[row[0] for row in q['modules']]
 guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module names')
 compressed=engine+[here/f for f in moduleNames+['bank.json','check.py','reference.py',
     'phone.html','STANDARD.md','shell.html','journeys.py','vendor.py','pages.py','README.md','verify.py',
-    'build.py','guard.py','quality.json']+metrics+(['capture.py','measure.py','timing.py'] if not economy else [])+
+    'build.py','guard.py','quality.json']+metrics+(['capture.py','measure.py','timing.py','reports.py'] if not economy else [])+
     (['encounter-checks.py'] if coast else [economyCheck] if economy else [])]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 packed=here/'sources.xz'
 if packed.exists() and any(not p.exists() for p in compressed):
@@ -32,6 +32,7 @@ if packed.exists() and any(not p.exists() for p in compressed):
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_text(sources[str(path.relative_to(base))])
 import pages
+if not economy:import reports
 local=guard.manifest(here,q)
 checking=any(f in sys.argv for f in ('--check','--public','--affected'))
 def compute_roots(path,index):
@@ -340,14 +341,14 @@ phone=(here/'phone.html').read_text().replace('@@VERSIONS@@',json.dumps(versions
 if checking:subprocess.run(['node','--check','-'],input=phone.split('<script>')[1].split('</script>')[0].encode(),check=True)
 stats=stages=''
 if motion and '--public' in sys.argv:
-    for kind,format_report in [('measure',lambda report:pages.results(report,versions,q['budget'])),('passes',lambda report:pages.timings(report,versions))]:
+    for kind,format_report in [('measure',lambda report:reports.results(report,versions,q['budget'])),('passes',lambda report:reports.timings(report,versions))]:
         name=f"{kind}-{version.replace('.','')}.json"
         guard.require('待复测' not in format_report(json.loads((out/name).read_bytes())),'Stale measurements '+name)
 if not panels and not motion and not coast and not economy:
     report=(here/'performance.json').read_bytes()
-    stats=pages.results(json.loads(report),versions,q['budget'])
+    stats=reports.results(json.loads(report),versions,q['budget'])
     timestamps=(here/'passes.json').read_bytes()
-    stages=pages.timings(json.loads(timestamps),versions)
+    stages=reports.timings(json.loads(timestamps),versions)
     if '待复测' not in stages:products['passes-'+version.replace('.','')+'.json']=timestamps
     if '--public' in sys.argv:guard.require('待复测' not in stats+stages,'Run timing.py --record and measure.py --record for the current pair')
     if '待复测' not in stats:products['measure-'+version.replace('.','')+'.json']=report

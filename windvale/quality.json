@@ -1,13 +1,13 @@
 {
-  "version": "0.1.51",
+  "version": "0.1.52",
   "standard": 1,
   "reference": {
-    "version": "0.1.50",
-    "sha256": "c78c446781459ee9007666f1f505d57209eef4d0cf0576b15f738d3d2226f11c",
+    "version": "0.1.51",
+    "sha256": "622e5b960dc4e029894c946e051ceef3866ac715068550f152c217074ceec5db",
     "mae": 2,
     "rms": 8,
-    "source": "87c0cdb112cc3946b4ae2f669cfdaf8a23544be353219e44471be3868858c099",
-    "commit": "5408ad02dddb7574931e8cb17a45e2ba57c25ce1"
+    "source": "e0d546c33f5d2b148898a77f8be1798ee30595c8112b2fb7917852107b7cc70c",
+    "commit": "9b2d0fcec9dde35653af358721b5282fe6b42441"
   },
   "budget": {
     "vaultCalls": 18,
@@ -329,38 +329,21 @@
     ]
   ],
   "release": {
-    "title": "伙伴同行",
-    "entry": "start=1",
+    "title": "雾岛三航",
+    "entry": "play=35",
     "cards": [
       {
-        "id": "wild-friends",
+        "id": "fog-run",
         "files": [
-          "wildlife.js",
-          "partners.js",
-          "companion.js",
-          "adventure.js",
-          "voyage.js"
+          "outpost.js",
+          "adventure.js"
         ],
-        "source": "斑鹿、棉尾兔和旅拍骨架",
-        "site": "村南草坡、青岚湖南岸、旅记与沿途",
-        "contact": "跑下启程坡、停步、投喂、轻触、组队、摄影与换色",
-        "response": "脚步、飞行、亲密度、记录与三组合作",
-        "cost": "各一套可见骨架，远处隐藏，形态缓存复用",
-        "proof": "partner-checks.py 身份、触控、旅拍、换队、旧档与九机位"
-      },
-      {
-        "id": "field-school",
-        "files": [
-          "roam.js",
-          "routes.js",
-          "angling.js"
-        ],
-        "source": "路边资源、商路成交与鱼线张力",
-        "site": "野外、岸边与四地货栈",
-        "contact": "采集、交割、提竿与放流",
-        "response": "成功后更新手记，满包、缺货和重复交易不发奖励",
-        "cost": "随原有事件结算，找物只查近处",
-        "proof": "伙伴成长专项、双渲染十章与开场预算"
+        "source": "迷雾岛、蓝灯、返航旗和同行队伍",
+        "site": "村西渡口和东海外岛，旗后至北岬",
+        "contact": "按实地距离开箱、取印、解救或寻宝，在红旗交货",
+        "response": "航路、潮期、同行、舱货、风印与撤离",
+        "cost": "复用箱与航标，奇遇在登岛后构建，离岛隐藏",
+        "proof": "mist-checks.py 三航实走、选印、失败、满包与读档，两种后端重走十章"
       }
     ],
     "views": [
@@ -592,7 +575,7 @@
       ],
       [
         "迷雾远征",
-        "搭红旗渡船上岛。浓潮中计时变快，蓝灯下能补时。先后拿雾珠、潮珀、星核，契约返航多得 30 币。时间不够可舍货，错过船会失去这趟收获。"
+        "从渡口出航，挑一条航路。前两只宝箱各选一枚风印，途中绕路寻找金帆，雾散前回到红旗交货。"
       ],
       [
         "沉没的文明",
@@ -600,22 +583,18 @@
       ]
     ],
     "economy": {
-      "hare": "栗团 · 草坡初见",
-      "bird": "蓝哨 · 湖岸相逢",
-      "team": "伙伴手记 · 共同足迹",
-      "duo": "同行 · 结伴出发",
-      "cast": "看漂 · 翠鸟探水"
+      "fork": "出航 · 三条航路",
+      "wind": "迷雾岛 · 迎风坡",
+      "draw": "开箱 · 风印三选一",
+      "chart": "实地航图 · 追踪目标",
+      "wreck": "岔路 · 雾中奇遇",
+      "bell": "北岬 · 浓雾鸣钟",
+      "home": "卸货 · 航印与收益"
     },
     "reviewed": {
-      "wildlife.js": "3c28b8d0b48bcaeb31182393b1bb42af31a701ca74baa9af4d8d1bf2714a7dee",
-      "adventure.js": "f49ccca53b850aac88008ce21bb18a6ba0c13424506fd2b8b81813bfaac2995f",
-      "angling.js": "4e34c1386ae713830269427e905af108a962c94ae857ad76b7de986dca4f2381",
-      "companion.js": "89282b39bfd29d7246f1296f78de717d8de692dcb36082b072495e6e61736597",
-      "partners.js": "f46076b79e9a7e1ad555dac5d767aa944f1f09b4f4379ba029f8bb5c97932dfb",
-      "roam.js": "3f11f0403bced51c32fec365dfc3c73ff9d4207d3d1eaba67425d6808e5fa257",
-      "routes.js": "e849691de799bbab3b5777ded9b7604dec17745a1269d308c699eb8a3d06fc09",
-      "voyage.js": "15666e59a5986e80c5ab450e3f3289e93b740bfc1cf4b6c1918062b3ecdbdf5a"
+      "adventure.js": "9d71df53d30add2f9529c987d77854c0da47b4e672a43f866c843fc0d3e50b6f",
+      "outpost.js": "8b2a0e93bf63464dce2d095fe162d9ab618fae6b710ecdf11d82e8ab82821c14"
     },
-    "economyCheck": "partner-checks.py"
+    "economyCheck": "mist-checks.py"
   }
 }

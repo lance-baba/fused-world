@@ -236,7 +236,7 @@ function move(dt){
   const stop=onFoot?max(1-sstepGL(.02,.16,push),sstepGL(1.12,2.65,abs(turn)))*s.motion:0;
   s.braking=mix(s.braking,stop,1-exp(-dt*(stop>s.braking?21:8)));
   const x=s.x,z=s.z,prevY=s.y;
-  const speed=flight?flight.speed:s.glide?s.airspeed:s.swimming?3.35:mix(4.55,8.5,s.gait);
+  const speed=flight?flight.speed:s.glide?s.airspeed:s.swimming?3.35:mix(4.55,8.5,s.gait)*(trip?.march||1);
   const travel=dt*speed*(s.glide?1:push);
   let vx=sin(dir)*travel+(flight?.drift||0)*dt,vz=-cos(dir)*travel;
   if(s.draft){vx=s.draft.px-x;vz=s.draft.pz-z}

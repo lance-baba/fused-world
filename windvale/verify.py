@@ -64,7 +64,7 @@ def plan():
         modules=q['modules']
         addition='encounters.js' if coast else None
         if economy:
-            addition={'supper-checks.py':'supper.js','route-checks.py':'caravan.js','partner-checks.py':'partners.js'}.get(economyCheck,'guild.js')
+            addition={'supper-checks.py':'supper.js','route-checks.py':'caravan.js','partner-checks.py':'partners.js','mist-checks.py':'outpost.js'}.get(economyCheck,'guild.js')
         if addition and all(m[0]!=addition for m in base['modules']):
             modules=[m for m in modules if m[0]!=addition]
         if modules!=base['modules']:raise ValueError('module order')
@@ -85,7 +85,7 @@ def plan():
         changed={k for k in files if a[k]!=b[k]}
         # Only the packaging, presentation and runner changed in the migration.
         tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
-        tools.update({'route-checks.py','partner-checks.py'})
+        tools.update({'route-checks.py','partner-checks.py','mist-checks.py','reports.py'})
         unknown=dirty-set(history)-{'windvale/'+k for k in files|tools}
         if unknown:raise ValueError('shared or unknown '+str(sorted(unknown)))
         for path in ('windvale/r170.min','src/sound.js','windvale/bank.json'):
@@ -106,6 +106,7 @@ def plan():
             allowed={'guild.js','village.js','roam.js','voyage.js','hearth.js','garden.js','angling.js'}
             if economyCheck=='supper-checks.py':allowed={'supper.js','hearth.js','voyage.js'}
             if economyCheck=='route-checks.py':allowed={'routes.js','caravan.js','roam.js','guild.js','parcel.js','voyage.js'}
+            if economyCheck=='mist-checks.py':allowed={'outpost.js','adventure.js'}
             if economyCheck=='partner-checks.py':allowed={'partners.js','companion.js','voyage.js','roam.js','angling.js','routes.js','adventure.js'}
             scope='economy' if changed<=allowed and all(sha(here/k)==reviewed.get(k) for k in changed) else 'full'
         if not (views or coast or economy) or '--full' in sys.argv:scope='full'
@@ -131,7 +132,7 @@ def main(dry=False):
     print('Scope',scope,changed,'| history',history or 'unchanged',flush=True)
     tasks=['encounter-checks.py'] if coast else [economyCheck] if economy else []
     if scope=='economy':
-        if economyCheck in ('route-checks.py','partner-checks.py'):tasks+=['check.py','journeys.py --touch']
+        if economyCheck in ('route-checks.py','partner-checks.py','mist-checks.py'):tasks+=['check.py','journeys.py --touch']
         else:tasks.insert(0,'journeys.py --supper')
     if history or '--full' in sys.argv:tasks.append('journeys.py --archive')
     if scope=='full':tasks+=['check.py','reference.py --edges --motion']

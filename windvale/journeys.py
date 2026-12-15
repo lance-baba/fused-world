@@ -103,11 +103,11 @@ act();tick(1.2);ok(!trip()&&s.air&&s.glide&&s.y>17,'launch');
 """
 cases[35]="""
 open(8);press('浓雾 22');const oldX=trip().cargo[0].x;
-go(trip().cargo[0]);act();ok(trip().goods.length===1&&!p.pearl,'temp');
+go(trip().cargo[0]);loot();ok(trip().goods.length===1&&!p.pearl,'temp');
 tick(18);ok(!trip()&&!p.pearl&&!p.landings,'timeout');
 press('轻雾 46');ok(trip().cargo[0].x!==oldX,'reseed');
 frame(.12);shot();
-go(trip().cargo[0]);act();act();ok(trip().goods.length===1,'once');
+go(trip().cargo[0]);loot();act();ok(trip().goods.length===1,'once');
 go({x:144,z:-62});act();act();
 ok(p.landings===1&&p.haul===14&&p.pearl===1&&p.coins===6,'settle');
 """
@@ -139,6 +139,14 @@ run="""async (code)=>{
    $('entries').querySelectorAll('.tile')[i].click();
  };
  const act=()=>wv.action(),leave=()=>$('close').click();
+ const loot=()=>{
+   const count=trip().picked?.length;
+   act();
+   if(count<2){
+     ok(!$('panel').hidden&&$('entries').textContent.includes('风印'),'choice');
+     press('风　');ok(trip().picked.length===count+1,'imprint');
+   }
+ };
  const walk=(code,t)=>{key(code,true);tick(t);key(code,false)};
  const go=(a,range=1)=>{for(let i=0;i<200;i++){const x=a.x-s.x,z=s.z-a.z;if(Math.hypot(x,z)<range)return;wv.orbit(Math.atan2(x,z),.18);walk("KeyW",.08)}ok(false,"blocked "+JSON.stringify(a))};
  let image;
@@ -340,11 +348,11 @@ interact('乘风');tick(.5);ok(s.glide&&s.vy>5,'lift');
 """,
 35:"""
 open(1);press('换上雾灯');open(8);press('轻雾 46');ok(trip().left===51,'fog lamp');
-go(trip().cargo[0]);act();go(trip().shelter,1.69);wv.orbit(-.23,.33);const before=trip().left;alt();ok(trip().left>=before+5.9,'hut');
+go(trip().cargo[0]);loot();go(trip().shelter,1.69);wv.orbit(-.23,.33);const before=trip().left;alt();ok(trip().left>=before+5.9,'hut');
 ---
-for(const j of [2,4]){go(trip().cargo[j]);act()}
+for(const j of [2,4]){go(trip().cargo[j]);loot()}
 ok(trip().goods.length===3&&!p.pearl,'contract hold');go({x:144,z:-62});act();ok(p.vaults===1&&p.pearl&&p.star&&p.amber,'trio');
-press('浓雾 22');go(trip().cargo[0]);act();alt();ok(!trip().goods.length,'drop');tick(30);ok(!trip()&&p.pearl===1,'loss');
+press('浓雾 22');go(trip().cargo[0]);loot();alt();ok(!trip().goods.length,'drop');tick(30);ok(!trip()&&p.pearl===1,'loss');
 """,
 36:"""
 open(9);press('潜入');
