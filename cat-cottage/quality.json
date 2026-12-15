@@ -1,0 +1,36 @@
+{
+  "version": "0.1.0",
+  "baseline": "d0b5a55",
+  "reference": "independent first build",
+  "modules": [
+    ["src/game.ts", "规则与关系", "事件与持久进度", "npm test"],
+    ["src/art.ts", "造型", "共享材质和关节", "三猫正面与夹爪"],
+    ["src/room.ts", "舞台", "物件与猫的位置", "横竖屏双后端"],
+    ["src/main.ts", "输入与相册", "动作时钟、照片、本地存档", "浏览器复测"]
+  ],
+  "release": {
+    "views": [["home", "窗边小屋", "主机位", [0, 4.9, 10, 0, 1, 0, 32, 0, 0]]],
+    "cards": [
+      {
+        "id": "sunroom",
+        "files": ["art.ts", "room.ts"],
+        "source": "原创几何与纹样，Three.js MIT，参考 src/wildlife.js 的接地与分层方式",
+        "site": "独立 docs/cat-cottage，Y 向上，窗前地毯",
+        "contact": "脚掌贴地，玩具按身位定位",
+        "response": "耳、眼、尾与行动同步",
+        "cost": "复用几何材质、接地贴片",
+        "proof": "check.py，核对窗前固定机位"
+      },
+      {
+        "id": "catbook",
+        "files": ["game.ts", "main.ts", "index.html", "style.css"],
+        "source": "原创玩法与界面",
+        "site": "独立入口与存档",
+        "contact": "鼠标与触控，演出互斥",
+        "response": "同一羽毛、三种反应，离线手记",
+        "cost": "照片按需保存",
+        "proof": "test.mjs 与 check.py"
+      }
+    ]
+  }
+}
