@@ -100,6 +100,11 @@ function deliverLot(){
   ringBell(1);message('已交货 · +'+cost.coins+' 币');
 }
 function workbench(){
+  if(purse.drafts){
+    note('松帆图纸 · 成品永久生效，不占装备位');
+    drawPlans(false);
+    entry('回到行商',()=>showBook(-9),'townLink');
+  }
   note('村口集货 · 已交 '+purse.shipments+' 批');
   note(lot().info);
   const here=distanceTo(kitchen)<2.5&&!s.air&&!s.swimming;

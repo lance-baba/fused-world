@@ -216,7 +216,7 @@ def pack(bank):
     def parts(text):
         text=re.sub(r'(?m)^ +','',text)
         text=re.sub(r' +',' ',text)
-        return [pool.setdefault(body,len(pool)) for body in re.split(r'(?=^fn )',text,flags=re.M)]
+        return [pool.setdefault(guard.shader_numbers(body),len(pool)) for body in re.split(r'(?=^fn )',text,flags=re.M)]
     data=json.loads(bank.read_text())
     for row in data.values():row[-2:]=[parts(x) for x in row[-2:]]
     # Share lines across functions. Gzip cannot reference common lines
@@ -226,7 +226,7 @@ def pack(bank):
     index={line:i for i,line in enumerate(dictionary)}
     packed=[[index.get(line,line) for line in block.splitlines(keepends=True)] for block in pool]
     join="a=>a.map(v=>typeof v==='number'?w[v]:v).join('')"
-    decode="((w,p,d)=>{p=p.map("+join+");for(const row of Object.values(d))for(const k of [5,6])row[k]=row[k].map(i=>p[i]).join('');return d})"
+    decode="((w,p,d)=>{p=p.map("+join+").map(b=>{let n=0;return b.replace(/_e(-?[0-9]+)/g,(_,d)=>'_e'+(n+=+d))});for(const row of Object.values(d))for(const k of [5,6])row[k]=row[k].map(i=>p[i]).join('');return d})"
     return decode+'('+','.join(json.dumps(x,separators=(',',':')) for x in (dictionary,packed,data))+')'
 code='const FW_WGSL='+pack(bank)+';\n'
 if '--metal' in sys.argv:

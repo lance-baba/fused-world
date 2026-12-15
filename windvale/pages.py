@@ -222,9 +222,9 @@ def publish(q, md, phone, stats):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
         body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　经营与成长</small>
         <nav><a href="{start}">从启程坡出发</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p>打开旅记里的松帆商会，点「群岛商路」。横看一行，绿色是产地进价，金色是急收价。点地名指路，带货去彩旗下交易。也可以用普通材料换货起步。</p>
+        <p>打开「旅记 → 松帆商会 → 群岛商路 → 行商」。开一条商路就能遇见岑舟。点指路，去彩旗下挑选货样。带着图纸和两地特产进工坊，把双港货印做出来。</p>
         <section class="roam">{pictures}</section>
-        <p>实景取自桌面 Chromium 软件 WebGPU。使用备有普通材料的测试存档，四地均在货栈成交。双后端复核限量、换货、读档和补货。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
+        <p>实景取自桌面 Chromium 软件 WebGPU。使用备有材料和声望的测试存档。双后端复核四站巡行、限购、图纸制作、双港联单与旧档。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     manual=brand+f'<a href="{gallery}">本期实景</a></header>'
     toc=[]
     listing=False

@@ -62,9 +62,10 @@ function settleGuild(offer,local=false){
     delta[k]=-n;
     if(offer.special)extra['q_'+k]=prime(k)-n;
   }
+  const former=sailRank();
   if(!exchange(delta,extra))return again('结算失败 · 货物与商单均保留');
   ringBell(2);
-  const text='已交付 · +'+offer.pay+' 风币';
+  const text='已交付 · +'+offer.pay+' 风币'+promotion(former);
   if(local){message(text);hud()}else again(text);
 }
 function licenseGuild(i){
@@ -83,6 +84,7 @@ function guildCard(title,text){
 function guildPage(){
   label('bookTitle','松帆商会');
   entry('群岛商路 · 查价与跑商',()=>showBook(-8),'townLink');
+  charterLink();
   const active=signedGuild(),day=townDay();
   pageGroups(['商单','专精','账簿'])(()=>{
     if(active){

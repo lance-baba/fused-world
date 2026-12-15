@@ -64,7 +64,7 @@ def plan():
         modules=q['modules']
         addition='encounters.js' if coast else None
         if economy:
-            addition={'supper-checks.py':'supper.js','route-checks.py':'routes.js'}.get(economyCheck,'guild.js')
+            addition={'supper-checks.py':'supper.js','route-checks.py':'caravan.js'}.get(economyCheck,'guild.js')
         if addition and all(m[0]!=addition for m in base['modules']):
             modules=[m for m in modules if m[0]!=addition]
         if modules!=base['modules']:raise ValueError('module order')
@@ -105,7 +105,7 @@ def plan():
         if economy:
             allowed={'guild.js','village.js','roam.js','voyage.js','hearth.js','garden.js','angling.js'}
             if economyCheck=='supper-checks.py':allowed={'supper.js','hearth.js','voyage.js'}
-            if economyCheck=='route-checks.py':allowed={'routes.js','pack.js','roam.js','guild.js','voyage.js','shell.html'}
+            if economyCheck=='route-checks.py':allowed={'routes.js','caravan.js','roam.js','guild.js','parcel.js','voyage.js'}
             scope='economy' if changed<=allowed and all(sha(here/k)==reviewed.get(k) for k in changed) else 'full'
         if not (views or coast or economy) or '--full' in sys.argv:scope='full'
         return scope,sorted(changed),oldPacks

@@ -29,6 +29,7 @@ function loadPurse(reset){
   }
   if(purse.bond<3)purse.along=0;
   lightLedger();
+  if(!purse.islandSeed&&sailRank())ensureIsland();
 }
 function bank(){
   if(!locked&&!volatile)try{localStorage.setItem(journeyKey,JSON.stringify({...purse,schema:1}))}
@@ -149,6 +150,7 @@ function pageOf(id=-1,text=''){
   if(id===-4)return villagePage();
   if(id===-6)return guildPage();
   if(id===-8)return marketPage();
+  if(id===-9)return caravanPage();
   if(id===-7)return supperPage();
   if(id===-5){label('bookTitle','沿岸见闻');return coastJournal()}
   if(id===-3){label('bookTitle','山海风物 · '+lightCount+' / 10');return stampsPage()}

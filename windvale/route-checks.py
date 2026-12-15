@@ -40,8 +40,8 @@ def play(browser,url,gl):
     def stock():return js('wv.purse')
     names=['晴岬','赤陶岭','青岚湖','雾松林']
     keys=['salt','pot','catchBox','herbs']
-    coords=[(4,18),(49,-21),(-29,9),(-49,-25)]
-    def approach(i,picture=False):
+    coords=[(4,18),(57,-27),(-29,9),(-49,-25)]
+    def approach(i):
         close()
         js("""([x,z])=>{
           wv.place({x,z:z+.45});wv.orbit(0,.18);
@@ -50,9 +50,6 @@ def play(browser,url,gl):
           window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));
           wv.advance(.09);wv.frame(.05);
         }""",coords[i])
-        if picture:
-            js('wv.orbit(-.78,.12);wv.frame(.05)')
-            snap('post')
         action=d.locator('#action:visible,#extra:visible',has_text=names[i]+'货栈')
         assert action.count()==1,(i,js('[wv.s.x,wv.s.y,wv.s.z,wv.s.air,wv.s.swimming]'),errors)
         action.tap()
@@ -87,8 +84,7 @@ def play(browser,url,gl):
     board()
     prices=[[quote(i,j) for j in range(4)] for i in range(4)]
     assert all(prices[i][i][0]<prices[i][(i+1)%4][0] for i in range(4))
-    snap('board')
-    approach(0,True)
+    approach(0)
     price,quantity=prices[0][0]
     assert deal('买3件')==3*price+1
     assert stock()['salt']==3 and stock()['marketUse'][0]==3
@@ -100,10 +96,10 @@ def play(browser,url,gl):
     assert d.locator('#bookTitle').inner_text()=='群岛商路' and d.locator('.cargoBoard').is_visible()
     d.reload();ready()
     assert stock()['salt']==4 and stock()['marketUse'][0]==4 and stock()['guildOrder']==1
-    approach(1);snap('trade')
+    approach(1)
     price,left=prices[0][1]
     assert deal('卖3件')==3*price-3
-    assert '新商路' in d.locator('#bookNote').inner_text()
+    assert '新商路' in d.locator('#bookNote').inner_text() and '晋升青帆' in d.locator('#bookNote').inner_text()
     assert deal('卖1件')==price-3
     assert '新商路' not in d.locator('#bookNote').inner_text()
     assert stock()['routeMarks']==2 and stock()['salt']==0
@@ -117,7 +113,7 @@ def play(browser,url,gl):
     pick('商路志')
     assert d.get_by_text('明日急收',exact=True).is_visible()
     assert stock()['routeMarks'].bit_count()==4
-    snap('journal')
+    pick('行情');assert button('行商 · 赤帆').count()==1
     before=stock()
     assert before['coins']==100+before['routeSales']-before['routeSpend']
     close();js('wv.advance(241)');board();pick('行情')
@@ -137,7 +133,7 @@ def play(browser,url,gl):
     # Seven non-diagonal bits: salt and pottery to every buyer, fish to the cape.
     assert stock()['routeMarks'].bit_count()==7
     approach(0);deal('卖1件');pick('行情')
-    assert stock()['routeMarks'].bit_count()==8
+    assert stock()['routeMarks'].bit_count()==8 and button('行商 · 银帆').count()==1
     assert all(quote(i,i)[1]==prices[i][i][1]+1 for i in range(4))
     # Full inventory, no money: barter still succeeds.
     load(dict(islandSeed=2,sand=48,coins=0))
@@ -159,6 +155,86 @@ def play(browser,url,gl):
     assert stock()['box_salt']==2 and stock()['salt']==0
     pick('打开仓箱');pick('尽量取回')
     assert stock()['box_salt']==0 and stock()['salt']==2
+    # An older save with completed contracts gets an island even before opening the log.
+    load(dict(guildDone1=20,coins=0))
+    assert stock()['islandSeed'] and not stock()['marketDay']
+    tap('#bag');tap('#folio button:nth-child(2)');pick('松帆商会');pick('行商 · 赤帆')
+    assert '8 声望' in d.locator('#entries').inner_text() and not stock()['marketDay']
+    # Old stamps and guild deliveries count without claiming them again.
+    load(dict(islandSeed=2,guildDone0=1,guildDone2=1,guildOrder=1,guildDay=1,coins=80))
+    board();pick('行商 · 青帆')
+    assert '今日 晴岬' in d.locator('#entries').inner_text()
+    assert button('买远行包').is_disabled()
+    pick('图纸');assert button('购图').is_disabled() and button('购图').count()==1
+    pick('指路 · 晴岬')
+    assert '岑舟 · 晴岬' in d.locator('#dest').inner_text()
+    js('wv.advance(241);wv.frame(.04)')
+    assert '岑舟 · 赤陶岭' in d.locator('#dest').inner_text()
+    approach(1);pick('拜访行商');pick('买远行包')
+    assert stock()['coins']==70 and stock()['bait']==3 and stock()['loaf']==1
+    assert button('明日再来').is_disabled()
+    pick('图纸');pick('购图');pick('去工坊制作')
+    before=stock();pick('制作折叠秤')
+    assert before==stock() and before['drafts']==1 and before['fittings']==0
+    d.reload();ready();approach(1);pick('拜访行商')
+    assert button('明日再来').is_disabled() and stock()['guildOrder']==1
+    # Full bag: buying the sample is all or nothing, and so is an incomplete contract.
+    load(dict(islandSeed=2,coins=200,routeMarks=0x7bde,wood=48,drafts=4,fittings=4))
+    approach(0);pick('拜访行商')
+    before=stock();pick('买晴岬精选篮')
+    assert before==stock()
+    pick('联单');pick('交货 · 64')
+    assert before==stock()
+    # High standing, no blueprints and no previous claims.
+    load(dict(islandSeed=2,coins=210,routeMarks=0x7bde,wood=5,sand=4,pot=5,salt=2,herbs=1,catchBox=4))
+    js('wv.place({x:4.44,z:16.65});wv.orbit(-.42,.09);wv.advance(.18);wv.frame(.05)')
+    snap('visitor')
+    d.locator('#action:visible,#extra:visible',has_text='行商 · 岑舟').tap()
+    assert '金帆' in d.locator('#entries').inner_text()
+    snap('wares')
+    for w,h in [(320,568),(852,393),(393,852)]:
+        d.set_viewport_size({'width':w,'height':h})
+        for name in ['货样','图纸','联单']:
+            pick(name)
+            assert js("""()=>{const a=document.querySelector('#sheetBody');
+                return a.scrollWidth<=a.clientWidth+1}"""),(w,h,name)
+    pick('货样')
+    js("""void(window.stale=[...document.querySelectorAll('#entries button')].find(e=>e.textContent.includes('买晴岬精选篮')))""")
+    pick('买晴岬精选篮')
+    before=stock();js('window.stale.click()')
+    assert stock()==before and before['mullet']==before['q_mullet']==1
+    pick('买远行包');assert stock()['samples']==3 and stock()['coins']==188
+    pick('图纸')
+    for title in ['折叠秤','漆封匣','双港货印']:pick('购图 · '+title)
+    assert stock()['drafts']==7 and stock()['fittings']==0 and stock()['coins']==86
+    pick('去工坊制作折叠秤');snap('plans')
+    for title in ['折叠秤','漆封匣','双港货印']:pick('制作'+title)
+    assert stock()['fittings']==7 and all(stock()[k]==0 for k in ['wood','sand','herbs','salt'])
+    assert stock()['rig']==0 and stock()['pot']==stock()['catchBox']==2
+    pick('回到行商');pick('联单');snap('seal')
+    js("""void(window.stale=[...document.querySelectorAll('#entries button')].find(e=>e.textContent.includes('交货 · 64')))""")
+    pick('交货 · 34');before=stock();js('window.stale.click()')
+    assert stock()==before and before['coins']==120 and before['gem0']==1 and before['sealCount']==1
+    assert before['pot']==before['catchBox']==0
+    d.reload();ready();approach(0);pick('拜访行商');pick('联单')
+    assert not button('交货 ·').count() and stock()['fittings']==7
+    approach(0)
+    assert deal('买3件')==3*prices[0][0][0]
+    approach(1)
+    assert deal('卖3件')==3*prices[0][1][0]-1
+    # All four real stops in one circuit. Both reward branches and the daily reset.
+    load(dict(islandSeed=2,routeMarks=0x7bde,coins=0,drafts=4,fittings=4,pot=2,catchBox=2))
+    for i in range(4):
+        approach(i);pick('拜访行商')
+        assert '今日 '+names[i] in d.locator('#entries').inner_text()
+        assert '明日 '+names[(i+1)%4] in d.locator('#entries').inner_text()
+        pick('联单')
+        assert button('交货 · 64').is_enabled()
+        if i==0:
+            pick('交货 · 64')
+            assert stock()['coins']==64 and stock()['sealCount']==1 and not stock()['gem0']
+        if i!=3:close();js('wv.advance(241)')
+    print('PASS rank, merchant circuit, order tracking, kits, samples, daily and duplicate guards',flush=True)
     assert not errors,errors
     print('PASS', 'WebGL2' if gl else 'WebGPU', 'trade, storage, island seed, 4 ports, supply, demand, day rollover',opening,flush=True)
     d.close()

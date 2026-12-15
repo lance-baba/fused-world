@@ -60,8 +60,11 @@ function pickPatch(a){
 function fieldMarker(tag){
   const g=batch();
   if(tag.port){
+    // The first two quads and last three quads are independently unlockable.
+    for(const z of [-.02,.02])
+      g.face([-.49,3.04,z],[.22,3.04,z],[.09,2.91,z],[-.49,2.78,z],0xffbc38);
     const wood=0x99512f,trim=0xf4be70;
-    g.rod([-.5,-.45,0],[-.5,2.8,0],.065,wood);
+    g.rod([-.5,-.45,0],[-.5,3.05,0],.065,wood);
     g.rod([-.64,2.67,0],[.54,2.67,0],.05,trim);
     g.face([-.4,2.65,0],[.42,2.65,0],[.42,1.28,0],[-.4,1.28,0],tag.port.color);
     for(const side of [-1,1]){
@@ -81,7 +84,7 @@ function fieldMarker(tag){
       g.lathe(-.29,.7,.3,[[0,.28],[.1,.28],[.23,.23],[.29,.26]],10,0xc19661);
       g.orb(-.29,1,.3,.23,.13,.23,0xfff4cb,7,5);
     }else for(let j=0;j<3;j++)g.orb(-.3,.74,.13+.17*j,.25,.074,.07,0xb3ced0,6,4);
-    // End the index buffer with three ribbons. Reveal one quad per route.
+    // Start the adjustable range with three ribbons. Reveal one quad per route.
     for(let i=-1;i<=1;i++){
       const x=.24*i;
       g.face([x-.068,1.32,.03],[x+.068,1.32,.03],[x+.068,.99,.03],[x-.068,.91,.03],0xffc653);
@@ -174,6 +177,7 @@ events.push({
       }
     }
     stallArt.forEach((m,i)=>m.visible=purse.counter>i&&distanceTo(kitchen)<16);
+    drawCaravan();
     for(const o of outdoors){
       const {a,tag}=o,d=distanceTo(a);
       const range=tag.port?8:16;
@@ -181,7 +185,8 @@ events.push({
       o.m??=fieldMarker(tag);o.m.visible=true;
       if(tag.port){
         const geo=o.m.geometry;
-        geo.setDrawRange(0,geo.index.count-6*(3-routeCount(tag.origin)));
+        const start=sailRank()===4?0:12;
+        geo.setDrawRange(start,geo.index.count-start-6*(3-routeCount(tag.origin)));
       }
       o.m.position.set(a.x,bed(a.x,a.z),a.z);
       o.m.scale.setScalar(1-sstepGL(range*.75,range,d));
@@ -243,7 +248,10 @@ function approach(){
   coastOptions(options,nearAt);
   villageActions(options,nearAt);
   const depot=depots.find(a=>nearAt(a,2.5)&&hereAt(a));
-  if(depot)options.unshift([depot.title+'货栈',visitDepot]);
+  if(depot){
+    if(purse.islandSeed&&atCaravan())options.unshift(['行商 · 岑舟',()=>showBook(-9)]);
+    options.unshift([depot.title+'货栈',visitDepot]);
+  }
   const counter=guildSites[floor((purse.guildOrder-1)/4)];
   const order=counter&&nearAt(counter,2.55)?signedGuild():null;
   if(order){
@@ -265,6 +273,10 @@ function fieldHud(){
     return;
   }
   if(fieldTarget){
+    if(fieldTarget.caravan){
+      const port=depots[traderStop()];
+      fieldTarget.x=port.x;fieldTarget.z=port.z;fieldTarget.title='岑舟 · '+port.title;
+    }
     if(fieldTarget.neighbour){
       const a=fieldTarget.neighbour;
       fieldTarget.x=a.x;fieldTarget.z=a.z;

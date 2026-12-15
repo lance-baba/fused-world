@@ -1,13 +1,13 @@
 {
-  "version": "0.1.49",
+  "version": "0.1.50",
   "standard": 1,
   "reference": {
-    "version": "0.1.48",
-    "sha256": "487aa3cb68e4bbfac1fe7214958cd59470a19aea8ae776a46a46c43b77b4e36e",
+    "version": "0.1.49",
+    "sha256": "d5187d273537f8d36c748a5dd4342648a21eed306a83dd65dde93d24e0485dda",
     "mae": 2,
     "rms": 8,
-    "source": "6e89ceec9b0d81f5e815a9232ee105b39e93b1e8134316e5456925db6fb17976",
-    "commit": "7f263f6dddda974a11d9052ff209f84041467678"
+    "source": "6236316a71c9075e74bf9bf6892dfeeb5de1f1f63b8c70432735b421992043dc",
+    "commit": "15166394f6c3bbbd094c210d62f728761cb1f847"
   },
   "budget": {
     "vaultCalls": 18,
@@ -268,6 +268,12 @@
       "异地交割、跨日、储存、缺货与限量"
     ],
     [
+      "caravan.js",
+      "松帆行商",
+      "商誉、巡游、货样、图纸和联单",
+      "跨日、到场、制作、满载、扣款和重复交付"
+    ],
+    [
       "pack.js",
       "图形背包与仓储",
       "行囊账本、物品、订单与小院",
@@ -317,36 +323,36 @@
     ]
   ],
   "release": {
-    "title": "群岛商路",
+    "title": "岑舟的行囊",
     "entry": "start=1",
     "cards": [
       {
-        "id": "trade",
+        "id": "charter",
         "files": [
+          "caravan.js",
+          "voyage.js",
           "routes.js",
           "guild.js",
-          "voyage.js",
-          "shell.html"
+          "parcel.js"
         ],
-        "source": "松帆商会、旅记与村落时钟",
-        "site": "四地货栈",
-        "contact": "查价、选目的地、带货到场成交",
-        "response": "同日余量与价格联动，走通商路可打听次日需求",
-        "cost": "行情打开时计算",
-        "proof": "route-checks.py 旧档、买卖、换货与补货"
+        "source": "群岛商路、松帆商单和工坊",
+        "site": "行商页与工坊",
+        "contact": "查行程，到货栈挑选、买图、制作和交货",
+        "response": "旧商路与商单计声望，图纸永久生效，货样与联单按日结算",
+        "cost": "沿用现有字段、结算和分页，打开时计算报价",
+        "proof": "route-checks.py 读档、交易、工坊与联单"
       },
       {
-        "id": "posts",
+        "id": "travelling-shop",
         "files": [
-          "roam.js",
-          "pack.js"
+          "roam.js"
         ],
-        "source": "沿途交互、批量建模和图形背包",
-        "site": "晴岬、赤陶岭、青岚湖与雾松林",
-        "contact": "彩旗下就地交易，货物占背包格，可存小屋",
-        "response": "精选留包，交易失败保留全部物资",
-        "cost": "货栈只在八米内绘制，每站合成一批",
-        "proof": "双后端四地实测、开场预算和固定机位"
+        "source": "旅人骨架与四地货栈",
+        "site": "当日停靠的货栈",
+        "contact": "走近招手，点行商或从货栈进入",
+        "response": "每日换站，跟踪同步，金帆后悬挂金旗",
+        "cost": "共用一名近距离行商，金旗与货箱合批",
+        "proof": "双后端到场、跨日、开场绘制和九机位"
       }
     ],
     "views": [
@@ -586,18 +592,18 @@
       ]
     ],
     "economy": {
-      "board": "行情 · 横看一行找价差",
-      "post": "晴岬 · 彩旗与货箱",
-      "trade": "货栈 · 当地买卖与换货",
-      "journal": "商路志 · 四地送达记录"
+      "visitor": "晴岬 · 岑舟与货栈",
+      "wares": "行商 · 今日货样",
+      "plans": "工坊 · 商会图纸",
+      "seal": "双港联单 · 报酬二选一"
     },
     "reviewed": {
-      "routes.js": "5eb7bca3b8cd56911f2ba978f5ba3c8d52a0a3a315db0d775bd22c1aed5011fc",
-      "guild.js": "85545dc254c7c2ed109303921547b9e1dc58fc193ae3a857bcb26940a93de549",
-      "voyage.js": "3f7d966b029ad30380d8039cae0a8f99e602d2c5d7396c6cd6b1562c57ac9a5a",
-      "shell.html": "32be08d56d53db48e2220e11970a776429dd698b4c446861191c3be4a4ae0fcf",
-      "roam.js": "e2d7a7215e0a8c42aebee94b92565e15d1dfa552e71c058348cdeb8b83044038",
-      "pack.js": "af9e729556f9d2f275e5a751da7239fb7ac741fda72126741518630be23b5ac5"
+      "caravan.js": "521c17a10a772a07347e5b22a5fbead81ed7f9e944ac6f548d98269e7c14a775",
+      "guild.js": "271928df1d2a5912e4da5c5bb9379e1a63a808ffbf478c93417f66c544970ed7",
+      "parcel.js": "2db3eb1e5793ebae1f6bb7ce888f3139050413d4b4a6aa7051b9025f37f134eb",
+      "roam.js": "5f8e765eb1e1c56f0dccf4242a717038bd01433975417dd6977f98905069db0a",
+      "routes.js": "4758f729c96957c337b984aee905e25f06904220d8791d87645917ffc0178251",
+      "voyage.js": "a4f06a6dabbc98baca6f4cdd01b4b8cd158988ae853761090f5b140ffd2afeae"
     },
     "economyCheck": "route-checks.py"
   }

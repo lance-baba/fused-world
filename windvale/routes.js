@@ -1,7 +1,7 @@
 // Row = origin, column = trading post. The diagonal is stock bought at source.
 const depots=[
   {x:4,z:18,title:'晴岬',key:'salt',name:'海盐',cost:4,raw:'sand',color:0x49acbe},
-  {x:49,z:-21,title:'赤陶岭',key:'pot',name:'陶壶',cost:6,raw:'wood',color:0xd96544},
+  {x:57,z:-27,title:'赤陶岭',key:'pot',name:'陶壶',cost:6,raw:'wood',color:0xd96544},
   {x:-29,z:9,title:'青岚湖',key:'catchBox',name:'鱼干',cost:5,raw:'dace',color:0x5477ad},
   {x:-49,z:-25,title:'雾松林',key:'herbs',name:'松药',cost:4,raw:'berry',color:0x509671}
 ];
@@ -14,10 +14,14 @@ field('marketUse',[],0,v=>Array.from({length:16},(_,i)=>
 field('routeMarks',0,65535);
 field('routeSales');field('routeSpend');
 
+function ensureIsland(){
+  if(!purse.islandSeed)exchange({},{islandSeed:crypto.getRandomValues(new Uint32Array(1))[0]||1});
+}
 function openMarketDay(){
   if(purse.islandSeed&&purse.marketDay===townDay())return;
+  ensureIsland();
   const weather=uniforms.weather.value;
-  exchange({},{islandSeed:purse.islandSeed||crypto.getRandomValues(new Uint32Array(1))[0]||1,
+  exchange({},{
     marketDay:townDay(),marketSky:weather.x>.42?1:weather.y>.42?2:0,marketUse:Array(16).fill(0)});
 }
 function routeCount(origin){
@@ -43,7 +47,8 @@ function portQuote(i,j){
   let base=depots[i].cost;
   if(source)base+=floor(random()*2);
   else base+=floor(random()*4)+(hot?6:1)+(boost?2:0);
-  const price=n=>source?base+floor((used+n)/2):max(2,base-used-n);
+  const stride=source?(kitReady(0)?3:2):(kitReady(1)?2:1);
+  const price=n=>source?base+floor((used+n)/stride):max(2,base-floor((used+n)/stride));
   return {left:max(0,stock-used),index,hot,price,used};
 }
 function portDeal(i,j,quote,n,barter=false){
@@ -65,15 +70,17 @@ function portDeal(i,j,quote,n,barter=false){
   }
   if(!buy)extra.routeMarks=purse.routeMarks|1<<q.index;
   const opened=!buy&&extra.routeMarks!==purse.routeMarks;
+  const former=sailRank();
   if(!exchange(delta,extra))return again('请检查风币、货物和背包余量。');
   ringBell(buy?1:2);
   const receipt=barter?'换得':buy?'−'+amount+' 币 · 买入':'+'+amount+' 币 · 售出';
-  again(receipt+a.name+' ×'+n+(opened?' · 新商路':''));
+  again(receipt+a.name+' ×'+n+(opened?' · 新商路':'')+promotion(former));
 }
 function portCounter(j){
   if(j<0)return note(trip?'结束活动后可到货栈交易。':'在行情中选一处货栈指路。走到彩旗木箱旁，就能买卖特产。');
   const port=depots[j],raw=items[port.raw].name;
   guildCard(port.title+'货栈','背包 '+packLoad()+' / '+packLimit()+'　·　风币 '+purse.coins);
+  if(sailRank()&&traderStop()===j)entry('拜访行商 · 岑舟',()=>showBook(-9),'townLink');
   function line(i){
     const a=depots[i],q=portQuote(i,j),buy=i===j;
     const head=document.createElement('div');
@@ -95,7 +102,8 @@ function portCounter(j){
   }
   for(let i=0;i<4;i++)if(i!==j&&purse[depots[i].key])line(i);
   line(j);
-  note('进货越多，单价越高。送到同一站的货越多，收价越低。次日补货。');
+  note((kitReady(0)?'折叠秤 · 每进 3 件涨 1 币。':'每进 2 件涨 1 币。')+
+    (kitReady(1)?'漆封匣 · 每卖 2 件降 1 币。':'每卖 1 件降 1 币。')+'次日补货。');
   entry('看行情 · 选下一站',()=>{
     el('entries').querySelector('.partitions').firstChild.click();
     el('sheetBody').scrollTop=0;
@@ -128,6 +136,7 @@ function portBoard(local){
     },local===i);
     b.disabled=!!trip;
   });
+  charterLink();
   note('横着读每行。绿色是产地进价，金色是急收价。点地名指路，天气按当天首次查看时结算。');
 }
 function portJournal(){
