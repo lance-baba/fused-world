@@ -1,13 +1,13 @@
 {
-  "version": "0.1.53",
+  "version": "0.1.54",
   "standard": 1,
   "reference": {
-    "version": "0.1.52",
-    "sha256": "b832c411b9e741da9b207f8653df10fab3a42c695e7fed0cd5e7afde0d35b8f8",
+    "version": "0.1.53",
+    "sha256": "06aad6cc9d09570441a1a2fdf8192d5de708d17f2f8329c4a9cf805b9937ee53",
     "mae": 2,
     "rms": 8,
-    "source": "54a79812a06c54e0abfd89e7c3fc136b7131f41d2de11ec0915ecd890b2c6bb6",
-    "commit": "5dd8cd3016756c4f3d0a6dcdbfcf5d25d76bb6cb"
+    "source": "b8db9e57bcbbd592e360a0b4a38d45798b327c5309aa1bf51fa2fac5bf1945ec",
+    "commit": "8373eabcf1d88d10e21ace668f401f26ad1cd6e9"
   },
   "budget": {
     "vaultCalls": 18,
@@ -322,6 +322,12 @@
       "开席、落选回访与重复结算"
     ],
     [
+      "cottage.js",
+      "松窗小筑",
+      "独立室内镜头、家具占地与做客",
+      "拖放、旋转、图纸与回访"
+    ],
+    [
       "adventure.js",
       "交互与相机",
       "输入、目标、存档、旅拍和渲染调度",
@@ -329,22 +335,37 @@
     ]
   ],
   "release": {
-    "title": "渔火船饭",
-    "entry": "play=29",
+    "title": "松窗小筑",
+    "entry": "play=31",
     "cards": [
       {
-        "id": "river-table",
+        "id": "cottage",
         "files": [
-          "angling.js",
-          "hearth.js",
-          "outpost.js"
+          "homestead.js",
+          "garden.js",
+          "cottage.js",
+          "partners.js",
+          "adventure.js",
+          "shell.html"
         ],
-        "source": "四片水域、十种渔获、野炊与红旗航路",
-        "site": "湖岸、海滩、溪流和迷雾岛",
-        "contact": "据水情落钩，收线和放流留记，挑选鱼种与品级，食摊掌火，旗边开饭",
-        "response": "昼暮、雨、时段、浅深、同行与航时负重",
-        "cost": "复用渔具、食材、图标与计时。收竿隐藏金尾，关页无额外轮询",
-        "proof": "catch-checks.py 钓场、放流、船饭与航时，两种后端重走十章"
+        "source": "木屋、原有动物骨架与旅人材质",
+        "site": "庭院木屋、室内陈设与伙伴来访",
+        "contact": "点选和拖动，脚印校验边界，按布置回应来客",
+        "response": "图纸、伙伴、客簿、房间与镜头恢复",
+        "cost": "进屋才建场景，缓存复用，室内暂停室外绘制，词典无损往返",
+        "proof": "home-checks.py 实景、读档、冲突与触控，双后端十章和画面回归"
+      },
+      {
+        "id": "wharf",
+        "files": [
+          "restoration.js"
+        ],
+        "source": "溪口鱼道与风门重建",
+        "site": "已通风的溪口西侧",
+        "contact": "到场选建或切换，保留原风路",
+        "response": "两种村景与实用收益",
+        "cost": "合批、离场隐藏",
+        "proof": "home-checks.py 分支、领用与存档"
       }
     ],
     "views": [
@@ -560,7 +581,7 @@
       ],
       [
         "风铃小屋",
-        "南北畦异种同时生长二十秒，各收一件精选。疏苗可少收一件换整批精选。麦田可以留种。添置菌床后，伴种成功还能埋菌木。"
+        "搭好木屋后进屋。按图纸制作，在地板上拖动、旋转和收纳家具。邀请已熟识的伙伴来家里做客。"
       ],
       [
         "森林伙伴",
@@ -572,7 +593,7 @@
       ],
       [
         "重建家园",
-        "修好湖畔风门后看地图上的三个齿轮。实地交料，八步内让两轮都朝上。左轮会牵动右轮。修复后分别灌溉庭院、缩短等鱼时间、开启高空起飞。"
+        "修好风门和溪口鱼道，去溪口选建渔市或引航灯塔。已建成的两处设施可以免费切换。"
       ],
       [
         "迷雾远征",
@@ -584,19 +605,16 @@
       ]
     ],
     "economy": {
-      "watch": "水情 · 四处渔场",
-      "cast": "南岸 · 追逐金尾",
-      "ledger": "鱼谱 · 留下金尾记录",
-      "menu": "岸边野炊 · 挑选食谱",
-      "basket": "船饭 · 挑选鲜鱼",
-      "fire": "食摊 · 添柴控火",
-      "feast": "红旗 · 同伴开饭"
+      "empty": "初次进屋 · 松木地板",
+      "plans": "图纸 · 家具工坊",
+      "move": "摆放 · 避开重叠",
+      "tea": "做客 · 小杏",
+      "blue": "换一种布置 · 蓝哨",
+      "porch": "门外 · 星夜屋顶",
+      "market": "溪口 · 渔市",
+      "tower": "溪口 · 引航灯塔"
     },
-    "reviewed": {
-      "angling.js": "7cdde39cda22dbd537ee5e7a06d01721531f38f0260db8130346be3d382b16b7",
-      "hearth.js": "20dc8e79905ff41030cf408a0e59c471a5a06183f6bd9d974cf160ecd89de943",
-      "outpost.js": "9705261582d01a4c906ec1134df17c372d181d2244443469bf61f5d341d9c8d3"
-    },
-    "economyCheck": "catch-checks.py"
+    "reviewed": {},
+    "economyCheck": "home-checks.py"
   }
 }

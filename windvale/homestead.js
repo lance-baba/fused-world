@@ -18,8 +18,13 @@ const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
       if(cabinWall(s.x,s.z))arrive(plot.x,plot.z+3.42);
       again('木屋落成');
     });
+    if(purse.wood<2||!purse.sand){
+      entry('去林间采集',()=>travel(gather));
+      entry('去集市补料',()=>showBook(stallsBook));
+    }
     return;
   }
+  if((!trip||trip.id===villageHome)&&!s.air&&!s.swimming)entry('进屋 · 家具与做客',()=>travel(openLoft),'on');
   entry('布置庭院 · 花箱和藏品',()=>yardPage());
   entry('去东侧田畦 · 轮作',()=>{if(trip)stopTrip();pointWalk(plots[0],'北畦')});
   entry('整理仓箱',()=>{storage=true;packType=0;showBook(-2)});
@@ -34,9 +39,10 @@ const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
   }else entry('收割 · 金麦 ×3',()=>trade({wheat:3},'金麦归仓',{crop:0,harvests:purse.harvests+1}),'on');
   note('累计丰收 '+purse.harvests+' 次');
 });
-function makeCabin(){
+const houses=[];
+function makeCabin(theme){
   const g=batch(),chair=batch(),crop=batch(),timber=0x78412b;
-  const base=bed(plot.x,plot.z);
+  const base=bed(plot.x,plot.z),[,paint,trim,cream]=fabrics[theme];
   g.box(0,-.56,0,5,1.48,4,0x857966);
   g.box(0,1.6,0,4.72,2.84,3.86,0xf1d198);
   for(let j=-2;j<=2;j++){
@@ -46,13 +52,26 @@ function makeCabin(){
       for(const a of [-1,1])for(const b of [-1,1])g.box(j*1.56+a*.175,1.55+b*.23,2.07,.29,.4,.05,0xffc457);
     }
   }
-  g.box(0,1.18,2,1.32,2.25,.17,0x30585b);
+  if(theme)for(const h of [-1,1]){
+    const x=1.61*h;
+    g.box(x,.98,2.22,1.26,.28,.48,trim);
+    g.box(x,1.1,2.22,1.36,.071,.54,cream);
+    for(let j=0;j<7;j++){
+      const u=x+.177*(j-3),y=1.23+.104*sin(j*4);
+      g.orb(u,1.18,2.33,.132,.148,.131,0x5a923c);
+      g.orb(u,y+.081,2.41,.104,.108,.097,j%2?cream:0xff8359,11);
+    }
+    g.rod([h*.84,2.83,2.42],[h*.84,2.32,2.42],.03,timber);
+    g.orb(.84*h,2.25,2.42,.16,.236,.16,0xffb64b,18);
+    for(const y of [2.02,2.48])g.box(.84*h,y,2.42,.2,.06,.21,timber);
+  }
+  g.box(0,1.18,2,1.32,2.25,.17,theme?paint:0x30585b);
   g.orb(.42,1.14,2.14,.09,.09,.09,0xffc047);
   for(const side of [-1,1]){
     g.face([-2.54,2.88,side*2],[0,4.6,side*2],[2.54,2.88,side*2],null,0xd39759);
     for(let j=0;j<9;j++){
       const x=.33*j,q=4.67-.65*x;
-      g.face([side*x,q,-2.41],[side*x,q,2.41],[side*(x+.4),q-.25,2.42],[side*(x+.4),q-.25,-2.41],j%2?0x346a6c:0x427f7d);
+      g.face([side*x,q,-2.41],[side*x,q,2.41],[side*(x+.4),q-.25,2.42],[side*(x+.4),q-.25,-2.41],theme?tint(paint,j%2?.87:1.08):j%2?0x346a6c:0x427f7d);
     }
     g.rod([0,4.68,2.41],[side*3,2.75,2.41],.111,timber);
   }
@@ -92,7 +111,10 @@ events.push({
       if(estate)for(const m of estate)m.visible=false;
       return;
     }
-    estate??=makeCabin();
+    if(estate!==houses[purse.lining]||!estate){
+      if(estate)for(const m of estate)m.visible=false;
+      estate=houses[purse.lining]??=makeCabin(purse.lining);
+    }
     const [house,seat,plant,field]=estate;field.visible=true;
     house.visible=true;seat.visible=!!purse.seat;plant.visible=!!purse.crop;
     const [dx,dz]=[[0,0],[-1.7,3.2],[-3.6,1],[2.8,4]][purse.seat];

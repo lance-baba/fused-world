@@ -1,6 +1,12 @@
-# 风铃群岛 Windvale · v0.1.53
+# 风铃群岛 Windvale · v0.1.54
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0153) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0153.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.53.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.53.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0154) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0154.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.54.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.54.zip)
+
+## 松窗小筑
+
+旅记 → 风铃小屋 → 回到小院 → 打理小院。用两份香杉木、一份晶砂搭好木屋。进屋后点家具，拖到喜欢的位置，转好方向再确认。收起的物件可以免费重摆。图纸注明来处，邀请伙伴做客时留意它们的心愿。摆好茶几，满足心愿的伙伴每天可招待一位，只用普通料理。来客印能解锁小屋内外的新配色。
+
+重建家园 → 溪口。先让鱼道通风，再到现场选建渔市或引航灯塔，建好的设施可以切换。
 
 ## 渔火船饭
 
@@ -23,7 +29,7 @@
 
 旅册 → 旅记 → 松帆商会 → 群岛商路。横看一行，绿色是产地进价，金色是急收价。点地名指路，到彩旗下买卖。也能用普通晶砂、香杉木、银线鲦或红果换当地特产。每个游戏日约四分钟，次日补货。走通四条商路后可提前看明日急收，八条后各站增加存货。
 
-[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.52.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
+[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.53.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
 
 背包可扩容至 112 件，木屋旁可用仓箱。小杏可从图册打开，也能靠近后轻点。
 
@@ -62,7 +68,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.53.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.54.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

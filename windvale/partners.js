@@ -148,8 +148,8 @@ function petRecord(i){
 
 // One skinned batch for each visible animal. Both plumages are cached on demand.
 const petSkins=[],yards=[null,...[-1.3,1.3].map(dx=>({x:petHome.x+dx,z:petHome.z}))];
-function littleRig(i,rare){
-  const {root,part,finish}=animalRig(scene),bird=i===2,sides=[-1,1];
+function littleRig(i,rare,stage=scene){
+  const {root,part,finish}=animalRig(stage),bird=i===2,sides=[-1,1];
   const fur=bird?(rare?0xba4661:0x167d95):(rare?0xe2e5de:0xb9683d);
   const dark=bird?(rare?0x742653:0x14385f):(rare?0x817d93:0x703720);
   const cream=0xffedca,glint=bird?(rare?0xffcf7b:0x63ede1):0xffceb1;
@@ -204,7 +204,7 @@ function littleRig(i,rare){
     return {h,blade,paw,leg};
   });
   const {mesh,skin}=finish(1.5);
-  const shade=object(scene,new THREE.PlaneGeometry(1.02,1.23),material('animalShade',{transparent:true,depthWrite:false,forceSinglePass:true}));
+  const shade=object(stage,new THREE.PlaneGeometry(1.02,1.23),material('animalShade',{transparent:true,depthWrite:false,forceSinglePass:true}));
   const f={i,mesh,title:petNames[i]+(rare?' · '+dens[i].coat:''),size:1,face:PI,trust:0,
     hide(){mesh.visible=shade.visible=false;f.trust=0;f.hop=0;f.seek=null}};
   f.pose=(t,lift,tilt,watch)=>{

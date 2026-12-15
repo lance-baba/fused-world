@@ -160,6 +160,7 @@ function jump(){
   }
 }
 function move(dt){
+  if(trip?.room)return;
   const k=c=>Number(keys.has(c));
   let dx=touch.x+k('KeyD')-k('KeyA')+k('ArrowRight')-k('ArrowLeft');
   let dz=touch.y+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown');
@@ -624,6 +625,7 @@ function hud(){
 let wetLens=0;
 function frame(dt){
   if(paused)return;
+  if(trip?.room)return trip.room(dt);
   notice-=dt;
   for(let n=Math.ceil(dt*90),i=0;i<n;i++)move(dt/n);
   flightZoom+=(Number(s.glide)-flightZoom)*(1-exp(-dt*7));
@@ -732,6 +734,7 @@ function loop(t){
   frame(clamp(dt,.001,.067));
   clock.submitted(renderer.device?.queue);
   requestAnimationFrame(loop);
+  if(trip?.room)return;
   if(sample){benchmarkTick(dt);return}
   // A deliberate idle cadence is not a device slowdown. Never feed it
   // into resolution changes or backend suggestions.
@@ -1271,6 +1274,7 @@ function controls(args){
     },'image/png');
   };
   window.addEventListener('keydown',e=>{
+    if(trip?.room){if(e.code==='Escape'&&!e.repeat)trip.cancelEdit();return}
     if(photo){
       if((e.code==='Escape'||e.code==='KeyP')&&!e.repeat){
         if(photo.url)discard();else leave();

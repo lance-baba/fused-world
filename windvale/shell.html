@@ -305,6 +305,37 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 :is(.cargoLine,.cargoBoard) svg{width:27px;stroke:#fff0bf}
 #entries .yard button:disabled{opacity:.55}
 /* end sheets */
+#loft{position:fixed;inset:0;z-index:4;background:radial-gradient(ellipse at 49% 43%,transparent 31%,#001c2361 83%),linear-gradient(#17414361,transparent 30%,transparent 60%,#04151d8c);color:#fff6d8;display:flex;flex-direction:column;justify-content:space-between;padding:var(--t) var(--r) var(--b) var(--l)}
+#loft>button{align-self:center;margin-bottom:12px}
+#loft::before,#loft::after{content:"";position:absolute;pointer-events:none;left:0;width:100%;height:20%;opacity:.43;background:radial-gradient(ellipse closest-side,#ffe9a5 72%,transparent) 20% 25%/3px 3px no-repeat,radial-gradient(ellipse closest-side,#c5e8ce 66%,transparent) 86% 64%/4px 4px no-repeat,radial-gradient(ellipse closest-side,#ffe9a5 59%,transparent) 71% 13%/3px 3px no-repeat,radial-gradient(ellipse closest-side,#ffe9a5 72%,transparent) 37% 73%/4px 4px no-repeat}
+#loft::before{top:9%}
+#loft::after{bottom:7%;transform:rotate(180deg);z-index:-1}
+#loft header,#loft nav,#loft footer div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#loft strong{font:600 20px serif;color:#ffde9d;letter-spacing:4px}
+#loft button{min-height:44px;padding:0 13px;font-weight:500;border:1px solid #f7d39052;border-radius:12px;background:#113338}
+#loft header button{border-radius:25px;color:#f5dfb7}
+#loft footer{width:min(100%,520px);align-self:center;border:1px solid #f2d38b5c;padding:10px 12px 8px;border-radius:21px;background:#102d31f7;box-shadow:0 8px 30px #05181980}
+#loft nav{height:46px;justify-content:center;color:#ffdb8b;font-size:16px}
+#loft footer div{justify-content:center;margin-top:9px}
+#loft nav button,#loft footer div button{flex:1;padding:0 5px;font-size:14px}
+#loft div.visits{flex-wrap:wrap}
+#loft footer div .treat{flex:1 0 100%;color:#ffda91;font-size:13px}
+#loft nav button{border:0;background:transparent}
+#loft div.plans{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#loft div.plans button{min-width:0;font-size:clamp(11px,3.25vw,14px);height:59px;position:relative;background:linear-gradient(152deg,#27504c,#1a4141);border-color:#8abba750;padding:0}
+#loft small{display:block;margin-top:4px;color:#ffda91;font-size:11px}
+#loft .sealed small{color:#a8bcbc}
+#loft .made small{color:#8ae3bd}
+#loft button[aria-pressed=true]{background:#f5dda0;color:#183835;font-weight:700}
+#loft button:disabled{opacity:.5}
+#loft p{margin:10px 0 2px;color:#cae2d4;font-size:13px;text-align:center;line-height:1.5}
+#loft .turns button:last-child{flex:1.5}
+@media(min-aspect-ratio:5/4){
+ #loft footer{align-self:end;width:min(39vw,340px)}
+ #loft div.plans button{height:48px;font-size:12px}
+ #loft footer{padding:6px}
+ #loft p{margin-top:5px}
+}
 </style></head><body>
 <svg style="position:absolute;width:0;height:0"><defs>
 <symbol id="rose" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15"/><path d="M24 1 29 19 47 24 29 29 24 47 19 29 1 24 19 19Z" fill="#174d51"/><path d="m24 10 3 12 11 2-11 2-3 12-3-12-11-2 11-2Z" fill="currentColor"/><path d="m9 9 4 4m22 22 4 4M9 39l4-4m22-22 4-4"/></symbol>
@@ -400,7 +431,9 @@ window.addEventListener('unhandledrejection',e=>problem(e.reason));
     for(let k=0;k<5;k++)x=x*85+table[encoded.charCodeAt(i++)];
     bytes[j++]=x>>>24;bytes[j++]=x>>>16;bytes[j++]=x>>>8;bytes[j++]=x;
   }
-  const code=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  const data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  const split=data.indexOf('\n'),words=data.slice(0,split).split(' ');
+  const code=data.slice(split+1).replace(/[\x0e-\x1f][ -_]/g,m=>words[(m.charCodeAt(0)-14)*64+m.charCodeAt(1)-32]);
   const script=document.createElement('script');script.textContent=code;document.body.appendChild(script);
 })().catch(problem);
 </script></body></html>

@@ -77,6 +77,7 @@ function tend(i,msg=''){
 }
 function yardOptions(nearAt,list){
   if(!purse.cabin)return;
+  if(nearAt({x:plot.x,z:plot.z+3.11},1.08))list.unshift(['进屋 · 风铃小屋',()=>travel(openLoft)]);
   for(const [i,a] of plots.entries())if(nearAt(a,1.28)){
     const n=purse['plant'+i];
     list.unshift([(i?'南畦':'北畦')+' · '+(n?items[produce[n]].name:'播种'),()=>tend(i)]);

@@ -16,9 +16,15 @@ def shader_numbers(text,decode=False):
         return '_e'+str(value)
     return re.sub(r'_e(-?\d+)' if decode else r'_e(\d+)',replace,text)
 
+def expand_words(text):
+    words,body=text.split('\n',1)
+    names=words.split()
+    return re.sub(r'[\x0e-\x1f][ -_]',lambda m:names[(ord(m[0][0])-14)*64+ord(m[0][1])-32],body)
+
 def sources(data):
     raw=lzma.decompress(data)
     plain=raw[1:].decode('gb18030') if raw.startswith(b'\xff') else raw.decode()
+    if plain.startswith('WV1\n'):plain=expand_words(plain[4:])
     if plain.startswith('{'):return json.loads(plain)
     pairs=plain.split('\0')
     result=dict(zip(pairs[::2],pairs[1::2],strict=True))

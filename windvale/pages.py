@@ -37,11 +37,11 @@ def publish(q, md, phone, stats):
     head=body
     if r.get('economy'):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
-        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　鱼汛与野炊</small>
-        <nav><a href="{start}">查看湖畔垂钓</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p>看水情，在岸边追金尾。收竿后到群岛生活挑鱼做船饭，登岛点「换航路」与伙伴一起开饭。</p>
+        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　家园建设</small>
+        <nav><a href="{start}">打开风铃小屋</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
+        <p>回到小院，进屋布置家具。请伙伴来做客，再去溪口看看两种重建方向。</p>
         <section class="roam">{pictures}</section>
-        <p>实景取自桌面 Chromium 软件 WebGPU。固定群岛编号，使用备有同行伙伴与配料的测试档，实钓、放流、装盒并登岛。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
+        <p>实景取自桌面 Chromium 软件 WebGPU。使用备好材料和伙伴的测试存档，现场制作家具、布置、邀客和改建。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     else:
         import reports
         body=reports.gallery(q,md,phone,stats)
