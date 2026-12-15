@@ -1,13 +1,13 @@
 {
-  "version": "0.1.56",
+  "version": "0.1.57",
   "standard": 1,
   "reference": {
-    "version": "0.1.55",
-    "sha256": "50ed15613bb02b76debe554d30aa5870ee3918aec65d589d025df7121cfbd368",
+    "version": "0.1.56",
+    "sha256": "a55b5beb26da2bab84ab4272aa2af5c8155245c9e3dfcc4cbb9110e5a6a882d8",
     "mae": 2,
     "rms": 8,
-    "source": "0c2fe7b22b6943fa965c5e30fe70ae078e99352f37e26dc4712300725aa91dea",
-    "commit": "f5b51a54eb7810a59f873a4af572d4e4cd02787f"
+    "source": "78930ce208d9e54032a29e661f54171e89845c83bf7656990228e785ecfb657b",
+    "commit": "38f01c960b94b3202e3be383fa6c626e894bc0d4"
   },
   "budget": {
     "vaultCalls": 18,
@@ -335,21 +335,22 @@
     ]
   ],
   "release": {
-    "title": "檐下花灯",
+    "title": "小屋四时",
     "entry": "play=31",
     "cards": [
       {
         "id": "cottage",
         "files": [
           "cottage.js",
-          "homestead.js"
+          "homestead.js",
+          "traveller.js"
         ],
-        "source": "小院、木屋与松木家具",
-        "site": "门廊花径、屋脊与室内",
-        "contact": "分项预览、确认和取消",
-        "response": "昼夜切换与两室家具风格",
-        "cost": "按组件缓存、远处隐藏，复用材质",
-        "proof": "home-checks.py 双端切换和重载"
+        "source": "旅行者、花庭与邻里",
+        "site": "主屋与花房",
+        "contact": "点地板和家具，绕行和起身",
+        "response": "坐卧、季节、聚餐与伙伴",
+        "cost": "按需生成和寻路，复用角色",
+        "proof": "home-checks.py 双端动作、阻挡与存档"
       }
     ],
     "views": [
@@ -565,7 +566,7 @@
       ],
       [
         "风铃小屋",
-        "进屋点外观搭配小院。换装可更换两室家具套装。"
+        "进屋 → 家事 → 屋内漫步。点地板走路，点家具使用。"
       ],
       [
         "森林伙伴",
@@ -589,6 +590,10 @@
       ]
     ],
     "economy": {
+      "meal": "茶几旁的家宴",
+      "seat": "坐在软榻上",
+      "sleep": "彩帆床小憩",
+      "fall": "秋日花境",
       "rose": "蔷薇花篱与风车",
       "night": "潮汐钟楼 · 暮灯",
       "suite": "家具 · 青瓷套装",

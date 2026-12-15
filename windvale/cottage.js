@@ -13,6 +13,7 @@ const furnishings=[
   ['风铃琴',1.6,.9,{wood:1,amber:1},'集齐三位伙伴的来客印',()=>purse.welcomes===7,0,-2]
 ];
 const roomKey=i=>'chair'+i;
+field('feastDay',0,360001);
 field('annex',0,1);
 for(const k of ['bakeDay','potDay','callDay','tankDay'])field(k,0,360001);
 const located=(v,wing)=>v<2?v:Math.floor(v/20000)===wing?v-wing*20000:0;
@@ -371,6 +372,31 @@ function openLoft(){
     const button=(name,fn,on=false)=>packButton(list,name,e=>{
       if(e.currentTarget.isConnected&&trip?.room===room)fn();
     },on);
+      const placed=i=>here(i)>1;
+      function task(label,key,cost,msg){
+        if(purse[key]===day)return;
+        button(label,()=>{
+          if(purse[key]===day)return;
+          if(!exchange(cost,{[key]:day}))return tip.textContent='检查材料和背包空位';
+          ringBell(2);redraw();tip.textContent=msg;
+        }).className='chore';
+      }
+    function chores(){
+      if(placed(5)&&(page!==5||focus===5)){
+        const n=placed(4)?2:1;
+        task((prime('wheat')&&prime('wheat')===purse.wheat?'★':'')+'1 麦烤面包 ×'+n,'bakeDay',{wheat:-1,loaf:n},'面包出炉 ×'+n+(n===2?' · 书柜食谱加成':' · 配书柜能多烤一份'));
+      }
+      if(placed(6)&&(page!==5||focus===6))task('鱼缸取饵 ×2','tankDay',{bait:2},'麦香饵已放入背包');
+      if(wing&&placed(2)&&(page!==5||focus===2))task((prime('berry')&&prime('berry')===purse.berry?'★':'')+'育种 · 1 果换 3 种','potDay',{berry:-1,seed:3},'新苗可在田畦播种');
+    }
+    if(page===5){
+      lifeMenu(button);
+      if(!steps.length&&[2,5,6].includes(focus)){
+        chores();
+        if(list.children.length===1&&!(focus===2&&!wing))tip.textContent='今天已经用过，明天再来。';
+      }
+      return;
+    }
     if(editing){
       const owned=here(selected);
       tabs.textContent=furnishings[selected][0]+'　·　'+(owned?'调整位置':'按图制作');
@@ -413,15 +439,7 @@ function openLoft(){
         }
       }
     }else if(page===3){
-      const placed=i=>here(i)>1;
-      function task(label,key,cost,msg){
-        if(purse[key]===day)return;
-        button(label,()=>{
-          if(purse[key]===day)return;
-          if(!exchange(cost,{[key]:day}))return tip.textContent='检查材料和背包空位';
-          ringBell(2);redraw();tip.textContent=msg;
-        }).className='chore';
-      }
+      button('屋内漫步',stroll,true).className='chore';
       button(purse.annex?(wing?'回主屋':'去花房'):'扩建花房 · 3 木 2 砂',()=>{
         if(!purse.annex&&!exchange({wood:-3,sand:-2},{annex:1}))return tip.textContent='还缺材料 · '+needs({wood:3,sand:2});
         wing=1-wing;guest=-1;page=0;redraw();
@@ -437,12 +455,7 @@ function openLoft(){
           task('收下'+gift,'callDay',{[caller.gift]:amount},caller.title+'留下了'+gift);
         }
       }
-      if(placed(5)){
-        const n=placed(4)?2:1;
-        task((prime('wheat')&&prime('wheat')===purse.wheat?'★':'')+'1 麦烤面包 ×'+n,'bakeDay',{wheat:-1,loaf:n},'面包出炉 ×'+n+(n===2?' · 书柜食谱加成':' · 配书柜能多烤一份'));
-      }
-      if(placed(6))task('鱼缸取饵 ×2','tankDay',{bait:2},'麦香饵已放入背包');
-      if(wing&&placed(2))task((prime('berry')&&prime('berry')===purse.berry?'★':'')+'育种 · 1 果换 3 种','potDay',{berry:-1,seed:3},'新苗可在田畦播种');
+      chores();
     }else if(page===4){
       trimNames.forEach((name,i)=>button(name+' · '+finishes[i][choices[i]],()=>{
         choices[i]=(choices[i]+1)%3;redraw();
@@ -452,7 +465,7 @@ function openLoft(){
         exchange({},{facade:choices.reduce((a,n,i)=>a+n*3**i,0)});
         tip.textContent='已应用 · 门灯随黄昏亮起';ringBell(1);
       },true);
-      tip.textContent='点部位轮换 · 拖动转向 · 切页放弃未应用的更改';
+      tip.textContent=seasonName()+' · 点部位轮换 · 拖动转向 · 切页放弃未应用的更改';
     }else{
       fabrics.forEach(([name],i)=>button(name,()=>{
         if(i&&!(purse.welcomes>>(i-1)&1)){tip.textContent='完成'+petNames[i-1]+'的心愿后解锁';return}
@@ -486,6 +499,7 @@ function openLoft(){
         const q=poseOf(n),[w,d]=furnitureSize(j,q);
         return abs(p.x-q.x)<w/2+.1&&abs(p.z-q.z)<d/2+.1;
       });
+      if(page===5){walkTo(p,i);return}
       if(i<0)return;
       pick(i);
     }
@@ -499,6 +513,132 @@ function openLoft(){
     else drag(e);
   };
   panel.onpointerup=panel.onlostpointercapture=panel.onpointercancel=e=>{if(held?.id===e.pointerId)held=null};
+  // Search a 20 cm lattice only on a new destination, never in the render loop.
+  let walker,steps=[],rest=-1,focus=-1,meal,petTime=0;
+  function stroll(){
+    petTime=0;page=5;guest=-1;steps=[];rest=focus=-1;meal=null;
+    walker={x:2.4,z:1.8,face:-2.3,time:0,phase:0,bank:0,land:0,ring:0,motion:0};
+    redraw();
+  }
+  const objects=()=>furnishings.flatMap((_,j)=>{
+    const n=here(j);if(n<2)return [];
+    const p=poseOf(n),[w,d]=furnitureSize(j,p);
+    return [{...p,w:w/2,d:d/2,j}];
+  });
+  const free=(a,x,z)=>abs(x)<=3.21&&abs(z)<=2.31&&a.every(b=>abs(x-b.x)>=b.w+.23||abs(z-b.z)>=b.d+.23);
+  function walkTo(p,i){
+    const a=objects(),b=a.find(o=>o.j===i);
+    if(meal)return tip.textContent="聚餐中，先送客再走动";
+    const queue=[{x:walker.x,z:walker.z}],seen=new Set();
+    let best,score=Infinity;
+    for(const from of queue){
+      const x=from.x,z=from.z;
+      const cost=b?hypot(max(0,abs(x-b.x)-b.w),max(0,abs(z-b.z)-b.d)):hypot(x-p.x,z-p.z);
+      if(cost<score){score=cost;best=from}
+      if(cost<(b?.4:.15))break;
+      for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const l=Math.round(5*x)+u,r=Math.round(5*z)+v,k=l+64*r;
+        if(seen.has(k)||!free(a,l/5,r/5))continue;
+        seen.add(k);queue.push({x:l/5,z:r/5,from});
+      }
+    }
+    if(score>(b?.53:.24))return tip.textContent='走不到那里，试试挪开家具';
+    steps=[];rest=-1;meal=null;focus=i;
+    while(best.from){steps.push(best);best=best.from}
+    redraw();
+  }
+  function feast(){
+    if(meal||purse.feastDay===day)return;
+    if(['loaf','jam'].some(k=>purse[k]<=prime(k)))return tip.textContent='需要普通面包和果酱各一份，精选会留下';
+    const a=objects(),t=a.find(b=>b.j===0);
+    const places=[];
+    for(let j=0;j<16;j++){
+      const u=j*PI/8,x=t.x+(t.w+.49)*sin(u),z=t.z+(t.d+.49)*cos(u);
+      if(free(a,x,z)&&hypot(x-walker.x,z-walker.z)>.85&&places.every(p=>hypot(x-p.x,z-p.z)>1.16))
+        places.push({x,z,face:Math.atan2(t.x-x,z-t.z)});
+    }
+    if(places.length<2)return tip.textContent='茶几旁还要留两位客人的位置';
+    if(!exchange({loaf:-1,jam:-1},{feastDay:day,trust1:min(9,purse.trust1+1),trust2:min(9,purse.trust2+1)}))return;
+    meal=places;meal.line=0;ringBell(2);redraw();
+  }
+  function lifeMenu(button){
+    tabs.textContent=seasonName()+' · '+(wing?'花房':'主屋');
+    button('返回布置',()=>{page=0;guest=-1;meal=null;redraw()});
+    tip.textContent=steps.length?'正在走近…':'点地板走动 · 点家具底部使用';
+    if(steps.length)return;
+    const i=focus;
+    if(rest>=0||meal){
+      if(meal)button('聊聊',()=>{
+        tip.textContent=[
+          '清梨：“'+['春天来了，窗前的铃兰也醒了。','夏雨落进田里，今晚就不用浇水啦。','这花篱金灿灿的，像刚收的麦子。','外面结霜了，来烤点热面包吧。'][gardenSeason()]+'”',
+          '汐生：“等鱼道通风了，咱们去溪口卖鱼吧。”',
+          '清梨：“金麦和红果各种一畦，一起开花更香。”',
+          '汐生：“我记得这扇窗。起雾的晚上，隔着水也能看见灯。”'
+        ][meal.line++%4];
+      });
+      button(meal?'送客':'起身',()=>{meal=null;rest=focus=-1;redraw()});
+      tip.textContent=meal?'清梨和汐生来做客了 · 信任各加一，最高九心':i===8?'小睡中 · 恢复体力':'坐下歇脚 · 恢复体力';
+    }else if(i===1||i===8)button(i===1?'坐下':'睡一会儿',()=>{rest=i;redraw()},true);
+    else if(i===0){
+      if(purse.feastDay===day)tip.textContent='今天已经聚过了';
+      else{
+        button('邀请聚餐',feast,true);
+        tip.textContent='清梨和汐生 · 普通面包、果酱各一份';
+      }
+    }else if(i===9)button('弹奏',()=>ringBell(1+floor(house.time*2)%3));
+    else if(i>=0)tip.textContent=furnishings[i][0]+' · '+(['','','花房里可以育种','窗边的灯会吸引蓝哨','和烤炉同屋能多烤一份','打开家事烘焙面包','打开家事取饵','从雾岛带回的星光'][i]);
+  }
+  function indoors(dt){
+    const hero=house.hero??=makeTraveller(stage,()=>.09);
+    const w=walker;
+    w.time+=dt;
+    const next=steps.at(-1);
+    w.motion=mix(w.motion,next?1:0,min(1,dt*12));
+    if(next){
+      const dx=next.x-w.x,dz=next.z-w.z,d=hypot(dx,dz),k=min(d,dt*1.75);
+      w.x+=dx*k/d;w.z+=dz*k/d;w.phase+=k*5;
+      w.face=steer(w.face,Math.atan2(dx,-dz),min(1,dt*20));
+      if(k===d){steps.pop();if(!steps.length)redraw()}
+    }
+    const target=focus<0?null:poseOf(here(focus));
+    if(target&&!steps.length)w.face=steer(w.face,Math.atan2(target.x-w.x,w.z-target.z),min(1,dt*9));
+    const lying=rest===8,sitting=rest===1;
+    hero.mesh.visible=true;
+    hero.pose({...w,y:.09,seated:sitting,sleeping:lying,work:meal?.54:0},dt);
+    hero.mesh.rotation.x=0;
+    if(rest>=0){
+      const r=target.r*PI/2;
+      hero.contact.visible=false;
+      hero.mesh.rotation.set(lying?PI/2:0,r+PI,0,'YXZ');
+      const offset=lying?.89:.25;
+      hero.mesh.position.set(target.x+sin(r)*offset,lying?1.14:.01,target.z+cos(r)*offset);
+      s.energy=min(1,s.energy+dt*(lying?.45:.16));
+      if(s.energy>.25)exhausted=false;
+      const text=(lying?'小睡中':'歇脚中')+' · 体力 '+Math.round(s.energy*100)+'%';
+      if(tip.textContent!==text)tip.textContent=text;
+    }
+    if(meal){
+      if(!house.food){
+        const g=batch();
+        g.orb(.31,.63,.24,.24,.024,.175,0xffebbf);
+        for(let j=-1;j<=1;j++)g.orb(.3+.099*j,.69,.24,.074,.089,.12,0xe69843);
+        g.lathe(-.56,.62,-.19,[[0,.085],[.19,.085],[.2,.106],[.24,.106],[.24,0]],10,0xc5323a);
+        g.orb(-.56,.86,-.19,.109,.034,.109,0xffdd88);
+        house.food=g.mesh(stage);
+      }
+      house.food.visible=true;house.food.position.set(target.x,0,target.z);house.food.rotation.y=target.r*PI/2;
+      locals.forEach((a,i)=>{
+        const m=(house.people??=[])[a.bit]??=makeTraveller(stage,()=>.09,a.bit,false,false,true);
+        m.mesh.visible=true;
+        m.pose({...a,...meal[i],time:w.time,y:.09,phase:0,motion:0,work:.6+.3*sin(w.time*3+i),wave:0},dt);
+      });
+    }
+    if(w.time>petTime){
+      petTime=w.time+12;
+      const friends=petNames.map((_,i)=>i).filter(i=>seen(i)&&satisfied(i));
+      if(friends.length)guest=friends[(friends.indexOf(guest)+1)%friends.length];
+    }
+  }
   function visitor(dt){
     for(const a of guests)if(a)a.hide();
     for(const a of house.people||[])if(a)a.mesh.visible=a.contact.visible=false;
@@ -532,6 +672,9 @@ function openLoft(){
       x+=ux*reach*step;z+=uz*reach*step;
       face=Math.atan2(ux,-uz)+(cycle>8&&cycle<13.9?PI:0);
       if(bird)flight=min(1,step*5)*1.65;
+    }
+    if(page===5&&!bird&&(meal||hypot(x-walker.x,z-walker.z)<.68)){
+      house.mat.visible=false;return;
     }
     house.mat.position.set(x,.11,z);
     if(guest===0){
@@ -595,7 +738,10 @@ function openLoft(){
         marker.visible=true;marker.position.copy(m.position);marker.scale.set(w,1,d);
       }
     }
+    if(house.food)house.food.visible=false;
     visitor(dt);
+    if(page===5)indoors(dt);
+    else if(house.hero)house.hero.mesh.visible=house.hero.contact.visible=false;
     }
     const wide=innerWidth>innerHeight*1.25;
     const width=innerWidth-(!mode&&wide?min(innerWidth*.39,340):0),height=innerHeight-(mode?58:wide?62:278);
@@ -607,7 +753,7 @@ function openLoft(){
     renderer.render(outside?house.yard:stage,lens);
   }
   function cancelEdit(){
-    if(selected>=0){selected=-1;redraw()}else leave();
+    if(page===5&&!mode){page=0;guest=-1;redraw()}else if(selected>=0){selected=-1;redraw()}else leave();
   }
   if(knocking())ringBell(1);
   if(purse.welcomes){

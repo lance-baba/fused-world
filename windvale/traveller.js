@@ -762,7 +762,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
       node.rotation.y+=(y-node.rotation.y)*follow;
       node.rotation.z+=(z-node.rotation.z)*follow;
     }
-    const blink=abs(((t+role*1.1)%4.67)-2.6);
+    const blink=s.sleeping?0:abs(((t+role*1.1)%4.67)-2.6);
     for(const eye of eyes)eye.scale.y=.11+.89*sstepGL(.015,.089,blink);
     releaseArms=(s.glide||climb)?.29:max(0,releaseArms-dt);
     const grounded=!swim&&!air&&!climb;
@@ -876,7 +876,11 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
         spread=mix(spread,grain?.037-side*.114*sin(7*t):-.076,work);
         hand=mix(hand,grain?-side*.118*sin(7*t):-.133,work);
       }
-      if(walk)stepLeg(limb,s,cycle,run,m);
+      if(s.seated){
+        rig.position.y=.76;
+        rot(hip,1.56,0,0);rot(knee,-1.56);rot(foot,0,0,0);
+        shoulder=.34;curl=1;
+      }else if(walk)stepLeg(limb,s,cycle,run,m);
       else{
         const angle=climb?leg:leg+.4*bend;
         hip.position.y=-.021;

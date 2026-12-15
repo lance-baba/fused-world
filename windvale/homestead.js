@@ -133,6 +133,8 @@ const finishes=[['原木','风车','钟楼'],['草地','石板','红砖'],['敞�
 field('facade',0,80);
 field('suite',0,2);
 const readTrim=n=>trimNames.map((_,i)=>floor(n/3**i)%3);
+const gardenSeason=()=>floor((townDay()-1)/3)%4;
+const seasonName=()=>['春芽','盛夏','金秋','冬霜'][gardenSeason()];
 const trims=[];
 function craftTrim(i,n){
   const g=batch(),oak=0x713b25,gilt=0xfbc25a,white=0xffebc1,red=0xba4438,sea=0x235869;
@@ -175,8 +177,8 @@ function craftTrim(i,n){
     for(const s of [-1,1])for(let j=0;j<27;j++){
       const x=s*(1.27+j*.113),z=6.15+.135*cos(j*4),y=h(x,z),l=.84+.21*sin(j*2.4);
       g.rod([x,y-.2,z],[x,y+l,z],.024,0x406330);
-      g.orb(x,y+.32,z,.19,.39,.18,j%2?0x57853b:0x376448,0,6);
-      for(let k=0;k<5;k++)g.orb(x+.12*cos(k*1.257),y+l+.116*sin(k*1.257),z+.08,.099,.108,.09,n===1?j%2?0xff847f:red:j%2?white:0xac98ff,0,5);
+      g.orb(x,y+.32,z,.19,.39,.18,[j%2?0x57853b:0x376448,0x287960,0x926532,0x94a8ad][gardenSeason()],0,6);
+      for(let k=0;k<5;k++)g.orb(x+.12*cos(k*1.257),y+l+.116*sin(k*1.257),z+.08,.099,.108,.09,[n===1?j%2?0xff847f:red:j%2?white:0xac98ff,n===1?0xff5273:0x5d9dff,j%2?0xffad25:0xdb5424,j%2?white:0xcdeeff][gardenSeason()],0,5);
       g.orb(x,y+l,z+.136,.066,.069,.068,gilt,0,5);
     }
   }else{
@@ -200,7 +202,7 @@ function dressHouse(parent,pool,choices,visible){
     if(!n)continue;
     if(parent===scene&&i>=2&&abs(camera.position.z-plot.z-5.86)<1.27&&
       camera.position.y<bed(camera.position.x,camera.position.z)+2.46)continue;
-    const k=i*3+n;
+    const k=i*3+n+(i===3?15*gardenSeason():0);
     const m=pool[k]??=object(parent,trims[k]??=craftTrim(i,n));
     m.position.set(plot.x,bed(plot.x,plot.z),plot.z);m.visible=true;
   }
