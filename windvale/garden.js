@@ -16,16 +16,25 @@ function yardPage(i=0,msg=''){
   note('上北下南 · 点选位置。拆除返还全部用料。');
   const map=document.createElement('div');map.className='yard';
   for(const j of [0,5,1,4,2,3]){
-    const b=packButton(map,['西北','西窗','南左','南右','东窗','东北'][j]+' · '+patio[purse['lamp'+j]>>2],()=>yardPage(j),i===j);
+    const b=packButton(map,(purse['yardPin'+j]?'自定 '+(j+1):['西北','西窗','南左','南右','东窗','东北'][j])+' · '+patio[purse['lamp'+j]>>2],()=>yardPage(j),i===j);
     b.style.gridColumn=j===0||j===1||j===2?'1':'2';
   }
   el('entries').append(map);
   function change(value,cost={}){
-    const success=exchange(cost,{[name]:value});
+    if(!map.isConnected)return;
+    const changes={[name]:value};
+    if(!k&&value){
+      const spot=yardPoint(i);
+      if(beds.some((_,j)=>purse['lamp'+j]&&hypot(spot.x-yardPoint(j).x,spot.z-yardPoint(j).z)<1.69)){
+        yardPage(i,'原位已占用，先移开附近摆设');return;
+      }
+    }
+    const success=exchange(cost,changes);
     yardPage(i,success?'已更新庭院':'材料或背包空位不足');
     if(success)sound.cue('stone');
   }
   if(k){
+    entry('自由规划 · 拖动'+patio[k],()=>yardPlan(i),'on');
     entry('旋转 · 目前朝'+['南','东','北','西'][v%4],()=>change(k*4+(v+1)%4));
     entry('拆除 · '+costText(recipes[k]),()=>change(0,recipes[k]));
   }else for(let j=1;j<=4;j++)entry('安放'+patio[j]+' · '+costText(recipes[j]),()=>{
@@ -147,7 +156,12 @@ events.push({
     if(!show&&!plots[0].mesh?.visible)return;
     beds.forEach((a,i)=>{
       const v=purse['lamp'+i],m=decorate(a,show?v>>2:0,ornament);
-      if(m)m.rotation.y=v%4*PI*.5;
+      if(m){
+        if(purse['yardPin'+i]){
+          const p=yardPoint(i);m.position.set(p.x,bed(p.x,p.z),p.z);
+        }
+        m.rotation.y=v%4*PI*.5;
+      }
     });
     plots.forEach((a,i)=>{
       decorate(a,show?5:0,()=>{
@@ -174,3 +188,67 @@ events.push({
   },
   reset(){gardenTime=0}
 });
+
+// A quarter-metre plan, north up. Unmoved ornaments retain their exact legacy sockets.
+for(let i=0;i<6;i++)field('yardPin'+i,0,1681);
+function yardPoint(i){
+  const n=purse['yardPin'+i]-1;
+  return n<0?beds[i]:{x:-18+n%41/4,z:15+floor(n/41)/4};
+}
+function yardPlan(i){
+  spread(villageHome,'庭院规划');
+  const v=purse['lamp'+i];
+  if(!v||!purse.cabin||distanceTo(plot)>=10)return;
+  let pos=yardPoint(i),pin=purse['yardPin'+i];
+  const board=document.createElement('div');
+  board.id='yardPlan';
+  const coord=a=>('left:'+(a.x+18)*10+'%;top:'+(a.z-15)*10+'%');
+  board.innerHTML='<span>北　·　花径</span><strong>风铃小屋</strong><em>田畦</em><u>留出小路</u>';
+  el('entries').append(board);
+  let focus;
+  for(let j=0;j<6;j++)if(purse['lamp'+j]){
+    const b=document.createElement('b');board.append(b);
+    b.textContent=patio[purse['lamp'+j]>>2];
+    b.style=coord(yardPoint(j));
+    if(j===i)focus=b;
+  }
+  const save=entry('确认位置',()=>{
+    if(!save.isConnected||blocked()||purse['lamp'+i]!==v)return;
+    exchange({},{['yardPin'+i]:pin});yardPage(i,'摆设已移好');
+  },'on');
+  // Chromium can suppress the synthesized click immediately after a touch drag.
+  let down;
+  save.onpointerdown=e=>down=e;
+  save.onpointerup=e=>{
+    if(e.pointerType==='touch'&&down?.pointerId===e.pointerId&&hypot(e.clientX-down.clientX,e.clientY-down.clientY)<9)save.click();
+    down=null;
+  };
+  entry('取消',()=>yardPage(i));
+  function blocked(){
+    const {x,z}=pos;
+    if(x< -17.5||x> -9||z<15.5||z>24.5)return '超出庭院';
+    if(z>21&&z<24||z>=24&&x> -11.75)return '留出小路';
+    if(z>16&&x> -16.5&&x< -9.75||z>20&&x< -15)return '靠近小屋或长椅';
+    if(z<16&&x> -12&&x< -9)return '溪口方向';
+    for(let j=0;j<6;j++)if(j!==i&&purse['lamp'+j]){
+      const a=yardPoint(j);
+      if(hypot(x-a.x,z-a.z)<1.69)return '摆设重叠';
+    }
+    return '';
+  }
+  function paint(){
+    const error=blocked();
+    focus.style=coord(pos)+';background:'+(error?'#b73e31':'#ffc763;color:#183835')+';z-index:1';
+    save.textContent=error||'确认位置 · '+patio[v>>2];
+    save.disabled=!!error;
+  }
+  function shift(e){
+    const r=board.getBoundingClientRect();
+    const cell=(a,w)=>clamp(Math.round(a*40/w),0,40);
+    const a=cell(e.clientX-r.left,r.width),b=cell(e.clientY-r.top,r.height);
+    pos={x:-18+a/4,z:15+b/4};pin=1+a+b*41;paint();
+  }
+  board.onpointerdown=e=>{board.setPointerCapture(e.pointerId);shift(e)};
+  board.onpointerup=board.onpointermove=e=>{if(board.hasPointerCapture(e.pointerId))shift(e)};
+  paint();
+}

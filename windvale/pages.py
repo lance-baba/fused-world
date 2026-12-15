@@ -39,7 +39,7 @@ def publish(q, md, phone, stats):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
         body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　家园建设</small>
         <nav><a href="{start}">打开风铃小屋</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p>回到小院，进屋布置家具。请伙伴来做客，再去溪口看看两种重建方向。</p>
+        <p>回到小院，拖动庭院摆设。进屋打开家事，扩建花房、烘焙、迎接上门的邻居。</p>
         <section class="roam">{pictures}</section>
         <p>实景取自桌面 Chromium 软件 WebGPU。使用备好材料和伙伴的测试存档，现场制作家具、布置、邀客和改建。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     else:

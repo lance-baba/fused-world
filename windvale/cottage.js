@@ -13,6 +13,9 @@ const furnishings=[
   ['风铃琴',1.6,.9,{wood:1,amber:1},'集齐三位伙伴的来客印',()=>purse.welcomes===7,0,-2]
 ];
 const roomKey=i=>'chair'+i;
+field('annex',0,1);
+for(const k of ['bakeDay','potDay','callDay','tankDay'])field(k,0,360001);
+const located=(v,wing)=>v<2?v:Math.floor(v/20000)===wing?v-wing*20000:0;
 const madeCount=(level=2)=>furnishings.filter((_,i)=>purse[roomKey(i)]>=level).length;
 const packPose=({x,z,r})=>2+((Math.round(z*10)+27)*73+Math.round(x*10)+36)*4+r;
 function poseOf(v){
@@ -23,21 +26,23 @@ function furnitureSize(i,p){
   const a=furnishings[i];
   return p.r%2?[a[2],a[1]]:[a[1],a[2]];
 }
-function bump(i,p,until=furnishings.length){
+function bump(i,p,until=furnishings.length,wing=0){
   const [w,d]=furnitureSize(i,p);
   if(abs(p.x)+w/2>3.51||abs(p.z)+d/2>2.61)return '超出地板';
   if(p.x+w/2>1.59&&p.z+d/2>.99)return '给来客留个位置';
   for(let j=0;j<until;j++){
-    const v=purse[roomKey(j)];
+    const v=located(purse[roomKey(j)],wing);
     if(j===i||v<2)continue;
     const q=poseOf(v),[a,b]=furnitureSize(j,q);
     if(abs(q.x-p.x)<(w+a)/2+.03&&abs(q.z-p.z)<(d+b)/2+.03)return '碰到'+furnishings[j][0];
   }
   return '';
 }
-furnishings.forEach((_,i)=>field(roomKey(i),0,16061,v=>{
-  if(!Number.isInteger(v)||v<0||v>16061)return 0;
-  return v>1&&bump(i,poseOf(v),i)?1:v;
+furnishings.forEach((_,i)=>field(roomKey(i),0,36061,v=>{
+  if(!Number.isInteger(v)||v<0||v>36061)return 0;
+  const wing=Number(v>16061);
+  if(wing&&(!purse.annex||v<20002))return 1;
+  return v>1&&bump(i,poseOf(located(v,wing)),i,wing)?1:v;
 }));
 field('teaDay',0,360001);field('welcomes',0,7);field('lining',0,3);
 const fabrics=[
@@ -46,7 +51,7 @@ const fabrics=[
   ['春芽',0x698542,0x914051,0xf9e49c],
   ['星夜',0x305282,0x316156,0xffba75]
 ];
-function pineRoom(stage,theme){
+function pineRoom(stage,theme,wing){
   const g=batch(),[,pine,rust,cream]=fabrics[theme];
   const oak=0x733d27,brass=0xe79742,ink=0x422929;
   const plank=(x,y,z,w,h,d,c,r=0,k=11)=>g.box(x,y,z,w,h,d,c,r,k);
@@ -134,6 +139,21 @@ function pineRoom(stage,theme){
     plank(x,y,.43,w,.006,w,c,.785);
   for(const [r,y,c] of [[.8,.023,oak],[.73,.046,cream],[.67,.069,rust],[.53,.092,brass]])
     g.lathe(2.54,0,1.81,[[y-.024,r],[y,r],[y,0]],32,c,11);
+  if(wing){
+    for(let i=-3;i<=3;i++){
+      const x=i*1.14;
+      g.rod([x,3.12,-2.69],[x,3.82,-1.61],.053,oak);
+      if(i<3)g.rod([x,3.82,-1.61],[x+1.14,3.82,-1.61],.06,brass);
+      const h=2.81+.36*sin(i*7);
+      g.rod([x,3.82,-1.61],[x,h,-1.61],.014,oak);
+      g.lathe(x,h-.25,-1.61,[[0,.11],[.25,.22],[.25,0]],10,0xad5332);
+      for(let j=0;j<9;j++){
+        const a=j*2.4;
+        g.orb(x+.19*sin(a),h+.05*sin(j*3),-1.61+.15*cos(a),.106,.19,.096,j%2?0x85aa43:0x317a5a);
+        if(j%3===0)g.orb(x+.2*sin(a),h+.18,-1.61+.15*cos(a),.083,.08,.08,i%2?cream:0xff7668);
+      }
+    }
+  }
   return g.mesh(stage);
 }
 function buildFurnishing(stage,i){
@@ -256,6 +276,11 @@ function openLoft(){
   const house=loft??=makeLoft();
   const {stage,lens,borders,pieces,shells,guests}=house;
   let page=0,selected=-1,trial,held,guest=-1,mode=0,turn=.47,zoomIn=1;
+  let wing=0;
+  const here=i=>located(purse[roomKey(i)],wing);
+  const blocked=(i,p)=>bump(i,p,furnishings.length,wing);
+  const day=townDay(),caller=locals[(day-1)%2];
+  const knocking=()=>purse.callDay!==day&&madeCount()>=2;
   const panel=document.createElement('section');
   panel.id='loft';
   panel.innerHTML='<header><button>‹ 出屋</button><strong>风铃小屋</strong><button>赏景</button></header><footer><nav></nav><div></div><p></p></footer>';
@@ -278,7 +303,7 @@ function openLoft(){
   const seen=i=>i?!!(purse.metPets&i):purse.bond>=3;
   function satisfied(i){
     const [,,a,b]=homeWishes[i];
-    const v=purse[roomKey(a)],u=purse[roomKey(b)];
+    const v=here(a),u=here(b);
     if(!(v>1))return false;
     const p=poseOf(v);
     if(i===2)return p.z< -1.35;
@@ -296,14 +321,15 @@ function openLoft(){
   }
   function pick(i){
     const [name,w,d,cost,hint,known,x,z]=furnishings[i];
-    const v=purse[roomKey(i)];
+    const v=here(i);
+    if(!v&&purse[roomKey(i)]){tip.textContent="先去"+(wing?"主屋":"花房")+"收起"+name;return}
     if(!v&&!known()){tip.textContent=name+' · '+hint;return}
     selected=i;page=0;
     trial=v>1?poseOf(v):{x,z,r:0};
-    if(v<2&&bump(i,trial)){
+    if(v<2&&blocked(i,trial)){
       search:for(let j=-2;j<=2;j+=.5)for(let l=-3;l<=3;l+=.5){
         const q={x:l,z:j,r:0};
-        if(!bump(i,q)){trial=q;break search}
+        if(!blocked(i,q)){trial=q;break search}
       }
     }
     redraw();
@@ -312,10 +338,10 @@ function openLoft(){
     const i=selected;
     if(i<0||trip?.room!==room)return;
     const key=roomKey(i),v=purse[key],[,,,cost,,known]=furnishings[i];
-    if(store?v<2:bump(i,trial)||!v&&!known())return;
+    if(store?v<2:blocked(i,trial)||!v&&!known())return;
     const delta={};
     if(!v)for(const k in cost)delta[k]=-cost[k];
-    if(!exchange(delta,{[key]:store?1:packPose(trial)}))return tip.textContent='还缺材料 · '+needs(cost);
+    if(!exchange(delta,{[key]:store?1:wing*20000+packPose(trial)}))return tip.textContent='还缺材料 · '+needs(cost);
     if(i===9)ringBell(3);else sound.cue('stone');
     selected=-1;held=null;redraw();
   }
@@ -323,20 +349,21 @@ function openLoft(){
     return Object.entries(cost).map(([k,n])=>(prime(k)&&purse[k]-prime(k)<n?'用★':'')+(items[k]?.name||'风币')+' '+purse[k]+'/'+n).join('　');
   }
   function check(){
-    const fail=bump(selected,trial);
+    const fail=blocked(selected,trial);
     const name=furnishings[selected][0],cost=furnishings[selected][3];
-    tip.textContent=fail?fail+' · 拖到空处':!purse[roomKey(selected)]?'点地板定位 · '+needs(cost):name+' · 拖动或点地板，确认后保存';
+    tip.textContent=fail?fail+' · 拖到空处':!here(selected)?'点地板定位 · '+needs(cost):name+' · 拖动或点地板，确认后保存';
     list.lastChild.disabled=!!fail;
   }
   function redraw(){
     tabs.replaceChildren();list.replaceChildren();tip.textContent='';
+    top.children[1].textContent=wing?'窗上花房':'风铃小屋';
     const editing=selected>=0;
     list.className=editing?'turns':page?'visits':'plans';
     const button=(name,fn,on=false)=>packButton(list,name,e=>{
       if(e.currentTarget.isConnected&&trip?.room===room)fn();
     },on);
     if(editing){
-      const owned=purse[roomKey(selected)];
+      const owned=here(selected);
       tabs.textContent=furnishings[selected][0]+'　·　'+(owned?'调整位置':'按图制作');
       button('取消',()=>{selected=-1;redraw()});
       if(owned>1)button('收起',()=>commit(true));
@@ -344,16 +371,16 @@ function openLoft(){
       button(owned?'放好':'制作并摆放',()=>commit(false),true);
       check();return;
     }
-    ['家具','做客','换装'].forEach((n,j)=>packButton(tabs,n,()=>{page=j;redraw()},page===j));
+    ['家具','做客','换装',knocking()?'家事 •':'家事'].forEach((n,j)=>packButton(tabs,n,()=>{page=j;if(guest===3&&j===1)guest=-1;redraw()},page===j));
     if(!page){
       furnishings.forEach(([name,,,cost,,known],i)=>{
-        const v=purse[roomKey(i)];
+        const v=here(i);
         const b=button(name,()=>pick(i));
         const sub=document.createElement('small');
-        sub.textContent=v>1?'已摆':v?'收纳':known()?'制作':'图纸';
+        sub.textContent=v>1?'已摆':v?'收纳':purse[roomKey(i)]?(wing?'主屋':'花房'):known()?'制作':'图纸';
         b.append(sub);b.className=v>1?'made':!v&&!known()?'sealed':'';
       });
-      tip.textContent='点家具试摆　·　图纸 '+furnishings.filter((a,i)=>purse[roomKey(i)]||a[5]()).length+' / 10　·　已摆 '+madeCount();
+      tip.textContent='点家具试摆　·　图纸 '+furnishings.filter((a,i)=>here(i)||purse[roomKey(i)]||a[5]()).length+' / 10　·　已摆 '+furnishings.filter((_,j)=>here(j)>1).length;
     }else if(page===1){
       petNames.forEach((name,i)=>button((purse.welcomes>>i&1?'✧ ':'')+name,()=>{
         if(seen(i))invite(i);
@@ -363,7 +390,7 @@ function openLoft(){
         homeWishes[guest][Number(satisfied(guest))]+(purse.welcomes>>guest&1?'　已留印':'');
       if(guest>=0&&satisfied(guest)){
         const [food,gift]=[['jam','truffle'],['pie','amber'],['grill','pearl']][guest];
-        if(!purse.chair0||purse.chair0===1)tip.textContent+='　摆好茶几就能待客。';
+        if(here(0)<2)tip.textContent+='　摆好茶几就能待客。';
         else if(purse.teaDay===townDay())tip.textContent+='　今天已招待过。';
         else{
           const ordinary=purse[food]-prime(food);
@@ -376,6 +403,37 @@ function openLoft(){
           b.disabled=ordinary<=0;b.className='treat';
         }
       }
+    }else if(page===3){
+      const placed=i=>here(i)>1;
+      function task(label,key,cost,msg){
+        if(purse[key]===day)return;
+        button(label,()=>{
+          if(purse[key]===day)return;
+          if(!exchange(cost,{[key]:day}))return tip.textContent='检查材料和背包空位';
+          ringBell(2);redraw();tip.textContent=msg;
+        }).className='chore';
+      }
+      button(purse.annex?(wing?'回主屋':'去花房'):'扩建花房 · 3 木 2 砂',()=>{
+        if(!purse.annex&&!exchange({wood:-3,sand:-2},{annex:1}))return tip.textContent='还缺材料 · '+needs({wood:3,sand:2});
+        wing=1-wing;guest=-1;page=0;redraw();
+      }).className='chore';
+      tip.textContent='烤炉烘焙 · 鱼缸取饵 · 花房盆栽育苗';
+      if(knocking()){
+        if(guest!==3)button(caller.title+'来敲门',()=>{guest=3;redraw()},true).className='chore';
+        else{
+          const grow=caller.bit===1,ideal=grow?placed(2):placed(6);
+          const amount=ideal?3:1;
+          const gift=items[caller.gift].name+' ×'+amount;
+          tip.textContent=caller.title+'说，'+(grow?ideal?'铃兰开了！带些种子再种一畦吧。':'我下次还想看铃兰。':ideal?'鱼缸养得真好，试试我的饵。':'下回摆个鱼缸吧。');
+          task('收下'+gift,'callDay',{[caller.gift]:amount},caller.title+'留下了'+gift);
+        }
+      }
+      if(placed(5)){
+        const n=placed(4)?2:1;
+        task((prime('wheat')&&prime('wheat')===purse.wheat?'★':'')+'1 麦烤面包 ×'+n,'bakeDay',{wheat:-1,loaf:n},'面包出炉 ×'+n+(n===2?' · 书柜食谱加成':' · 配书柜能多烤一份'));
+      }
+      if(placed(6))task('鱼缸取饵 ×2','tankDay',{bait:2},'麦香饵已放入背包');
+      if(wing&&placed(2))task((prime('berry')&&prime('berry')===purse.berry?'★':'')+'育种 · 1 果换 3 种','potDay',{berry:-1,seed:3},'新苗可在田畦播种');
     }else{
       fabrics.forEach(([name],i)=>button(name,()=>{
         if(i&&!(purse.welcomes>>(i-1)&1)){tip.textContent='完成'+petNames[i-1]+'的心愿后解锁';return}
@@ -402,7 +460,7 @@ function openLoft(){
     const p=ground(e);
     if(selected<0){
       const i=furnishings.findIndex((_,j)=>{
-        const n=purse[roomKey(j)];if(n<2)return false;
+        const n=here(j);if(n<2)return false;
         const q=poseOf(n),[w,d]=furnitureSize(j,q);
         return abs(p.x-q.x)<w/2+.1&&abs(p.z-q.z)<d/2+.1;
       });
@@ -421,37 +479,67 @@ function openLoft(){
   panel.onpointerup=panel.onlostpointercapture=panel.onpointercancel=e=>{if(held?.id===e.pointerId)held=null};
   function visitor(dt){
     for(const a of guests)if(a)a.hide();
+    for(const a of house.people||[])if(a)a.mesh.visible=a.contact.visible=false;
     house.mat.visible=guest>=0;
     if(guest<0)return;
-    const t=house.time,x=2.54,z=1.81;
+    const t=house.time;
+    if(guest===3){
+      house.mat.visible=false;
+      const a=(house.people??=[])[caller.bit]??=makeTraveller(stage,()=>.1,caller.bit,false,false,true);
+      a.mesh.visible=true;
+      a.pose({...caller,x:2.54,y:.12,z:1.81,time:t,face:-2.17,motion:0,work:0,wave:.41+.4*sin(t*3)},dt);
+      return;
+    }
+    // Stop ground visitors short of the first occupied footprint on the way to their favourite piece.
+    const goal=here([2,1,3][guest]),bird=guest===2;
+    let x=2.54,z=1.81,flight=0,face=-2.5;
+    if(goal>1&&selected<0){
+      const target=poseOf(goal),dx=target.x-x,dz=target.z-z;
+      const distance=max(.01,hypot(dx,dz)),ux=dx/distance,uz=dz/distance;
+      let reach=distance;
+      if(!bird)for(let i=0;i<furnishings.length;i++){
+        const n=here(i);if(n<2)continue;
+        const q=poseOf(n),[w,d]=furnitureSize(i,q);
+        const tx=(q.x-x)/(ux||1e-6),tz=(q.z-z)/(uz||1e-6);
+        const rx=(w*.5+.57)/abs(ux||1e-6),rz=(d*.5+.57)/abs(uz||1e-6);
+        const start=max(0,tx-rx,tz-rz);
+        if(start<=min(tx+rx,tz+rz))reach=min(reach,start);
+      }
+      const cycle=t%14,u=clamp((cycle<7?cycle:14-cycle)/4,0,1);
+      const step=u*u*(3-2*u);
+      x+=ux*reach*step;z+=uz*reach*step;
+      face=Math.atan2(ux,-uz)+(cycle>8&&cycle<13.9?PI:0);
+      if(bird)flight=min(1,step*5)*1.65;
+    }
+    house.mat.position.set(x,.11,z);
     if(guest===0){
       const a=guests[0]??=makeDeer(stage,plot.x,plot.z,.76,-2.56,false,397);
-      a.partner=true;a.signal=1;
+      a.partner=true;a.signal=1+Number(t%14>8);
       a.update({x:plot.x+1,z:plot.z+2,y:bed(plot.x,plot.z),time:t},dt);
-      a.mesh.position.set(x,.136,z);
+      a.mesh.position.set(x,.136,z);a.mesh.rotation.y=-face;
     }else{
-      const bird=guest===2,j=guest+(rareCoat(guest)?2:0);
+      const j=guest+(rareCoat(guest)?2:0);
       const a=guests[j]??=littleRig(guest,rareCoat(guest),stage);
       a.mesh.visible=true;a.mesh.scale.setScalar(1.4);
       const leap=max(0,sin(t*3.1))**6;
-      Object.assign(a,{x,z,y:bird?1.22+.12*sin(t*4):.48+.18*leap,face:-2.5+.17*sin(t*2)});
+      Object.assign(a,{x,z,y:bird?1.22+flight+.12*sin(t*4):.48+.18*leap,face:face+.17*sin(t*2)});
       a.pose(t,bird?0:leap,0,true);
     }
   }
   function room(dt){
     house.time+=dt;
-    const theme=purse.lining;
-    shells[theme]??=pineRoom(stage,theme);
+    const theme=wing?4:purse.lining;
+    shells[theme]??=pineRoom(stage,wing?2:theme,wing);
     shells.forEach((m,i)=>m.visible=i===theme);
     borders.forEach(m=>m.visible=false);
     for(let i=0;i<furnishings.length;i++){
-      const v=purse[roomKey(i)],focus=selected===i;
+      const v=here(i),focus=selected===i;
       if(!focus&&v<2){if(pieces[i])pieces[i].visible=false;continue}
       const m=pieces[i]??=buildFurnishing(stage,i);
       const p=focus?trial:poseOf(v);
       m.visible=true;m.position.set(p.x,0,p.z);m.rotation.y=p.r*PI/2;
       if(focus){
-        const marker=borders[Number(!!bump(i,p))],[w,d]=furnitureSize(i,p);
+        const marker=borders[Number(!!blocked(i,p))],[w,d]=furnitureSize(i,p);
         marker.visible=true;marker.position.copy(m.position);marker.scale.set(w,1,d);
       }
     }
@@ -467,6 +555,11 @@ function openLoft(){
   }
   function cancelEdit(){
     if(selected>=0){selected=-1;redraw()}else leave();
+  }
+  if(knocking())ringBell(1);
+  if(purse.welcomes){
+    const friends=petNames.map((_,i)=>i).filter(i=>seen(i)&&satisfied(i));
+    if(friends.length)guest=friends[day%friends.length];
   }
   redraw();
   return {id:villageHome,room,lens,hud(){return ''},cancelEdit,

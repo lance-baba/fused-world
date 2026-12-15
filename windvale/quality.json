@@ -1,13 +1,13 @@
 {
-  "version": "0.1.54",
+  "version": "0.1.55",
   "standard": 1,
   "reference": {
-    "version": "0.1.53",
-    "sha256": "06aad6cc9d09570441a1a2fdf8192d5de708d17f2f8329c4a9cf805b9937ee53",
+    "version": "0.1.54",
+    "sha256": "76689543bdc9ccc522fa3dd44acb86345da125cbd39c32f4186e3f90cb905d84",
     "mae": 2,
     "rms": 8,
-    "source": "b8db9e57bcbbd592e360a0b4a38d45798b327c5309aa1bf51fa2fac5bf1945ec",
-    "commit": "8373eabcf1d88d10e21ace668f401f26ad1cd6e9"
+    "source": "1de4219f75afee25f25c99f095a5cd7f6414c19042f9b0e63035bae5d5f9d3e7",
+    "commit": "505c7e7103fab9c57bcc529f2b413fb37a6f0100"
   },
   "budget": {
     "vaultCalls": 18,
@@ -335,37 +335,22 @@
     ]
   ],
   "release": {
-    "title": "松窗小筑",
+    "title": "花庭来信",
     "entry": "play=31",
     "cards": [
       {
         "id": "cottage",
         "files": [
-          "homestead.js",
-          "garden.js",
           "cottage.js",
-          "partners.js",
-          "adventure.js",
+          "garden.js",
           "shell.html"
         ],
-        "source": "木屋、原有动物骨架与旅人材质",
-        "site": "庭院木屋、室内陈设与伙伴来访",
-        "contact": "点选和拖动，脚印校验边界，按布置回应来客",
-        "response": "图纸、伙伴、客簿、房间与镜头恢复",
-        "cost": "进屋才建场景，缓存复用，室内暂停室外绘制，词典无损往返",
-        "proof": "home-checks.py 实景、读档、冲突与触控，双后端十章和画面回归"
-      },
-      {
-        "id": "wharf",
-        "files": [
-          "restoration.js"
-        ],
-        "source": "溪口鱼道与风门重建",
-        "site": "已通风的溪口西侧",
-        "contact": "到场选建或切换，保留原风路",
-        "response": "两种村景与实用收益",
-        "cost": "合批、离场隐藏",
-        "proof": "home-checks.py 分支、领用与存档"
+        "source": "松窗小筑、村民和小院",
+        "site": "庭院、主屋与花房",
+        "contact": "拖动摆设、跨屋收纳、日常使用和迎客",
+        "response": "分室持久化，主动上门与回礼",
+        "cost": "复用室内镜头和人物，只绘制所在房间",
+        "proof": "home-checks.py 双端、触控和存档"
       }
     ],
     "views": [
@@ -581,7 +566,7 @@
       ],
       [
         "风铃小屋",
-        "搭好木屋后进屋。按图纸制作，在地板上拖动、旋转和收纳家具。邀请已熟识的伙伴来家里做客。"
+        "搭好木屋，安放庭院摆设后拖动规划。进屋打开家事，扩建花房、使用家具、接待来客。"
       ],
       [
         "森林伙伴",
@@ -605,6 +590,9 @@
       ]
     ],
     "economy": {
+      "garden": "规划庭院 · 留出小路",
+      "annex": "花房 · 第二间屋",
+      "visit": "清梨来访",
       "empty": "初次进屋 · 松木地板",
       "plans": "图纸 · 家具工坊",
       "move": "摆放 · 避开重叠",

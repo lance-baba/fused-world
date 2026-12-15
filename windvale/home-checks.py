@@ -70,6 +70,38 @@ def play(browser,url,gl):
             a,b=pt(x+(u-x)*i/5,z+(v-z)*i/5)
             cdp.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',touchPoints=[dict(x=a,y=b)]))
         cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]));frame()
+    load(dict(islandSeed=2346,cabin=1,wood=11,sand=6,berry=3,wheat=1,tables=1,harvests=1,lamp0=4))
+    field(-13,23);chapter('风铃小屋');pick('布置庭院');pick('自由规划')
+    board=d.locator('#yardPlan')
+    board.scroll_into_view_if_needed()
+    box=board.bounding_box()
+    def path(x,z):return dict(x=box['x']+x*box['width'],y=box['y']+z*box['height'])
+    d.touchscreen.tap(*path(.5,.4).values());assert button('靠近小屋').is_disabled()
+    for i in range(6):
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',touchPoints=[path(.1,.2+i*.06)]))
+    cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+    snap('garden');pick('确认位置');button('自由规划').wait_for(timeout=5000)
+    assert stock()['yardPin0']==825
+    enter()
+    for k in ['松木茶几','铃兰盆栽','麦穗烤炉','海风书柜']:
+        key(k);key('制作并摆放')
+    key('家事');key('清梨');snap('visit');key('收下');key('烤面包')
+    assert stock()['loaf']==2 and stock()['seed']==3
+    key('家具');key('铃兰盆栽');key('收起');key('家事');key('扩建花房')
+    assert stock()['annex']==1
+    key('松木茶几');assert '先去主屋' in d.locator('#loft p').inner_text()
+    key('铃兰盆栽');floor(0,.35);key('放好')
+    key('云绒榻');key('制作并摆放')
+    key('蜜灯');key('制作并摆放');snap('annex')
+    key('家事');key('育种')
+    assert stock()['seed']==6 and stock()['chair2']>20001
+    key('出屋');d.reload();ready();enter()
+    assert stock()['chair2']>20001 and stock()['yardPin0']==825,stock()['yardPin0']
+    key('家事');assert not d.locator('#loft button',has_text='烤面包').count()
+    key('去花房');key('铃兰盆栽');key('收起');key('家事');key('回主屋')
+    key('铃兰盆栽');key('放好');assert 1<stock()['chair2']<16062
+    key('出屋')
+    print('PASS garden planning, second room, caller, baking, nursery and moving',flush=True)
     load(dict(islandSeed=2346,cabin=1,seat=2,lamp3=12,crop=61))
     enter();key('风铃琴');assert '来客印' in d.locator('#loft p').inner_text()
     key('松木茶几');key('制作并摆放')
