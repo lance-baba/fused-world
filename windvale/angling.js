@@ -115,7 +115,14 @@ function angleFish(site,lure,bank){
   rod.visible=true;
   const heading=s.face,cs=cos(heading),sn=sin(heading);rod.rotation.y=-heading;
   let phase=0,t=0,power=0,fish,weight,delay,tension,left,rest=0,outcome='';
-  const training=guildRank(1);
+  const training=guildRank(1),scout=joined(2),guardLine=onDuty(2);
+  const veteran=heart(2)>=4;
+  let saved=false;
+  function snapLine(text){
+    if(!guardLine||saved)return end(text);
+    saved=true;tension=veteran?.33:.52;hold=0;rest=.24;
+    message('蓝哨压住了线 · 先放线');sound.cue('splash');
+  }
   const tip=new V(),vec=new V(),up=new V(0,1,0),hand=new V(s.x+.34*cs+.34*sn,s.y+1.078,s.z+.34*sn-.34*cs);
   let hold=0,pull=0,lean=0,dart=0,landed=false;
   const strip=el('bite');
@@ -135,7 +142,7 @@ function angleFish(site,lure,bank){
     const surge=beat===2,tired=beat===3;
     tension+=(purse.rig===2?.18:.215)-.07*control+(surge?.102:tired?-.066:0)-(training===2?.028:0);rest=.14;
     if(control>.48)outplay++;
-    if(tension>=1)return end('绷断了线');
+    if(tension>=1)return snapLine('绷断了线');
     left-=(.16+.072*control)*(surge?.51:tired?1.43:1)/(1+weight/8500);
     if(left>0)return;
     const key=fish[0],record='max'+key,first=!purse[record];
@@ -143,12 +150,21 @@ function angleFish(site,lure,bank){
     const extra={[record]:max(weight,purse[record])};
     if(starred)Object.assign(extra,{['q_'+key]:prime(key)+1,trophies:purse.trophies+1,
       expertFish:purse.expertFish|1<<catches.indexOf(fish)});
-    if(!exchange({[key]:1},extra))return end('满包 · 已放流');
-    landed=true;ringBell(starred?3:2);end((starred?'★ 精选 · ':first?'新鱼 · ':'')+fish[1]+' '+weight+' 克');
+    const delta={[key]:1},before=heart(2);
+    if(scout){
+      extra.birdCatch=purse.birdCatch|1<<catches.indexOf(fish);
+      if(starred){
+        extra.birdStar=1;
+        if(joined(1)&&packLoad()+2<=packLimit())delta.catchBox=1;
+      }
+    }
+    if(!exchange(delta,extra))return end('满包 · 已放流');
+    landed=true;ringBell(starred?3:2);end((starred?'★ 精选 · ':first?'新鱼 · ':'')+fish[1]+' '+weight+' 克'+(delta.catchBox?' · 鱼干 +1':'')+closer(2,before));
   }
   function change(n){phase=n;t=0}
   function end(msg){hold=0;change(5);outcome=msg;message(msg);bob.visible=line.visible=wake.visible=false}
   return {id:fishing,stationary:true,timed:true,get phase(){return phase},get tension(){return tension},
+    get swoop(){return scout&&!guardLine&&phase===2&&t>delay-.49},
     lean(x){lean=clamp(x,-1,1)},
     alt(){
       if(phase<=1||phase===5&&!landed){
@@ -162,8 +178,14 @@ function angleFish(site,lure,bank){
       if(!landed||!purse[fish[0]]||starred&&!prime(fish[0])||!starred&&purse[fish[0]]<=prime(fish[0]))return;
       return ['放流 · '+fish[1],()=>{
         if(!landed||starred&&!prime(fish[0])||!starred&&purse[fish[0]]<=prime(fish[0]))return;
-        if(!exchange({[fish[0]]:-1},{['q_'+fish[0]]:prime(fish[0])-Number(starred),released:purse.released|1<<catches.indexOf(fish)}))return;
-        landed=false;end('游回了水中');sound.cue('splash');
+        const bit=1<<catches.indexOf(fish),extra={['q_'+fish[0]]:prime(fish[0])-Number(starred),released:purse.released|bit};
+        const delta={[fish[0]]:-1},before=heart(2);
+        if(scout){
+          extra.birdFree=purse.birdFree|bit;
+          if(purse.along)delta.bait=1;
+        }
+        if(!exchange(delta,extra))return;
+        landed=false;end((delta.bait?'游回水中 · 麦香饵 +1':'游回了水中')+closer(2,before));sound.cue('splash');
       }];
     },
     reel(down){hold=down&&phase===4?.01:0},
@@ -171,7 +193,7 @@ function angleFish(site,lure,bank){
     act(){
       if(phase===0||phase===5){
         if(packLoad()>=packLimit())return message('请先腾出一个空位');
-        landed=starred=accurate=fast=false;outplay=lean=0;notice=0;change(1);
+        saved=landed=starred=accurate=fast=false;outplay=lean=0;notice=0;change(1);
       }else if(phase===1){
         const bait=!fruit&&lure&&purse.bait;accurate=abs(power-spot())<=radius();
         const r=sequence(203+purse.casts*179);
@@ -184,7 +206,7 @@ function angleFish(site,lure,bank){
           bait&&power>.88&&(accurate||r()<.35)?5:!deep?0:rain?4:dusk?3:1+site;
         profile=runsByFish[pick];fish=catches[pick];weight=Math.round(mix(fish[3],fish[4],accurate?.38+.62*r():r()));
         turn=weight*.013;
-        delay=(1.25+r()*2.7)*(reward?.75:1)*(purse.works&2?.8:1);
+        delay=(1.25+r()*2.7)*(reward?.75:1)*(purse.works&2?.8:1)*(scout&&!guardLine?veteran?.6:.75:1);
         fruit=false;change(2);sound.cue('splash');
       }else if(phase===2)end('提竿太早');
       else if(phase===3){
@@ -207,11 +229,11 @@ function angleFish(site,lure,bank){
         if(beat===2){
           tension+=dt*(.34+.09*(weight/9800)-.11*oppose());
           left=min(1,left+.096*dt);
-          if(tension>=1)return end('冲刺断线 · 放线卸力');
+          if(tension>=1)return snapLine('冲刺断线 · 放线卸力');
         }
         tension-=dt*(.29+.15*sin(t*5)+weight/62000+(bank?.08*sin(t*8+fish[2]):0));
         if(tension<=0)return end('鱼脱钩了');
-        if(hold&&(hold+=dt)>.21&&rest<=0){shorten();hold=.01}
+        if(hold&&(hold+=dt)>.21&&rest<=0){shorten();if(hold)hold=.01}
       }
     },
     draw(dt){
@@ -255,7 +277,7 @@ function angleFish(site,lure,bank){
     },
     hud(){
       label('jumpLabel','收竿');
-      label('goal',[['湖畔垂钓','海岸垂钓','溪流垂钓'][bank?.kind||0]+(fruit?' · 红果':lure&&purse.bait?' · 麦香饵':''), '抛竿力度','等浮漂下沉','咬钩了！',(dart>0?'←':'→')+(oppose()>.35?' 卸力 ':' 控竿 ')+'余 '+Math.ceil(100*(left||0))+'%',outcome][phase]);
+      label('goal',[['湖畔垂钓','海岸垂钓','溪流垂钓'][bank?.kind||0]+(fruit?' · 红果':lure&&purse.bait?' · 麦香饵':''), '抛竿力度',scout?guardLine?'蓝哨 · 护线':'蓝哨 · 探水':'等浮漂下沉','咬钩了！',(dart>0?'←':'→')+(oppose()>.35?' 卸力 ':' 控竿 ')+'余 '+Math.ceil(100*(left||0))+'%',outcome][phase]);
       strip.hidden=false;
       const msg=phase<2?(fruit?'果香钩':deepLane?'深槽':'浅滩')+' · 瞄准绿区 '+Math.round(100*spot())+'%':
         phase<4?(accurate?'命中 · ':'')+(phase===2?'等沉漂':'现在提竿'):

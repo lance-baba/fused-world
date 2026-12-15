@@ -458,6 +458,7 @@ function nearbySubjects(){
   for(const g of world.warrens)if(g.mesh.visible)for(const a of g.rabbits)add(a,1.09,1.06,.129,.28);
   if(fawnRig?.mesh.visible)add(fawnRig,2.74,2.42,1.01,.071);
   if(pal?.mesh.visible)add(pal,2.74,2.42,1.01,.071);
+  for(const f of friends)if(f?.mesh.visible)add(f,1.24,f.i===2?1.64:1.06,.11,.16);
   for(const a of world.deer)if(a.mesh.visible)add(a,2.74,2.42,1.01,.071);
   if(world.ducks.mesh.visible)for(const a of world.ducks.family)add(a,.94,1.34,.21,.16);
   for(const a of world.gulls.birds)add(a,1.41,2.91,0,.044);
@@ -790,7 +791,7 @@ async function start(){
   el('load').hidden=true;
   const page=Number(args.get('play'))-27;
   if(chapters[page])showBook(page);
-  if(args.has('inspect'))window.wv={get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  if(args.has('inspect'))window.wv={journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){notice-=seconds;for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();clock.wake(last);clock.submitted(renderer.device?.queue);requestAnimationFrame(loop)}
@@ -934,7 +935,7 @@ function controls(args){
   el('rest').onclick=restHere;
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onpointerdown=e=>{
-    tapPal=!look.size&&e.button===0&&purse.along&&!trip&&!photo?e:null;
+    tapPal=!look.size&&e.button===0&&!trip&&!photo?e:null;
     canvas.setPointerCapture(e.pointerId);look.set(e.pointerId,e);
   };
   canvas.onpointermove=e=>{
@@ -960,12 +961,20 @@ function controls(args){
   canvas.onpointerup=e=>{
     look.delete(e.pointerId);
     const down=tapPal;tapPal=null;
-    if(!down||down.pointerId!==e.pointerId||e.timeStamp-down.timeStamp>450||paused||photo||trip||!purse.along||
-      !pal?.mesh.visible||distanceTo(pal)>5||s.air||s.swimming||hypot(e.clientX-down.clientX,e.clientY-down.clientY)>7)return;
-    const b=canvas.getBoundingClientRect(),p=pal.mesh.position.clone();
-    p.y+=.56;p.project(camera);
-    if(abs(p.z)<1&&hypot(e.clientX-b.left-(1+p.x)*b.width/2,e.clientY-b.top-(1-p.y)*b.height/2)<clamp(b.height*.054,26,56))
-      showBook(friendship);
+    if(!down||down.pointerId!==e.pointerId||e.timeStamp-down.timeStamp>450||paused||photo||trip||
+      s.air||s.swimming||hypot(e.clientX-down.clientX,e.clientY-down.clientY)>7)return;
+    const b=canvas.getBoundingClientRect();
+    let best=clamp(b.height*.054,26,56),pick=-1;
+    for(const i of [0,1,2]){
+      if(!joined(i)&&(!i||!hereAt(dens[i])||heart(i)))continue;
+      const f=i?friends[i]:pal;
+      if(!f?.mesh.visible||distanceTo(f)>5)continue;
+      const p=f.mesh.position.clone();
+      p.y+=i?.11:.56;p.project(camera);
+      const d=hypot(e.clientX-b.left-(1+p.x)*b.width/2,e.clientY-b.top-(1-p.y)*b.height/2);
+      if(abs(p.z)<1&&d<best){pick=i;best=d}
+    }
+    if(pick>=0)seePet(pick);
   };
   canvas.onwheel=e=>{if(photo)magnify(exp(e.deltaY*.0017));else zoom=clamp(zoom+e.deltaY*.006,3,11);e.preventDefault()};
   const hudRoot=el('hud'),scroll=el('sheetBody');
@@ -1213,6 +1222,8 @@ function controls(args){
     close();resize();view();
   }
   function showNext(){
+    const current=photo.subject?.a;
+    if(current&&friends.includes(current))return label('subject',current.title+'　换焦 ›');
     label('subject','对焦 · '+(photo.targets[photo.next]?.a.title??'旅人'));
   }
   el('subject').onclick=()=>{

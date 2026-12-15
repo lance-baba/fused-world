@@ -3,7 +3,9 @@ item('truffle','松露',13);
 let pal,footprint=null;
 const petMeadow={x:-7,z:53};
 const petHome={x:plot.x+2,z:plot.z+3.4};
-const friendship=chapter('森林伙伴','幼鹿 · 觅食',()=>{
+const friendship=chapter('森林伙伴','小杏 · 栗团 · 蓝哨',()=>{
+  companionTabs();
+  if(petPage)return petRecord(petPage);
   const known=purse.bond>=3;
   const card=document.createElement('div');card.className='deerCard';
   card.innerHTML='<svg viewBox="0 0 80 72" aria-hidden="true"><path fill="#955033" d="M27 34Q4 32 2 9Q19 7 32 25M53 34Q76 32 78 9Q61 7 48 25"/><path fill="#d99350" d="M16 36Q16 11 40 11T64 36Q62 63 40 68Q18 63 16 36"/><path fill="#ffe4b1" d="M18 31Q34 35 37 48H43Q46 35 62 31Q65 58 40 68Q15 58 18 31"/><path fill="#302833" d="M33 50Q40 47 47 50Q40 64 33 50"/><g fill="#302833"><circle cx="26" cy="38" r="4"/><circle cx="54" cy="38" r="4"/></g><path stroke="#ffe5b4" stroke-width="4" d="M40 21v1m-7 4v1m14-1v1"/></svg><div>小杏　'+ '♥'.repeat(purse.bond)+'♡'.repeat(5-purse.bond)+'<small>'+(known?(purse.along?'同行中':'在小院')+' · 默契 '+purse.lessons+' 趟'+(purse.talent?' · '+talents[purse.talent-1].slice(0,2):''):'启程坡的幼鹿')+'</small></div>';
@@ -17,8 +19,8 @@ const friendship=chapter('森林伙伴','幼鹿 · 觅食',()=>{
         entry('默契训练 · 第 '+(purse.lessons+1)+' 趟',()=>travel(()=>followScent(true)),'on');
         entry('让小杏寻踪',()=>travel(followScent));
       }
-      note((purse.along?'正在同行':'正在小院等你')+'。每同行 '+(purse.bond===5?24:40)+' 米自动收好一份松露。水下与高空会暂时分开。');
-      entry(purse.along?'回小院等我':'一起出发',()=>trade({},'小杏听见了你的口哨',{along:1-purse.along}),purse.along?'':'on');
+      note((purse.along?'正在同行':'正在小院等你')+'。每同行 '+(purse.bond===5?24:40)/(joined(1)?2:1)+' 米自动收好一份松露。水下与高空会暂时分开。');
+      partyControl(0);
       if(purse.bond<5)entry('分享红果 · 亲密度 +1',()=>{
         if(!pal?.mesh.visible||distanceTo(pal)>4)return again('先靠近小杏');
         trade({berry:-1},'小杏蹭了蹭你的手',{bond:purse.bond+1});
@@ -61,9 +63,9 @@ function meetPal(local=false){
     },
     act(){
       if(!calm())return;
-      if(!exchange(purse.bond?{berry:-1}:{},{bond:purse.bond+1,along:+(purse.bond===2)}))return message('需要一颗红果');
+      if(!exchange(purse.bond?{berry:-1}:{},{bond:purse.bond+1,along:+(purse.bond===2&&!purse.escorts)}))return message('需要一颗红果');
       ringBell(1);
-      if(purse.along){stopTrip();message('小杏加入了旅途 · 轻点它互动')}
+      if(purse.bond>=3){stopTrip();message(purse.along?'小杏加入了旅途 · 轻点它互动':'小杏在小院等你')}
       else message(purse.bond===1?'小杏放松下来了':'它还想吃一颗');
     }
   };
@@ -77,7 +79,7 @@ events.push({
     if(d>=1){
       footprint.x=s.x;footprint.z=s.z;
       purse.sniff=min(40,purse.sniff+1);
-      if(purse.sniff>=(purse.bond===5?24:40))exchange({truffle:1},{sniff:0});
+      if(purse.sniff>=(purse.bond===5?24:40)/(joined(1)?2:1))exchange({truffle:1},{sniff:0});
     }
   },
   draw(dt){

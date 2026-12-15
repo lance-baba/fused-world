@@ -28,6 +28,7 @@ function loadPurse(reset){
     purse['q_box_'+k]=min(prime('box_'+k),purse['box_'+k]);
   }
   if(purse.bond<3)purse.along=0;
+  cleanParty();
   lightLedger();
   if(!purse.islandSeed&&sailRank())ensureIsland();
 }
@@ -133,7 +134,7 @@ function bookNav(id){
   packButton(tabs,'背包',()=>showBook(-2),id===-2);
   packButton(tabs,'旅记',()=>showBook(),id!==null&&id!==-2);
   if(trip)packButton(tabs,'当前活动',()=>showBook(trip.id),id===trip.id);
-  if(purse.bond>=3&&!trip)packButton(tabs,'小杏',()=>showBook(friendship),id===friendship);
+  if((purse.metPets||purse.bond>=3)&&!trip)packButton(tabs,purse.metPets?'伙伴':'小杏',()=>seePet(team()[0]??(purse.metPets?petPage:0)),id===friendship);
   packButton(tabs,'印记 '+lightCount,recordPage,id===-3);
 }
 function pageOf(id=-1,text=''){

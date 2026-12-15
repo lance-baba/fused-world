@@ -1,13 +1,13 @@
 {
-  "version": "0.1.50",
+  "version": "0.1.51",
   "standard": 1,
   "reference": {
-    "version": "0.1.49",
-    "sha256": "d5187d273537f8d36c748a5dd4342648a21eed306a83dd65dde93d24e0485dda",
+    "version": "0.1.50",
+    "sha256": "c78c446781459ee9007666f1f505d57209eef4d0cf0576b15f738d3d2226f11c",
     "mae": 2,
     "rms": 8,
-    "source": "6236316a71c9075e74bf9bf6892dfeeb5de1f1f63b8c70432735b421992043dc",
-    "commit": "15166394f6c3bbbd094c210d62f728761cb1f847"
+    "source": "87c0cdb112cc3946b4ae2f669cfdaf8a23544be353219e44471be3868858c099",
+    "commit": "5408ad02dddb7574931e8cb17a45e2ba57c25ce1"
   },
   "budget": {
     "vaultCalls": 18,
@@ -232,6 +232,12 @@
       "急跑惊退、结伴、能力触发、停留和重置"
     ],
     [
+      "partners.js",
+      "伙伴同行",
+      "棉尾兔与翠鸟的骨架、成长、专长和搭档",
+      "安静靠近、结伴、换岗、异色、跟随、双人协作、读档"
+    ],
+    [
       "hearth.js",
       "群岛生活",
       "农场食谱、天气委托与两位村民的关系",
@@ -323,36 +329,38 @@
     ]
   ],
   "release": {
-    "title": "岑舟的行囊",
+    "title": "伙伴同行",
     "entry": "start=1",
     "cards": [
       {
-        "id": "charter",
+        "id": "wild-friends",
         "files": [
-          "caravan.js",
-          "voyage.js",
-          "routes.js",
-          "guild.js",
-          "parcel.js"
+          "wildlife.js",
+          "partners.js",
+          "companion.js",
+          "adventure.js",
+          "voyage.js"
         ],
-        "source": "群岛商路、松帆商单和工坊",
-        "site": "行商页与工坊",
-        "contact": "查行程，到货栈挑选、买图、制作和交货",
-        "response": "旧商路与商单计声望，图纸永久生效，货样与联单按日结算",
-        "cost": "沿用现有字段、结算和分页，打开时计算报价",
-        "proof": "route-checks.py 读档、交易、工坊与联单"
+        "source": "斑鹿、棉尾兔和旅拍骨架",
+        "site": "村南草坡、青岚湖南岸、旅记与沿途",
+        "contact": "跑下启程坡、停步、投喂、轻触、组队、摄影与换色",
+        "response": "脚步、飞行、亲密度、记录与三组合作",
+        "cost": "各一套可见骨架，远处隐藏，形态缓存复用",
+        "proof": "partner-checks.py 身份、触控、旅拍、换队、旧档与九机位"
       },
       {
-        "id": "travelling-shop",
+        "id": "field-school",
         "files": [
-          "roam.js"
+          "roam.js",
+          "routes.js",
+          "angling.js"
         ],
-        "source": "旅人骨架与四地货栈",
-        "site": "当日停靠的货栈",
-        "contact": "走近招手，点行商或从货栈进入",
-        "response": "每日换站，跟踪同步，金帆后悬挂金旗",
-        "cost": "共用一名近距离行商，金旗与货箱合批",
-        "proof": "双后端到场、跨日、开场绘制和九机位"
+        "source": "路边资源、商路成交与鱼线张力",
+        "site": "野外、岸边与四地货栈",
+        "contact": "采集、交割、提竿与放流",
+        "response": "成功后更新手记，满包、缺货和重复交易不发奖励",
+        "cost": "随原有事件结算，找物只查近处",
+        "proof": "伙伴成长专项、双渲染十章与开场预算"
       }
     ],
     "views": [
@@ -572,7 +580,7 @@
       ],
       [
         "森林伙伴",
-        "跟着小杏找松露。在开阔处练默契，记住点头和竖耳，依序吹哨。专长三选一，用星盘的宝石强化。"
+        "和小杏练哨音，带栗团寻找物资、帮忙交货，让蓝哨探鱼或护线。两只伙伴都到三心时可一起出发。"
       ],
       [
         "群岛生活",
@@ -592,19 +600,22 @@
       ]
     ],
     "economy": {
-      "visitor": "晴岬 · 岑舟与货栈",
-      "wares": "行商 · 今日货样",
-      "plans": "工坊 · 商会图纸",
-      "seal": "双港联单 · 报酬二选一"
+      "hare": "栗团 · 草坡初见",
+      "bird": "蓝哨 · 湖岸相逢",
+      "team": "伙伴手记 · 共同足迹",
+      "duo": "同行 · 结伴出发",
+      "cast": "看漂 · 翠鸟探水"
     },
     "reviewed": {
-      "caravan.js": "521c17a10a772a07347e5b22a5fbead81ed7f9e944ac6f548d98269e7c14a775",
-      "guild.js": "271928df1d2a5912e4da5c5bb9379e1a63a808ffbf478c93417f66c544970ed7",
-      "parcel.js": "2db3eb1e5793ebae1f6bb7ce888f3139050413d4b4a6aa7051b9025f37f134eb",
-      "roam.js": "5f8e765eb1e1c56f0dccf4242a717038bd01433975417dd6977f98905069db0a",
-      "routes.js": "4758f729c96957c337b984aee905e25f06904220d8791d87645917ffc0178251",
-      "voyage.js": "a4f06a6dabbc98baca6f4cdd01b4b8cd158988ae853761090f5b140ffd2afeae"
+      "wildlife.js": "3c28b8d0b48bcaeb31182393b1bb42af31a701ca74baa9af4d8d1bf2714a7dee",
+      "adventure.js": "f49ccca53b850aac88008ce21bb18a6ba0c13424506fd2b8b81813bfaac2995f",
+      "angling.js": "4e34c1386ae713830269427e905af108a962c94ae857ad76b7de986dca4f2381",
+      "companion.js": "89282b39bfd29d7246f1296f78de717d8de692dcb36082b072495e6e61736597",
+      "partners.js": "f46076b79e9a7e1ad555dac5d767aa944f1f09b4f4379ba029f8bb5c97932dfb",
+      "roam.js": "3f11f0403bced51c32fec365dfc3c73ff9d4207d3d1eaba67425d6808e5fa257",
+      "routes.js": "e849691de799bbab3b5777ded9b7604dec17745a1269d308c699eb8a3d06fc09",
+      "voyage.js": "15666e59a5986e80c5ab450e3f3289e93b740bfc1cf4b6c1918062b3ecdbdf5a"
     },
-    "economyCheck": "route-checks.py"
+    "economyCheck": "partner-checks.py"
   }
 }

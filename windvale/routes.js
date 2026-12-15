@@ -48,8 +48,9 @@ function portQuote(i,j){
   if(source)base+=floor(random()*2);
   else base+=floor(random()*4)+(hot?6:1)+(boost?2:0);
   const stride=source?(kitReady(0)?3:2):(kitReady(1)?2:1);
-  const price=n=>source?base+floor((used+n)/stride):max(2,base-floor((used+n)/stride));
-  return {left:max(0,stock-used),index,hot,price,used};
+  const bonus=!source&&!used&&onDuty(1)?heart(1)>=4?5:3:0;
+  const price=n=>source?base+floor((used+n)/stride):max(2,base-floor((used+n)/stride))+(n?0:bonus);
+  return {left:max(0,stock-used),index,hot,price,used,bonus};
 }
 function portDeal(i,j,quote,n,barter=false){
   if(!hereAt(depots[j])||purse.marketDay!==townDay()||![1,3].includes(n))return;
@@ -68,13 +69,14 @@ function portDeal(i,j,quote,n,barter=false){
     const account=buy?'routeSpend':'routeSales';
     extra[account]=min(9999999,purse[account]+amount);
   }
+  if(!buy&&joined(1))extra.hareStops=purse.hareStops|1<<j;
   if(!buy)extra.routeMarks=purse.routeMarks|1<<q.index;
   const opened=!buy&&extra.routeMarks!==purse.routeMarks;
-  const former=sailRank();
+  const former=sailRank(),before=heart(1);
   if(!exchange(delta,extra))return again('请检查风币、货物和背包余量。');
   ringBell(buy?1:2);
   const receipt=barter?'换得':buy?'−'+amount+' 币 · 买入':'+'+amount+' 币 · 售出';
-  again(receipt+a.name+' ×'+n+(opened?' · 新商路':'')+promotion(former));
+  again(receipt+a.name+' ×'+n+(opened?' · 新商路':'')+(q.bonus?' · 含栗团运费 '+q.bonus:'')+closer(1,before)+promotion(former));
 }
 function portCounter(j){
   if(j<0)return note(trip?'结束活动后可到货栈交易。':'在行情中选一处货栈指路。走到彩旗木箱旁，就能买卖特产。');

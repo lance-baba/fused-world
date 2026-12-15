@@ -220,11 +220,11 @@ def publish(q, md, phone, stats):
         <p>实景取自桌面 Chromium 软件 WebGPU。双后端验证救助、打捞、拒绝交易、天气窗口、刻石顺序和读档。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     if r.get('economy'):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
-        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　经营与成长</small>
+        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　探索与陪伴</small>
         <nav><a href="{start}">从启程坡出发</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p>打开「旅记 → 松帆商会 → 群岛商路 → 行商」。开一条商路就能遇见岑舟。点指路，去彩旗下挑选货样。带着图纸和两地特产进工坊，把双港货印做出来。</p>
+        <p>在旅记里打开「森林伙伴」。点名字指路，停步后把红果分给栗团，把麦香饵分给蓝哨。和伙伴一起找物资、交货或钓鱼。双方都到三心就能结伴。</p>
         <section class="roam">{pictures}</section>
-        <p>实景取自桌面 Chromium 软件 WebGPU。使用备有材料和声望的测试存档。双后端复核四站巡行、限购、图纸制作、双港联单与旧档。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
+        <p>实景取自桌面 Chromium 软件 WebGPU。使用备有材料的相遇档与已培养的同行档。双端复查现场互动、共同足迹、换队与存档。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     manual=brand+f'<a href="{gallery}">本期实景</a></header>'
     toc=[]
     listing=False

@@ -51,11 +51,26 @@ function populate(){
 function pickPatch(a){
   if(purse.regrow[a.id]||distanceTo(a)>2.2||abs(s.y-a.y)>2.1)return;
   const fruit=a.kind==='berry'&&palGift(2),star=fruit&&charm(2);
-  const n=min(packLimit()-packLoad(),yieldSize()+(fruit?1:0));
+  const hare=joined(1),old=hare&&heart(1),bonus=hare&&!onDuty(1)?1:0;
+  const n=min(packLimit()-packLoad(),yieldSize()+(fruit?1:0)+bonus);
   if(!n)return message('背包已满 · 点背包寄售');
-  if(!exchange({[a.kind]:n},{...(star?{q_berry:prime('berry')+1}:{}),regrow:{...purse.regrow,[a.id]:a.kind==='sand'?120:75}}))return;
+  const extra={regrow:{...purse.regrow,[a.id]:a.kind==='sand'?120:75}};
+  if(star)extra.q_berry=prime('berry')+1;
+  let progress='';
+  if(hare){
+    const bit=1<<keysOfPatch.indexOf(a.kind);
+    extra.hareKinds=purse.hareKinds|bit;
+    if(!purse.hareSprint){
+      if(!trailKinds)trailTime=45;
+      trailKinds|=bit;
+      if(trailKinds===7)extra.hareSprint=1;
+      progress=trailKinds===7?' · 栗团三味齐了':' · 栗团 '+marks(trailKinds)+'/3 '+Math.ceil(trailTime)+' 秒';
+    }
+  }
+  if(!exchange({[a.kind]:n},extra))return;
+  if(hare)progress=closer(1,old)||progress;
   if(a.mesh)a.mesh.visible=false;
-  sound.cue('stone');message((star?'★ ':'')+items[a.kind].name+' ×'+n+'　·　'+packLoad()+'/'+packLimit());
+  sound.cue('stone');message((star?'★ ':'')+items[a.kind].name+' ×'+n+'　·　'+packLoad()+'/'+packLimit()+progress);
 }
 function fieldMarker(tag){
   const g=batch();
@@ -196,7 +211,7 @@ events.push({
 });
 function guideEntry(id){
   const dest=[walkFlags[0],patches.filter(a=>!purse.regrow[a.id]).sort((a,b)=>distanceTo(a)-distanceTo(b))[0],{x:-10,z:9},scrollSite,plot,purse.bond>=3?petHome:petMeadow,kitchen,windGate,ferry,seals[0]][id];
-  if(!dest||distanceTo(dest)<2)return;
+  if(id===friendship&&petPage||!dest||distanceTo(dest)<2)return;
   entry('沿途指引 · '+Math.round(distanceTo(dest))+' m',()=>{
     fieldTarget={...dest,title:chapters[id].title};backToWorld();hud();
   });
@@ -222,7 +237,7 @@ function approach(){
   if(nearAt(windGate,2.1))options.push([['架梁 · 2 木','点亮 · 1 砂 6 币','乘风过湖'][purse.spire],()=>siteTrip(true).act()]);
   if(pal?.mesh.visible&&distanceTo(pal)<2.6&&pal.mode!=='flee'&&!s.running){
     if(purse.bond<3)options.push([purse.bond?'喂小杏':'轻抚小杏',()=>meetPal(true).act()]);
-    else if(!purse.along)options.push(['小杏 · 同行',()=>{exchange({},{along:1});message('小杏跟上了')}]);
+    else if(!purse.along&&!purse.escorts)options.push(['小杏 · 同行',()=>{exchange({},{along:1});message('小杏跟上了')}]);
   }
   const {guest,meal}=serviceOrder();
   if(nearAt(guest,2.7)&&purse[meal])options.push(['交付'+items[meal].name,()=>delivery(true).act()]);
@@ -252,6 +267,7 @@ function approach(){
     if(purse.islandSeed&&atCaravan())options.unshift(['行商 · 岑舟',()=>showBook(-9)]);
     options.unshift([depot.title+'货栈',visitDepot]);
   }
+  wildAction(options);
   const counter=guildSites[floor((purse.guildOrder-1)/4)];
   const order=counter&&nearAt(counter,2.55)?signedGuild():null;
   if(order){
@@ -281,7 +297,8 @@ function fieldHud(){
       const a=fieldTarget.neighbour;
       fieldTarget.x=a.x;fieldTarget.z=a.z;
     }
-    if(distanceTo(fieldTarget)<2.1)fieldTarget=null;
+    if(fieldTarget.companion&&hereAt(fieldTarget))el('heading').hidden=true;
+    else if(!fieldTarget.companion&&distanceTo(fieldTarget)<2.1)fieldTarget=null;
     else pointTo(fieldTarget,fieldTarget.title);
   }
   if(s.glide&&!s.draft&&s.windBank>0){

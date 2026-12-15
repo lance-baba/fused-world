@@ -158,6 +158,8 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     let wish=alarm?escape:seek?Math.atan2(dest.x-x,z-dest.z):face;
     if(dam===deer&&!alarm)wish=away+PI;
     let target=alarm?4.96:seek?(follow?min(4.8,gap*.98):1.23):0;
+    const escort=deer.partner&&dam===s&&follow&&!alarm;
+    if(escort)target=min(10.6,(gap-1.1)*3.2+2.3*s.gait);
     deer.escape=escape;
     const turn=angle=>Math.atan2(sin(angle-face),cos(angle-face));
     if(target>0){
@@ -169,7 +171,7 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     }
     face+=clamp(turn(wish),-dt*5.8,dt*5.8);
     speed+=(target-speed)*(1-exp(-dt*6.1));
-    const step=min(.21,dt*speed),nx=x+sin(face)*step,nz=z-cos(face)*step;
+    const step=min(escort?.71:.21,dt*speed),nx=x+sin(face)*step,nz=z-cos(face)*step;
     if(step>.00001&&clear(nx,nz)){x=nx;z=nz;cycle+=step/(size*(speed>2?2.04:1.21))}
     deer.x=x;deer.z=z;deer.face=face;
     if(distance>17&&t-lastPose<.083)return;
