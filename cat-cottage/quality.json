@@ -1,35 +1,98 @@
 {
-  "version": "0.1.0",
-  "baseline": "d0b5a55",
-  "reference": "independent first build",
+  "version": "0.2.0",
+  "baseline": "db9cd2f",
+  "reference": "v0.1.0 · a0201e1 · evidence/home.webp, mobile.webp, pair.webp",
   "modules": [
+    [
+      "src/acting.ts",
+      "角色资料、动作与表情时间轴",
+      "表情通道、注视目标、节拍",
+      "姿态连续性与收势"
+    ],
+    [
+      "src/save.ts",
+      "跨站点存档迁移",
+      "v1 结构与合法图片",
+      "新旧档、异常输入与恢复"
+    ],
     ["src/game.ts", "规则与关系", "事件与持久进度", "npm test"],
+    [
+      "src/kitten.ts",
+      "幼猫与表情绑定",
+      "局部坐标、毛色和骨架",
+      "近景与姿态回归"
+    ],
     ["src/art.ts", "造型", "共享材质和关节", "三猫正面与夹爪"],
     ["src/room.ts", "舞台", "物件与猫的位置", "横竖屏双后端"],
     ["src/main.ts", "输入与相册", "动作时钟、照片、本地存档", "浏览器复测"]
   ],
   "release": {
-    "views": [["home", "窗边小屋", "主机位", [0, 4.9, 10, 0, 1, 0, 32, 0, 0]]],
+    "views": [
+      [
+        "home",
+        "主场景横屏",
+        "960 × 600",
+        [0, 4.8736, 10.03908, 0, 1, 0, 32, 0, 0]
+      ],
+      [
+        "mobile",
+        "主场景竖屏",
+        "393 × 852",
+        [0, 12.26027, 20.03869, 0, 1.17, 0, 32, 0, 0]
+      ],
+      [
+        "faces",
+        "表情手帐",
+        "384 × 384，动作进度 0.50",
+        [0, 3.2134, 6.31472, 0, 1.79, 0, 32, 0, 0]
+      ],
+      [
+        "actions",
+        "动作关键帧",
+        "384 × 384，动作进度 0.53",
+        [0, 6.2724, 9.38272, 0, 1.17, 0, 32, 0, 0]
+      ]
+    ],
     "cards": [
       {
-        "id": "sunroom",
-        "files": ["art.ts", "room.ts"],
+        "id": "plush-kittens",
+        "files": ["art.ts", "kitten.ts", "room.ts", "acting.ts"],
         "source": "原创几何与纹样，Three.js MIT，参考 src/wildlife.js 的接地与分层方式",
         "site": "独立 docs/cat-cottage，Y 向上，窗前地毯",
         "contact": "脚掌贴地，玩具按身位定位",
-        "response": "耳、眼、尾与行动同步",
-        "cost": "复用几何材质、接地贴片",
-        "proof": "check.py，核对窗前固定机位"
+        "response": "观察、预备、出爪、转念与收势。每只猫的眼睛、耳朵与尾巴独立。",
+        "cost": "横屏从 183 次绘制、148949 个三角形变为 135 次绘制、171655 个三角形。使用同关节合批控制提交次数，保留曲面脸、耳朵和爪垫。初始模型预算为 150 次绘制、180000 个三角形。",
+        "proof": "test.mjs、check.py、poses.py、evidence/expressions.webp、evidence/actions.webp、evidence/lick.mp4"
       },
       {
-        "id": "catbook",
-        "files": ["game.ts", "main.ts", "index.html", "style.css"],
+        "id": "faces",
+        "files": ["game.ts", "main.ts", "index.html", "style.css", "save.ts"],
         "source": "原创玩法与界面",
         "site": "独立入口与存档",
         "contact": "鼠标与触控，演出互斥",
-        "response": "同一羽毛、三种反应，离线手记",
+        "response": "头顶、鼻尖、脸颊各有反应。已发现的表情可从猫册翻看。",
         "cost": "照片按需保存",
+        "proof": "check.py full、evidence/portrait.webp、evidence/faces.webp"
+      },
+      {
+        "id": "migration",
+        "files": ["save.ts", "game.ts", "main.ts"],
+        "source": "沿用 v0.1.0 本地 JSON 与 IndexedDB",
+        "site": "设置入口",
+        "contact": "系统选取本地文件，预览后明确确认",
+        "response": "坏档拒绝、取消保留，导入前可下载当前档",
+        "cost": "限制文件体积与图片数量",
         "proof": "test.mjs 与 check.py"
+      },
+      {
+        "id": "feather",
+        "files": ["game.ts", "room.ts", "main.ts"],
+        "source": "原羽毛模型，追加拖动与视线",
+        "site": "主场景地毯和相机前的竖直平面",
+        "contact": "按下捕获指针，在玩具平面上投影。上下拖动时注视，松手后动作接管。",
+        "response": "点按或高抛按猫选择动作，贴地时伸爪按住。取消捕获放回原位。",
+        "cost": "沿用单个羽毛和相机射线，手势期间按输入更新",
+        "proof": "test.mjs、check.py full webgl2"
       }
     ]
   }

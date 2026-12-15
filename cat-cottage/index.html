@@ -109,6 +109,20 @@
       </header>
       <div id="tip" role="status"></div>
       <nav></nav>
+      <div id="react" hidden>
+        <button data-do="wide" id="wide" aria-label="回小屋">‹ 回小屋</button>
+        <button data-do="faces" id="showFaces" aria-label="表情手帐">
+          <span id="faceCount"></span>
+        </button>
+        <div class="petbar">
+          <div id="actions"></div>
+          <button
+            data-do="photo"
+            id="closePhoto"
+            aria-label="近景拍照"
+          ></button>
+        </div>
+      </div>
     </div>
     <div id="finder" hidden>
       <button id="back">退出</button

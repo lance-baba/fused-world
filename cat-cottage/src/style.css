@@ -422,3 +422,128 @@ nav button:nth-child(2) {
     bottom: calc(8vh + 90px);
   }
 }
+#wide,
+#showFaces,
+.petbar {
+  position: absolute;
+  box-shadow: var(--shadow);
+  border: 2px solid #fffef8;
+  background: #fff9e8;
+  border-radius: 32px;
+}
+#wide,
+#showFaces {
+  top: calc(max(env(safe-area-inset-top), 24px) + 87px);
+  font-size: 15px;
+}
+#wide {
+  left: max(3vw, 20px);
+}
+#showFaces {
+  right: max(3vw, 20px);
+  padding: 4px 13px;
+}
+#showFaces svg {
+  height: 29px;
+  width: 29px;
+  margin-right: 6px;
+}
+.petbar {
+  display: flex;
+  align-items: center;
+  bottom: calc(var(--safe) + 2vh);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px;
+  gap: 4px;
+}
+.petbar button {
+  padding: 8px 15px;
+  white-space: nowrap;
+  min-height: 46px;
+}
+#actions {
+  display: flex;
+  gap: 4px;
+}
+#actions button {
+  background: #ffe9be;
+}
+#actions button.known {
+  background: #ffceb4;
+}
+#actions button.known::before {
+  content: "♥ ";
+  color: #df624b;
+}
+#closePhoto svg {
+  width: 33px;
+  height: 33px;
+}
+body[data-view="portrait"] #tip {
+  bottom: calc(var(--safe) + 3vh + 74px);
+}
+#cat div {
+  max-width: 6em;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.stickers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.stickers button {
+  padding: 6px;
+  font-size: 13px;
+}
+.stickers img {
+  aspect-ratio: 1;
+  object-fit: cover;
+  margin-bottom: 5px;
+  width: 100%;
+}
+.stickers svg {
+  width: 100%;
+  height: auto;
+  opacity: 0.5;
+}
+dialog h3 {
+  margin: 10px 0 5px;
+}
+@media (max-width: 660px), (max-height: 560px) {
+  #wide,
+  #showFaces {
+    top: calc(max(env(safe-area-inset-top), 12px) + 66px);
+    padding: 4px 10px;
+    font-size: 14px;
+  }
+  #wide {
+    left: 12px;
+  }
+  #showFaces {
+    right: 12px;
+  }
+  #cat div {
+    max-width: 16vw;
+  }
+  .petbar button {
+    font-size: 14px;
+    padding: 6px 2.1vw;
+  }
+  #closePhoto {
+    padding: 4px;
+  }
+  .petbar {
+    padding: 4px;
+  }
+}
+@media (max-height: 500px) {
+  .petbar {
+    bottom: 7px;
+  }
+  body[data-view="portrait"] #tip {
+    bottom: 71px;
+  }
+}

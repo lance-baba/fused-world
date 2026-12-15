@@ -1,8 +1,13 @@
 import "./style.css";
+import { duration, profiles, touches } from "./acting";
+import { readState, parseBackup, fileLimit } from "./save";
+import { version } from "../package.json";
+
 import { WebGPURenderer } from "three/webgpu";
 import { stage } from "./room";
 import {
   fresh,
+  releaseToy,
   plan,
   finish,
   returnHome,
@@ -40,7 +45,7 @@ async function restore() {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
-  if (old?.version === 1) s = { ...s, ...old };
+  if (old !== undefined) s = readState(old);
   returnHome(s, Date.now());
 }
 function save() {
@@ -48,9 +53,15 @@ function save() {
   s.last = Math.max(s.last, Date.now());
   const tx = db.transaction("home", "readwrite");
   tx.onabort = () => {
-    if (s.shots.length || Object.keys(s.photos).length) {
+    if (
+      s.shots.length ||
+      Object.keys(s.photos).length ||
+      Object.keys(s.portraits).length
+    ) {
       const retry = db!.transaction("home", "readwrite");
-      retry.objectStore("home").put({ ...s, photos: {}, shots: [] }, "v1");
+      retry
+        .objectStore("home")
+        .put({ ...s, photos: {}, portraits: {}, shots: [] }, "v1");
       retry.oncomplete = () => say("空间不足，仅保存了猫册进度");
       retry.onabort = () => say("存档写入失败，请导出备份");
     } else say("存档写入失败，请导出备份");
@@ -66,6 +77,42 @@ function backup() {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
+let pending: State | undefined;
+function pickBackup() {
+  const picker = document.createElement("input");
+  picker.type = "file";
+  picker.accept = ".json,application/json";
+  picker.onchange = async () => {
+    const file = picker.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > fileLimit) throw Error();
+      pending = parseBackup(await file.text());
+      show(
+        "导入小屋",
+        "<p>" +
+          pending.names.map(esc).join("、") +
+          "<br>已发现 " +
+          pending.found.length +
+          " 件趣事，保存了 " +
+          pending.shots.length +
+          " 张照片。</p><p>确认后将替换这里的进度。可以先备份当前小屋。</p>" +
+          button("export", "备份当前存档") +
+          button("replace", "确认替换", "primary") +
+          button("cancel", "取消"),
+      );
+    } catch {
+      pending = undefined;
+      show(
+        "没有导入",
+        "<p>文件内容或版本不符合要求。请选择小屋导出的 JSON 文件，最大 32 MB。原进度没有改变。</p>" +
+          button("settings", "返回设置"),
+      );
+    }
+  };
+  picker.click();
+}
+
 let audio: AudioContext | undefined;
 function sound(note = 550) {
   if (!s.sound || !window.AudioContext) return;
@@ -83,6 +130,50 @@ function sound(note = 550) {
   o.start();
   o.stop(t + 0.35);
 }
+function voice(cat: number, soft: boolean) {
+  if (!s.sound || !audio) return;
+  const context = audio;
+  const start = context.currentTime;
+  const gain = context.createGain();
+  const osc = context.createOscillator();
+  const end = soft ? 1.65 : 0.61;
+  const pitch = [462, 570, 510][cat];
+  osc.type = soft ? "triangle" : "sine";
+  if (soft) {
+    osc.frequency.value = 76 + 6 * cat;
+    for (let i = 0; i < 43; i++) {
+      const beat = i / 27;
+      gain.gain.setValueAtTime(0.015, start + beat);
+      gain.gain.linearRampToValueAtTime(
+        0.019 + 0.078 * Math.sin((beat / end) * Math.PI),
+        start + beat + 0.019,
+      );
+    }
+  } else {
+    osc.setPeriodicWave(
+      context.createPeriodicWave(
+        new Float32Array(5),
+        Float32Array.from([0, 0.68, 0.19, 0.12, 0.04]),
+      ),
+    );
+    osc.frequency.setValueAtTime(pitch * 0.73, start);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 1.13, start + 0.15);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 0.7, start + end);
+    gain.gain.setValueAtTime(0.001, start);
+    gain.gain.linearRampToValueAtTime(0.068, start + 0.108);
+  }
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + end);
+  osc.connect(gain).connect(context.destination);
+  osc.start();
+  osc.stop(start + end + 0.01);
+}
+let closeUp = false,
+  zoom = 0,
+  lookX = 0,
+  lookY = 0,
+  aimX = 0,
+  aimY = 0,
+  attention = 0;
 let action: ReturnType<typeof plan> | undefined,
   elapsed = 0,
   clock = 0,
@@ -109,6 +200,15 @@ function hud() {
   el("album").innerHTML =
     icon("book") + "猫册 <span>" + s.found.length + " / 12</span>";
   doc.playing = action ? "yes" : "no";
+  doc.view = closeUp ? "portrait" : "room";
+  el("react").hidden = !closeUp;
+  document.querySelector("nav")!.hidden = closeUp;
+  el("faceCount").textContent = s.expressions.flat().length + " / 9";
+  el("actions")
+    .querySelectorAll("button")
+    .forEach((btn, j) =>
+      btn.classList.toggle("known", s.expressions[i].includes(touches[j])),
+    );
 }
 function play(a: string, i = s.selected) {
   if (action) {
@@ -121,6 +221,8 @@ function play(a: string, i = s.selected) {
     say(e.hint);
     return;
   }
+  if (touches.some((v) => v === e.move)) closeUp = true;
+  else if (e.move !== "snack") closeUp = false;
   panel.close();
   action = e;
   elapsed = 0;
@@ -128,6 +230,8 @@ function play(a: string, i = s.selected) {
   photo = "";
   s.selected = e.cat;
   sound(416);
+  if (touches.some((v) => v === a) || a === "chin") voice(e.cat, true);
+  if (a === "welcome" || a === "call") voice(e.cat, false);
   hud();
   say(a === "welcome" ? "有新朋友来啦！" : e.line.split(" → ")[0] + "…", 0);
 }
@@ -135,7 +239,10 @@ function complete() {
   const e = action!,
     isNew = e.id >= 0 && !s.found.includes(e.id);
   const before = rank(s, e.cat);
+  const face = touches.some((t) => t === e.move);
+  const discovered = face && !s.expressions[e.cat].includes(e.move);
   finish(s, e);
+  if (face && photo) s.portraits[e.cat + "-" + e.move] = photo;
   if (isNew && photo) s.photos[e.id] = photo;
   const bonus =
     isNew && s.found.length % 3 === 0
@@ -144,11 +251,16 @@ function complete() {
   const stat = rank(s, e.cat) > before ? " · " + stages[rank(s, e.cat)] : "";
   const intro = isNew && e.id === 0 && s.found.length === 1;
   say(
-    (isNew ? "✦ 新发现「" + titles[e.id] + "」" : e.line) +
+    (discovered
+      ? "收到了新表情 · " + e.line.split(" → ").at(-1)
+      : isNew
+        ? "✦ 新发现「" + titles[e.id] + "」"
+        : e.line) +
       stat +
       bonus +
       (intro ? "　打开猫册看看吧" : ""),
   );
+  dropToy();
   action = undefined;
   photo = "";
   idle = 0;
@@ -184,7 +296,7 @@ function pets() {
             esc(n) +
             "<small>" +
             (s.met[i]
-              ? stages[rank(s, i)]
+              ? stages[rank(s, i)] + " · " + profiles[i].temper
               : i === 1
                 ? "拨羽毛到门边，邀请墨点"
                 : "放下纸箱，等栗子出来") +
@@ -203,7 +315,12 @@ function pets() {
 function book() {
   show(
     "猫册 · " + s.found.length + " / 12",
-    button("shots", "我的照片（" + s.shots.length + "）") +
+    button(
+      "faces",
+      "表情手帐　" + s.expressions.flat().length + " / 9",
+      "primary",
+    ) +
+      button("shots", "我的照片（" + s.shots.length + "）") +
       '<p>点开照片看它刚才在想什么。每发现 3 件趣事，就能换一款地毯。</p><div class="grid">' +
       titles
         .map((name, i) =>
@@ -221,6 +338,36 @@ function book() {
     "book",
   );
 }
+function faces() {
+  const rows = profiles.map((p, i) => {
+    const items = touches.map((move, j) => {
+      const known = s.expressions[i].includes(move);
+      const img = s.portraits[i + "-" + move];
+      return button(
+        "face-" + i + "-" + move,
+        (img ? '<img alt="" src="' + img + '">' : portrait(i)) +
+          "<span>" +
+          (known ? p.faces[j] : ["摸摸额头", "挠挠脸颊", "点点鼻尖"][j]) +
+          "</span>",
+        known ? "" : "muted",
+      );
+    });
+    return (
+      "<h3>" +
+      esc(s.names[i]) +
+      '</h3><div class="stickers">' +
+      items.join("") +
+      "</div>"
+    );
+  });
+  show(
+    "表情手帐 · " + s.expressions.flat().length + " / 9",
+    "<p>轻点一格，与它重演这一刻。</p>" +
+      rows.join("") +
+      button("album", "翻回猫册"),
+    "book",
+  );
+}
 function openNote(i: number) {
   const found = s.found.includes(i);
   show(
@@ -233,6 +380,23 @@ function openNote(i: number) {
       button("album", "翻回猫册"),
     "book",
   );
+}
+function sticker() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 320;
+  const size = Math.min(canvas.width, canvas.height);
+  c.getContext("2d")!.drawImage(
+    canvas,
+    (canvas.width - size) / 2,
+    (canvas.height - size) / 2,
+    size,
+    size,
+    0,
+    0,
+    320,
+    320,
+  );
+  return c.toDataURL("image/jpeg", 0.9);
 }
 const snap = (width: number) => {
   const c = document.createElement("canvas");
@@ -247,7 +411,10 @@ function settings() {
     button("sound", "音效　" + (s.sound ? "开" : "关")) +
       button("calm", "减少动态　" + (s.calm ? "开" : "关")) +
       button("export", "导出存档") +
-      "<p>猫猫又忘了 · v0.1.0 · " +
+      button("import", "导入存档") +
+      "<p>猫猫又忘了 · v" +
+      version +
+      " · " +
       doc.backend +
       "<br>" +
       (db
@@ -263,11 +430,37 @@ function settings() {
 }
 function menu(a: string) {
   idle = 0;
+  if (held) dropToy();
   if (a === "close") {
+    pending = undefined;
     panel.close();
     return;
   }
   if (a === "album") return book();
+  if (a === "faces") return faces();
+  if (a === "cancel") {
+    pending = undefined;
+    return settings();
+  }
+  if (a === "import") {
+    if (action) {
+      panel.close();
+      say("等这个动作结束，再导入存档吧");
+      return;
+    }
+    return pickBackup();
+  }
+  if (a === "replace" && pending && !action) {
+    Object.assign(s, pending);
+    pending = undefined;
+    closeUp = false;
+    panel.close();
+    hud();
+    save();
+    say("小屋搬过来啦！");
+    return;
+  }
+
   if (a.startsWith("note")) return openNote(+a.slice(4));
   if (a === "settings") return settings();
   if (a === "sound" || a === "calm") {
@@ -324,14 +517,28 @@ function menu(a: string) {
     return;
   }
   if (action) {
+    panel.close();
     say("等它做完这个动作吧", 1600);
     return;
   }
   if (a === "cat") return pets();
+  if (a === "wide") {
+    closeUp = false;
+    hud();
+    say("");
+    return;
+  }
+  if (a.startsWith("face-")) {
+    const [, n, move] = a.split("-");
+    if (!s.met[+n]) return pets();
+    play(move, +n);
+    return;
+  }
   if (a.startsWith("choose")) {
     const i = +a.slice(6);
     if (!s.met[i]) return play("welcome", i);
     s.selected = i;
+    if (closeUp) zoom = 1;
     panel.close();
     hud();
     save();
@@ -366,10 +573,11 @@ function menu(a: string) {
         ["high", "高抛羽毛", "primary"],
         ["low", "贴地滑动"],
         ["call", "叫名字"],
+        ["snack", "小鱼饼干"],
         ["blink", "慢眨眼"],
         ["special", "伸出手"],
         ["sleep", "毯上小睡"],
-      ]) + "<p>同一片羽毛，换只猫、换个高度，也许结果就不同了。</p>",
+      ]) + "<p>把羽毛拖到空中或沿着地毯滑动，松手看看它会怎么接。</p>",
       "play",
     );
   if (a === "decor")
@@ -411,7 +619,73 @@ function menu(a: string) {
   play(a);
 }
 let shutter = false;
-function wire(hit: ReturnType<typeof stage>["hit"]) {
+let held:
+  { pointer: number; x: number; y: number; distance: number } | undefined;
+let toy: { x: number; y: number } | undefined;
+function dropToy() {
+  held = undefined;
+  toy = undefined;
+}
+function wire(room: ReturnType<typeof stage>) {
+  const { hit, touchAt, toyAt } = room;
+  let handled = -1;
+  canvas.addEventListener("pointerdown", (e) => {
+    handled = -1;
+    if (
+      !e.isPrimary ||
+      e.button !== 0 ||
+      action ||
+      closeUp ||
+      !el("finder").hidden ||
+      hit(e.clientX, e.clientY) !== "toy"
+    )
+      return;
+    held = { pointer: e.pointerId, x: e.clientX, y: e.clientY, distance: 0 };
+    canvas.setPointerCapture(e.pointerId);
+    say("往上抛，或沿着地毯滑一滑", 0);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!held || held.pointer !== e.pointerId) return;
+    held.distance = Math.max(
+      held.distance,
+      Math.hypot(e.clientX - held.x, e.clientY - held.y),
+    );
+    if (held.distance >= 9) toy = toyAt(e.clientX, e.clientY);
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (!held || held.pointer !== e.pointerId) return;
+    handled = e.pointerId;
+    const cmd = releaseToy(held.distance, toy?.y ?? 0);
+    held = undefined;
+    play(cmd);
+  });
+  canvas.addEventListener("lostpointercapture", (e) => {
+    if (held?.pointer === e.pointerId) {
+      dropToy();
+      say("");
+    }
+  });
+  const point = (e: PointerEvent) => {
+    if (action || s.calm) return;
+    if (held && toy) {
+      aimX = Math.max(-1, Math.min(1, toy.x * 0.83));
+      aimY = Math.max(-1, Math.min(1, (toy.y - 1.4) * 0.91));
+      return;
+    }
+    attention = 2;
+    idle = 0;
+    aimX = Math.max(-1, Math.min(1, (e.clientX / innerWidth - 0.5) * 2.7));
+    aimY = Math.max(-1, Math.min(1, (0.5 - e.clientY / innerHeight) * 2.6));
+  };
+  canvas.addEventListener("pointermove", point);
+  canvas.addEventListener("pointerdown", point);
+  canvas.addEventListener("pointerleave", () => (attention = 0));
+  el("actions").innerHTML = touches
+    .map((m, j) => button(m, ["揉额头", "挠脸颊", "点鼻尖"][j]))
+    .join("");
+  el("closePhoto").innerHTML = icon("photo");
+  el("showFaces").insertAdjacentHTML("afterbegin", icon("pet"));
+
   document.querySelector("nav")!.innerHTML = [
     ["decor", "布置"],
     ["play", "陪玩"],
@@ -441,7 +715,22 @@ function wire(hit: ReturnType<typeof stage>["hit"]) {
       menu(target.dataset.do);
     }
     if (e.target === canvas) {
+      if (
+        handled !== -1 &&
+        ((e as PointerEvent).pointerId === handled || !("pointerId" in e))
+      ) {
+        handled = -1;
+        return;
+      }
       const obj = hit(e.clientX, e.clientY);
+      if (closeUp) {
+        const zone = touchAt(e.clientX, e.clientY);
+        if (zone) play(zone);
+        else if (typeof obj === "number" && obj !== s.selected)
+          menu("choose" + obj);
+        else say("点一下它的额头、脸颊或鼻尖");
+        return;
+      }
       if (obj === "toy") play("high");
       else if (typeof obj === "number")
         play(
@@ -452,11 +741,16 @@ function wire(hit: ReturnType<typeof stage>["hit"]) {
     }
   });
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !el("finder").hidden) menu("back");
+    if (e.key === "Escape" && !panel.open) {
+      if (!el("finder").hidden) menu("back");
+      else if (closeUp) menu("wide");
+    }
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) save();
-    else {
+    if (document.hidden) {
+      if (held) dropToy();
+      save();
+    } else {
       returnHome(s, Date.now());
       idle = 0;
     }
@@ -479,7 +773,7 @@ async function start() {
     db = undefined;
   }
   const room = stage(s, canvas);
-  wire(room.hit);
+  wire(room);
   const renderer = new WebGPURenderer({
     canvas,
     antialias: true,
@@ -523,24 +817,36 @@ async function start() {
     }
     clock += dt;
     if (
+      !held &&
       !action &&
+      !closeUp &&
       el("finder").hidden &&
       (idle += dt) > (s.found.length ? 40 : 15)
     ) {
       if (!s.calm && !s.found.length) play("high");
       idle = 0;
     }
+    const smooth = 1 - Math.exp(-dt * 9);
+    if (held) attention = 2;
+    else attention -= dt;
+    lookX += ((attention > 0 ? aimX : 0) - lookX) * smooth;
+    lookY += ((attention > 0 ? aimY : 0) - lookY) * smooth;
+    zoom = s.calm ? Number(closeUp) : zoom + (Number(closeUp) - zoom) * smooth;
     const f = action
-      ? Math.min(1, (elapsed += dt) / (action.move === "welcome" ? 1.6 : 3.6))
+      ? Math.min(1, (elapsed += dt) / duration(action.cat, action.move))
       : 0;
     const daydream = !s.calm && idle > 26 && idle < 30 && s.found.length > 0;
     room.draw(
       clock,
       action?.move || (daydream ? ["lick", "blink", "pet"][s.selected] : ""),
       daydream ? (idle - 26) / 4 : f,
+      { close: zoom, x: lookX, y: lookY, toy },
     );
     renderer.render(room.scene, room.camera);
+    if (action && !photo && f >= 0.5 && touches.some((v) => v === action!.move))
+      photo = sticker();
     if (!doc.backend) {
+      doc.version = version;
       doc.backend = "isWebGPUBackend" in renderer.backend ? "webgpu" : "webgl2";
       const info = renderer.info.render;
       doc.stats = info.drawCalls + " draws, " + info.triangles + " triangles";
@@ -551,7 +857,7 @@ async function start() {
         !db
           ? "本地存储不可用，记得导出进度"
           : !s.found.length
-            ? "试试点一下羽毛，看看年糕会做什么？"
+            ? "点一下羽毛，或拖着它在地上滑一滑"
             : "欢迎回来，" + s.names[s.selected] + "在等你",
       );
     }
