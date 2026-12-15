@@ -60,6 +60,7 @@ function stopTrip(){
   const previous=trip;
   trip=null;
   previous?.stop?.();
+  if(previous||coachMode!==null)endCoach();
   el('meter').hidden=true;
   el('run').hidden=el('jump').hidden=false;
 }
@@ -148,6 +149,9 @@ function pageOf(id=-1,text=''){
   el('entries').replaceChildren();
   el('bookPage').classList.toggle('satchel',id===-2);
   label('bookNote',text);
+  el('teach').hidden=id===-11;
+  el('teach').onclick=()=>openClass(page?id:undefined);
+  if(id===-11)return classroom();
   if(id===-10)return yearPage();
   if(id===-4)return villagePage();
   if(id===-6)return guildPage();

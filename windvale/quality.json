@@ -1,13 +1,13 @@
 {
-  "version": "0.1.63",
+  "version": "0.1.64",
   "standard": 1,
   "reference": {
-    "version": "0.1.62",
-    "sha256": "7ab2fbe2b1dc5bf559ecba918ff3a227ac8422b5e29310412ce5c46f2d83a253",
+    "version": "0.1.63",
+    "sha256": "8bff80e3c582976dba76f138c6ef7bb31ee5141b6475bd8b68b16bb42059dc17",
     "mae": 2,
     "rms": 8,
-    "source": "d0bad0e3f0a66a4fb67dccfb9fb76c4867cd3ba3f529398045ef2e3832c3e013",
-    "commit": "d0b5a55cc29fe795fe59e1d775a5efd624f961df"
+    "source": "767b853dbeb1581a3117b71ad1c9bb2a58707adc260d732cc7720674f7da7b89",
+    "commit": "69460e27f6848848a5fb1761c46e0f2d3870d06d"
   },
   "budget": {
     "vaultCalls": 18,
@@ -334,6 +334,12 @@
       "往返、坡面、收放和营火"
     ],
     [
+      "school.js",
+      "跟我玩",
+      "逐步练习、语音与实操提示",
+      "进退、重听、暂停与存档"
+    ],
+    [
       "adventure.js",
       "交互与相机",
       "输入、目标、存档、旅拍和渲染调度",
@@ -341,24 +347,24 @@
     ]
   ],
   "release": {
-    "title": "雪山前哨",
-    "entry": "snow=1",
+    "title": "小杏教我玩",
+    "entry": "learn=1",
     "cards": [
       {
-        "id": "snow",
+        "id": "school",
         "files": [
-          "snow.js",
-          "valley.js",
+          "school.js",
+          "voyage.js",
           "adventure.js",
-          "roam.js",
+          "angling.js",
           "shell.html"
         ],
-        "source": "北岸山口、松林与溪谷",
-        "site": "雪山前哨",
-        "contact": "徒步上山、点火、折返",
-        "response": "山野营火与休整",
-        "cost": "近处挂接，远处释放",
-        "proof": "snow-checks.py 双端往返与回收"
+        "source": "十章玩法与野外操作",
+        "site": "旅册与湖岸",
+        "contact": "试做、纠错、实操",
+        "response": "高亮、语音与进度",
+        "cost": "按需更新，不增加场景绘制",
+        "proof": "school-checks.py 触屏、重试和双端实操"
       }
     ],
     "views": [
@@ -598,14 +604,14 @@
       ]
     ],
     "economy": {
-      "passroad": "北岸山口",
-      "inn": "松雪驿",
-      "brook": "融雪溪谷",
-      "camp": "雪线营地",
-      "night": "暮色营火",
-      "view": "俯瞰归途"
+      "learn": "小杏课堂",
+      "cast": "抛竿",
+      "bite": "等浮漂",
+      "pull": "放线",
+      "win": "第一条练习鱼",
+      "stone": "寻找石柱"
     },
     "reviewed": {},
-    "economyCheck": "snow-checks.py"
+    "economyCheck": "school-checks.py"
   }
 }

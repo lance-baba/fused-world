@@ -111,7 +111,7 @@ function shoreCast(){
   }
   return cache.hit;
 }
-function angleFish(site,lure,bank){
+function angleFish(site,lure,bank,practice=false){
   ensureIsland();
   const zone=bank?.kind?bank.kind+1:site,stampKey='bank'+zone;
   const mastery=()=>marks(purse[stampKey]);
@@ -206,10 +206,33 @@ function angleFish(site,lure,bank){
   }
   function change(n){phase=n;t=0}
   function end(msg){hold=0;change(5);outcome=msg;message(msg);bob.visible=line.visible=wake.visible=false}
-  return {id:fishing,stationary:true,timed:true,get phase(){return phase},get tension(){return tension},
+  // The lesson shares the rod, float, fish and controls. Never spend a cast,
+  // resolve loot or let a clock outrun the child.
+  let pulls=0;
+  function tryReel(){
+    if(beat===2||phase!==4)return;
+    hold=0;tension+=.22;left-=.19;
+    if(++pulls===2)beat=2;
+    if(pulls===5){end('钓到了！练习鱼游回家了');earnStar(0)}
+  }
+  function practiceTap(){
+    if(phase===0)change(1);
+    else if(phase===1&&power===spot()){change(2);sound.cue('splash')}
+    else if(phase===3){
+      change(4);beat=0;fish=catches[0];weight=470;tension=.31;left=1;dart=0;
+    }else if(phase===4)tryReel();
+    else if(phase===5){travel(()=>angleFish(site,false,bank));coachMode=fishing;hud();
+    }
+  }
+  return {id:fishing,practice,site,bank,get advice(){
+    return landed?'钓到了！可以收竿啦':outcome.includes('早')?'太早了，等浮漂沉下去':outcome.includes('跑')?'晚了一点，沉下去马上提':outcome.includes('脱')?'线松了，下次多收一点':outcome.includes('断')?'线太紧，下次早点松手':outcome
+  },get lesson(){
+    return phase===1&&power<spot()?1:phase===4?beat===2?6:pulls<2?5:7:[0,2,3,4,5,8][phase]
+  },stationary:true,timed:true,get phase(){return phase},get tension(){return tension},
     get swoop(){return scout&&!guardLine&&phase===2&&t>delay-.49},
     lean(x){lean=clamp(x,-1,1)},
     alt(){
+      if(practice)return phase===4&&beat===2?['放线',()=>{beat=3;tension=.21;hold=0;sound.cue('splash')}]:null;
       if(phase<=1||phase===5&&!landed){
         const scent=!deepLane&&purse.scentBait&&purse.berry;
         return [fruit?'改投深槽':deepLane?'改投浅滩':scent?'果香钩 · 红果 ×1':'改投深槽',()=>{
@@ -236,6 +259,7 @@ function angleFish(site,lure,bank){
     reel(down){hold=down&&phase===4?.01:0},
     jump(){stopTrip();hud();return true},
     act(){
+      if(practice)return practiceTap();
       if(phase===0||phase===5){
         if(packLoad()>=packLimit())return message('请先腾出一个空位');
         saved=landed=starred=accurate=fast=false;outplay=lean=power=0;notice=0;change(1);
@@ -263,6 +287,15 @@ function angleFish(site,lure,bank){
     },
     step(dt){
       t+=dt;rest-=dt;
+      if(practice){
+        if(phase===1)power=min(spot(),t*.4);
+        if(phase===2&&t>2){change(3);sound.cue('splash')}
+        if(phase===4){
+          dart=.55*sin(4*t);
+          if(hold&&(hold+=dt)>.36){tryReel();hold=beat===2||phase!==4?0:.01}
+        }
+        return;
+      }
       if(phase===1)power=.5-.5*cos(4*t);
       if(phase===2&&t>delay){change(3);sound.cue('splash')}
       if(phase===3&&t>1.12+(mastery()?.18:0)+(training?.22:0))end('鱼跑了');
@@ -338,6 +371,10 @@ function angleFish(site,lure,bank){
       if(phase===1)metre(power,spot()-radius(),spot()+radius(),(fruit||deepLane)===goldLane(zone)?bullseye():0);
       else if(phase===4)metre(tension,.16,.84);
       else el('meter').hidden=true;
+      if(practice){
+        strip.hidden=true;
+        return ['蓄力',power===spot()?'抛竿':'','','快提竿',beat===2?'':'按住收线','去真钓'][phase];
+      }
       return ['蓄力','抛竿','提竿','快提竿','按住收线','再来一竿'][phase];
     },
     stop(){strip.hidden=true;s.fishing=false;zoom=previous;yaw+=.245;for(const m of tackle)m.visible=false}

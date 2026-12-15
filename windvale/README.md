@@ -1,6 +1,10 @@
-# 风铃群岛 Windvale · v0.1.63
+# 风铃群岛 Windvale · v0.1.64
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0163) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0163.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.63.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.63.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0164) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0164.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.64.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.64.zip)
+
+## 小杏教我玩
+
+旅册 → 教我玩。点喇叭听小杏读，按金边试做。钓鱼练习可以慢慢来，不花鱼饵、不放进背包。课堂里的星星只记练习进度，随时可以重学。
 
 ## 雪山前哨
 
@@ -65,7 +69,7 @@
 
 旅册 → 旅记 → 松帆商会 → 群岛商路。横看一行，绿色是产地进价，金色是急收价。点地名指路，到彩旗下买卖。也能用普通晶砂、香杉木、银线鲦或红果换当地特产。每个游戏日约四分钟，次日补货。走通四条商路后可提前看明日急收，八条后各站增加存货。
 
-[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.62.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
+[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.63.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
 
 背包可扩容至 112 件，木屋旁可用仓箱。小杏可从图册打开，也能靠近后轻点。
 
@@ -92,6 +96,8 @@
 
 ## 开发
 
+安装 esbuild 0.25.12 放到 PATH 或 windvale/node_modules/.bin/。
+
 仓库内先运行 `python3 windvale/build.py --plan`。构建后用 `python3 windvale/build.py --check --play --reference --media --affected` 按依赖验收。里程碑追加 `--full`。适用边界见制作标准。
 
 本篇从融合世界 v5.4.2 的提交 `70fa1ff` 起步，复用 Three.js r170、原生 WebGPU 渲染器、声音系统及着色器编译工具，改编旅人骨架。地图、风铃建筑、风筝翼、探索规则、画面材质和界面独立实现。现阶段为单人探索短篇，战斗和完整剧情尚未开放。旧作的海洋、鱼群和飞行模式仍可在[原版页面](https://lance-baba.github.io/fused-world/)游玩。
@@ -104,7 +110,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.63.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.64.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

@@ -625,6 +625,7 @@ function hud(){
   journeyHud();fieldHud();
   el('goal').hidden=!(trip||s.depth||cave||lane||hunt||inn||course||onPeak||s.draft||s.glide&&s.windBank>0||guide>=0);
   actionLabel('run','疾跑');actionLabel('jump','跳跃');
+  lessonHud();
 }
 let wetLens=0;
 function frame(dt){
@@ -798,7 +799,7 @@ async function start(){
   controls(args);traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
   const page=Number(args.get('play'))-27;
-  if(chapters[page])showBook(page);
+  if(args.has('learn'))openClass();else if(chapters[page])showBook(page);
   if(args.has('inspect'))window.wv={journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){notice-=seconds;for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
@@ -990,6 +991,7 @@ function controls(args){
   const hudRoot=el('hud'),scroll=el('sheetBody');
   let returnFocus;
   function close(){
+    hush();
     const wasOpen=!panel.hidden;
     panel.hidden=true;hudRoot.inert=false;paused=false;release();resumeClock();label('reset','重新启程');
     if(wasOpen)(returnFocus||el('bag')).focus({preventScroll:true});
@@ -1016,13 +1018,16 @@ function controls(args){
   };
   el('map').onclick=e=>{markPath(e);updateTracking()};
   backToWorld=close;
+  el('repeatHint').onclick=()=>speakHint(el('sayHint').textContent);
+  el('skipHint').onclick=()=>{if(trip?.practice)stopTrip();endCoach();hud()};
+  el('teachFish').onclick=()=>openClass(fishing);
   showBook=(id=-1,text='')=>{
     const repeat=!panel.hidden&&!el('bookPage').hidden&&bookPage===id&&text;
     const previousScroll=repeat?scroll.scrollTop:0;
     const name=button=>button.getAttribute('aria-label')||button.textContent;
     const active=repeat?name(document.activeElement):'';
     if(!repeat)open('bookPage');
-    pageOf(id,text);
+    hush();pageOf(id,text);
     scroll.scrollTop=previousScroll;
     if(active){
       const buttons=[...el('entries').querySelectorAll('button')];
@@ -1033,6 +1038,7 @@ function controls(args){
   el('bag').onclick=()=>showBook(-2);
   el('extra').onclick=()=>useField(true);
   function open(tab){
+    hush();
     if(panel.hidden)returnFocus=hudRoot.contains(document.activeElement)?document.activeElement:null;
     el('bookPage').hidden=tab!=='bookPage';
     release();world.wind.mute();paused=true;panel.hidden=false;hudRoot.inert=true;
@@ -1205,7 +1211,7 @@ function controls(args){
   el('reset').onclick=e=>{
     if(e.currentTarget.textContent==='重新启程'){e.currentTarget.textContent='确认清除进度';return}
     if(purse.sunClock){dusk=false;label('dusk','切换黄昏')}
-    resetJourney();save.roots=0;save.spark=false;world.delve.reset();
+    endCoach();resetJourney();save.roots=0;save.spark=false;world.delve.reset();
     save.gifts=0;world.fair.reset();world.climate.cancelShower();
     Object.assign(save,readPages({}));
     save.tastes=0;for(const inn of world.inns)inn.started=null;
