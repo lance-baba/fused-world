@@ -148,6 +148,7 @@ function pageOf(id=-1,text=''){
   el('entries').replaceChildren();
   el('bookPage').classList.toggle('satchel',id===-2);
   label('bookNote',text);
+  if(id===-10)return yearPage();
   if(id===-4)return villagePage();
   if(id===-6)return guildPage();
   if(id===-8)return marketPage();

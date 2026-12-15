@@ -46,7 +46,7 @@ function portQuote(i,j){
   const boost=weather===1&&(i===0||i===3)||weather===2&&i===2;
   let base=depots[i].cost;
   if(source)base+=floor(random()*2);
-  else base+=floor(random()*4)+(hot?6:1)+(boost?2:0);
+  else base+=seasonPrice(i)+floor(random()*4)+(hot?6:1)+(boost?2:0);
   const stride=source?(kitReady(0)?3:2):(kitReady(1)?2:1);
   const bonus=!source&&!used&&onDuty(1)?heart(1)>=4?5:3:0;
   const price=n=>source?base+floor((used+n)/stride):max(2,base-floor((used+n)/stride))+(n?0:bonus);
@@ -115,6 +115,7 @@ function portBoard(local){
   const root=el('entries');
   const sky=['晴市','雨市 · 盐和药多收 2 币','雾市 · 鱼干多收 2 币'][purse.marketSky];
   note('第 '+townDay()+' 日　'+sky+'　·　'+Math.ceil((laneTime-purse.townTick%laneTime)/10)+' 秒后换市');
+  note(tradeForecast());
   const board=document.createElement('table');
   board.className='cargoBoard';
   const head=board.insertRow();

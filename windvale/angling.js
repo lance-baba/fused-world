@@ -23,6 +23,7 @@ field('goldFish',0,1023);field('goldFree',0,1023);
 for(let i=0;i<4;i++)field('bank'+i,0,7);
 function goldLane(i){return !((watchIndex()+i+(purse.islandSeed>>>i))&1)}
 function localFish(i,deep,bait=false){
+  if(deep&&i===runBank()&&watchIndex()===2&&!bait)return migrant();
   const rain=uniforms.weather.value.x>.42;
   if(i===3)return deep?rain||bait?4:1:9;
   if(i===2)return deep?rain||dusk||bait?8:7:6;
@@ -41,6 +42,7 @@ const fishing=chapter('湖畔垂钓','水情 · 金尾 · 鱼谱',()=>{
     note('麦香饵配深槽极远投可锁定湖王。放流三种后等待缩短四分之一。收竿后到群岛生活做船饭。');
   },()=>{
     guildCard(periods[watchIndex()]+'　'+(uniforms.weather.value.x>.42?'雨':dusk?'黄昏':'晴')+' · '+Math.ceil((600-purse.townTick%600)/10)+' 秒后换层','普通钩预报 · 金尾只在标记水层出没。浅钓、深钓、放流各留一印。');
+    note(runForecast());
     fisheries.forEach((title,i)=>{
       const deep=goldLane(i),stamp=purse['bank'+i];
       const [x,z]=[[-10,9],[0,6.7],[0,125],[-15.5,-69]][i];
@@ -167,7 +169,7 @@ function angleFish(site,lure,bank){
   let golden=false,depthBit=0;
   let beat=0,restUntil=0,profile,turn=0;
   const spot=()=>fruit?.82:deepLane?lure&&purse.bait?.942:.68+.13*sin(2.4*purse.casts):.23+.075*sin(1.2*purse.casts);
-  const bullseye=()=>mastery()>=2?.046:.029;
+  const bullseye=()=>(mastery()>=2?.046:.029)+(runBank()===zone?.013:0);
   const radius=()=>deepLane&&lure&&purse.bait?.051:.088;
   function letRun(){
     if(phase!==4||beat!==2)return;
@@ -251,6 +253,7 @@ function angleFish(site,lure,bank){
         profile=runsByFish[pick];fish=catches[pick];weight=Math.round(mix(fish[3],fish[4],accurate?.38+.62*r():r()));
         turn=weight*.013;
         delay=(1.25+r()*2.7)*(reward?.75:1)*(purse.works&2?.8:1)*(scout&&!guardLine?veteran?.6:.75:1);
+        if(zone===runBank())delay*=.8;
         if(accurate&&mastery()===3)delay*=.7;
         fruit=false;change(2);sound.cue('splash');
       }else if(phase===2)end('提竿太早');

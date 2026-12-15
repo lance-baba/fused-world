@@ -1215,11 +1215,13 @@ function controls(args){
     resize();
   }
   function discard(){
+    if(!photo)return;
     if(photo.url)URL.revokeObjectURL(photo.url);
     photo.url=null;
     el('print').hidden=true;el('still').removeAttribute('src');el('save').removeAttribute('href');
   }
   function leave(){
+    if(!photo)return;
     discard();cancelAnimationFrame(photo.queued);photo=null;
     el('studio').hidden=true;el('hud').hidden=false;
     close();resize();view();
@@ -1262,11 +1264,12 @@ function controls(args){
   el('retake').onclick=discard;
   el('snap').onclick=()=>{
     const session=photo;
+    if(!session)return;
     // WebGL discards its drawing buffer after compositing. Read back in
     // this task on both backends so the picture never includes controls.
     photoView();
     canvas.toBlob(blob=>{
-      if(session!==photo||photo.url)return;
+      if(session!==photo||session.url)return;
       if(!blob){label('snap','重试');return}
       photo.url=URL.createObjectURL(blob);
       el('still').src=photo.url;el('save').href=photo.url;

@@ -62,6 +62,10 @@ function chooseVisit(a){
   if(shower){stop=a.shelter;name='避雨'}
   else if(order===1)name='备货 · '+a.dest;
   else if(order===2){stop=a.shelter;name='送回驿站'}
+  else if(fairDay()&&shift>=2){stop=a.shelter;name='赴灯会'}
+  else if(shift===2&&gardenSeason()===1&&a.bit===2){stop=a.distances[1];name='看潮'}
+  else if(shift===2&&gardenSeason()===2&&a.bit===1){stop=a.distances[1];name='收麦'}
+  else if(shift===1&&gardenSeason()===3){stop=a.shelter;name='围炉'}
   else if(shift===3){stop=a.shelter;name=busyMarket()?'晚餐':'收工'}
   else if(shift===1&&busyMarket()){stop=a.market;name='食摊'}
   else if(shift===2&&a.bit===2&&purse.works&2){stop=a.distances[1];name='巡看鱼道'}
@@ -93,7 +97,18 @@ function morningHelp(a){
 }
 function villageStep(){
   purse.townTick++;
-  if(purse.townTick%600===0)lanternTime();
+  if(purse.cabin&&purse.townTick%50===0)for(let i=0;i<2;i++){
+    const k='growth'+i;
+    if(produce[purse['plant'+i]]===seasonCrop()&&purse[k]<70&&++purse[k]===70)
+      message((i?'南畦':'北畦')+' · 可以收获了');
+  }
+  if(purse.townTick%600===0){
+    lanternTime();
+    if(fairDay()&&!trip){
+      if(!watchIndex())message(todayFair()[0]+' · 松帆驿开始收礼');
+      if(watchIndex()===2)message(todayFair()[0]+' · 可以合灯了');
+    }
+  }
   const wet=uniforms.weather.value.x;
   shower=wet>(shower?.28:.51);
   let saveNow=purse.townTick%200===0;
@@ -176,7 +191,7 @@ events.push({
     villageRemainder+=dt;
     while(villageRemainder>=.1){villageRemainder-=.1;villageStep()}
   },
-  draw(dt){for(const a of locals)drawLocal(a,dt);drawLodge()},
+  draw(dt){for(const a of locals)drawLocal(a,dt);drawLodge();drawFair()},
   reset(){startVillage()}
 });
 
@@ -187,6 +202,7 @@ function hereAt(a){return !trip&&!s.air&&!s.swimming&&!s.climb&&hypot(distanceTo
 function villageActions(options,near){
   const table=near(lodge,2.64)&&hereAt(lodge);
   if(table)options.unshift([locals.some(jobReady)?'松帆驿 · 取件':watchIndex()===3&&busyMarket()?'驿站晚餐':'松帆驿',()=>showBook(-4)]);
+  if(table&&fairDay()&&purse.fairLit!==townDay())options.unshift([todayFair()[0]+' · 灯会',()=>showBook(-10)]);
   const a=locals.filter(hereAt).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
   if(a)options.push(['交谈 · '+a.title,()=>talkTo(a)]);
 }
@@ -286,6 +302,7 @@ function tableMenu(){
 function villagePage(){
   const at=hereAt(lodge);
   label('bookTitle',(at?'松帆驿':'村讯')+' · '+townDate());
+  yearLink();
   if(at)for(const a of locals)if(jobReady(a)){
     const {k,n}=goodsFor(a);
     entry('取'+a.title+'的回礼 · '+items[k].name+' ×'+n,()=>receiveLocal(a),'on');
@@ -401,4 +418,99 @@ function drawLodge(){
   const age=s.time-dinnerSong;
   glow.visible=age>=0&&age<7;
   if(glow.visible){glow.rotation.y=age;glow.position.y=frame.position.y+.86+.16*age}
+}
+
+// Each season ends with a day at the lodge. Keep the calendar independent
+// of wall time, weather changes and the player's manual sky preference.
+field('fairGift',0,360001);field('fairLit',0,360001);field('fairBook',0,15);
+const seasons=[
+  ['花种会','berry',0,3,0xff887b],
+  ['听潮夜','berry',2,0,0x40ccda],
+  ['麦穗节','wheat',1,1,0xffb336],
+  ['围炉祭','wheat',3,2,0x9caaff]
+];
+const todayFair=()=>seasons[gardenSeason()];
+const seasonCrop=()=>todayFair()[1];
+const fairDay=()=>townDay()%3===0;
+const runBank=()=>todayFair()[2];
+const migrant=()=>[3,8,4,4][gardenSeason()];
+const seasonPrice=i=>(i===todayFair()[3]?(fairDay()?4:2):0)+Number(purse.fairBook===15);
+const tradeForecast=()=>seasonName()+' · 异地售'+depots[todayFair()[3]].name+'每件多 '+(fairDay()?4:2)+' 币'+(purse.fairBook===15?' · 全货再加 1 币':'');
+function runForecast(){
+  const i=runBank();
+  return fisheries[i]+'鱼汛 · 咬钩快两成，金线更宽。'+(goldLane(i)?'深槽':'浅滩')+'找金尾。巡访时深槽有'+catches[migrant()][1]+'。';
+}
+function yearLink(){
+  entry('四时历 · '+seasonName()+'　'+(fairDay()?todayFair()[0]+'开场':'距灯会 '+(3-townDay()%3)+' 天'),()=>showBook(-10),'townLink');
+}
+function yearPage(){
+  const day=townDay(),season=gardenSeason(),[name,crop,zone]=todayFair(),at=hereAt(lodge);
+  const ready=purse.fairGift===day,lit=purse.fairLit===day;
+  label('bookTitle','四时历 · '+seasonName()+' '+((day-1)%3+1)+'/3');
+  const row=document.createElement('div');row.className='shifts';
+  for(const [i,a] of seasons.entries()){
+    const b=document.createElement('span');
+    b.textContent=(purse.fairBook>>i&1?'✦':'')+a[0];
+    if(i===season)b.className='now';row.append(b);
+  }
+  el('entries').append(row);
+  const fish=localFish(zone,false);
+  guildCard(name+'　·　'+townDate(),lit?'灯已亮。明天换季，灯印会留下。':ready?'礼物已挂好，巡访或晚归时来合灯。':
+    (fairDay()?'今天':'再过 '+(3-day%3)+' 天')+'到松帆驿，带一份普通'+items[crop].name+'或'+fisheries[zone]+'浅钓的'+catches[fish][1]+'。');
+  const valid=b=>b.isConnected&&paused&&hereAt(lodge)&&day===townDay()&&fairDay()&&purse.fairLit!==day;
+  if(!at)entry('前往松帆驿 · 指路',()=>cornerRoute(lodge),'on');
+  else if(fairDay()&&!lit){
+    if(!ready)for(const k of [crop,catches[fish][0]]){
+      const count=purse[k]-prime(k),gift=k===crop?'bait':'seed';
+      const b=entry('挂礼 · '+items[k].name+' ×1 → '+items[gift].name+'　余 '+count,()=>{
+        if(!valid(b)||purse.fairGift===day||purse[k]<=prime(k))return;
+        if(exchange({[k]:-1,[gift]:1,coins:items[k].value+4},{fairGift:day})){
+          ringBell(1);again('收到'+items[gift].name+'和 '+(items[k].value+4)+' 币 · 今日还可合灯');
+        }
+      });b.disabled=count<1;
+    }
+    else if(watchIndex()>=2){
+      const b=entry('合灯 · 领取灯印与 16 币',()=>{
+        if(!valid(b)||watchIndex()<2||purse.fairGift!==day)return;
+        if(exchange({coins:16},{fairLit:day,fairBook:purse.fairBook|1<<season})){
+          dinnerSong=s.time;ringBell(3);backToWorld();message(name+' · 灯火相传');
+        }
+      },'on');
+    }else note('关闭旅册，再过 '+Math.ceil((1200-purse.townTick%2400)/10)+' 秒可合灯。');
+  }
+  if(lit)note('灯火会留到明早。');
+  guildCard('田畦与渔场',items[crop].name+'每五秒多长一点。'+runForecast());
+  entry('查看水情',()=>{showBook(fishing);el('entries').querySelector('.partitions').children[1].click()});
+  entry(tradeForecast()+' ›',()=>showBook(-8));
+  note(locals.map(a=>a.title+' · '+a.phaseName).join('　'));
+  entry(purse.sunClock?'日光 · 跟随作息':'日光 · 手动',()=>{
+    exchange({},{sunClock:1-purse.sunClock});lanternTime();again('');
+  });
+  note('每段一分钟，四段一天。第三天挂礼，当天合灯。灯印 '+marks(purse.fairBook)+'/4，集齐后异地售货每件再多一币。');
+}
+const fairArt=[];
+function drawFair(){
+  if(!fairDay()&&!fairArt.length)return;
+  fairArt.forEach(m=>m.visible=false);
+  if(!fairDay()||distanceTo(lodge)>18||s.depth>1)return;
+  const bright=purse.fairLit===townDay(),key=gardenSeason()*2+Number(bright);
+  if(!fairArt[key]){
+    const g=batch(),c=todayFair()[4];
+    for(const side of [-1,1]){
+      const x=side*2.21;
+      g.rod([x,-.6,1.5],[x,3.33,1.5],.054,0x83412b);
+      for(let i=0;i<3;i++){
+        const y=1.16+i*.86;
+        g.orb(x,y,1.5,.31,.39,.31,bright?0xffc351:c,bright?18:0,10);
+        for(const a of [-1,1])g.lathe(x,y+a*.35,1.5,[[0,.16],[.08,.16]],8,0x81361d);
+      }
+    }
+    for(let i=-5;i<=5;i++){
+      const x=i*.398,y=2.72+i*i*.017;
+      g.rod([x-.2,y-.017*i,1.54],[x+.2,y+.017*i,1.54],.02,0x633320);
+      g.face([x-.15,y,1.54],[x+.15,y,1.54],[x,y-.33,1.54],null,i%2?c:0xffeb99,bright?18:0);
+    }
+    const m=fairArt[key]=g.mesh(scene);m.position.set(lodge.x,bed(lodge.x,lodge.z),lodge.z);
+  }
+  fairArt[key].visible=true;
 }

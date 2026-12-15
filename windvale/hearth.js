@@ -15,6 +15,7 @@ function serviceOrder(){
 let fed=0;
 const hearthBook=chapter('群岛生活','料理 · 村民',()=>{
   const nearby=!trip&&distanceTo(kitchen)<3;
+  yearLink();
   if(!trip)entry('远行船饭'+(purse.bento?' · '+boxName(purse.bento):' · 选鱼装盒'),()=>provisions());
   if(!trip)entry('预约晚席',()=>showBook(-7),'on');
   if(nearby)marketStove();

@@ -37,11 +37,11 @@ def publish(q, md, phone, stats):
     head=body
     if r.get('economy'):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
-        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　家园建设</small>
-        <nav><a href="{start}">打开风铃小屋</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p>进屋打开家事，选择屋内漫步，试试在茶几旁请客、坐在榻上休息。</p>
+        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　群岛生活</small>
+        <nav><a href="{start}">打开群岛生活</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
+        <p>打开四时历，在松帆驿备礼、点灯。</p>
         <section class="roam">{pictures}</section>
-        <p>实景取自桌面 Chromium 软件 WebGPU。使用备好材料和伙伴的测试存档，现场制作家具、布置、邀客和改建。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
+        <p>实景取自桌面 Chromium 软件 WebGPU。使用四季测试存档，在游戏内查看行情、参加灯会。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     else:
         import reports
         body=reports.gallery(q,md,phone,stats)

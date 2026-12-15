@@ -1409,7 +1409,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
             assert js('(()=>{const t=wv.s.time;wv.frame(.4);return t===wv.s.time})()')
             d.locator('#reverse').tap()
             d.locator('#leave').tap()
-            js('wv.frame(.03)')
+            # A second activation of the focused button must be harmless.
+            js("document.querySelector('#leave').click();wv.frame(.03)")
+            assert not errors,errors
             assert js('wv.camera.position.y<0')
         d.keyboard.press('Space')
         assert js('(()=>{wv.advance(6);wv.frame(.04);return !wv.s.depth&&!wv.s.diving&&wv.s.swimming&&wv.camera.position.y>0})()')

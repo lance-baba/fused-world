@@ -48,6 +48,7 @@ function tend(i,msg=''){
   spread(villageHome,(i?'南':'北')+'畦 · '+(purse['works']&1?'水车灌溉':'靠雨滋养'),msg);
   const plant='plant'+i,n=purse[plant],growth='growth'+i,soil='soil'+i,wet='wet'+i;
   const together='companions'+i,trim='trim'+i;
+  note('当季 · '+items[seasonCrop()].name+'每五秒多长一点');
   const rotated=j=>purse[soil]&&purse[soil]!==j;
   const rank=guildRank(0);
   const count=j=>3+(rotated(j)?2+Number(rank===2):0)+Number(rank>0)-purse[trim];

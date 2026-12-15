@@ -1,13 +1,13 @@
 {
-  "version": "0.1.57",
+  "version": "0.1.58",
   "standard": 1,
   "reference": {
-    "version": "0.1.56",
-    "sha256": "a55b5beb26da2bab84ab4272aa2af5c8155245c9e3dfcc4cbb9110e5a6a882d8",
+    "version": "0.1.57",
+    "sha256": "bebb4d6c100e29bc67ccc50aeb1567465fe86ea9c0b8262b4decbf19a579743c",
     "mae": 2,
     "rms": 8,
-    "source": "78930ce208d9e54032a29e661f54171e89845c83bf7656990228e785ecfb657b",
-    "commit": "38f01c960b94b3202e3be383fa6c626e894bc0d4"
+    "source": "b129f4a2fe0ba6b7d92e283525d06e285ec1f48614f4071f7351ea967327aae7",
+    "commit": "1c9c44710e50b081f493261fe171094d6b041c2c"
   },
   "budget": {
     "vaultCalls": 18,
@@ -335,22 +335,37 @@
     ]
   ],
   "release": {
-    "title": "小屋四时",
-    "entry": "play=31",
+    "title": "四季灯会",
+    "entry": "play=33",
     "cards": [
       {
-        "id": "cottage",
+        "id": "year",
         "files": [
-          "cottage.js",
-          "homestead.js",
-          "traveller.js"
+          "village.js",
+          "garden.js",
+          "routes.js",
+          "angling.js",
+          "voyage.js",
+          "hearth.js"
         ],
-        "source": "旅行者、花庭与邻里",
-        "site": "主屋与花房",
-        "contact": "点地板和家具，绕行和起身",
-        "response": "坐卧、季节、聚餐与伙伴",
-        "cost": "按需生成和寻路，复用角色",
-        "proof": "home-checks.py 双端动作、阻挡与存档"
+        "source": "村日、花庭、渔场和商路",
+        "site": "松帆驿与四处渔场",
+        "contact": "查看节历、备礼、合灯",
+        "response": "作息、作物、鱼汛与货价",
+        "cost": "按村日取季节，近处合批",
+        "proof": "season-checks.py 季节轮换、交易、灯会与存档"
+      },
+      {
+        "id": "photo-exit",
+        "files": [
+          "adventure.js"
+        ],
+        "source": "水下旅拍",
+        "site": "湖底",
+        "contact": "连续退出",
+        "response": "重复退出不再访问旧照片",
+        "cost": "空状态直接返回",
+        "proof": "check.py 退出两次再下潜"
       }
     ],
     "views": [
@@ -574,7 +589,7 @@
       ],
       [
         "群岛生活",
-        "野炊可挑鱼做一盒船饭。留意菜单上的解锁线索。食摊甜咸交替增加耐心，三连解锁主厨席。"
+        "打开四时历，看看当季的鱼、作物和货价。每季第三天到松帆驿点灯。"
       ],
       [
         "重建家园",
@@ -590,26 +605,14 @@
       ]
     ],
     "economy": {
-      "meal": "茶几旁的家宴",
-      "seat": "坐在软榻上",
-      "sleep": "彩帆床小憩",
-      "fall": "秋日花境",
-      "rose": "蔷薇花篱与风车",
-      "night": "潮汐钟楼 · 暮灯",
-      "suite": "家具 · 青瓷套装",
-      "garden": "规划庭院 · 留出小路",
-      "annex": "花房 · 第二间屋",
-      "visit": "清梨来访",
-      "empty": "初次进屋 · 松木地板",
-      "plans": "图纸 · 家具工坊",
-      "move": "摆放 · 避开重叠",
-      "tea": "做客 · 小杏",
-      "blue": "换一种布置 · 蓝哨",
-      "porch": "门外 · 星夜屋顶",
-      "market": "溪口 · 渔市",
-      "tower": "溪口 · 引航灯塔"
+      "calendar": "春芽 · 四时历",
+      "fish": "盛夏 · 渔汛",
+      "prices": "金秋 · 货价",
+      "fair": "冬霜 · 迎灯",
+      "lit": "松帆驿 · 灯火",
+      "album": "四季灯谱"
     },
     "reviewed": {},
-    "economyCheck": "home-checks.py"
+    "economyCheck": "season-checks.py"
   }
 }
