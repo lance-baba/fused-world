@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "prettier": "3.10.3",
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
+  },
+  "name": "cat-cottage",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "node test.mjs",
+    "build": "tsc && vite build --base=./ --outDir=../docs/cat-cottage --emptyOutDir",
+    "dev": "vite"
+  }
+}
