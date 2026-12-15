@@ -37,11 +37,11 @@ def publish(q, md, phone, stats):
     head=body
     if r.get('economy'):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
-        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　四季环境</small>
+        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　循鹿寻味</small>
         <nav><a href="{start}">进入群岛</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p>对照晴空与同一片森林的四季。</p>
+        <p>四时历追踪鹿迹，慢走到四至八米外，面向鹿停下。</p>
         <section class="roam">{pictures}</section>
-        <p>实景取自桌面 Chromium 软件 WebGPU。使用四季存档，第一张取自上一版游戏包。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
+        <p>实景取自桌面 Chromium 软件 WebGPU。测试存档切换季节与机位。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     else:
         import reports
         body=reports.gallery(q,md,phone,stats)

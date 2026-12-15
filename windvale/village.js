@@ -204,6 +204,7 @@ function villageActions(options,near){
   if(table)options.unshift([locals.some(jobReady)?'松帆驿 · 取件':watchIndex()===3&&busyMarket()?'驿站晚餐':'松帆驿',()=>showBook(-4)]);
   if(table&&fairDay()&&purse.fairLit!==townDay())options.unshift([todayFair()[0]+' · 灯会',()=>showBook(-10)]);
   const a=locals.filter(hereAt).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
+  forestActions(options,a);
   if(a)options.push(['交谈 · '+a.title,()=>talkTo(a)]);
 }
 function statusOf(a){
@@ -270,6 +271,7 @@ function cornerRoute(a){
   if(trip)return again('先结束当前活动再指路');
   const p={x:a.x,z:a.z,title:a.title};
   if(a.road)p.neighbour=a;
+  if(a===trailDeer()){p.neighbour=a;p.tracking=true}
   fieldTarget=p;backToWorld();hud();
 }
 function supperReady(){
@@ -479,6 +481,11 @@ function yearPage(){
     }else note('关闭旅册，再过 '+Math.ceil((1200-purse.townTick%2400)/10)+' 秒可合灯。');
   }
   if(lit)note('灯火会留到明早。');
+  const chef=locals[season%2],deer=trailDeer();
+  guildCard('循鹿寻味 · '+forage[season]+'　'+marks(purse.flavours)+'/4',purse.pickedDay===day?'今日已采，明早再来。食材可跨季存放。':
+    ['西林','泉边','东坡','北岭'][season]+'找'+deer.title+'，距鹿四到八米，面向它停步，等它放松。每天一份。');
+  if(purse.pickedDay!==day)entry('追踪鹿迹',()=>cornerRoute(deer));
+  entry('找'+chef.title+'做★'+items[dishes[season]].name,()=>cornerRoute(chef));
   guildCard('田畦与渔场',items[crop].name+'每五秒多长一点。'+runForecast());
   entry('查看水情',()=>{showBook(fishing);el('entries').querySelector('.partitions').children[1].click()});
   entry(tradeForecast()+' ›',()=>showBook(-8));

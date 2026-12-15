@@ -149,7 +149,8 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     const dam=deer.dam,rain=uniforms.weather.value.x;
     const follow=dam&&hypot(dam.x-x,dam.z-z)>(dam.scent?.63:2.04);
     const shelter=rain>.51&&deer.cover&&!dam;
-    const dest=follow?dam:shelter?deer.cover:home;
+    const browse=deer.range?.[gardenSeason()];
+    const dest=follow?dam:shelter?deer.cover:browse||home;
     const gap=hypot(dest.x-x,dest.z-z);
     const returning=!dam&&distance>(deer.spring?5:8.1)&&gap>(deer.spring?.25:1.4);
     const watch=distance<(deer.spring?4.25:6.3);
@@ -229,6 +230,11 @@ function herd(scene,trees){
         d.cover={x:u,z:v};closest=gap;
       }
     }
+  }
+  for(const [i,k] of [2,6,3,4].entries()){
+    const d=deer[k];
+    d.range={};
+    if(d.cover)d.range[i===1?3:i]=d.cover;
   }
   return deer;
 }

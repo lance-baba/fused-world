@@ -294,11 +294,12 @@ function fieldHud(){
       fieldTarget.x=port.x;fieldTarget.z=port.z;fieldTarget.title='岑舟 · '+port.title;
     }
     if(fieldTarget.neighbour){
-      const a=fieldTarget.neighbour;
+      const a=fieldTarget.tracking?trailDeer():fieldTarget.neighbour;
+      if(fieldTarget.tracking)fieldTarget.title=distanceTo(a)<9?(a.mode==='flee'?'受惊 · 稍候':distanceTo(a)<4?'退后几步':'面向鹿停步'):a.title;
       fieldTarget.x=a.x;fieldTarget.z=a.z;
     }
     if(fieldTarget.companion&&hereAt(fieldTarget))el('heading').hidden=true;
-    else if(!fieldTarget.companion&&distanceTo(fieldTarget)<2.1)fieldTarget=null;
+    else if(!fieldTarget.companion&&!fieldTarget.tracking&&distanceTo(fieldTarget)<2.1)fieldTarget=null;
     else pointTo(fieldTarget,fieldTarget.title);
   }
   if(s.glide&&!s.draft&&s.windBank>0){

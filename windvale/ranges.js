@@ -113,7 +113,7 @@ function joints(bytes,n){
 
 // Split faces share a tilted bedding plane, but chipped rims have independent
 // offsets. Sinking the foot prevents a gap against steep ground.
-function outcrop(g,x,y,z,w,h,d,angle,c,seed,lip){
+function outcrop(g,x,y,z,w,h,d,angle,c,seed,lip,walk){
   const a=cos(angle),b=sin(angle),tilt=(seed()-.5)*.37,lean=(seed()-.5)*.28;
   const n=w>.95?8:6,top=[],rim=[],base=[];
   for(let i=0;i<n;i++){
@@ -134,6 +134,7 @@ function outcrop(g,x,y,z,w,h,d,angle,c,seed,lip){
     rim.push(at(.95,.37+.34*seed()+grade));
     top.push(at(.54+.27*seed(),.86+grade+.09*seed()));
   }
+  if(walk)stoneCap([x+a*w*lean,y+h,z+b*w*lean,x,z],top,w);
   for(let i=0;i<n;i++){
     const k=(i+1)%n;
     const side=tint(c,.76+.23*seed()),bevel=tint(c,.89+.24*seed());
@@ -171,4 +172,38 @@ function riverRocks(g){
       outcrop(g,x,bed(x,z)-.076,z,w,w*(.69+r()),w*.79,r()*PI,blend(0x383e48,0x85836a,r()),r);
     }
   }
+}
+
+// A fan follows the actual cap. Extend its edge into a short approach
+// so the climber can reach the bevel without a vertical height jump.
+const crags=new Map();
+function stoneCell(x,z){return floor(x/8)+64*floor(z/8)}
+function stoneCap(p,ring,w){
+  const [x,y,z]=p;
+  for(let i=0;i<ring.length;i++){
+    const a=ring[i],b=ring[(i+1)%ring.length];
+    const u=a[0]-x,v=a[2]-z,r=b[0]-x,t=b[2]-z,d=u*t-v*r;
+    if(d<.001)continue;
+    const face={x,y,z,u,v,r,t,d,c:p[3],l:p[4],radius:w*.77+.235,h:a[1]-y,k:b[1]-y};
+    const reach=w*1.68;
+    for(let j=floor((z-reach)/8);j<=floor((z+reach)/8);j++)
+      for(let l=floor((x-reach)/8);l<=floor((x+reach)/8);l++){
+        const key=l+64*j;
+        if(!crags.has(key))crags.set(key,[]);
+        crags.get(key).push(face);
+      }
+  }
+}
+function rockFloor(x,z,ground){
+  const faces=crags.get(stoneCell(x,z));
+  if(!faces)return ground;
+  let height=ground;
+  for(const f of faces){
+    const a=((x-f.x)*f.t-(z-f.z)*f.r)/f.d,b=((z-f.z)*f.u-(x-f.x)*f.v)/f.d;
+    const m=a+b;
+    if(a<-.00001||b<-.00001||m>=1.76)continue;
+    const cap=f.y+(a*f.h+b*f.k)/max(1,m);
+    height=max(height,min(ground+5.5*(f.radius-hypot(x-f.c,z-f.l)),mix(cap,ground,max(0,(m-1)/.76))));
+  }
+  return height;
 }

@@ -268,6 +268,9 @@ function move(dt){
   let nx=clamp(x+vx,-172,172),nz=clamp(z+vz,-172,172);
   for(const p of barriers){
     if(s.y<(p.bottom??-Infinity)||abs(nx-p.x)>p.r+.26||abs(nz-p.z)>p.r+.26||s.y>p.top+.25)continue;
+    // A return point can be inside a rock at ground height. Resolve that
+    // overlap at the original perimeter before accepting downhill contact.
+    if(p.crag&&s.y>=rockFloor(x,z,bed(x,z))-.4)continue;
     if(p.hx){
       const ax=nx-p.x,az=nz-p.z;
       const ox=p.hx+.245-abs(ax),oz=p.hz+.245-abs(az);

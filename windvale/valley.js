@@ -142,7 +142,7 @@ function surface(x,z,y){
     const lip=x< -100?-109:-82;
     return mix(soffit(lip,z),bed(lip+(lip===-109?1:-1),z),abs(x-lip));
   }
-  const ground=bed(x,z);
+  const ground=rockFloor(x,z,bed(x,z));
   if(x< -13&&z>5&&z<14){
     const h=shopFloor(x,z,y);
     if(h!==null)return max(h,ground);
@@ -353,13 +353,15 @@ function wilds(scene,woods,ground){
     const pigment=blend(0x586067,0x928470,rand()),angle=rand()*6;
     // Relocate the shoal instead of skipping its random draws.
     if(abs(x+22)<.2&&abs(z+54)<.2){x=-19.8;z=-49;y=bed(x,z)}
-    outcrop(b,x,y,z,h,h*.83,h*.82,angle,pigment,shale);
+    // Leave the two-storey cave shell and portal lips to rootCave.
+    const crag=h>.65&&(abs(x+95.5)>13.5+h||abs(z-41)>12+h);
+    outcrop(b,x,y,z,h,h*.83,h*.82,angle,pigment,shale,undefined,crag);
     if(h>1.36)for(let j=0;j<3;j++){
       const a=angle+TAU*j/3,u=x+h*.89*cos(a),v=z+h*.89*sin(a),w=.13+h*.154*shale();
       if(road(u,v)<.8)continue;
       outcrop(b,u,bed(u,v)-.048,v,w,w*(.54+shale()),w*.72,angle,pigment,shale);
     }
-    if(h>1.05)collide(x,z,h*.77,h*.77);
+    if(h>1.05)barriers.push({x,z,r:h*.77,top:y+h*.77,crag});
   }
   terraces(b);riverRocks(b);riverPlants(f);
   ridgelines(scene);

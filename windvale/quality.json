@@ -1,13 +1,13 @@
 {
-  "version": "0.1.59",
+  "version": "0.1.60",
   "standard": 1,
   "reference": {
-    "version": "0.1.58",
-    "sha256": "f0ab797b40a6a749e201735db8d64f6845136c79e9d0d053f96d0ace11e0d189",
+    "version": "0.1.59",
+    "sha256": "d6dc163a6fac9a62169fe35aa1a60c031175605d4385a0646376fd57c4430cbd",
     "mae": 2,
     "rms": 8,
-    "source": "b8d564b332e40e14c7ec80825d4fea71b1e35e7ba1341713dd8586754f1b9f20",
-    "commit": "8b18089f10b80e3e8805c20e078c7d6495654e03"
+    "source": "8a0493539f626498d76c72ef4ab7e524b5c0e24d48e571052b1da84d0f6d11f5",
+    "commit": "d035e4c134fb895361bb4d7bbde24eb289ab92af"
   },
   "budget": {
     "vaultCalls": 18,
@@ -335,23 +335,37 @@
     ]
   ],
   "release": {
-    "title": "晴空四野",
+    "title": "循鹿寻味",
     "entry": "palette=season",
     "cards": [
       {
-        "id": "sky",
+        "id": "stone",
         "files": [
-          "shaders.js",
-          "atmosphere.js",
-          "wildlife.js",
-          "shell.html"
+          "ranges.js",
+          "valley.js",
+          "adventure.js"
         ],
-        "source": "积云、草甸、林冠、兔群",
-        "site": "晴空与四时风物",
-        "contact": "村日换季、保留雨雾",
-        "response": "花叶、积雪和环境声",
-        "cost": "复用植被与飘叶，不增加绘制",
-        "proof": "sky-checks.py 同机位四季，reference.py 原色回归与新版色差"
+        "source": "页岩顶面与地形",
+        "site": "野外散石",
+        "contact": "推杆上岩，松手停驻",
+        "response": "随坡攀爬和落脚",
+        "cost": "按八米网格查询",
+        "proof": "wild-checks.py 三处岩顶"
+      },
+      {
+        "id": "wild",
+        "files": [
+          "pack.js",
+          "roam.js",
+          "village.js",
+          "wildlife.js"
+        ],
+        "source": "鹿群、村民、食材",
+        "site": "四地林缘",
+        "contact": "停步寻味，回村做菜",
+        "response": "收集四味，精选料理",
+        "cost": "复用鹿群与交互",
+        "proof": "wild-checks.py 四季采集和回礼"
       }
     ],
     "views": [
@@ -591,16 +605,15 @@
       ]
     ],
     "economy": {
-      "before": "上一版 · 启程坡",
-      "after": "晴空 · 启程坡",
-      "spring": "春 · 花林",
-      "summer": "夏 · 浓绿",
-      "fall": "秋 · 红叶",
-      "winter": "冬 · 雪岭",
-      "fog": "雾天",
-      "dusk": "黄昏"
+      "rock": "翻上岩顶",
+      "cal": "四时历",
+      "spring": "西林 · 山樱",
+      "summer": "泉边 · 水薄荷",
+      "fall": "东坡 · 榛果",
+      "winter": "北岭 · 雪菇",
+      "meal": "村民料理"
     },
     "reviewed": {},
-    "economyCheck": "sky-checks.py"
+    "economyCheck": "wild-checks.py"
   }
 }
