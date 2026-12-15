@@ -70,6 +70,22 @@ def play(browser,url,gl):
             a,b=pt(x+(u-x)*i/5,z+(v-z)*i/5)
             cdp.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',touchPoints=[dict(x=a,y=b)]))
         cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]));frame()
+    load(dict(islandSeed=2346,cabin=1,wood=8,sand=2,harvests=1))
+    enter();key('外观')
+    for k in ['屋顶','小径','围栏','花境']:key(k)
+    snap('rose');key('撤销');assert stock()['facade']==0
+    for k in ['屋顶','小径','围栏','花境']:key(k);key(k)
+    key('应用外观');assert stock()['facade']==80
+    key('出屋');js("document.querySelector('#dusk').click()")
+    field(-13,24);js('wv.frame(1.8)')
+    enter();key('外观');snap('night');key('家具')
+    for name in ['云绒榻','松木茶几','蜜灯','海风书柜']:
+        key(name);key('制作并摆放')
+    key('换装');key('家具 · 松木');snap('suite')
+    assert stock()['suite']==1
+    key('出屋');d.reload();ready()
+    assert stock()['facade']==80 and stock()['suite']==1
+    print('PASS scale model, apply, dusk, furniture finish and reload',flush=True)
     load(dict(islandSeed=2346,cabin=1,wood=11,sand=6,berry=3,wheat=1,tables=1,harvests=1,lamp0=4))
     field(-13,23);chapter('风铃小屋');pick('布置庭院');pick('自由规划')
     board=d.locator('#yardPlan')

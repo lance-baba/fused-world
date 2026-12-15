@@ -126,3 +126,89 @@ events.push({
   },
   reset(){seasonTime=0}
 });
+
+// Four independent trim layers. The scale model shares the outdoor meshes.
+const trimNames=['屋顶','小径','围栏','花境'];
+const finishes=[['原木','风车','钟楼'],['草地','石板','红砖'],['敞开','白栅','青篱'],['留白','蔷薇','星菊']];
+field('facade',0,80);
+field('suite',0,2);
+const readTrim=n=>trimNames.map((_,i)=>floor(n/3**i)%3);
+const trims=[];
+function craftTrim(i,n){
+  const g=batch(),oak=0x713b25,gilt=0xfbc25a,white=0xffebc1,red=0xba4438,sea=0x235869;
+  const h=(x,z)=>bed(plot.x+x,plot.z+z)-bed(plot.x,plot.z);
+  if(!i){
+    if(n===1){
+      for(let j=0;j<4;j++){
+        const a=.44+j*PI/2,u=sin(a),v=cos(a);
+        g.rod([0,3.69,2.56],[u*1.22,3.69+v*1.22,2.56],.05,oak);
+        for(let k=1;k<=4;k++){
+          const l=.25+k*.23;
+          const blade=(d,w)=>[u*d+v*w,3.69+v*d-u*w,2.58];
+          g.face(blade(l-.22,0),blade(l,0),blade(l,.31*l),blade(l-.22,.31*(l-.22)),k===4?red:white);
+        }
+      }
+      g.orb(0,3.69,2.65,.22,.22,.17,gilt);
+      for(const s of [-1,1])for(let j=0;j<10;j++)
+        g.orb((.18+j*.29)*s,4.59-j*.19,2.45,.165,.17,.11,j%2?red:white);
+    }else{
+      g.lathe(0,4,0,[[0,.84],[1.46,.84],[1.54,1.06],[1.71,1.06],[2.85,.11]],8,sea);
+      for(const y of [4.79,5.5,5.7])g.lathe(0,y,0,[[0,.91],[.087,.91]],8,gilt);
+      g.orb(0,5.14,.82,.35,.35,.06,white);
+      for(const p of [[.16,5.23,.9],[0,5.4,.9]])g.rod([0,5.14,.9],p,.028,oak);
+      g.orb(0,6.86,0,.16,.21,.16,gilt);
+      g.face([0,6.87,0],[0,6.35,0],[1.23,6.57,0],null,red);
+    }
+  }else if(i===1){
+    for(let j=0;j<10;j++)for(let k=-1;k<=1;k++){
+      const z=3.04+j*.32,x=k*.51+.24*sin(j*.44);
+      g.box(x,h(x,z)-.09,z,.485,.36,.308,n===1?[0xb2b1a2,0xe3d1ad,0xab9586][(j+k+3)%3]:j%3?0xba5d3b:0xe79e64);
+    }
+  }else if(i===2){
+    for(const s of [-1,1])for(let j=0;j<8;j++){
+      const x=s*(1.32+j*.42),z=5.77,y=h(x,z),c=n===1?white:sea;
+      g.box(x,y+.36,z,.22,1.22,.16,c);
+      g.lathe(x,y+.96,z,[[0,.19],[.22,0]],4,n===1?red:gilt);
+      if(j)for(const a of [.36,.78])g.rod([x,y+a,z],[x-s*.42,h(x-s*.42,z)+a,z],.079,c);
+    }
+  }else if(i===3){
+    for(const s of [-1,1])for(let j=0;j<27;j++){
+      const x=s*(1.27+j*.113),z=6.15+.135*cos(j*4),y=h(x,z),l=.84+.21*sin(j*2.4);
+      g.rod([x,y-.2,z],[x,y+l,z],.024,0x406330);
+      g.orb(x,y+.32,z,.19,.39,.18,j%2?0x57853b:0x376448,0,6);
+      for(let k=0;k<5;k++)g.orb(x+.12*cos(k*1.257),y+l+.116*sin(k*1.257),z+.08,.099,.108,.09,n===1?j%2?0xff847f:red:j%2?white:0xac98ff,0,5);
+      g.orb(x,y+l,z+.136,.066,.069,.068,gilt,0,5);
+    }
+  }else{
+    for(const s of [-1,1]){
+      const x=s*1.11,z=5.76,y=h(x,z);
+      g.box(x,y+.44,z,.19,1.4,.19,oak);
+      g.lathe(x,y+1,z,[[0,.21],[.1,.27],[.55,.22],[.57,.31],[.82,.04]],8,sea);
+      g.orb(x,y+1.34,z,.31,.31,.31,n===1?white:0xffba34,n===1?0:18);
+      if(n===2)for(let j=1;j<=3;j++)g.box(x,y+1.18+j*.074,z+.298,.13,.04,.04,0xfff596,0,18);
+    }
+    if(n===2)for(const s of [-1,1])for(const j of [-1,1])for(const k of [-1,1])
+      g.box(s*1.56+j*.175,1.55+k*.23,2.107,.29,.4,.04,0xffad43,0,18);
+  }
+  return g.geometry();
+}
+function dressHouse(parent,pool,choices,visible){
+  pool.forEach(m=>m.visible=false);
+  if(!visible)return;
+  for(let i=0;i<5;i++){
+    const n=i===4?(choices.some(Boolean)?1+Number(dusk):0):choices[i];
+    if(!n)continue;
+    if(parent===scene&&i>=2&&abs(camera.position.z-plot.z-5.86)<1.27&&
+      camera.position.y<bed(camera.position.x,camera.position.z)+2.46)continue;
+    const k=i*3+n;
+    const m=pool[k]??=object(parent,trims[k]??=craftTrim(i,n));
+    m.position.set(plot.x,bed(plot.x,plot.z),plot.z);m.visible=true;
+  }
+}
+const outdoor=[];
+events.push({draw(){
+  if(!purse.facade&&!outdoor.length)return;
+  const show=purse.facade&&purse.cabin&&distanceTo(plot)<34;
+  if(show||outdoor.active)dressHouse(scene,outdoor,readTrim(purse.facade),show);
+  outdoor.active=show;
+}});

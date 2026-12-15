@@ -1,13 +1,13 @@
 {
-  "version": "0.1.55",
+  "version": "0.1.56",
   "standard": 1,
   "reference": {
-    "version": "0.1.54",
-    "sha256": "76689543bdc9ccc522fa3dd44acb86345da125cbd39c32f4186e3f90cb905d84",
+    "version": "0.1.55",
+    "sha256": "50ed15613bb02b76debe554d30aa5870ee3918aec65d589d025df7121cfbd368",
     "mae": 2,
     "rms": 8,
-    "source": "1de4219f75afee25f25c99f095a5cd7f6414c19042f9b0e63035bae5d5f9d3e7",
-    "commit": "505c7e7103fab9c57bcc529f2b413fb37a6f0100"
+    "source": "0c2fe7b22b6943fa965c5e30fe70ae078e99352f37e26dc4712300725aa91dea",
+    "commit": "f5b51a54eb7810a59f873a4af572d4e4cd02787f"
   },
   "budget": {
     "vaultCalls": 18,
@@ -335,22 +335,21 @@
     ]
   ],
   "release": {
-    "title": "花庭来信",
+    "title": "檐下花灯",
     "entry": "play=31",
     "cards": [
       {
         "id": "cottage",
         "files": [
           "cottage.js",
-          "garden.js",
-          "shell.html"
+          "homestead.js"
         ],
-        "source": "松窗小筑、村民和小院",
-        "site": "庭院、主屋与花房",
-        "contact": "拖动摆设、跨屋收纳、日常使用和迎客",
-        "response": "分室持久化，主动上门与回礼",
-        "cost": "复用室内镜头和人物，只绘制所在房间",
-        "proof": "home-checks.py 双端、触控和存档"
+        "source": "小院、木屋与松木家具",
+        "site": "门廊花径、屋脊与室内",
+        "contact": "分项预览、确认和取消",
+        "response": "昼夜切换与两室家具风格",
+        "cost": "按组件缓存、远处隐藏，复用材质",
+        "proof": "home-checks.py 双端切换和重载"
       }
     ],
     "views": [
@@ -566,7 +565,7 @@
       ],
       [
         "风铃小屋",
-        "搭好木屋，安放庭院摆设后拖动规划。进屋打开家事，扩建花房、使用家具、接待来客。"
+        "进屋点外观搭配小院。换装可更换两室家具套装。"
       ],
       [
         "森林伙伴",
@@ -590,6 +589,9 @@
       ]
     ],
     "economy": {
+      "rose": "蔷薇花篱与风车",
+      "night": "潮汐钟楼 · 暮灯",
+      "suite": "家具 · 青瓷套装",
       "garden": "规划庭院 · 留出小路",
       "annex": "花房 · 第二间屋",
       "visit": "清梨来访",
