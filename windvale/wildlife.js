@@ -286,6 +286,7 @@ function warren(scene,x,z,coverX,coverZ,coats){
     a.update=(p,t,dt,rain,alarm)=>{
       const d=hypot(a.x-p.x,a.z-p.z,bed(a.x,a.z)-p.y);
       const flee=!a.penned&&(alarm>0||d<(p.running?4.7:2.13));
+      if(!oldPalette&&gardenSeason()===3)rain=max(rain,.5);
       const goal=rain>.42?a.cover:a.home,gap=hypot(a.x-goal.x,a.z-goal.z);
       next-=dt;
       if(a.penned){hop=0;next=.58}

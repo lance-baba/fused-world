@@ -36,6 +36,7 @@ vec4 cavernSection(float x){
 }
 `;
 const common=`
+uniform vec4 yearTint;
 uniform float uTime,evening;
 uniform vec3 heroPos;
 uniform sampler2D grain,shadowTex,fieldMap;
@@ -90,7 +91,8 @@ vec3 haze(vec3 color, vec3 p){
   air=mix(air,mist,layer*.36);
   vec3 view=d/max(.01,r);
   float align=max(0.,dot(view,sun));
-  vec3 column=mix(color,air,min(.944,.86*k+.21*low+.068*layer));
+  float clearDay=dot(yearTint,vec4(1.))*(1.-evening)*(1.-max(weather.x,weather.y));
+  vec3 column=mix(color,air,min(.944,.86*k+.21*low+.068*layer)*(1.-.41*clearDay));
   float rain=weather.x,veil=weather.y;
   vec3 skyMist=airTint();
   if(r>15.&&align>.62&&rain<.95){
@@ -116,7 +118,7 @@ vec3 haze(vec3 color, vec3 p){
     vec2 bank=textureLod(grain,uv,1.).rg;
     float roll=smoothstep(.43-.2*veil,.758,.78*bank.r+.22*bank.g);
     float vis=smoothstep(25.,49.,cameraPosition.y)*(1.-smoothstep(12.,31.,p.y))*smoothstep(19.,53.,r);
-    column=mix(column,skyMist+.09*bank.g,vis*roll*(.43+.54*veil));
+    column=mix(column,skyMist+.09*bank.g,vis*roll*(.43+.54*veil)*(1.-.52*clearDay));
   }
   return column;
 
@@ -176,13 +178,18 @@ void main(){
   vec3 zenith=mix(vec3(.081,.404,.733),vec3(.28,.255,.506),evening);
   vec3 middle=mix(vec3(.214,.679,.867),vec3(.914,.493,.394),evening);
   vec3 rim=mix(vec3(.932,.962,.901),vec3(1.,.825,.494),evening);
+  float clearDay=dot(yearTint,vec4(1.))*(1.-evening)*(1.-max(storm,mist));
+  zenith=mix(zenith,vec3(.044,.29,.69),clearDay);
+  middle=mix(middle,vec3(.095,.507,.904),clearDay);
+  rim=mix(rim,vec3(.58,.841,.998),clearDay);
   vec3 sky=mix(rim,middle,smoothstep(-.035,.29,y));
+  sky+=yearTint.w*vec3(.095,.056,.0)*clearDay;
   sky=mix(sky,zenith,smoothstep(.21,.88,y));
   sky=mix(sky,vec3(.8,.91,.917),mist*.32);
   sky=mix(sky,mix(vec3(.633,.731,.762),vec3(.173,.262,.38),smoothstep(.01,.74,y)),storm);
   vec2 high=d.xz/(.28+y)*vec2(.27,1.09)+vec2(-uTime*.0019,.43);
   float cirrus=texture2D(grain,high).r*.73+texture2D(grain,high*1.8).g*.27;
-  sky=mix(sky,rim,.38*smoothstep(.47,.79,cirrus)*smoothstep(.097,.44,y));
+  sky=mix(sky,rim,(.38-.21*clearDay)*smoothstep(.47,.79,cirrus)*smoothstep(.097,.44,y));
   vec3 gold=mix(vec3(.989,.911,.732),vec3(1.,.631,.315),evening);
   sky+=gold*(.35*pow(facing,11.)+.43*pow(facing,78.)+1.55*smoothstep(.9988,.99931,facing))*(1.-storm);
 
@@ -470,6 +477,11 @@ const leafy=`if(kind<.5){
     vec2 twig=vec2(.68*P.x-.72*P.z,P.y+.3*P.x+.34*P.z);
     float leaf=texture2D(grain,twig*.289+.052*marks.rg).r;
     float fleck=smoothstep(.463,.551,leaf*.73+.27*fine);
+    float leafSun=smoothstep(.13,.4,base.r);
+    base=mix(base,vec3(.98,.635,.69),yearTint.x*leafSun*smoothstep(.53,.66,leaf)*.94);
+    base*=1.+yearTint.y*vec3(-.24,.038,.11);
+    base=mix(base,mix(vec3(.74,.188,.058),vec3(.976,.644,.072),marks.g),yearTint.z*(.27+.73*leafSun));
+    base=mix(base,vec3(.85,.929,.99),yearTint.w*smoothstep(.03,.67,n.y+.93*(leaf-.46)));
     base*=.71+.24*marks.g+.32*fleck;
     base+=vec3(.12,.132,.043)*smoothstep(.58,.69,fine)*fleck;
     base+=vec3(.14,.114,.016)*fleck*max(.0,n.y);
@@ -574,6 +586,8 @@ shader('soil',surfaceV,surfaceHead+`
     base=mix(base,mulch*(.68+.57*fine),needles*grassland*.91);
     float edge=smoothstep(.1,.82,field.a);
     base*=1.-.194*edge;
+    base=mix(base,base*vec3(1.33,.87,.59),yearTint.z*grassland);
+    base=mix(base,vec3(.825,.9,.97)*(.83+.3*fine),yearTint.w*smoothstep(.54,.87,slope)*smoothstep(.64,1.4,beach));
     float windGlow=grassland>0.?front(P.xz).y*grassland*(1.-field.a)*(1.-weather.x):0.;
     base+=vec3(.198,.192,.091)*windGlow*(.25+.75*shade)*(.77+.41*marks.g);
     float trail=field.b*smoothstep(.0,.42,marks.r+.19*field.b);
@@ -700,7 +714,9 @@ void main(){
     p.y-=tip*1.25*(1.-smoothstep(.48,1.29,distance(position,cameraPosition)));
   }
   float vis=shadowAt(p+vec3(.0,.15,.0))*(.64+.36*cloud(p))*travellerLight(p);
-  vec3 c=light(paint.rgb*(.81+.32*tip),vec3(.0,1.,.0),p,vis);
+  vec3 petal=paint.rgb;
+  if(paint.a<0.&&dot(yearTint,vec4(1.))>.5)petal=mix(petal,yearTint.x*vec3(1.,.63,.73)+yearTint.z*vec3(.98,.374,.047)+yearTint.w*vec3(.91,.95,1.),1.-yearTint.y);
+  vec3 c=light(petal*(.81+.32*tip),vec3(.0,1.,.0),p,vis);
   c+=vec3(.17,.155,.048)*tip*tip*(.45+gust.y)*vis;
   ink=haze(c,p);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -757,7 +773,9 @@ const grassBlade=`
   p.xz+=across*(position.x*(.007+.013*r)+spread*t*h*(.27+.17*bladeSeed+.057*flutter));
   p.y+=t*h*(1.-lean);
   float vis=pigment.a*(.64+.36*cloud(p))*shelter.a;
-  rgb=light(pigment.rgb*(.48+.74*t+.06*spread),vec3(.0,1.,.0),p,vis);
+  vec3 stem=pigment.rgb*(1.+yearTint.y*vec3(-.23,.02,.22)+yearTint.z*vec3(.42,-.13,-.24));
+  stem=mix(stem,vec3(.778,.886,.97),yearTint.w);
+  rgb=light(stem*(.48+.74*t+.06*spread),vec3(.0,1.,.0),p,vis);
   rgb*=1.-.14*shelter.y*(1.-t);
   rgb+=vec3(.21,.188,.096)*t*t*vis*(r+1.6*shelter.y)*(1.-weather.x*.78);
   rgb=mix(rgb,rgb*vec3(.69,.83,.87),.81*shelter.x);
@@ -967,7 +985,12 @@ void main(){
   value*=1.+.155*sign(s.y)+.14*twist*motion.x;
   value+=.22*shadow*max(0.,dot(normalize(p-cameraPosition),sun))*(1.-weather.x);
   value*=1.-.1*frond.w;
-  ink=haze(dye*value*mix(vec3(1.19,1.121,.961),vec3(1.22,.761,.54),evening),p);
+  float broad=1.-frond.w;
+  vec3 tint=dye*(1.+yearTint.y*vec3(-.24,.038,.11));
+  tint=mix(tint,vec3(.98,.63,.71),yearTint.x*broad*smoothstep(.26,.55,dye.r));
+  tint=mix(tint,vec3(.97,.23+.44*dye.g,.045),yearTint.z*broad);
+  tint=mix(tint,vec3(.84,.92,.99),yearTint.w*(.45+.38*sign(s.y)));
+  ink=haze(tint*value*mix(vec3(1.19,1.121,.961),vec3(1.22,.761,.54),evening),p);
   gl_Position=projectionMatrix*eye;
 }`,`uniform sampler2D foliage;
 varying vec3 ink;

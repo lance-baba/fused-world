@@ -1,13 +1,13 @@
 {
-  "version": "0.1.58",
+  "version": "0.1.59",
   "standard": 1,
   "reference": {
-    "version": "0.1.57",
-    "sha256": "bebb4d6c100e29bc67ccc50aeb1567465fe86ea9c0b8262b4decbf19a579743c",
+    "version": "0.1.58",
+    "sha256": "f0ab797b40a6a749e201735db8d64f6845136c79e9d0d053f96d0ace11e0d189",
     "mae": 2,
     "rms": 8,
-    "source": "b129f4a2fe0ba6b7d92e283525d06e285ec1f48614f4071f7351ea967327aae7",
-    "commit": "1c9c44710e50b081f493261fe171094d6b041c2c"
+    "source": "b8d564b332e40e14c7ec80825d4fea71b1e35e7ba1341713dd8586754f1b9f20",
+    "commit": "8b18089f10b80e3e8805c20e078c7d6495654e03"
   },
   "budget": {
     "vaultCalls": 18,
@@ -335,37 +335,23 @@
     ]
   ],
   "release": {
-    "title": "四季灯会",
-    "entry": "play=33",
+    "title": "晴空四野",
+    "entry": "palette=season",
     "cards": [
       {
-        "id": "year",
+        "id": "sky",
         "files": [
-          "village.js",
-          "garden.js",
-          "routes.js",
-          "angling.js",
-          "voyage.js",
-          "hearth.js"
+          "shaders.js",
+          "atmosphere.js",
+          "wildlife.js",
+          "shell.html"
         ],
-        "source": "村日、花庭、渔场和商路",
-        "site": "松帆驿与四处渔场",
-        "contact": "查看节历、备礼、合灯",
-        "response": "作息、作物、鱼汛与货价",
-        "cost": "按村日取季节，近处合批",
-        "proof": "season-checks.py 季节轮换、交易、灯会与存档"
-      },
-      {
-        "id": "photo-exit",
-        "files": [
-          "adventure.js"
-        ],
-        "source": "水下旅拍",
-        "site": "湖底",
-        "contact": "连续退出",
-        "response": "重复退出不再访问旧照片",
-        "cost": "空状态直接返回",
-        "proof": "check.py 退出两次再下潜"
+        "source": "积云、草甸、林冠、兔群",
+        "site": "晴空与四时风物",
+        "contact": "村日换季、保留雨雾",
+        "response": "花叶、积雪和环境声",
+        "cost": "复用植被与飘叶，不增加绘制",
+        "proof": "sky-checks.py 同机位四季，reference.py 原色回归与新版色差"
       }
     ],
     "views": [
@@ -605,14 +591,16 @@
       ]
     ],
     "economy": {
-      "calendar": "春芽 · 四时历",
-      "fish": "盛夏 · 渔汛",
-      "prices": "金秋 · 货价",
-      "fair": "冬霜 · 迎灯",
-      "lit": "松帆驿 · 灯火",
-      "album": "四季灯谱"
+      "before": "上一版 · 启程坡",
+      "after": "晴空 · 启程坡",
+      "spring": "春 · 花林",
+      "summer": "夏 · 浓绿",
+      "fall": "秋 · 红叶",
+      "winter": "冬 · 雪岭",
+      "fog": "雾天",
+      "dusk": "黄昏"
     },
     "reviewed": {},
-    "economyCheck": "season-checks.py"
+    "economyCheck": "sky-checks.py"
   }
 }

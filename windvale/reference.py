@@ -27,7 +27,7 @@ shots={
 }
 def capture(browser,url,mode="default"):
     page=browser.new_page(viewport={'width':393,'height':852},has_touch=True)
-    page.goto(url+'?inspect'+('&backend=webgl2' if mode=='gl' else ''))
+    page.goto(url+'?inspect'+('&backend=webgl2' if mode=='gl' else '&palette=classic' if mode=='classic' else ''))
     page.wait_for_function('window.wv',timeout=90000)
     assert page.evaluate('!!wv.renderer.isWebGPU')==(mode!='gl')
     if mode=='fine':page.evaluate('wv.renderer.fine=true')
@@ -38,7 +38,7 @@ def capture(browser,url,mode="default"):
         im=Image.open(io.BytesIO(base64.b64decode(uri.split(',')[1]))).convert('RGB')
         assert min(ImageStat.Stat(im).stddev)>8,key+' empty'
         images[key]=im
-        if key=='slope' and mode!='default':break
+        if key=='slope' and mode not in ('default','classic'):break
     page.close()
     return images
 
@@ -86,7 +86,8 @@ def motion(browser,url):
         assert region['taa'][1]<region['camera'][1],(key,region)
     return result
 
-with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
+if __name__=='__main__':
+  with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     with zipfile.ZipFile(root/(name+'.zip')) as z:
         Path(tmp,'old.html').write_bytes(z.read(name+'.html'))
     Path(tmp,'new.html').write_bytes((root/'index.html').read_bytes())
@@ -95,6 +96,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         url=f'http://127.0.0.1:{server.server_port}/'
         browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=flags)
         old,new=[capture(browser,url+k+'.html') for k in ('old','new')]
+        baseline=new
+        if q['version']=='0.1.59':
+            baseline=capture(browser,url+'new.html','classic')
+            for k in shots:
+                change=ImageStat.Stat(ImageChops.difference(old[k],new[k]))
+                print(k,'seasonal MAE / RMS',round(max(change.mean),3),round(max(change.rms),3))
+                assert max(change.mean)<50 and max(change.rms)<70
         if '--edges' in sys.argv:
             other=[capture(browser,url+'new.html',mode) for mode in ('gl','fine','double')]
             for k in ('opening','slope'):
@@ -112,12 +120,12 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
     failures=[]
     for key in shots:
         assert old[key].size==new[key].size
-        delta=ImageChops.difference(old[key],new[key])
+        delta=ImageChops.difference(old[key],baseline[key])
         err=ImageStat.Stat(delta)
         mae,rms=max(err.mean),max(err.rms)
         print(key,'max channel MAE / RMS', round(mae,4),round(rms,4))
         if mae>ref['mae'] or rms>ref['rms']:
             failures.append(key)
-            for suffix,im in (('old',old[key]),('new',new[key]),('diff',delta)):
+            for suffix,im in (('old',old[key]),('new',baseline[key]),('diff',delta)):
                 im.save(Path(tempfile.gettempdir(),f'windvale-{key}-{suffix}.png'))
     assert not failures,('Review visual changes in temporary directory',failures)

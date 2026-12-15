@@ -291,7 +291,7 @@ def pack_words(text,wide=False):
     data=' '.join(words)+'\n'+token.sub(lambda m:table.get(m[0],m[0]),text)
     guard.require(guard.expand_words(data,wide)==text,'word dictionary round trip')
     return data
-raw=release_gzip(pack_words(code).encode())
+raw=release_gzip(pack_words(code,True).encode())
 digits=bytes(i for i in range(33,127) if i not in (39,60,92))[:85]
 def encode85(raw):
     result=bytearray()

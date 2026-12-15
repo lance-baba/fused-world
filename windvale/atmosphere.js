@@ -55,6 +55,8 @@ function weatherCycle(scene){
   select(mode);
   uniforms.cloudMap={value:cumulusMap(uniforms.grain.value)};
   uniforms.weather={value:new V()};
+  const year=uniforms.yearTint={value:new THREE.Vector4(0,0,0,0)};
+  let first=true;
   uniforms.skySteps={value:14};
   const g=batch(),rng=sequence(3566);
   for(let j=0;j<1540;j++){
@@ -73,6 +75,12 @@ function weatherCycle(scene){
   }
   function update(dt,scale){
     age+=dt;
+    if(!oldPalette){
+      const season=gardenSeason(),v=year.value;
+      for(let i=0;i<4;i++)v.setComponent(i,mix(v.getComponent(i),Number(i===season),first?1:1-exp(-dt*.55)));
+      first=false;
+      seasonCall(age,rain);
+    }
     // A short shower borrows the same wetting/drying simulation.
     // Explicit weather choices interrupt it and remain persistent.
     let [r,f]=target(age);
@@ -86,4 +94,24 @@ function weatherCycle(scene){
     return rain>.19?'rain':'clear';
   }
   return {update,target,shower(){shower=10},cancelShower(){shower=0},get passing(){return shower>2},get mode(){return mode}};
+}
+
+const oldPalette=new URLSearchParams(location.search).get('palette')==='classic';
+let nextCall=0;
+function seasonCall(t,rain){
+  if(t<nextCall||rain>.3||s.diving||!sound?.enabled.effects)return;
+  const ctx=sound.context;
+  if(!ctx||ctx.state!=='running')return;
+  const i=gardenSeason();
+  nextCall=t+9+4*sin(t);
+  for(let j=0;j<(i===1?6:3);j++){
+    const a=ctx.createOscillator(),g=ctx.createGain(),at=ctx.currentTime+j*[.18,.079,.32,.49][i];
+    const pitch=[1950,4910,790,518][i]*(1+.12*sin(t+j*4)),span=[.154,.048,.28,.77][i];
+    a.frequency.setValueAtTime(pitch,at);
+    a.frequency.exponentialRampToValueAtTime(pitch*[1.38,.96,.73,1.01][i],at+span);
+    g.gain.setValueAtTime(0,at);
+    g.gain.linearRampToValueAtTime(.017*el('volume').value/100,at+span*.22);
+    g.gain.linearRampToValueAtTime(0,at+span);
+    a.connect(g);g.connect(ctx.destination);a.start(at);a.stop(at+span);
+  }
 }
