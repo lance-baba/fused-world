@@ -1,10 +1,95 @@
+// Coordinates are independent of the size of the original island.
+function regionIndex(size){
+  const rows=new Map();
+  function add(x,z,value){
+    const i=floor(x/size),j=floor(z/size);
+    if(!rows.has(j))rows.set(j,new Map());
+    const row=rows.get(j);
+    if(!row.has(i))row.set(i,[]);
+    row.get(i).push(value);
+  }
+  function around(p,r,out){
+    out.length=0;
+    for(let j=floor((p.z-r)/size);j<=floor((p.z+r)/size);j++){
+      const row=rows.get(j);
+      if(row)for(let i=floor((p.x-r)/size);i<=floor((p.x+r)/size);i++){
+        const bucket=row.get(i);
+        if(bucket)for(const v of bucket)out.push(v);
+      }
+    }
+    return out;
+  }
+  return {add,around};
+}
+
+// Required cells are synchronous even on a warp. Only speculative work
+// uses a one-cell budget. Drop old private buffers before making new ones.
+function streamRegions(size,near,warm,keep,limit,build,release){
+  const grid=regionIndex(size),live=new Set(),found=[],layer=new THREE.Group();
+  let lastX,lastZ,lastY,dirty=false,pending=true;
+  function register(m){grid.add(m.tile.x,m.tile.z,m)}
+  function load(m){
+    if(live.has(m))return;
+    m.fresh=!m.tile.bound;build(m);live.add(m);layer.add(m);dirty=true;
+  }
+  function drop(m){
+    live.delete(m);layer.remove(m);m.visible=false;release(m);
+  }
+  function gap(m,p){
+    const a=m.tile,b=a.bound;
+    if(b)return hypot(b.center.x-p.x,b.center.z-p.z)-b.radius-a.fade;
+    return hypot(max(0,abs(p.x-a.x)-size/2),max(0,abs(p.z-a.z)-size/2))-near;
+  }
+  function update(p){
+    const x=p.x,z=p.z,dx=x-lastX,dz=z-lastZ,dist=hypot(dx,dz);
+    if(!dirty&&!pending&&!dist&&lastY===p.y)return;
+    const lead=dist>0&&dist<size?3/dist:0;
+    lastX=x;lastZ=z;lastY=p.y;
+    for(const m of live){
+      const d=gap(m,p),c=m.tile.bound.center;
+      // The first build discovers the true radius. Keep a freshly
+      // discovered cell on approach instead of immediately rebuilding it.
+      if(d<=keep)m.fresh=false;
+      else if(!m.fresh||dist>=size||(c.x-x)*dx+(c.z-z)*dz<=0)drop(m);
+    }
+    let next,best=Infinity;
+    for(const m of grid.around(p,near+warm,found)){
+      if(live.has(m))continue;
+      const d=gap(m,p);
+      if(d<=0)load(m);
+      else if(d<warm){
+        const t=m.tile;
+        const score=d-(lead?lead*((t.x-x)*dx+(t.z-z)*dz)/max(1,hypot(t.x-x,t.z-z)):0);
+        if(score<best){next=m;best=score}
+      }
+    }
+    while(live.size>limit){
+      let far,worst=0;
+      for(const m of live){
+        const d=gap(m,p);
+        if(d>worst){worst=d;far=m}
+      }
+      if(!far)break;
+      drop(far);
+    }
+    pending=!!next&&live.size<limit;
+    if(pending)load(next);
+    if(dirty){layer.children.sort((a,b)=>a.id-b.id);dirty=false}
+    for(const m of live){
+      const b=m.tile.bound;
+      m.visible=b.center.distanceToSquared(p)<(b.radius+m.tile.fade)**2;
+    }
+  }
+  return {layer,register,load,update,resident:()=>live.size};
+}
+
 // Tree centres form both the soft edge of a clearing and the seed points
 // for its understory. A private random stream keeps the old paths clear.
 function woodland(scene){
   const roots=[],r=sequence(62537),scatter=sequence(1415),cells=new Map(),parts=[],size=22;
   let plans;
   function plot(x,z){
-    const i=floor(x/size),j=floor(z/size),key=i+64*j;
+    const i=floor(x/size),j=floor(z/size),key=i+','+j;
     if(!cells.has(key))cells.set(key,{x:(i+.5)*size,z:(j+.5)*size,plans:[]});
     plans=cells.get(key).plans;
   }
@@ -126,55 +211,38 @@ function woodland(scene){
     }
     wetland((x,z)=>{plot(x,z);return plans});
     const mat=material('understory');
+    scene.add(regions.layer);
     for(const tile of cells.values()){
       if(!tile.plans.length)continue;
       // Reserve the original scene order, including while the tile is cold.
-      const m=object(scene,empty,mat);m.visible=false;m.tile=tile;
+      const m=new THREE.Mesh(empty,mat);m.visible=false;m.tile=tile;
+      tile.fade=18;regions.register(m);
       parts.push(m);
     }
     cells.clear();plans=null;
   }
   const empty=new THREE.BufferGeometry();
-  function load(m){
-    if(m.geometry!==empty)return;
+  // 4 m maximum centre offset + 21 m sphere + 18 m fade.
+  const regions=streamRegions(size,43,5,11,32,m=>{
     const b=batch();
     for(const emit of m.tile.plans)emit(b);
     const geo=b.geometry(false);
-    geo.computeBoundingSphere();geo.boundingSphere.radius+=.64;
+    if(!m.tile.bound){
+      geo.computeBoundingSphere();geo.boundingSphere.radius+=.64;
+      m.tile.bound=geo.boundingSphere;
+    }else geo.boundingSphere=m.tile.bound;
     m.geometry=geo;
-  }
-  function update(p){
-    let next,closest=48**2;
-    for(const m of parts){
-      const tile=m.tile;
-      const dx=max(0,abs(p.x-tile.x)-size/2),dz=max(0,abs(p.z-tile.z)-size/2);
-      const d=dx*dx+dz*dz;
-      // Every centre is within 4m of its cell and its radius at most
-      // 21m (checked on the complete seed set). The last 18m is the
-      // original fade. Teleports must fill the entire visible set now.
-      if(d>54**2&&m.geometry!==empty){
-        renderer.releaseLocal?.(m.geometry);
-        m.geometry.dispose();m.geometry=empty;
-      }
-      if(m.geometry===empty){
-        if(d<=43**2)load(m);
-        else{
-          if(d<closest){closest=d;next=m}
-          m.visible=false;continue;
-        }
-      }
-      const {center,radius}=m.geometry.boundingSphere;
-      m.visible=center.distanceToSquared(p)<(radius+18)**2;
-    }
-    if(next)load(next);
-  }
-  return {roots,tree,finish,update,parts,load,resident:()=>parts.filter(m=>m.geometry!==empty).length};
+  },m=>{
+    renderer.releaseLocal?.(m.geometry);
+    m.geometry.dispose();m.geometry=empty;
+  });
+  return {roots,tree,finish,parts,...regions};
 }
 
 // Pockets of lit air in the gaps below the canopy. Each shaft and the
 // drifting pollen around it share one origin. No per-frame particle list.
 function forestLight(scene,roots){
-  const g=batch(),r=sequence(512955),spans=[];
+  const g=batch(),r=sequence(512955),spans=regionIndex(22),nearby=[];
   for(const [x,z,h,pine] of roots){
     const y=bed(x,z),start=g.count()/4*6;
     for(let j=0;j<(pine?1:3);j++){
@@ -188,7 +256,7 @@ function forestLight(scene,roots){
       card(width);
       for(let i=0;i<6;i++)card(-.01-r());
     }
-    spans.push({x,z,start,end:g.count()/4*6});
+    spans.add(x,z,{x,z,start,end:g.count()/4*6});
   }
   // Seed heads caught in the same travelling front as the grass.
   // Their anchors are static, including on the steep flanks of the pass.
@@ -198,7 +266,7 @@ function forestLight(scene,roots){
     const seed=[-2.-r(),r(),r()],start=g.count()/4*6;
     const pt=w=>g.point(x,y+.47,z,seed,w);
     g.quad(pt(-1),pt(-3),pt(1),pt(3));
-    spans.push({x,z,start,end:start+6});
+    spans.add(x,z,{x,z,start,end:start+6});
   }
   const m=object(scene,g.geometry(false),material('pollen',{transparent:true,depthWrite:false,forceSinglePass:true}));
   m.renderOrder=4;m.frustumCulled=false;
@@ -211,7 +279,7 @@ function forestLight(scene,roots){
     if(!m.visible||(p.x-lastX)**2+(p.z-lastZ)**2<25)return;
     lastX=p.x;lastZ=p.z;
     let count=0;
-    for(const part of spans){
+    for(const part of spans.around(p,54,nearby).sort((a,b)=>a.start-b.start)){
       if((part.x-p.x)**2+(part.z-p.z)**2>54**2)continue;
       index.array.set(original.subarray(part.start,part.end),count);
       count+=part.end-part.start;

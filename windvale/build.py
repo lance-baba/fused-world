@@ -285,12 +285,12 @@ def pack_words(text,wide=False,source_order=False):
     # Deflate's 32 KiB history cannot span the engine, shaders and game.
     token=re.compile(r'[a-zA-Z_$][\w$]{2,}',re.ASCII)
     tags=[i for i in range(1,32) if i not in (9,10)] if wide else list(range(14,32))
-    width=96 if wide else 64
+    width=128 if source_order else 96 if wide else 64
     words=[w for w,n in Counter(token.findall(text)).most_common(len(tags)*width)]
     if source_order:words.sort()
-    table={w:chr(tags[i//width])+chr(32+i%width) for i,w in enumerate(words)}
+    table={w:chr(tags[i//width])+chr((0 if source_order else 32)+i%width) for i,w in enumerate(words)}
     data=' '.join(words)+'\n'+token.sub(lambda m:table.get(m[0],m[0]),text)
-    guard.require(guard.expand_words(data,wide)==text,'word dictionary round trip')
+    guard.require(guard.expand_words(data,wide,source_order)==text,'word dictionary round trip')
     return data
 raw=release_gzip(pack_words(code,True).encode())
 digits=bytes(i for i in range(33,127) if i not in (39,60,92))[:85]
@@ -324,8 +324,8 @@ bundleData='\0'.join(part for p in compressed for part in source_part(p))
 guard.require(bundleData.count('\0')==2*len(compressed)-1,'NUL in source bundle')
 # The package entry extracts only the build metadata. The normal build
 # expands the rest using its registered file list.
-encoded=bytes([255])+('WV2\n'+pack_words(bundleData,True,True)).encode('gb18030')
-guard.require(guard.expand_words(encoded[1:].decode('gb18030')[4:],True)==bundleData,'source encoding round trip')
+encoded=bytes([255])+('WV3\n'+pack_words(bundleData,True,True)).encode('gb18030')
+guard.require(guard.expand_words(encoded[1:].decode('gb18030')[4:],True,True)==bundleData,'source encoding round trip')
 bootstrap=b"""import lzma, runpy
 from pathlib import Path
 
@@ -333,7 +333,7 @@ here=Path(__file__).resolve().parent
 import re
 head,body=lzma.decompress((here/'sources.xz').read_bytes())[5:].decode('gb18030').split('\\n',1)
 words=head.split()
-parts=re.sub(r'[\\x01-\\x08\\x0b-\\x1f][ -\\x7f]',lambda m:words[(ord(m[0][0])-(3 if ord(m[0][0])>10 else 1))*96+ord(m[0][1])-32],body).split('\\0')
+parts=re.sub(r'[\\x01-\\x08\\x0b-\\x1f][\\x00-\\x7f]',lambda m:words[(ord(m[0][0])-(3 if ord(m[0][0])>10 else 1))*128+ord(m[0][1])],body).split('\\0')
 sources=dict(zip(parts[::2],parts[1::2],strict=True))
 for name in ('guard.py','quality.json','build.py'):
     (here/name).write_text(sources['windvale/'+name])
