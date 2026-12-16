@@ -1,5 +1,5 @@
 // Local visual responses only. No collision, inventory, weather or save writes.
-function groundTraces(scene,roots,snow){
+function groundTraces(scene,roots,snow,blooms){
   const cells=new Map(),marks=[],sprays=[],near=[],leaves=[];
   const cell=(x,z)=>floor(x/5)+128*floor(z/5);
   for(const a of roots){
@@ -30,6 +30,7 @@ function groundTraces(scene,roots,snow){
   function clear(){
     near.length=marks.length=sprays.length=leaves.length=0;
     if(mesh)mesh.visible=false;
+    for(const a of blooms)delete a.hit;
     lastX=Infinity;
   }
   function step(p,kind,i,impact){
@@ -114,7 +115,7 @@ function groundTraces(scene,roots,snow){
     const id=cell(p.x,p.z);
     for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)cells.get(id+i+128*j)?.forEach(add);
   }
-  function brush(p,t,b){
+  function brush(p,t,b,rain){
     const {x,z,y,u,v,pine,a}=b,d=hypot(x-p.x,z-p.z,y-p.y);
     const size=1-sstepGL(2.4,4,d);
     if(!size)return;
@@ -136,12 +137,72 @@ function groundTraces(scene,roots,snow){
     for(let i=0;i<12;i++){
       const r=i%2?1:-1,l=.24+.056*i;
       const [X,Y,Z]=pt(l,.108*r*size);
-      leaf(X,Y,Z,a+r*.85+sway,(pine?.225:.186)*size,.054*sin(i+t*3)*size,i%3?ink:0xb1c759);
+      const f=(t*1.6+i*.37+abs(a))%1;
+      if(rain>.1&&i%3===2&&f<.63){
+        const k=size*rain*.024;
+        leaf(X+f*.23,Y-3*f*f,Z,a,k,k*2,0xc1edfa);
+      }
+      leaf(X,Y-.06*rain*exp(-6*f),Z,a+r*.85+sway,(pine?.225:.186)*size,.054*sin(i+t*3)*size,i%3?ink:0xb1c759);
+    }
+    const f=(t*.18+abs(a))%1;
+    if(!pine&&f<.48)leaf(x+dx+2*f,y+2.1-4*f,z+dz+.29*sin(f*16),a+t*4,size*.108*sin(f*6.54),size*.044*sin(f*26),ink);
+  }
+  function meadow(p,t,rain){
+    const sun=1-sstepGL(.1,.66,max(rain,uniforms.evening.value));
+    for(const pair of blooms){
+      const [[x,y,z],end]=pair,d=hypot(p.x-x,p.z-z,p.y-y);
+      if(d>=4)continue;
+      const k=1-sstepGL(3,4,d),a=t+x;
+      if(d<1&&p.motion>.2&&!p.air&&rain<.2&&t-(pair.hit??-20)>15)pair.hit=t;
+      const age=t-(pair.hit??-20),X=x+.2+.045*sin(3*a),Y=y+.16;
+      quad([x+.18,y-.58,z],[x+.2,y-.58,z],[X+.006,Y,z],[X-.006,Y,z],0x95aa42);
+      for(let i=0;i<15;i++){
+        const b=i*2.4,f=age>10?0:clamp((age-i*.023)/3,0,1),r=.079+.38*f;
+        const u=X+r*cos(b)+f*(1.2+i*.1),v=Y+.083*sin(i*5)+f*(1+.47*sin(b+f*9)),w=z+r*sin(b);
+        const l=k*.038*(age>10?sstepGL(10,14,age):1-sstepGL(.7,1,f));
+        if(l){
+          const m=.15*l;
+          quad([u-m,v,w],[u+m,v,w],[u+.38*l,v-2*l,w],[u+.22*l,v-2*l,w],0xe3cd8c);
+          for(let j=0;j<3;j++){
+            const q=b+j*2.1,U=u+l*cos(q),W=w+l*sin(q);
+            quad([u-m,v,w],[U,v+.62*l,W],[U+m,v+.74*l,W+m],[u+m,v,w],0xfffbe1);
+          }
+        }
+      }
+      if(!sun)continue;
+      for(let j=0;j<2;j++){
+        const phase=(t*(j?.98:.68)+j*PI+x),q=clamp(.72*cos(phase)+.5,0,1),fly=4*q*(1-q);
+        const u=mix(x,end[0],q)+.25*fly*sin(phase),w=mix(z,end[2],q)+.31*fly*cos(phase*3);
+        const rise=1-sstepGL(.4,1.2,hypot(p.x-u,p.z-w)),v=mix(y,end[1],q)+.046+fly*(.38+.1*sin(a*5))+.77*rise;
+        const b=phase+.28*sin(4*a),s=k*sun*(j?.066:.101);
+        leaf(u,v,w,b,s,.012*s,0x281c23);
+        if(j){
+          leaf(u,v+s*.13,w,b,s*.72,s*.09,0xffae20);
+          leaf(u,v+s*.22,w,b+1.57,s*.36,s*.08,0x492331);
+        }
+        for(const side of [-1,1]){
+          const flap=.66+(j?.68:.36+.41*fly)*sin(a*(j?51:16)+fly*5);
+          const pt=(h,r,l=0)=>[u+s*(h*cos(b)-side*r*sin(b)*cos(flap)),v+s*(r*sin(flap)+l),w+s*(h*sin(b)+side*r*cos(b)*cos(flap))];
+          if(j)quad(pt(0,0),pt(.25,.87),pt(-.52,1),pt(-.45,0),0xd9f9ff);
+          else{
+            const wing=(x,y)=>pt(x,y,.026);
+            quad(pt(.42,0),pt(1.06,1.17),pt(.19,1.47),pt(-.42,0),0x332540);
+            quad(pt(1.06,1.17),pt(.92,1.4),pt(.58,1.52),pt(.19,1.47),0x332540);
+            quad(wing(.34,.14),wing(.86,1),wing(.21,1.29),wing(-.35,.17),0xff9225);
+            quad(wing(.21,.1),wing(.63,1.16),wing(.53,1.2),wing(.17,.1),0x602729);
+            for(let i=0;i<3;i++)leaf(...pt(.43+i*.18,1.39-i*.07,.04),b,.062*s,.034*s,0xfffadd);
+            quad(pt(0,.2),pt(-.32,1.17),pt(-1,.8),pt(-.58,0),0x502036);
+            quad(wing(-.04,.22),wing(-.33,1.06),wing(-.85,.79),wing(-.51,.11),0xffba32);
+            quad(pt(.61,0),pt(1.28,.32,.19),pt(1.17,.31,.18),pt(.52,0),0x352338);
+          }
+        }
+      }
     }
   }
   function update(p,t){
     count=0;gather(p);
-    for(const b of near)brush(p,t,b);
+    const rain=uniforms.weather.value.x;
+    for(const b of near)brush(p,t,b,rain);
     for(let i=leaves.length-1;i>=0;i--){
       const l=leaves[i],a=t-l.t;
       if(a>=1.8){leaves.splice(i,1);continue}
@@ -154,6 +215,7 @@ function groundTraces(scene,roots,snow){
       if(a>=(ice?10:.98))list.splice(i,1);
       else if(hypot(p.x-m.x,p.z-m.z)<15)(ice?print:splash)(m,a);
     }
+    if(!p.depth)meadow(p,t,rain);
     if(!mesh)return;
     mesh.visible=count>0&&!p.depth;
     if(!mesh.visible)return;

@@ -64,15 +64,18 @@ function pineGrove(scene){
       b.face([0,0,-.11],[k*.29,.05,-.096],[k*.51,.012,.143],[0,0,.137],0x1e405a);
       b.face([.18*k,.048,-.08],[.31*k,.053,-.071],[.396*k,.033,.093],[.21*k,.042,.063],0xffdf94);
     }));
-    return {bird,wings,x:-34.2+i*.53,z:-64.68+r()*.71};
+    const x=-34.2+i*.53,z=-64.68+r()*.71;
+    return {bird,wings,x,z,y:bed(x,z)};
   });
   const {mesh,skin}=finish(),bank=g.mesh(scene);
-  let panic=0,start=-20,climb=0,phase=0,last=-2,alert=false;
+  let panic=0,start=-20,climb=0,phase=0,last=-2,alert=false,flight=10;
   function update(p,t,dt,rain){
     const dist=hypot(p.x+35,p.z+65,p.y-3);
     bank.visible=dist<61;mesh.visible=dist<33;
-    if(!mesh.visible){alert=false;return}
-    const close=dist<4.9||!!p.draft;
+    if(!mesh.visible){alert=false;flight=10;return}
+    const close=dist<4.9||!!p.draft||flock.some(b=>hypot(p.x-b.x,p.z-b.z,p.y-b.y)<(p.running?5:2.5));
+    if(close&&flight>=7.4)flight=0;
+    if(flight<7.4)flight+=close?clamp(3.5-flight,-dt,dt):dt;
     if(close&&!alert&&t-start>7)start=t;
     alert=!!close;
     const age=t-start;
@@ -103,11 +106,17 @@ function pineGrove(scene){
     squirrel.tail.rotation.x=-.84-.23*sin(4*t);
     squirrel.head.rotation.y=.51*sin(t*3.83);
     for(const {leg,side} of squirrel.paws)leg.rotation.x=side*.68*sin(climb*28);
-    flock.forEach(({bird,wings,x,z},i)=>{
-      const u=clamp((age-i*.041)/7,0,1),fly=sin(u*PI),a=TAU*u;
-      bird.position.set(x+fly*(3+i*.76),bed(x,z)+.14+fly*(7+i*.59),z-sin(a)*(5+i*.57));
-      bird.rotation.y=-.3-i*.2+u*TAU;
-      wings.forEach((wing,j)=>wing.rotation.z=(j?1:-1)*(fly>.02?.96*sin(t*25+i):-.88));
+    flock.forEach(({bird,wings,x,z,y},i)=>{
+      const u=clamp((flight-i*.041)/7,0,1),fly=sin(u*PI),a=TAU*u;
+      const turn=t*.93+i*.36,orbit=fly**6;
+      // Circle west over the clearing, clear of the eastern rock wall.
+      const X=x-fly*(1.8+i*.41)+orbit*2.6*cos(turn),Z=z-sin(a)*(2+i*.22)+orbit*2.6*sin(turn);
+      const dx=X-bird.position.x,dz=Z-bird.position.z;
+      if(fly<.01)bird.rotation.y=-.3-i*.2;
+      else if(dx*dx+dz*dz>1e-8)bird.rotation.y=steer(bird.rotation.y,Math.atan2(-dx,-dz),dt*8);
+      bird.position.set(X,y+.14+fly*(7+i*.59+.32*sin(turn*2)),Z);
+      bird.rotation.z=.32*orbit;
+      wings.forEach((wing,j)=>wing.rotation.z=(j?1:-1)*(fly>.02?(.96-.79*orbit)*sin(t*25+i):-.88));
     });
     skin();
   }
@@ -116,5 +125,5 @@ function pineGrove(scene){
       ...frame.position,face:i?0:-frame.rotation.y,size:i?.37:1,title:i?'松鼠':'赤狐'
     }));
   }
-  return {bank,mesh,perches,subjects,update,get climb(){return climb},get alarm(){return panic}};
+  return {fox:{at:fox.frame.position,get visible(){return mesh.visible}},flock,bank,mesh,perches,subjects,update,get climb(){return climb},get alarm(){return panic}};
 }

@@ -321,14 +321,20 @@ function wilds(scene,woods,ground){
     tree(x,z,3.6+rand()*8,z<-24&&x<26||rand()<.32);
   }
   for(const t of [[-9,52,8],[10,48,9],[-18,36,7],[-15,31,9],[14,38,9],[-9,18,6],[-49,21,7],[-34,19,5],[-32,8,6]])tree(...t);
+  woods.blooms=[];
   // Sweeps of meadow flowers in the lee of the hill.
   for(let j=0;j<205;j++){
     const close=j<76,cx=close?rand()*22-11:rand()*145-70,cz=close?rand()*16+43:rand()*135-62;
+    const pair=[];
     const petals=[0xfff8d2,0xffca34,0xff8052,0x91cbff,0xffef9d][j%5];
     for(let k=0;k<14;k++){
       const x=cx+(rand()-.5)*5,z=cz+(rand()-.5)*5,y=bed(x,z);
       if(road(x,z)<1.02||y<.8||abs(bed(x+.5,z)-y)>.4)continue;
       const r=.045+.047*rand(),h=.22+.29*rand();
+      if(j%4===0&&pair.length<2&&hypot(x,z-54)>4.3&&(!pair.length||(abs(y+h+.058-pair[0][1])<.47&&hypot(x-pair[0][0],z-pair[0][2])<2.7))){
+        pair.push([x,y+h+.058,z]);
+        if(pair.length===2)woods.blooms.push(pair);
+      }
       const foot=f.point(x-.013,y,z,0x588744,10.6);
       f.point(x+.013,y,z,0x588744,10.6);
       f.point(x+.009,y+h,z,0x80a034,11);
@@ -578,7 +584,7 @@ function makeWorld(renderer,scene,save){
   partition(scene,shops,64);partition(scene,gates,64);partition(scene,grotto.shell,64);
   partition(scene,cascade,64);if(!renderer.isWebGPU||renderer.safe)passSet(scene).meadow=grassList(grass);
   partition(scene,ground,64,true);partition(scene,plants,72);partition(scene,houses,64);
-  const snow=snowPass(scene),traces=groundTraces(scene,woods.roots,snow);
+  const snow=snowPass(scene),traces=groundTraces(scene,woods.roots,snow,woods.blooms);
   return {snow,traces,delve,fair,hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
     snow.update(p,t);traces.update(p,t);delve.update(p,t);fair.update(p,t,dt);
     for(const h of hunts)h.update(p,t);
@@ -589,7 +595,7 @@ function makeWorld(renderer,scene,save){
     for(const animal of deer)animal.update(p,dt,deer);
     for(const group of warrens)group.update(p,t,dt,rain);
     ducks.update(p,t,dt,rain);gulls.update(p,t,dt,rain);
-    brush(p,deer,people,rabbits);woods.update(p);
+    brush(p,deer,people,rabbits,grove.fox);woods.update(p);
     // Skip the local meadow once even the tallest ridge is out of range.
     grass.visible=p.y<46;
     const blades=grass.geometry;

@@ -523,7 +523,7 @@ function footfalls(){
       }
     }
   }
-  return (s,deer,people,rabbits)=>{
+  return (s,deer,people,rabbits,fox)=>{
     const t=s.time;
     if(t-last<.039&&abs(origin.x-s.x)<1&&abs(origin.y-s.z)<1)return;
     last=t;
@@ -534,6 +534,8 @@ function footfalls(){
       bootTime=bootMark.time;
       if(t-bootTime<.16&&bootTime>=0)step(bootMark,bootTime,s.running||s.land>.3?1:.88);
     }
+    if(fox.visible&&abs(fox.at.x-s.x)<10&&abs(fox.at.z-s.z)<10)step(fox.at,t,.64);
+    else previous.delete(fox.at);
     if(s.air||s.swimming)previous.delete(s);
     for(const group of [deer,people,rabbits])for(const p of group){
       if(abs(p.x-s.x)<10&&abs(p.z-s.z)<10&&!(p.lift>.06))step(p,t,group===rabbits?.61:p.mode==='flee'?.81:.49);
