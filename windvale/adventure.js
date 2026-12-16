@@ -50,6 +50,7 @@ function resize(){
   if(photo){if(!photo.manual)preset(photo.lens);else reframe()}
 }
 function place(p){
+  forgetRoute();
   endGesture();
   stopTrip();clearSoar();bootMark.time=-1;world?.traces.clear();s.idle=s.sit=s.gait=s.braking=0;fieldTarget=null;fieldPrimary=fieldSecondary=false;
   renderer?.clearWake?.();renderer?.resetHistory?.();
@@ -191,6 +192,8 @@ function move(dt){
   const k=c=>Number(keys.has(c));
   let dx=touch.x+k('KeyD')-k('KeyA')+k('ArrowRight')-k('ArrowLeft');
   let dz=touch.y+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown');
+  const courseInput=routePilot(dx,dz,dt);
+  if(courseInput)[dx,dz]=courseInput;
   if(s.leaveRock){
     if(hypot(dx,dz)>.04)s.leaveRock=0;
     else if(!underArch(s.x,s.z,1.09)){
@@ -684,6 +687,7 @@ function hud(){
   el('goal').hidden=!(trip||s.depth||cave||lane||hunt||inn||course||onPeak||s.draft||s.glide&&s.windBank>0||guide>=0);
   actionLabel('run','疾跑');actionLabel('jump','跳跃');
   if(!trailheadHud())lessonHud();
+  windHud();
 }
 let wetLens=0;
 function frame(dt){
@@ -859,7 +863,7 @@ async function start(){
   const page=Number(args.get('play'))-27;
   if(args.has('atlas'))el('quest').click();
   if(args.has('learn'))openClass();else if(chapters[page])showBook(page);
-  if(args.has('inspect'))window.wv={chartState,get tour(){return tour},sound,journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  if(args.has('inspect'))window.wv={get escort(){return escort},walkPlan,chartState,get tour(){return tour},sound,journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){notice-=seconds;for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();clock.wake(last);clock.submitted(renderer.device?.queue);requestAnimationFrame(loop)}
@@ -1000,6 +1004,7 @@ function controls(args){
   const hudRoot=el('hud'),scroll=el('sheetBody');
   let returnFocus;
   function close(){
+    previewPath=null;walkTicket++;
     hush();
     const wasOpen=!panel.hidden;
     panel.hidden=true;hudRoot.inert=false;paused=false;release();resumeClock();label('reset','重新启程');
@@ -1022,9 +1027,10 @@ function controls(args){
     if(marker)label('trailName',marker.title||'水帘秘径');
   }
   el('untrack').onclick=()=>{
-    selectedPlace=walkingTo=fieldTarget=null;followLetter=false;stopTrail();
+    forgetRoute();selectedPlace=walkingTo=fieldTarget=null;followLetter=false;stopTrail();
     updateTracking();drawMap();hud();sliceButtons[1].focus();
   };
+  el('halt').onclick=()=>{forgetRoute();hud()};
   installChart();el('map').addEventListener('click',updateTracking);
   backToWorld=close;
   el('repeatHint').onclick=()=>speakHint(el('sayHint').textContent);

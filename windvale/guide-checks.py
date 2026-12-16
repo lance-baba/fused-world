@@ -113,6 +113,31 @@ def check(gl):
         tap('#inMap');assert js('wv.chartState.k>20')
         tap('#outMap');tap('#locate')
         assert js('wv.chartState.x===wv.s.x')
+    if version==92:
+        # World-space points mapped back through the visible chart transform.
+        def route(x,z):
+            tap('#quest');tap('#locate')
+            a=js('''([x,z])=>{const c=wv.chartState,m=document.getElementById('map'),r=m.getBoundingClientRect();return {x:r.width*(.5+(x-c.x)*c.k/m.width),y:r.height*(.5+(z-c.z)*c.k/m.height)}}''',[x,z])
+            d.locator('#map').tap(position=a)
+            tap('#landInfo button:has-text("规划路线")')
+            d.wait_for_function('!document.getElementById("landInfo").textContent.includes("正在找路")')
+            assert '自动赶路' in d.locator('#landInfo').inner_text(),d.locator('#landInfo').inner_text()
+        route(0,30)
+        shot('first');tap('#landInfo button:has-text("风迹引路")')
+        js('wv.frame(.05)');assert js('!wv.escort.auto&&wv.s.z===54')
+        shot('third');tap('#halt')
+        route(-7,38);shot('second');tap('#landInfo button:has-text("自动赶路")')
+        js('wv.advance(.86);wv.frame(.04)')
+        assert js('wv.escort.auto&&wv.s.z<53')
+        shot('fourth')
+        js('wv.steer(1,0);wv.advance(.04);wv.steer(0)')
+        assert js('!wv.escort.auto')
+        tap('#halt')
+        js('wv.place({x:0,z:50.4})')
+        route(0,30);tap('#landInfo button:has-text("自动赶路")')
+        js('wv.advance(11)')
+        assert js('!wv.escort&&wv.s.z<34&&!wv.s.swimming'),js('[wv.s.x,wv.s.z,wv.escort?.at,wv.escort?.target]')
+        assert js('async()=>!(await wv.walkPlan({x:5,z:-30,layer:2})).length')
     # extensions
     assert not errors,errors
     d.close()

@@ -1,13 +1,13 @@
 {
-  "version": "0.1.91",
+  "version": "0.1.92",
   "standard": 1,
   "reference": {
-    "version": "0.1.90",
-    "sha256": "84d58bd8ab9244cd347da69739bee5e45c9bbd276647951886848873556ddfab",
+    "version": "0.1.91",
+    "sha256": "f83c3257a4d13fcc139dcbe6626cfa8ddd5f7f1128da8881d3dfdf7af9a24abb",
     "mae": 2,
     "rms": 8,
-    "source": "c92129ef2f0b301d74713ca04a275782688fbcd72ef35d821ac934be9b3a5943",
-    "commit": "a97643595edaf2471c29f62101ea5d004028688c"
+    "source": "fe658078d7b013be8f830d62275a4560e434448be6c39b1d80abdaecafdcb226",
+    "commit": "aceb5b8337c1d145649a9528f335a20df37f2054"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,7 +365,7 @@
     ]
   ],
   "release": {
-    "title": "群岛绘卷",
+    "title": "风的指引",
     "entry": "atlas=1",
     "cards": [
       {
@@ -375,10 +375,10 @@
           "adventure.js",
           "shell.html"
         ],
-        "source": "群岛绘卷",
+        "source": "风的指引",
         "site": "启程坡、湖岸与旅行界面",
         "contact": "触摸、移动、重开",
-        "response": "缩放地图，切换地层，点选地标或在空白处留下印记。",
+        "response": "在地图选地标，沿风迹徒步或开启自动赶路。推摇杆随时接管。",
         "cost": "复用场景与画布，按需计算",
         "proof": "guide-checks.py 与九机位"
       }
@@ -620,24 +620,24 @@
       ]
     ],
     "economy": {
-      "first": "群岛全图",
-      "second": "山河近景",
-      "third": "旅行标记",
-      "fourth": "水下图层"
+      "first": "选定终点",
+      "second": "规划路线",
+      "third": "风迹引路",
+      "fourth": "自动赶路"
     },
     "reviewed": {
-      "wayfinder.js": "cfa6f5ec77181dc1ac7ec8a9c919d039f6a5955c75771de688da23c10cc9d1aa",
-      "adventure.js": "3c19bf365534f317aa4809fecbece92bd12cf62097d52a27ed57c84c3f5bfd9a",
-      "shell.html": "acd8da54c1c4f96c3982340dd4c79a5b674ccf16aa1d620e42b0d2baf8a516b8",
+      "wayfinder.js": "70b37c9a35008c40c6dbf6e7dbd28e523e40eb88cc061c2d99ed5df611d076a8",
+      "adventure.js": "1048c2efe5745e0c546c946aa5875c1e6414b01221350443be87099edaa3e97b",
+      "shell.html": "50990b1c59256bbf489f6dcb61bea9663bb736a9d7468615efcac6d4fb989340",
       "build.py": "9a0691aaac5becdb4caf471f65b4b0fcec2444edbf1c4ecd612d82dd6a087387",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "guide-checks.py": "4acd88ce2d02ede6cec01fef374275a568b033f44319d8a89c714e43b7d59435",
+      "guide-checks.py": "b91854f163cfacb7c853bacd412f68eac00353c38196538e0102325a392de045",
       "school-checks.py": "02fd568a6d84cb72d8d7c605c4cdea554d80a1815bfdb0be07114467cb42ef87"
     },
     "economyCheck": "guide-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "缩放地图，切换地层，点选地标或在空白处留下印记。"
+    "intro": "在地图选地标，沿风迹徒步或开启自动赶路。推摇杆随时接管。"
   },
   "life": {
     "village": {

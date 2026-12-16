@@ -375,12 +375,14 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 #panel #landInfo button[aria-pressed=true]{color:#163d3c;background:#f7d593}
 #panel #layers,#panel #filters{display:flex;gap:3px;margin:6px 0}
 #panel :is(#layers,#filters) button{min-width:0;padding:4px;min-height:44px;flex:1;font-size:14px}
+#windLine{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#halt{position:absolute;bottom:calc(var(--b,12px) + 4px);left:50%;transform:translateX(-50%);border:1px solid #efce84aa;background:#0d312fdf;color:#ffe8ac;border-radius:22px;padding:0 16px;min-height:44px;white-space:nowrap}
 </style></head><body>
 <svg style="position:absolute;width:0;height:0"><defs>
 <symbol id="rose" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15"/><path d="M24 1 29 19 47 24 29 29 24 47 19 29 1 24 19 19Z" fill="#174d51"/><path d="m24 10 3 12 11 2-11 2-3 12-3-12-11-2 11-2Z" fill="currentColor"/><path d="m9 9 4 4m22 22 4 4M9 39l4-4m22-22 4-4"/></symbol>
 </defs></svg>
 <canvas id="gl"></canvas><div id="crossing"></div>
-<main id="hud">
+<main id="hud"><canvas id="windLine" hidden></canvas><button hidden id="halt">停止赶路</button>
 <button id="quest" class="trailKey"><svg aria-hidden="true"><use href="#rose"/></svg>地图</button>
 <button id="bag" class="trailKey"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h13v16H7a2 2 0 0 1 0-4h11M5 18V6a2 2 0 0 1 2-2M9 8h5m-5 4h5"/></svg>旅册</button>
 <div id="readout"><div id="heading"><span id="bearing">↑</span><span id="dest"></span><span id="range"></span></div>

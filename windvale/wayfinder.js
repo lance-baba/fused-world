@@ -193,6 +193,7 @@ function chartPoints(){
     point(plot,'风铃小屋','⌂',1,'庭院与仓箱');
     point(ferry,'迷雾渡口','⚓',3,'先准备好远行船饭');
     point(petMeadow,'小杏的草坡','♧',2,'慢慢走近，准备两颗红果');
+    if(c.k>6)for(const p of relics)if(save.echo&p.bit)point(p,p.name,'✦',3,'已聆听 · 沿栈道走');
     point(trail[0],'北岸栈桥','⌒',3,'沿木板路去听回声');
     point(lodge,'松帆驿','⌂',1,'歇脚，看看谁回来了');
     point(snowPost,'松雪驿','△',3,'沿红旗登山');
@@ -209,7 +210,7 @@ function chartPoints(){
 function chartFocus(layer){
   const c=chartState;
   Object.assign(c,layer===1?{x:-96,z:42,k:13}:layer===2?{x:6,z:-30,k:13}:{x:0,z:-18,k:1.68},{layer,group:0});
-  selectedPlace=null;drawMap();
+  previewPath=null;selectedPlace=null;drawMap();
 }
 function chartInfo(){
   const c=chartState,a=selectedPlace,b=el('landInfo');
@@ -218,12 +219,12 @@ function chartInfo(){
   b.append(title);
   title.textContent=a?a.title+' · '+Math.round(distanceTo(a))+' 米':'海拔 '+Math.round(s.y)+' 米　·　走过 '+c.known.size+' / '+regions.length+' 区';
   b.append(a?a.note||'自定路标':c.layer?'拖动查看，点图标选地点':'双指缩放，轻点空白处标路');
-  if(!a)return;
+  if(!a){if(escort)packButton(b,'结束导航',()=>{forgetRoute();drawMap()});return}
   b.append(document.createElement('br'));
   function aimHere(){
-    walkingTo=null;stopTrail();followLetter=false;fieldTarget={...a};backToWorld();hud();
+    forgetRoute();walkingTo=null;stopTrail();followLetter=false;fieldTarget={...a};backToWorld();hud();
   }
-  packButton(b,'追踪',aimHere,true);
+  packButton(b,'只看方向',aimHere);
   if(a.saved)packButton(b,'删除标记',()=>{c.marks=c.marks.filter(m=>m!==a);selectedPlace=null;saveChart();drawMap()});
   else packButton(b,'留标记',()=>{
     b.replaceChildren(title);
@@ -233,6 +234,7 @@ function chartInfo(){
       c.marks.push(selectedPlace);saveChart();drawMap();
     });
   });
+  navPanel(b,a);
 }
 function installChart(){
   const c=chartState,map=el('map'),fingers=new Map();
@@ -246,7 +248,7 @@ function installChart(){
     c.x=clamp(x,-173,173);c.z=clamp(z,-212,172);c.k=clamp(k,1.65,24);drawMap();
   };
   for(const [i,b] of [...el('layers').children].entries())b.onclick=()=>chartFocus(i);
-  for(const [i,b] of [...el('filters').children].entries())b.onclick=()=>{selectedPlace=null;c.group=i;drawMap()};
+  for(const [i,b] of [...el('filters').children].entries())b.onclick=()=>{previewPath=null;selectedPlace=null;c.group=i;drawMap()};
   el('inMap').onclick=()=>pan(c.x,c.z,c.k*1.65);
   el('outMap').onclick=()=>pan(c.x,c.z,c.k/1.65);
   el('locate').onclick=()=>{chartFocus(s.depth?2:inGrotto()?1:0);pan(s.x,s.z,9)};
@@ -271,6 +273,7 @@ function installChart(){
   };
   map.onwheel=e=>{e.preventDefault();pan(c.x,c.z,c.k*exp(-e.deltaY*.002))};
   map.onclick=e=>{
+    previewPath=null;
     if(drag){drag=false;return}
     const p=coords(e),x=c.x+p.x/c.k,z=c.z+p.z/c.k;
     const hit=c.points.find(a=>hypot(x-a.x,z-a.z)*c.k<34);
@@ -335,7 +338,10 @@ function drawMap(){
     line(trail,'#f7cf91',4);
     if(k>4)for(const [x,z] of currents)ink('≋',X(x),Z(z),26);
   }
-  // route overlay
+  const path=previewPath||((escort?.target.layer||0)===c.layer&&escort?.path.slice(escort.at));
+  if(path?.length){
+    line(path,'#183836',10);g.setLineDash([12,7]);line(path,'#fff19f',6);g.setLineDash([]);
+  }
   c.points=[];
   const near=(x,z,r)=>c.points.some(b=>hypot(x-X(b.x),z-Z(b.z))<r);
   for(const a of chartPoints().sort((a,b)=>Number(!!b.saved)-Number(!!a.saved))){
@@ -367,4 +373,204 @@ function drawMap(){
   for(const [id,n] of [['layers',c.layer],['filters',c.group]])[...el(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
   el('filters').hidden=!!c.layer;
   chartInfo();
+}
+
+// Self-contained A*. Data snapshot uses metre samples and the current save's collision mask.
+function walkSearch({w,h,height,cost,start,goal}){
+  const heap=[],from=new Int32Array(h*w).fill(-1),score=new Float64Array(h*w).fill(Infinity);
+  const x=i=>i%w,z=i=>Math.floor(i/w),dist=i=>Math.hypot(x(i)-x(goal),z(i)-z(goal));
+  function offer(i,d,p){
+    if(score[i]<=d)return;
+    score[i]=d;from[i]=p;
+    let j=heap.length;
+    const item=[d+dist(i),i,d];
+    while(j&&heap[(j-1)>>1][0]>item[0]){heap[j]=heap[(j-1)>>1];j=(j-1)>>1}
+    heap[j]=item;
+  }
+  function pop(){
+    const first=heap[0],last=heap.pop();
+    if(heap.length){
+      let i=0;
+      while(2*i+1<heap.length){
+        let j=i*2+1;
+        if(j+1<heap.length&&heap[j+1][0]<heap[j][0])j++;
+        if(heap[j][0]>=last[0])break;
+        heap[i]=heap[j];i=j;
+      }
+      heap[i]=last;
+    }
+    return first;
+  }
+  if(!cost[start])return [];
+  offer(start,0,-1);
+  let end=-1,closest=3.15;
+  while(heap.length){
+    const [,i,d]=pop();
+    if(d>score[i])continue;
+    if(dist(i)<closest){end=i;closest=dist(i);if(closest<=1)break}
+    const can=j=>cost[j]&&height[j]-height[i]<.87&&height[j]-height[i]>-2.52;
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+      if(!a&&!b||x(i)+a<0||x(i)+a>=w)continue;
+      const j=i+a+b*w;
+      if(!can(j)||a&&b&&(!can(i+a)||!can(i+b*w)))continue;
+      offer(j,d+(a&&b?1.4143:1)*cost[j]+Math.abs(height[j]-height[i])*1.7,i);
+    }
+  }
+  const result=[];
+  while(end!==-1){result.push(end);end=from[end]}
+  return result.reverse();
+}
+let walkTicket=0,pathWorker=null,escort=null,previewPath=null;
+function forgetRoute(){
+  walkTicket++;pathWorker?.cancel();pathWorker=null;
+  previewPath=escort=null;el('windLine').hidden=true;el('halt').hidden=true;
+}
+async function walkPlan(a){
+  const source={x:s.x,z:s.z},layer=a.layer||0;
+  if(a.x< -172||a.x>172||a.z< -214||a.z>172)return [];
+  if(layer===2||s.swimming||s.air||s.depth||trip||s.climb||s.vault||s.draft)return [];
+  if(layer!==Number(!!inGrotto()))return [];
+  // Snap elevated routes only when both endpoints share the same deck.
+  if(!layer&&abs(trailFloor(s.x,s.z)-s.y)<.45&&Number.isFinite(trailFloor(a.x,a.z))){
+    const line=[];
+    for(const {a:p,b,i,length,dx,dz} of trailSteps.slice(0,13)){
+      const count=Math.ceil(length/.6);
+      for(let j=0;j<=count;j++){
+        const d=j*length/count;
+        line.push({x:p.x+d*dx,z:p.z+d*dz,y:elevation(i,d)});
+      }
+    }
+    const closest=p=>line.reduce((best,t,i)=>hypot(t.x-p.x,t.z-p.z)<hypot(line[best].x-p.x,line[best].z-p.z)?i:best,0);
+    const l=closest(s),r=closest(a);
+    if(distanceTo(line[l])<1.32&&hypot(line[r].x-a.x,line[r].z-a.z)<1.32)
+      return l<r?line.slice(l,r+1):line.slice(r,l+1).reverse();
+    return [];
+  }
+  if(layer===0&&underVault(s.x,s.z)&&s.y<vaultTop(s.z)-.2)return [];
+  const token=walkTicket,loX=max(-172,floor(min(s.x,a.x))-42),loZ=max(-214,floor(min(s.z,a.z))-42);
+  const w=min(172,Math.ceil(max(s.x,a.x))+42)-loX+1,h=min(172,Math.ceil(max(s.z,a.z))+42)-loZ+1;
+  const height=new Float32Array(w*h),cost=new Float32Array(w*h);
+  const index=p=>Math.round(p.x)-loX+(Math.round(p.z)-loZ)*w;
+  const start=index(s),goal=index(a);
+  let stamp=performance.now();
+  for(let j=0;j<h;j++){
+    const z=loZ+j;
+    for(let i=0;i<w;i++){
+      const x=loX+i,k=i+j*w,b=bed(x,z);
+      if(layer){
+        if(x< -113||x> -78||abs(z-brook(x))>4||hillSolid(x,shelf(x,z),z,.38))continue;
+        height[k]=shelf(x,z);cost[k]=1;continue;
+      }
+      if(z< -172-clamp(86-2*abs(x+16),0,42)||abs(x-ridgeX)<3&&abs(z-66)<12||underVault(x,z)||underHill(x,b,z))continue;
+      const y=surface(x,z,b);
+      if(y<.26||y-b>2.1||lodgeBlock(x,z)||purse.cabin&&abs(x-plot.x)<3&&abs(z-plot.z)<2.7)continue;
+      if(purse.spire===2&&works.some(p=>abs(x-p.x)<1.6&&abs(z-p.z)<1.1))continue;
+      height[k]=y;cost[k]=road(x,z)<1.32?1:1.24;
+    }
+    if(performance.now()-stamp>5){
+      await new Promise(r=>setTimeout(r,0));
+      if(token!==walkTicket)return [];
+      stamp=performance.now();
+    }
+  }
+  function block(x,z,rx,rz,round,bottom=-Infinity,top=Infinity){
+    for(let j=max(0,Math.ceil(z-rz-loZ));j<=min(h-1,z+rz-loZ);j++)
+      for(let i=max(0,Math.ceil(x-rx-loX));i<=min(w-1,x+rx-loX);i++){
+        const k=i+j*w;
+        if(height[k]>=bottom-.3&&height[k]<=top+.25&&(!round||hypot(x-loX-i,z-loZ-j)<=rx))cost[k]=0;
+      }
+  }
+  if(!layer)for(const [x,z] of world.woods.roots)block(x,z,.83,.83,true);
+  for(const p of barriers)block(p.x,p.z,(p.hx||p.r)+.54,(p.hz||p.r)+.54,!p.hx,p.bottom,p.top);
+  if(!cost[start]&&abs(s.y-height[start])<.55)cost[start]=1.6;
+  const data={w,h,height,cost,start,goal};
+  const path=await new Promise(resolve=>{
+    let worker,url;
+    const finish=v=>{worker?.terminate();if(url)URL.revokeObjectURL(url);if(worker===pathWorker)pathWorker=null;resolve(v)};
+    try{
+      url=URL.createObjectURL(new Blob(['onmessage=e=>postMessage(('+walkSearch.toString()+')(e.data))'],{type:'text/javascript'}));
+      worker=pathWorker=new Worker(url);
+      worker.cancel=()=>finish([]);worker.onmessage=e=>finish(e.data);
+      worker.onerror=e=>{e.preventDefault();finish(walkSearch(data))};
+      worker.postMessage(data);
+    }catch{finish(walkSearch(data))}
+  });
+  if(token!==walkTicket||distanceTo(source)>1||!path.length)return [];
+  return path.map(i=>({x:loX+i%w,z:loZ+floor(i/w),y:height[i]}));
+}
+function navPanel(container,target){
+  const choices=document.createElement('div');container.append(choices);
+  const btn=(name,fn)=>packButton(choices,name,fn);
+  if(escort)btn('结束导航',()=>{forgetRoute();fieldTarget=null;drawMap()});
+  const info=document.createElement('div');container.append(info);
+  btn('规划路线',async()=>{
+    forgetRoute();const id=walkTicket;
+    choices.replaceChildren();info.textContent='正在找路…';
+    const path=await walkPlan(target);
+    if(id!==walkTicket||selectedPlace!==target||el('atlas').hidden||el('panel').hidden)return;
+    if(!path.length){
+      info.textContent=s.swimming||target.layer===2?'潜水请手动控制，点追踪辨认方向':trip?'先结束当前活动':'没有安全步道，请手动攀爬、滑翔或换个落脚点';
+      return;
+    }
+    previewPath=path;drawMap();el("landInfo").scrollIntoView({block:"nearest"});
+  });
+  if(!previewPath){
+    if(!target.layer&&s.y-bed(target.x,target.z)>6&&distanceTo(target)>9)
+      info.textContent='下坡可试着手动滑翔，注意体力和落脚点';
+    return;
+  }
+  const path=previewPath;
+  const length=path.reduce((d,p,i)=>i?d+hypot(p.x-path[i-1].x,p.z-path[i-1].z):0,0);
+  choices.replaceChildren();
+  info.textContent='步行约 '+Math.ceil(length)+' 米 · '+(length>20?'推摇杆接管':'到附近停下');
+  function depart(auto){
+    if(distanceTo(path[0])>1.5||trip||s.air||s.swimming){forgetRoute();drawMap();return}
+    stopTrail();walkingTo=null;followLetter=false;fieldTarget=null;
+    escort={path,at:0,auto,target,blocked:0,last:Infinity};
+    previewPath=null;backToWorld();hud();
+  }
+  btn('风迹引路',()=>depart(false));btn('自动赶路',()=>depart(true));
+}
+function routePilot(dx,dz,dt){
+  const r=escort;
+  if(!r)return;
+  if(trip||s.swimming||s.draft){forgetRoute();return}
+  if(r.auto&&(hypot(dx,dz)>.04||s.air||s.climb||s.vault||s.tumble||sprint)){
+    r.auto=false;message('已接管 · 保留风迹');return;
+  }
+  let p=r.path[r.at];
+  if(!r.auto){
+    for(let i=r.at+1;i<min(r.at+10,r.path.length);i++)if(distanceTo(r.path[i])<distanceTo(p))p=r.path[r.at=i];
+  }
+  while(p&&distanceTo(p)<(r.auto?.32:1.35)){p=r.path[++r.at];r.last=Infinity}
+  if(!p){forgetRoute();message('已到附近 · '+r.target.title);return}
+  if(!r.auto)return;
+  const gap=distanceTo(p),a=Math.atan2(p.x-s.x,s.z-p.z);
+  r.blocked=gap>=r.last-.002?r.blocked+dt:0;r.last=gap;
+  const u=s.x+.34*sin(a),v=s.z-.34*cos(a),rise=surface(u,v,s.y)-s.y;
+  if(rise>.34||rise<-.915||surface(u,v,s.y)<.16||r.blocked>.7||gap>2.6||
+     !purse.encFawn&&hypot(s.x-shoreTales.fawn.x,s.z-shoreTales.fawn.z)<2.7){
+    r.auto=false;message('前面需要你来走');return;
+  }
+  yaw=steer(yaw,a,dt*2.3);pitch=mix(pitch,.22,dt*3);
+  const rate=rise<-.36?.52:.84;return [rate*sin(a-yaw),rate*cos(a-yaw)];
+}
+function windHud(){
+  const r=escort,stop=el('halt');
+  if(!r)return;
+  stop.hidden=false;label('halt',r.auto?'停止赶路':'收起风迹');
+  pointTo(r.path[min(r.path.length-1,r.at+2)],r.target.title);
+  label('range',Math.ceil(distanceTo(r.target))+' m');
+  const canvas=el('windLine'),g=canvas.getContext('2d');
+  canvas.hidden=false;
+  if(canvas.width!==innerWidth||canvas.height!==innerHeight){canvas.width=innerWidth;canvas.height=innerHeight}
+  g.clearRect(0,0,canvas.width,canvas.height);
+  const v=new THREE.Vector3();
+  for(let i=r.at;i<min(r.path.length,r.at+15);i++){
+    const p=r.path[i];if(distanceTo(p)<1.7)continue;
+    v.set(p.x,p.y+.34+.08*sin(s.time*3-i),p.z).project(camera);
+    if(abs(v.z)>1||abs(v.x)>.96||abs(v.y)>.92)continue;
+    g.beginPath();g.ellipse((1+v.x)*innerWidth*.5,(1-v.y)*innerHeight*.5,4,1.9,-.5,0,TAU);
+    g.fillStyle='rgba(255,239,142,'+(.65+.35*sin(i-s.time*3))+')';g.fill();
+  }
 }
