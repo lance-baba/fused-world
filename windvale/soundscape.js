@@ -224,6 +224,38 @@ function createSoundscape(){
     }
     s.swing=angle;
   }
+  // Same orbit and clock as the whale mesh. One direct path and one canyon return.
+  let songAt=0,whaleBus,tailAt=0;
+  function whaleCall(p,t,pan){
+    const a=.174*uniforms.uTime.value;
+    const x=6+9.7*sin(a)-p.x,z=-15.25-6*cos(a)-p.z;
+    const d=hypot(x,z,-3.14+.36*sin(2*a)-p.y);
+    const level=p.depth>.61?(1-sstepGL(9,26,d))*(.37+.63*sstepGL(.61,4,p.depth)):0;
+    if(level>.04&&t>=songAt){
+      if(!whaleBus){
+        const dry=stereo(air,0),wet=stereo(air,0),delay=ctx.createDelay();
+        const input=gain(dry);
+        delay.delayTime.value=.36;input.connect(delay);delay.connect(gain(wet,.29));
+        whaleBus={dry,wet,input};
+      }
+      const base=uniforms.evening.value>.5?98:123.47;
+      for(const k of [1,2,3]){
+        const o=ctx.createOscillator(),node=gain(whaleBus.input),v=node.gain;
+        const start=t+.038*k;
+        for(const [time,hz,amp] of [[0,.82,0],[.44,1,.79],[1.19,1.34,1],[1.92,1.27,.71],[3.1,.73,.24],[3.85,.69,0]]){
+          o.frequency.linearRampToValueAtTime(hz*base*k+.28*k,start+time);
+          v.linearRampToValueAtTime(amp*.125/(k*k),start+time);
+        }
+        o.connect(node);o.start(start);o.stop(start+3.9);
+      }
+      tailAt=t+4.6;songAt=t+17+random()*10;
+    }
+    if(whaleBus){
+      target(whaleBus.input.gain,level,.15);
+      const side=pan(x,z);
+      target(whaleBus.dry.pan,side);target(whaleBus.wet.pan,-side*.73);
+    }
+  }
   function listen(p,c){
     if(ctx?.state!=='running')return;
     const t=ctx.currentTime;
@@ -238,6 +270,7 @@ function createSoundscape(){
     target(air.gain,t<duck?.21:1);
     const m=c.matrixWorld.elements;
     const pan=(u,v)=>.89*(u*m[0]+v*m[2])/max(1,hypot(u,v));
+    if(t<tailAt||p.depth>.61&&t>=songAt)whaleCall(p,t,pan);
     // Distance-weighted shoreline samples avoid hard left/right switches.
     let X=0,Z=0,w=0,d=36;
     if(y<27)for(let j=0;j<12;j++){

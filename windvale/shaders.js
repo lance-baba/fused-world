@@ -1448,6 +1448,18 @@ void main(){
 // Decorative clusters wrap as a whole beyond the visibility limit.
 shader('benthos',`attribute vec4 paint;
 uniform sampler2D landMap;
+uniform vec3 heroPos,wakeDir;
+// Sample once per rigid fish origin. Turn out on approach and back in after passing.
+vec2 shoalTurn(vec3 center,vec2 dir,float seed){
+  vec3 gap=center-heroPos;
+  vec2 right=vec2(dir.y,-dir.x);
+  float side=dot(gap.xz,right);
+  float along=dot(gap.xz,dir);
+  float radius=2.55+1.35*wakeDir.y;
+  float nearK=1.-smoothstep(.32,radius,length(gap));
+  float flank=clamp(side*3.+.5*sin(seed),-1.,1.);
+  return flank*nearK*vec2(1.62,clamp(-along,-1.,1.));
+}
 uniform float uTime;
 varying vec3 place,ink;
 varying float kind;
@@ -1493,7 +1505,13 @@ void main(){
     }
     vec2 path=vec2(sin(a),-cos(a));
     vec2 forward=normalize(radius*vec2(cos(a),sin(a)));
-    p.xz=vec2(6.,whale?-15.25:-16.55)+path*radius+forward*p.z+vec2(forward.y,-forward.x)*p.x;
+    vec2 center=vec2(6.,whale?-15.25:-16.55)+path*radius;
+    if(!whale){
+      vec2 turn=shoalTurn(vec3(center.x,normal.y-5.65+.58*sin(a*3.),center.y),forward,normal.z*123.);
+      center+=vec2(forward.y,-forward.x)*turn.x;
+      forward=normalize(forward+vec2(forward.y,-forward.x)*turn.y);
+    }
+    p.xz=center+forward*p.z+vec2(forward.y,-forward.x)*p.x;
   }else if(kind>8.5&&kind<22.5){
     vec3 origin=normal;
     float phase=origin.x*1.9+origin.z*.35;
@@ -1515,6 +1533,9 @@ void main(){
       p.x+=.17*max(0.,-p.z)*sin(t*12.+phase+7.*p.z);
       p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;
       origin+=vec3(2.55*cos(a),.23*sin(t+phase),2.55*sin(a));
+      vec2 turn=shoalTurn(origin,vec2(-sin(a),cos(a)),phase);
+      origin.xz+=vec2(cos(a),sin(a))*turn.x;
+      p.xz=mat2(1.,-turn.y,turn.y,1.)*p.xz*inversesqrt(1.+turn.y*turn.y);
       origin.y=max(origin.y,heightAt(origin.xz)+.75);
       if(origin.y>-.64)origin.y=2.;
     }
@@ -1522,7 +1543,13 @@ void main(){
   }else if(kind>6.5&&kind<8.5){
     shellPos.x=normal.y;
     float f=kind-7.;
-    p.y-=f*7.8*(1.-smoothstep(.95,2.42,distance(cameraPosition.xz,normal.xz)));
+    vec2 v=normal.xz-heroPos.xz;
+    float brush=(1.-smoothstep(.21,1.78,length(v)))*(1.-smoothstep(1.,3.6,abs(p.y-heroPos.y)))*f;
+    p.xz+=brush*(v*1.62+wakeDir.xz*wakeDir.y*.68);
+    p.y-=brush*.54;
+    vec2 line=cameraPosition.xz-heroPos.xz;
+    float gap=length(v-line*clamp(dot(v,line)/max(.01,dot(line,line)),0.,1.));
+    p.y-=f*8.6*(1.-smoothstep(1.04,2.26,gap));
     p.xz+=f*f*vec2(.69*sin(1.2*uTime+.44*p.y+.3*p.z),.39*cos(.91*uTime+.53*p.y+.4*p.x));
   }
   place=p;
@@ -1574,7 +1601,7 @@ void main(){
       float pulse=sin(3.*q.z-1.9*uTime);
       float fleck=cos(q.x*23.+6.*q.z)*sin(q.z*16.+q.y*9.);
       c=ink*(.63+.39*abs(n.y)+.18*sunK+.5*caustic*sunK);
-      if(q.y>.12)c+=vec3(.24,1.,.95)*smoothstep(.67,.96,fleck)*(.73+.37*pulse);
+      if(q.y>.12)c+=vec3(.24,1.,.95)*smoothstep(.67,.96,fleck)*(.73+.37*pulse)*(1.+1.85*evening);
       if(q.y<-.17&&q.z>-.9)c*=.89+.11*cos(40.*q.x+q.z*1.6);
       if(kind>24.5)c=ink*2.4;
     }else if(kind>6.5&&kind<8.5){
@@ -1608,6 +1635,15 @@ void main(){
     c+=vec3(.63,.35,.085)*exp(-.17*dot(beam,beam))*(.83+.17*sin(uTime*1.4));
   }
   c*=shade*light;
+  if(evening>.001){
+    float night=smoothstep(.08,.98,evening);
+    c*=mix(vec3(1.),vec3(.53,.76,.93),night);
+    if(kind>6.5){
+      float wave=.65+.35*sin(1.9*uTime+p.x*1.7+p.z*.86);
+      float glow=kind<8.5?smoothstep(7.55,8.,kind):kind<10.5?.39:kind>23.5&&kind<25.5?0.:.23;
+      c+=ink*vec3(.34,.91,1.17)*glow*night*wave;
+    }
+  }
   c+=vault*vec3(.013,.104,.15);
   vec2 corner=vec2(abs(arch.x)-2.58,p.y+8.62);
   vec3 beacon=mix(vec3(.01,.38,.61),vec3(.66,.29,.035),smoothstep(-1.,1.,arch.z));

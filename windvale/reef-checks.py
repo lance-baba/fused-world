@@ -22,24 +22,78 @@ def check(gl):
             im=Image.open(io.BytesIO(d.screenshot())).convert('RGB')
             assert min(ImageStat.Stat(im).stddev)>12
             im.save(root/'views'/f"guild-{n}-01{version}.webp",quality=94)
+    d.add_init_script("""window.edges=[];
+      const connect=AudioNode.prototype.connect;
+      AudioNode.prototype.connect=function(node,...args){
+        edges.push([this,node]);return connect.call(this,node,...args)
+      }""")
     start()
     js('wv.frame(.05)')
     print(js('[wv.renderer.info.render,document.querySelector("#dest").textContent,wv.s.depth]'),flush=True)
     assert js("wv.renderer.info.render.triangles===64796 && wv.renderer.info.render.calls===5")
     assert "点下潜" not in d.locator("#sayHint").text_content()
     shot('first')
+    # Tap to unlock audio, sample the real direct and reflected paths.
+    assert not js('!!wv.sound.context')
+    d.touchscreen.tap(180,425)
+    d.wait_for_function("wv.sound.context?.state==='running'")
+    test=js("""async()=>{
+      const {sound,s,camera,uniforms}=wv;
+      const wait=ms=>new Promise(r=>setTimeout(r,ms));
+      uniforms.uTime.value=7;
+      await wait(110);sound.listen(s,camera);
+      const link=edges.find(([a,b])=>b.delayTime?.value>.35);
+      if(!link)return 'missing delay';
+      const [input,delay]=link;
+      const next=a=>edges.find(([n])=>n===a)[1];
+      const direct=next(input),reflection=next(next(delay));
+      const probe=a=>{const meter=sound.context.createAnalyser();a.connect(meter);
+        return ()=>{const data=new Float32Array(2048);meter.getFloatTimeDomainData(data);
+          return Math.max(...data)}};
+      const dry=probe(input),wet=probe(delay);
+      await wait(730);
+      const first=[dry(),wet(),direct.pan.value,reflection.pan.value];
+      camera.rotateY(Math.PI);camera.updateMatrixWorld();sound.listen(s,camera);
+      await wait(480);
+      first.push(direct.pan.value);
+      sound.listen({...s,depth:0},camera);
+      await wait(980);
+      return [...first,dry()]
+    }""")
+    print('whale audio',gl,test,flush=True)
+    assert isinstance(test,list) and .001<test[0]<.28 and test[1]>.001 and test[2]*test[3]<-.04 and test[2]*test[4]<-.04 and test[5]<.001
+
     def view(x,z,y,a,b):
         js(f"""()=>{{
           wv.place({{x:{x},z:{z}-3.6}});
           Object.assign(wv.s,{{swimming:true,diving:true,depth:{y},targetDepth:{y},y:-{y},face:{a}}});
           wv.orbit({a},{b});wv.frame(.04)
         }}""")
-    view(5.1,-20.5,11.5,3.53,-.22)
+    # Keep camera, time and character fixed. Only the swim wake changes.
+    def wake(name,x,z,y,angle):
+        view(x,z,y,angle,0)
+        def snap(speed):
+            url=js("""speed=>{
+              wv.uniforms.wakeDir.value.set(1,speed,0);
+              wv.draw();
+              return wv.renderer.domElement.toDataURL()
+            }""",speed)
+            return Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGB')
+        still,moving,settled=snap(0),snap(1),snap(0)
+        change=ImageStat.Stat(ImageChops.difference(still,moving))
+        reset=ImageStat.Stat(ImageChops.difference(still,settled))
+        print(name,gl,max(change.rms),max(reset.rms),flush=True)
+        assert max(change.rms)>.05 and max(reset.rms)<.01
+    wake('kelp',2.35,-16,9.4,0)
+    wake('shoal',6,-19.8,5.6,0)
+    view(3.2,-18.8,10,3.18,-.25)
+    js("document.querySelector('#dusk').click();wv.frame(1.4)")
+    assert js("wv.uniforms.evening.value>.89")
     shot('second')
     view(6,-22,8,3.14,-.16)
     shot('third')
-    view(6,-13.3,6.8,.52,-.28)
-    js("wv.advance(1.5);wv.frame(.04)")
+    view(6,-19.7,5.7,1.56,-.13)
+    js("wv.steer(0,1);wv.advance(.28);wv.frame(.04);wv.steer(0)")
     shot('fourth')
     # Cross beneath the rim and surface from its centre without a second tap.
     view(6,-16,8.4,3.14159,0)

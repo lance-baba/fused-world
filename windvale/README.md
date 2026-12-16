@@ -1,6 +1,6 @@
-# 风铃群岛 Windvale · v0.1.95
+# 风铃群岛 Windvale · v0.1.96
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0195) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0195.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.95.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.95.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0196) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0196.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.96.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.96.zip)
 
 ## 游玩入口
 
@@ -34,6 +34,10 @@
 ## 鲸歌峡
 
 在石窟金灯南侧潜到八米，沿荧光海草向南游。看鲸从头顶经过，跟随银鱼找到沉星仪。
+
+## 鲸息流光
+
+开启音效，转身听鲸鸣。游向银鱼群，看它们分流。入夜后，鲸背与海草亮起。
 
 ## 瀑布之后
 
@@ -86,7 +90,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.95.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.96.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
