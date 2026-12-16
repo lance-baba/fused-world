@@ -50,8 +50,29 @@ function createSoundscape(){
     }
     song.play().catch(()=>{if(song.error&&enabled.music)toggle('music')});
   }
+  // Keep a single musical foreground. Let short scenes resolve just once.
+  let dark,scene,hold=0,still=0,X0=0,Z0=0,heard={},place,quiet=0,flutter=0;
+  function conduct(p,t,r,night){
+    const {x,y,z}=p;
+    if(!still||p.air||p.swimming||hypot(x-X0,z-Z0)>.55){still=t;X0=x;Z0=z}
+    const site=!p.air&&z< -195&&y>42&&abs(x+16)<30?'crown':
+      hypot(x+38,z+68.8,y-3.37)<4?'stars':t-still>22&&hypot(x+15,z+54)<6?'reed':'';
+    const event=(site!==place&&site)||(dark!=null&&dark!==night?(night?'ember':'dawn'):'');
+    dark=night;place=site;
+    if(event&&!p.glide&&r<=.55&&!(heard[event]>t)){
+      heard[event]=t+125;scene=event;hold=t+14;
+    }
+    if(scene&&(p.glide||r>.55||(song.key===scene?song.duration-song.currentTime<4:t>hold)))scene='';
+    const key=scene|| (p.glide?'soar':r>.55?'shower':night?'moon':
+      z< -121&&abs(x+16)<36?'snow':hypot(x+8,z-18)<24?'village':
+      hypot(x+53,z+28)<24?'pines':hypot(x,z)>98&&y<12?'tide':'windward');
+    if(key!==song.key||!enabled.effects)quiet=0;
+    else if(!scene&&!p.glide&&song.duration-song.currentTime<3&&t>quiet)quiet=t+10;
+    target(score.gain,t<quiet?0:t<duck?.15:.49-.15*r,t<duck?.025:1.1);
+    arrange(key,t);
+  }
   async function arrange(k,t){
-    if(choice!==k){choice=k;after=t+3}
+    if(choice!==k){choice=k;after=t+(scene||song.duration-song.currentTime<5?.25:k==='soar'?1:3)}
     if(k===song.key||busy||t<after||t<until)return;
     busy=true;
     spare.key=k;spare.src=clip(k);
@@ -59,8 +80,11 @@ function createSoundscape(){
       await spare.play();
       if(!enabled.music||document.hidden||choice!==k){spare.pause();return}
       [song,spare]=[spare,song];
-      target(song.mix.gain,1,.85);target(spare.mix.gain,0,.85);
-      until=ctx.currentTime+9;
+      // Equal-power handover between unrelated recordings.
+      const curve=Float32Array.from({length:65},(_,i)=>sin(PI*i/128));
+      song.mix.gain.setValueCurveAtTime(curve,ctx.currentTime,3.6);
+      spare.mix.gain.setValueCurveAtTime(curve.slice().reverse(),ctx.currentTime,3.6);
+      until=ctx.currentTime+6;
       setTimeout(a=>a.pause(),4300,spare);
     }catch{after=t+20}
     finally{busy=false}
@@ -164,11 +188,7 @@ function createSoundscape(){
     if(t-last<.068)return;
     last=t;
     const {x,y,z}=p,r=uniforms.weather.value.x,night=uniforms.evening.value>.55;
-    if(enabled.music){
-      target(score.gain,t<duck?.17:.49);
-      arrange(night?'moon':z< -121&&abs(x+16)<36?'snow':hypot(x+8,z-18)<24?'village':
-        hypot(x+53,z+28)<24?'pines':hypot(x,z)>98&&y<12?'tide':'windward',t);
-    }
+    if(enabled.music)conduct(p,t,r,night);
     if(!enabled.effects)return;
     const cave=underHill(x,y,z)||underVault(x,z)&&y<vaultTop(z);
     const inn=atShop(),open=cave?.08:p.diving?.16:inn&&z<inn.z+2.08*inn.k?.24:1;
@@ -200,6 +220,12 @@ function createSoundscape(){
     water(level,hz,side);foam(level*lace*(.64+.36*sin(t*1.1-1)),2900,side*.78);
     const gust=.62+.24*sin(.84*t)+.14*sin(t*1.97);
     const speed=p.draft?1:p.glide?.3+.7*sstepGL(6,21,p.dip>.01?10.6+9.5*p.dip:p.airspeed):0;
+    if(speed&&t>flutter){
+      const turn=clamp((p.bank||0)*2,-1,1),out=stereo(air,turn*.7);
+      voice(460,176,.12*speed,.22,0,out,true);
+      voice(820,232,.085*speed,.16,.119,out,true);
+      flutter=t+.47+random()*1.92;
+    }
     wind(.105+open*(.17*r+.24*speed+.12*gust*sstepGL(24,65,y)),p.diving?180:340+460*speed);
     // Offset the diffuse canopy and rain from the direct source.
     rain(open*r*(.048+.016*gust),3870,.57);
@@ -227,9 +253,9 @@ function createSoundscape(){
       drip=t+.14+random()*(cave?2.2:r>.25?.26:.83);
     }
     const village=hypot(x+16,z-18,y-bed(-16,18));
-    const track=inn?'fireplace':village<15&&!night?'coffee-shop':level>.082&&hz>400?'stream':night?'summer-night':sea&&!tree||y>42?'wind':'birds';
+    const track=inn?'fireplace':r>.55?'patina':village<15&&!night?'coffee-shop':level>.082&&hz>400?'stream':night?'summer-night':sea&&!tree||y>42?'wind':'birds';
     region(track);
-    target(room.gain,p.diving?0:(inn?.19:village<15?.16:.105)*(1-.56*r),.42);
+    target(room.gain,p.diving?0:track==='patina'?.15*open:(inn?.19:village<15?.16:.105)*(1-.56*r),.42);
     target(echo.gain,cave?.26:inn?.12:.027);
     if(t>bell&&village<47&&!night&&!cave){
       const out=stereo(air,pan(-16-x,18-z));

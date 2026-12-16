@@ -1,3 +1,7 @@
+# 风有回音 · 情境乐章
+
+七首原创配乐共 5 分 10 秒。曲谱与演奏见 moments.py，沿用下列 CC0 乐器采样。雨声 patina 由三层随机落点与共鸣合成。
+
 # 群岛四时 · 六首原声曲
 
 新增五首各 48 小节，曲谱及演奏见 album.py。雪线以北 1:48、晴岬面包香 1:16、雾松的回信 1:34、潮水托起白帆 1:28、月亮睡在湖心 1:54。共用下列乐器采样。
@@ -19,5 +23,6 @@
     python3 score/fetch.py /tmp/windvale-samples
     python3 score/render.py /tmp/windvale-samples
     python3 score/album.py /tmp/windvale-samples
+    python3 score/moments.py /tmp/windvale-samples
     python3 build.py
     python3 score/pack.py

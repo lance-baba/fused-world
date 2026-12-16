@@ -23,7 +23,7 @@ guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module 
 compressed=engine+[here/f for f in moduleNames+['bank.json','studio.py',
     'phone.html','STANDARD.md','shell.html','vendor.py','pages.py','README.md',
     'build.py','guard.py','quality.json']+metrics+(['capture.py','measure.py','timing.py','reports.py'] if not economy else [])+
-    (['encounter-checks.py'] if coast else [economyCheck] if economy else [])]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
+    (['encounter-checks.py'] if coast else [economyCheck] if economy and economyCheck!="score-checks.py" else [])]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 packed=here/'sources.xz'
 if packed.exists() and any(not p.exists() for p in compressed):
     sources=guard.sources(packed.read_bytes())
@@ -336,7 +336,9 @@ guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
 files=engine+local+([] if economy else [base/'AGENTS.md'])+[here/p for p in ('build.py','vendor.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
                                    'shell.html','README.md','capture.py','studio.py','measure.py','phone.html')+tuple(metrics)]
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
-guide=readme.splitlines(keepends=True)[0]+b''.join(readme.splitlines(keepends=True)[3:]).split('## 开发'.encode())[0]
+guide=readme.splitlines(keepends=True)[0]+'''轻量版另需 audio 目录。
+摇杆或 WASD 行走，拖动环视。空格跳跃，再按滑翔。E 互动，M 地图，P 旅拍。设置里可单独关音乐和音效。进度保存在本机。
+完整音乐包见 https://lance-baba.github.io/fused-world/windvale/compare-'''.encode()+version.replace('.','').encode()+b'.html\n'
 offline=archive([(f'windvale-{version}.html',html),('README.md',guide)])
 def source_part(p):
     text=p.read_text()
@@ -366,7 +368,7 @@ runpy.run_path(str(here/'build.py'),run_name='__main__')
 """
 source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed and (not economy or p.name not in ('measure.py','capture.py'))]+[
     ('windvale/build.py',bootstrap),
-    ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 、libdeflate 1.23 和 esbuild 0.25.12。仓库验收 verify.py、check.py、journeys.py 见 Git 仓库。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。\n').encode()),
+    ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 、libdeflate 1.23 和 esbuild 0.25.12。仓库验收 verify.py、check.py、score-checks.py、journeys.py 见 Git 仓库。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。\n').encode()),
     ('windvale/sources.xz',lzma.compress(encoded,filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':240,'depth':190}]))])
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')

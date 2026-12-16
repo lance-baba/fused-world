@@ -39,7 +39,7 @@ def publish(q, md, phone, stats):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
         body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　群岛原声</small>
         <nav><a href="{start}">进入群岛</a><a href="windvale-music-{ver}.zip">含音乐离线包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p><a href="album-0183.html">听完整专辑　·　六首　10 分 40 秒</a></p>
+        <p><a href="album-0184.html">听完整专辑　·　十三首　15 分 50 秒</a></p>
         <p>移动后开启，设置里可只听音乐。<a href="https://github.com/lance-baba/fused-world/tree/main/windvale/score">总谱与录音来源</a></p>
         <section class="roam">{pictures}</section>
         <p>截图取自桌面 Chromium 软件 WebGPU。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""

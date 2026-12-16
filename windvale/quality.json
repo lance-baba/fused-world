@@ -1,13 +1,13 @@
 {
-  "version": "0.1.83",
+  "version": "0.1.84",
   "standard": 1,
   "reference": {
-    "version": "0.1.82",
-    "sha256": "ad943e2cd63d4061f0613aedb55ffee03e7e767d2757c5aa35535d1a4b4e1575",
+    "version": "0.1.83",
+    "sha256": "514e27381ca9da9d726a672e9d5c147ba26cea669f67f9c9597ef535f9f05bf1",
     "mae": 2,
     "rms": 8,
-    "source": "35cf99ccd5beaac5c011e6e484fe1e1ae2336ddda5ecb21aed943e03b693555c",
-    "commit": "4b74c15d07a9cd8fee38037c04f8ebe24e4d195e"
+    "source": "ed94e8077eb33ed2c94ba8f551fdf4c48b2f28ccab1980dad3f139b1b8ddf9af",
+    "commit": "dd93027005a5bb3a091e38afb3dc6098e3ac21a3"
   },
   "budget": {
     "vaultCalls": 18,
@@ -359,8 +359,8 @@
     ]
   ],
   "release": {
-    "title": "群岛四时",
-    "entry": "album=1",
+    "title": "风有回音",
+    "entry": "moments=1",
     "cards": [
       {
         "id": "score",
@@ -370,7 +370,7 @@
         "source": "群岛",
         "site": "群岛",
         "contact": "首次操作",
-        "response": "六首配乐与分区过渡",
+        "response": "七段情境配乐、留白与混音",
         "cost": "沿用现有批次",
         "proof": "score-checks.py 双后端"
       }
@@ -617,8 +617,8 @@
       "woods": "树下听风"
     },
     "reviewed": {
-      "soundscape.js": "4fbd068af8f4dd75dc267e29658b863de354558c99353cde685b2d4c61ce500f",
-      "build.py": "802c3f481db7c04fcec228d52776b771b6dac394ae0679a3bb4d5def789194e4",
+      "soundscape.js": "c3d7985036eb15f6420375e31dc0605d798925089d008c6550539bc814f6f4a7",
+      "build.py": "25b5f9f167ae083810723920fa1c9ad611f795000a73c331073ee13d7a464678",
       "ui_checks.py": "46194a1b89c4c1b4c27cda35b8dcaac83235b91f9563263e65de139f290cfa1c",
       "guard.py": "212b18d1e6b185084d750ba4a63721b6e8e6b32f02c2ac047f72d5d1fc7d9a00",
       "studio.py": "49f5d4d759bf5d0ae5b5a1fc2dd1e311977988edef319ae51b7b07cbdec0e321",

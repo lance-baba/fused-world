@@ -117,7 +117,7 @@ def plan():
         tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
         tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','ecology-checks.py','hands-checks.py','street-checks.py','nature-checks.py','tackle-checks.py','vista-checks.py','chord-checks.py','bloom-checks.py','habitat-checks.py','orchard-checks.py','forage-checks.py','audio-checks.py','studio.py','reference.py','ui_checks.py','reports.py'})
         if economyCheck=='score-checks.py':
-            tools.update({'score-checks.py','score/regions.py','score/album.py','score/render.py','score/pack.py','score/fetch.py','score/Credits.md'})
+            tools.update({'score-checks.py','score/regions.py','score/moments.py','score/album.py','score/render.py','score/pack.py','score/fetch.py','score/Credits.md'})
         unknown=dirty-set(history)-{'windvale/'+k for k in files|tools}
         if unknown:raise ValueError('shared or unknown '+str(sorted(unknown)))
         for path in ('windvale/r170.min','src/sound.js','windvale/bank.json'):
@@ -239,7 +239,7 @@ def plan():
                 scope='audio'
         if economyCheck=='score-checks.py':
             pinned={'soundscape.js','build.py','studio.py','guard.py','reference.py','ui_checks.py'}
-            extra=dirty-{'windvale/'+k for k in pinned|{'verify.py','pages.py','quality.json','README.md','STANDARD.md',economyCheck,'score/regions.py','score/album.py','score/render.py','score/pack.py','score/fetch.py','score/Credits.md'}}
+            extra=dirty-{'windvale/'+k for k in pinned|{'verify.py','pages.py','quality.json','README.md','STANDARD.md',economyCheck,'score/regions.py','score/moments.py','score/album.py','score/render.py','score/pack.py','score/fetch.py','score/Credits.md'}}
             scope='score' if changed=={'soundscape.js'} and not extra and all(sha(here/k)==reviewed.get(k) for k in pinned) else 'full'
         if oldPacks or not (views or coast or economy) or '--full' in sys.argv:scope='full'
         return scope,sorted(changed),oldPacks
@@ -247,7 +247,7 @@ def plan():
         return 'full',[str(e)],oldPacks
 
 def soundtrack():
-    files=['audio/'+key+'.mp3' for key in 'windward snow village pines tide moon birds summer-night stream wind coffee-shop fireplace'.split()]
+    files=['audio/'+key+'.mp3' for key in 'windward dawn ember soar stars shower crown reed patina snow village pines tide moon birds summer-night stream wind coffee-shop fireplace'.split()]
     return files+[f'album-{tag}.html',f'windvale-music-{ver}.zip']
 
 def signature():
