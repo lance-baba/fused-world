@@ -68,7 +68,7 @@ function makeInns(scene){
       awake=near;
       room.visible=fire.visible=rig.mesh.visible=near;
       if(!near){steam.visible=rig.contact.visible=plate.visible=false;last=-10}
-      const open=near?1-sstepGL(3.17,4.82,hypot(u*1.45,w,p.y-H)):0;
+      const open=near?max(inn.family||0,1-sstepGL(3.17,4.82,hypot(u*1.45,w,p.y-H))):0;
       doors.forEach((m,j)=>m.position.set(x+(j?1:-1)*(.396+.79*open)*k,y,z+2.255*k));
       if(!near)return;
       fire.scale.y=k*(1+.083*sin(9*t)+.052*cos(16*t));

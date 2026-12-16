@@ -193,7 +193,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     parts.push({node,p:new Float32Array(p),n:new Float32Array(n),offset:offset*3});
   }
   const skin=[0xf3b489,0xffbd85,0xc37a52][role],hair=neighbour?(role===1?0x682f20:0x222b3d):host?(role===1?0x4e2522:0x26252b):[0x27283e,0x653626,0x797069][role],
-    coat=neighbour?(role===1?0xed9150:0x4a9ca9):host?(role===1?0xe9aa55:0x2f747b):[0x205875,0xffe9bd,0x986146][role],trim=neighbour?(role===1?0x325d44:0x254660):host?(role===1?0x90382a:0x532b40):[0xe24524,0x26826c,0x223f51][role],denim=[0x293651,0x4d5344,0x453431][role],
+    coat=neighbour===2?(role===1?0xe75545:0x38a985):neighbour?(role===1?0xed9150:0x4a9ca9):host?(role===1?0xe9aa55:0x2f747b):[0x205875,0xffe9bd,0x986146][role],trim=neighbour?(role===1?0x325d44:0x254660):host?(role===1?0x90382a:0x532b40):[0xe24524,0x26826c,0x223f51][role],denim=[0x293651,0x4d5344,0x453431][role],
     leather=0x623c33,sole=0x292522;
   const body=joint(rig,0,0,0),head=joint(body,0,.612,0);
   // Hand-cut panels anchored to the joint. The cross section follows the
@@ -343,7 +343,18 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
 
   // The courier carries a sun-coloured sash, a coral scarf and a high knot.
   form(head,hair,0,.188,.002,.123,.102,.132);
-  if(neighbour){
+  if(neighbour===2){
+    head.scale.setScalar(1.32);
+    for(const d of [-1,1]){
+      if(role===1){
+        form(head,hair,d*.119,.173,.074,.068,.079,.079);
+        form(head,gold,d*.124,.22,.036,.027,.027,.027);
+      }else if(d>0)form(head,0xffbb42,0,.224,.022,.157,.098,.163);
+    }
+    sew(body,role===1?0x353f70:0x61402a,0,0,[[-.239,.275,.203],[-.202,.276,.203],[.04,.205,.161]],.91);
+    sew(body,ivory,0,0,[[.394,.211,.165],[.49,.157,.138]]);
+    form(body,gold,0,.375,-.164,.042,.042,.02);
+  }else if(neighbour){
     const garden=role===1;
     if(garden){
       for(const d of [-1,1]){
@@ -805,8 +816,8 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     arm.quaternion.slerp(preArm,1-strength);
     elbow.quaternion.slerp(preElbow,1-strength);
   }
-  function carryTray(s){
-    body.rotation.x-=s.carry*(.115+.117*sstepGL(1,.846,s.trayY));
+  function carryTray(s,follow){
+    body.rotation.x-=(neighbour===2||s.serving?follow:1)*s.carry*(.115+.117*sstepGL(1,.846,s.trayY));
     for(const {side,arm,elbow} of limbs){
       preArm.copy(arm.quaternion);preElbow.copy(elbow.quaternion);
       target.set(side*s.trayW,s.trayY+.065,-min(s.trayZ,.495));
@@ -1060,7 +1071,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
       }
     }
     if(s.vault)crossPose(s);
-    if(s.carry)carryTray(s);
+    if(s.carry)carryTray(s,follow);
     if(s.fishing){
       for(const {side,arm,elbow} of limbs){
         target.copy(s.gripPoint);

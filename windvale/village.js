@@ -95,6 +95,124 @@ function morningHelp(a){
   if(!trip&&distanceTo(a)<12)message(a.bit===1?'清梨替你照料了田畦':'汐生给避风灯添了油');
   return true;
 }
+// Siblings share one clear lane. Distance zero is the bakery doorstep.
+// The younger one enters first. On the way out the older one leads.
+function streetLife(inn){
+  const kids=[0,1].map(i=>({i,face:0,phase:0,motion:0,ring:0,land:0,bank:0,
+    scale:i?.62:.71,trayW:.155,trayZ:.42,trayY:1.05}));
+  let ball,bun,last=-1,active=false,pass=0,bounce=0;
+  const lane={kids,step,draw};
+  function step(){
+    const h=purse.townTick%600;
+    const mode=watchIndex()===3||dusk?'home':shower?'rain':
+      h>=256&&h<438&&!(watchIndex()===1&&busyMarket())?'shop':'play';
+    const near=hypot(s.x+20,s.z-14,s.y-2)<15&&!s.depth;
+    if(!near){active=lane.ready=false;lane.mode=null;inn.family=pass=bounce=0;return}
+    lane.mode=mode;
+    let ready=true;
+    for(const a of kids){
+      const i=a.i,to=mode==='home'?i?-2.49:-1.72:mode==='rain'?i?.42:1.34:
+        mode==='shop'?i?6.32:7.3:i?2.62:4.86;
+      if(!active){a.d=to;a.phase=0;a.x=undefined}
+      a.prev=a.d;
+      const rate=a.d>1.35&&a.d<2.68?.096:.17;
+      a.d+=clamp(to-a.d,-rate,rate);
+      if(i)a.d=min(a.d,kids[0].d-.76);
+      if(abs(a.d-to)>.01)ready=false;
+    }
+    active=true;lane.ready=ready;
+    if(ready&&mode==='play'){
+      if(!bounce&&s.air&&!s.glide&&hypot(s.x+20.74,s.z-14.98)<3.4)bounce=32;
+      if(bounce)bounce--;
+      pass=(pass+1)%44;
+      if(pass%22===18&&hypot(s.x+20.74,s.z-14.98)<4)sound.cue('grass');
+    }else pass=bounce=0;
+    lane.bounce=bounce;
+    lane.pass=pass;
+    inn.family=kids.some(a=>a.d> -1.65&&a.d<.22)?1:0;
+  }
+  function draw(){
+    if(!active){
+      if(last>=0){
+        for(const a of kids)a.rig.mesh.visible=a.rig.contact.visible=false;
+        ball.visible=bun.visible=false;last=-1;
+      }
+      return;
+    }
+    const t=s.time,dt=last<0?1:t-last;
+    if(dt<.085&&distanceTo(inn)>10)return;
+    last=t;
+    if(!ball){
+      const g=batch(),b=batch();
+      g.orb(0,0,0,.134,.134,.134,0xe44732,0,10);
+      g.lathe(0,0,0,[[-.037,.132],[0,.138],[.037,.132]],12,0xffe394);
+      for(const d of [-1,1])g.orb(0,d*.122,0,.064,.02,.064,jade);
+      b.orb(0,0,0,.143,.091,.087,0xe99133);
+      for(const d of [-1,0,1])b.orb(d*.06,.074,0,.014,.019,.044,ivory);
+      lane.ball=ball=g.mesh(scene);lane.bun=bun=b.mesh(scene);
+    }
+    const {mode,ready}=lane,play=ready&&mode==='play',shop=ready&&mode==='shop';
+    const shelter=ready&&mode==='rain';
+    const u=clamp(villageRemainder*10,0,1),cycle=(pass+u)/22;
+    const f=clamp((cycle%1-.25)/.57,0,1),arc=4*f*(1-f);
+    const owner=floor(cycle)%2,from=kids[owner],to=kids[1-owner];
+    const baker=world.people[0],sale=shop&&!baker.visiting&&s.gesture?.focus!==baker;
+    const beat=purse.townTick%600+u,hand=sstepGL(308,325,beat);
+    const share=sstepGL(358,373,beat),eat=sstepGL(387,414,beat);
+    for(const a of kids){
+      const {i,scale}=a,d=mix(a.prev,a.d,u);
+      const dx=-max(0,d)+(i?1:-1)*1.18*sstepGL(-1.1,-1.72,d),z=12.92+min(0,d)+2.06*sstepGL(1.37,2.65,d);
+      const x=-17+dx,y=shopFloor(x,z,2)??bed(x,z);
+      const moved=a.x!==undefined?hypot(x-a.x,z-a.z):0;
+      const close=hypot(s.x-x,s.z-z,s.y-y)<1.86;
+      const waiting=mode==='rain'||mode==='home';
+      let aim=moved>.001?Math.atan2(x-a.x,a.z-z):shop?0:
+        play?(i?-1:1)*PI/2:waiting?PI:0;
+      if(!a.rig){
+        const r=a.rig=makeTraveller(scene,(x,z)=>shopFloor(x,z,2)??bed(x,z),i+1,false,false,2);
+        for(const m of [r.mesh,r.contact]){m.scale.setScalar(scale);m.layers.enable(inn.layer)}
+        castHero.include(r.mesh);
+      }
+      const catching=play&&(a===from?f<.58:f>.42);
+      if(sale&&beat>348)aim=(i?-1:1)*PI/2;
+      Object.assign(a,{x,y,z,time:t});
+      if(play&&bounce>=19){
+        const f=(31-bounce+u)/13;
+        a.y+=.22*max(0,4*f*(1-f));
+      }
+      if(close&&waiting&&ready)aim=bearing(a,s);
+      a.face=steer(a.face,aim,dt*8);
+      a.phase+=moved*2.93/scale;
+      a.motion=mix(a.motion,+!!(moved>.001),1-exp(-dt*14));
+      const take=i?share*(1-eat):hand*(1-share);
+      a.carry=mix(a.carry||0,catching||shelter&&!i?1:sale?take:0,1-exp(-dt*16));
+      if(a.carry<.01)a.carry=0;
+      a.trayY=1.06+(play?.31*arc:sale&&i?.35*eat:0);
+      a.wave=!a.carry&&ready&&(close||bounce||sale&&hand===1&&i&&!share)?.63+.24*sin(t*7):0;
+      a.glance=waiting?.42*sin(t*1.7+i):play&&close?.29*sin(t*2):0;
+      a.rig.mesh.visible=true;a.rig.pose(a,dt);
+      if(a.y>y+.03)a.rig.contact.visible=false;
+    }
+    ball.visible=play||shelter;bun.visible=sale&&eat<1;
+    if(shelter){
+      const a=kids[0];ball.position.set(a.x+.29*sin(a.face),a.y+.8,a.z-.29*cos(a.face));
+    }
+    if(play){
+      const start=from.x+(owner?-.28:.28),end=to.x+(owner?.28:-.28);
+      ball.position.set(mix(start,end,f),mix(from.y+1.17*from.scale,to.y+1.17*to.scale,f)+arc*(1.13+.62*sstepGL(0,12,bounce)),mix(from.z,to.z,f));
+      ball.rotation.z=(owner?1:-1)*f*TAU;
+    }
+    if(sale){
+      const [a,b]=kids;
+      const x=mix(a.x+.29*sin(a.face),b.x+.26*sin(b.face),share);
+      bun.position.set(x,mix(baker.y+1.09,a.y+.83,hand)+.22*sin(hand*PI)+share*(.16*eat-.08),
+        mix(baker.z+.71,a.z-.29*cos(a.face),hand));
+      bun.scale.setScalar(1-eat);
+    }
+  }
+  return lane;
+}
+
 function villageStep(){
   purse.townTick++;
   if(purse.cabin&&purse.townTick%50===0)for(let i=0;i<2;i++){
@@ -111,6 +229,8 @@ function villageStep(){
   }
   const wet=uniforms.weather.value.x;
   shower=wet>(shower?.28:.51);
+  const inn=world.inns[0];
+  (inn.street??=streetLife(inn)).step();
   let saveNow=purse.townTick%200===0;
   for(const a of locals){
     chooseVisit(a);
@@ -158,13 +278,20 @@ function drawLocal(a,dt){
   const u=clamp(villageRemainder*10,0,1),v=a.pose??=Object.create(a);
   const greet=a.chatting&&!a.speed;
   const meet=a.position===a.shelter;
-  const angle=greet?Math.atan2(s.x-a.x,a.z-s.z):a.speed?a.heading:meet?(a.bit===1?-1.96:2.03):a.position===a.market?-1.12:a.bit===1?-1.57:0;
+  const friend=locals[2-a.bit],together=meet&&friend.position===friend.shelter&&!a.speed&&!friend.speed;
+  const angle=greet?Math.atan2(s.x-a.x,a.z-s.z):a.speed?a.heading:together?bearing(a,friend):meet?(a.bit===1?-1.96:2.03):a.position===a.market?-1.12:a.bit===1?-1.57:0;
   const elapsed=a.last<0?1:s.time-a.last;a.last=s.time;
   a.face=steer(a.face,angle,min(1,elapsed*6));
   a.motion=mix(a.motion,a.speed,1-exp(-9*elapsed));
   a.work=mix(a.work,!meet&&!greet&&!a.speed?.92:0,1-exp(-elapsed*7));
   const toast=meet&&s.time>=dinnerSong&&s.time-dinnerSong<6;
   a.wave=toast?.59+.27*sin(s.time*4+a.bit):greet?sin(a.greet*PI/1.8):0;
+  if(together&&!greet&&!toast){
+    const turn=(s.time+3*a.bit)%6;
+    a.wave=turn<1.66?.54*sin(PI*turn/1.66):0;
+    a.ring=turn>3&&turn<4?turn-3:0;
+  }else a.ring=0;
+  if(greet&&known(a)>=2)a.wave=min(1,a.wave*1.28);
   a.glance=meet?.22*sin(s.time*1.3+a.bit):0;
   Object.assign(v,{x:mix(a.oldX,a.x,u),z:mix(a.oldZ,a.z,u),y:mix(a.oldY,a.y,u),time:s.time,phase:a.phase-(1-u)*a.speed*.47});
   a.rig.pose(v,elapsed);
@@ -178,6 +305,7 @@ function workerRound(i){
   return !shower&&(i?purse.works&&watchIndex()===2:busyMarket()&&watchIndex()===1);
 }
 function villageGreeting(i){
+  if(!i&&!busyMarket()&&world.inns[0].street?.mode==='play'&&!shower)return '看见那对兄妹了吗？站在彩球旁跳一下，他们会跟着跳。';
   if(!townPass())return '';
   if(shower)return i?'湿气重，陶坯要在棚下多晾一阵。':'雨急，清梨和汐生都会先去松帆驿躲雨。';
   if(i&&purse.dig>=3)return '你拼出的残图上有旧窑的印记。我照着画了一枚，托汐生挂在了驿站。';
@@ -191,7 +319,7 @@ events.push({
     villageRemainder+=dt;
     while(villageRemainder>=.1){villageRemainder-=.1;villageStep()}
   },
-  draw(dt){for(const a of locals)drawLocal(a,dt);drawLodge();drawFair()},
+  draw(dt){for(const a of locals)drawLocal(a,dt);drawLodge();drawFair();world.inns[0].street?.draw()},
   reset(){startVillage()}
 });
 
@@ -244,6 +372,8 @@ function localStory(a){
   if(jobState(a))return jobState(a)===1?'等我五秒，把手头的活干完。':'正要去松帆驿，顺路一起走吧。';
   if(watchIndex()===3&&busyMarket())return purse.lastDinner===townDay()?'吃饱了。明天也想在这里见到你。':'我留了座，带两道不同的菜来吧。';
   if(known(a)>=3&&purse['help'+a.bit]===townDay())return a.bit===1?'早上发现有一畦长得慢，我去松了松土。':'出船记得去蓝灯下歇脚，今天添的油能让它多亮一会儿。';
+  if(watchIndex()===3&&locals.every(b=>b.position===b.shelter))return a.bit===1?'汐生刚教我打了个水手结。明早我就拿它绑番茄架。':'清梨说，等番茄熟了，头一篮要送到渡口。';
+  if(known(a)>=2&&watchIndex()===0&&!(purse.works&a.bit))return a.bit===1?'你来了！我把最饱满的麦种留给你了。':'今早潮水低，我多晒了些鱼饵，也给你留了一包。';
   if(a.bit===1){
     if(purse.works&1)return '你修好了水车，南畦也能引水了。给我一颗红果，这次能回赠金麦。';
     if(purse.harvests)return '田里的麦子已经收过了？留点地换种红果，明年土会更松。';

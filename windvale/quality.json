@@ -1,13 +1,13 @@
 {
-  "version": "0.1.69",
+  "version": "0.1.70",
   "standard": 1,
   "reference": {
-    "version": "0.1.68",
-    "sha256": "b0cff862481f6c1619f739b77692a6d3d49655f3990a3d30455af3a25140364d",
+    "version": "0.1.69",
+    "sha256": "f3f4864eba14c76f48664eec8dfed5b1a4b0809c19edc7c09fac73ba7cd3328d",
     "mae": 2,
     "rms": 8,
-    "source": "c2b1a9e1267d229798050a895c0ddca1f852ccd654300ad001ea38fd9db6cb0f",
-    "commit": "10cf9e2da6e1a4c80d7f63e091e821c846b72cdc"
+    "source": "637bdf795f982b17d00e5747dbfca441b95c96da24fad7154938a8b67586112c",
+    "commit": "be32543e664d679ffc20a711a8e25b1ff740beed"
   },
   "budget": {
     "vaultCalls": 18,
@@ -353,63 +353,34 @@
     ]
   ],
   "release": {
-    "title": "掌心烟火",
-    "entry": "hands=1",
+    "title": "麦香小巷",
+    "entry": "street=1",
     "cards": [
       {
-        "id": "hands",
+        "id": "siblings",
         "files": [
-          "traveller.js",
-          "adventure.js"
+          "village.js",
+          "traveller.js"
         ],
-        "source": "旅人骨架",
-        "site": "旅人骨架",
-        "contact": "手套到工具握把",
-        "response": "双臂求解、粒子和触点音效，传送收起",
-        "cost": "道具按需复用，闲时隐藏",
-        "proof": "hands-checks.py 双后端"
+        "source": "风车村巷道",
+        "site": "风车村巷道",
+        "contact": "脚底、手心与球",
+        "response": "传球、檐下避雨、驿站招呼",
+        "cost": "近处启用、远处停更",
+        "proof": "street-checks.py 双后端"
       },
       {
-        "id": "kitchen",
+        "id": "trade",
         "files": [
-          "hearth.js",
-          "parcel.js",
-          "pack.js",
-          "village-life.js"
+          "village-life.js",
+          "hospitality.js"
         ],
-        "source": "食摊与野炊",
-        "site": "食摊与野炊",
-        "contact": "成功加工、上桌和交付",
-        "response": "翻锅、双手送出包裹",
-        "cost": "道具按需复用，闲时隐藏",
-        "proof": "hands-checks.py 双后端"
-      },
-      {
-        "id": "work",
-        "files": [
-          "homestead.js",
-          "restoration.js",
-          "cache.js"
-        ],
-        "source": "家园、风门、石阵",
-        "site": "家园、风门、石阵",
-        "contact": "消耗成功才触发",
-        "response": "两次落槌、箱盖转动和取宝",
-        "cost": "道具按需复用，闲时隐藏",
-        "proof": "hands-checks.py 双后端"
-      },
-      {
-        "id": "stroke",
-        "files": [
-          "companion.js",
-          "wildlife.js"
-        ],
-        "source": "小杏",
-        "site": "小杏",
-        "contact": "靠近轻抚",
-        "response": "低头伸手，幼鹿回应",
-        "cost": "道具按需复用，闲时隐藏",
-        "proof": "hands-checks.py 双后端"
+        "source": "磨坊与面包房",
+        "site": "磨坊与面包房",
+        "contact": "柜台和门槛",
+        "response": "交接面包、归家开门",
+        "cost": "近处启用、远处停更",
+        "proof": "street-checks.py 双后端"
       }
     ],
     "views": [
@@ -649,26 +620,19 @@
       ]
     ],
     "economy": {
-      "pan": "野炊翻锅",
-      "beam": "架梁落槌",
-      "lid": "石阵开匣",
-      "gem": "捧起宝石",
-      "pet": "轻抚小杏",
-      "give": "交付料理"
+      "play": "彩球过巷",
+      "shop": "穗禾递面包",
+      "porch": "檐下等雨",
+      "home": "结伴归家",
+      "talk": "驿站夜话"
     },
     "reviewed": {
-      "traveller.js": "7c225ca31473e8e23a4f8cdd71acac85bdceb3a8b874abca56b0bdc26aafffa8",
-      "adventure.js": "49689af8b2fbf487cc7d4e6553589ae7998d60f82742ef56bb3e35767a3a3d41",
-      "hearth.js": "cd036d7efffafbb204ec6e4d0174a99744a300e198213d3c7af122918801ddf4",
-      "parcel.js": "927ab488f1406e2e7a51b16d8496b0964e2a08326a026ec510c0a0c59eab37a6",
-      "pack.js": "a2edc511d59f0a52416c54b46a43122be01a691a853ba4d936fb7fda5f622f41",
-      "village-life.js": "05f3ad10e1c5bcbbe90528fd529e8707ab876594e3a112bfeb47572c926c3e25",
-      "homestead.js": "ca762d8c24bab39f666c6d7064e2bea2e521eca724201316c465a27bc40b9213",
-      "restoration.js": "0e5d735f9aa298934a51ed0f26616f2a8c29a5bbe045ca90d6551e667a3a23d5",
-      "cache.js": "0c25bcc69c99e22ae8dc6fda64db2d143537a1e020bdd98a64570d61c74bf81f",
-      "companion.js": "38e908fbde0787368ff2fd5f42075c0d1466ae148da8cb99243fbf88148ee3b3",
-      "wildlife.js": "e2853fb7b40910521c0e7a237bb86c566aa4eeff8e0494306ad975f4f2527d62"
+      "village.js": "798b15debfcf416a2dbffae9ab6b791ccfc8f228daf5540d7242f3bafb13c0aa",
+      "traveller.js": "adec782b60d19f11ab710c6d1aad2125feee58d7bafae92a763c5d364fcc2803",
+      "village-life.js": "4989c604abb916b60ffc09f20b2f89c1de20842e4810db1308643f2c99b2778c",
+      "hospitality.js": "6615b5d21faa97e83efef4e20d7a8d4745edc763f85b3ba70c0351f9a461f3f7",
+      "build.py": "fe938a5dcdd57662b0d26b6250025b8af1f4668ac3d748f4c8071d04252d43a6"
     },
-    "economyCheck": "hands-checks.py"
+    "economyCheck": "street-checks.py"
   }
 }
