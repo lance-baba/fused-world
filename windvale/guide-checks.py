@@ -37,7 +37,7 @@ def check(gl):
     tap('#close');js('wv.frame(.05)');tap('#tourGo');js('wv.frame(.05)')
     assert js('wv.trip.practice&&wv.tour===5')
     if version==89:shot('fourth')
-    if version==89:
+    if version in (89,93):
         js("""()=>{
           const act=()=>wv.action(),tick=t=>wv.advance(t),alt=()=>document.getElementById('extra').click()
           act();tick(4);act();tick(14);act();tick(12);act();act();alt();act();act();act()
@@ -138,6 +138,45 @@ def check(gl):
         js('wv.advance(11)')
         assert js('!wv.escort&&wv.s.z<34&&!wv.s.swimming'),js('[wv.s.x,wv.s.z,wv.escort?.at,wv.escort?.target]')
         assert js('async()=>!(await wv.walkPlan({x:5,z:-30,layer:2})).length')
+    if version==93:
+        js('wv.frame(.02)')
+        tap('#bag');tap('#folio button:has-text("旅记")');tap('.ideaLink')
+        assert d.locator('.idea').count()==3
+        shot('first')
+        a=d.locator('.idea strong').all_text_contents()
+        tap('#entries button:has-text("换一组")')
+        assert d.locator('.idea strong').all_text_contents()!=a
+        tap('.idea button:has-text("教我玩")')
+        assert d.locator('.chalk').is_visible()
+        shot('second')
+        tap('#folio button:has-text("旅记")');tap('.ideaLink')
+        tap('.idea button:has-text("看地图")')
+        assert d.locator('#landInfo strong').text_content().startswith(a[0])
+        shot('third')
+        tap('#close')
+        assert js('''()=>{
+          const p=wv.purse,copy={...p},weather=wv.uniforms.weather.value;
+          const rain=weather.x;
+          try{
+            Object.assign(p,{wood:2,sand:1,cabin:0});weather.x=1;
+            const cards=wv.dayIdeas();
+            return cards[0].i===7&&cards[1].i===0&&new Set(cards.map(a=>a.group)).size===3
+          }finally{weather.x=rain;Object.assign(p,copy)}
+        }''')
+        js('wv.place({x:0,z:50.4})')
+        tap('#quest');tap('#locate')
+        js('''()=>{const m=document.getElementById('map'),b=m.getBoundingClientRect();m.dispatchEvent(new MouseEvent('click',{clientX:b.x+b.width*.5,clientY:b.y+b.height*(.5-24*9/700)}))}''')
+        tap('#landInfo button:has-text("规划路线")')
+        tap('#landInfo button:has-text("自动赶路")')
+        js('wv.advance(.8);wv.frame(.04)')
+        shot('fourth')
+        js('wv.advance(12)')
+        assert js('!wv.escort&&wv.s.z<34&&!wv.s.swimming')
+        assert js('''async()=>{
+          const v=wv;v.place({x:-3.4,z:-51.2});v.s.y=.25;
+          const bridge=await v.walkPlan({x:-24,z:-60});
+          return bridge.length>30&&Math.abs(bridge.at(-1).y-5.12)<.1
+        }''')
     # extensions
     assert not errors,errors
     d.close()

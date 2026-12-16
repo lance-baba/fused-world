@@ -512,6 +512,9 @@ function navPanel(container,target){
       info.textContent=s.swimming||target.layer===2?'潜水请手动控制，点追踪辨认方向':trip?'先结束当前活动':'没有安全步道，请手动攀爬、滑翔或换个落脚点';
       return;
     }
+    const xx=path.map(p=>p.x),zz=path.map(p=>p.z);
+    const left=min(...xx),right=max(...xx),top=min(...zz),bottom=max(...zz);
+    Object.assign(chartState,{x:(left+right)/2,z:(top+bottom)/2,k:min(13,560/(right-left+1),500/(bottom-top+1))});
     previewPath=path;drawMap();el("landInfo").scrollIntoView({block:"nearest"});
   });
   if(!previewPath){
@@ -566,11 +569,71 @@ function windHud(){
   if(canvas.width!==innerWidth||canvas.height!==innerHeight){canvas.width=innerWidth;canvas.height=innerHeight}
   g.clearRect(0,0,canvas.width,canvas.height);
   const v=new THREE.Vector3();
+  g.shadowColor='#704014';g.shadowBlur=3;
   for(let i=r.at;i<min(r.path.length,r.at+15);i++){
     const p=r.path[i];if(distanceTo(p)<1.7)continue;
-    v.set(p.x,p.y+.34+.08*sin(s.time*3-i),p.z).project(camera);
+    const q=r.path[i+1]||r.path[i-1]||p;
+    const drift=.63+.16*sin(s.time*3-i);
+    v.set(p.x+(q.z-p.z)*drift,p.y+.49+.17*sin(s.time*3-i),p.z-(q.x-p.x)*drift).project(camera);
     if(abs(v.z)>1||abs(v.x)>.96||abs(v.y)>.92)continue;
-    g.beginPath();g.ellipse((1+v.x)*innerWidth*.5,(1-v.y)*innerHeight*.5,4,1.9,-.5,0,TAU);
+    g.beginPath();g.ellipse((1+v.x)*innerWidth*.5,(1-v.y)*innerHeight*.5,6,2.3,-.5,0,TAU);
     g.fillStyle='rgba(255,239,142,'+(.65+.35*sin(i-s.time*3))+')';g.fill();
   }
+}
+
+// Rank real opportunities, without creating a daily timer, reward or obligation.
+let nextIdeas=0;
+function dayIdeas(){
+  const weather=uniforms.weather.value.x>.4,late=dusk||watchIndex()===3;
+  const pool=[[],[],[]];
+  function add(group,i,title,why,point,priority){
+    const distance=distanceTo(point);
+    const rank=priority+max(0,3-distance/24)+(didStudy(i)?0:1);
+    pool[group].push({group,i,title,why,point,distance,rank});
+  }
+  const catchNow=catches.find(([key])=>purse[key]);
+  if(catchNow)add(0,8,'一碗热鱼汤','背包里的'+catchNow[1]+'可以煮汤，吃完再去爬坡。',kitchen,10);
+  if(purse.berry>=2)add(0,8,'做一罐果酱','已经有两颗红果，去食摊试试。',kitchen,6);
+  if(!purse.cabin&&purse.wood>=2&&purse.sand)add(0,7,'今天盖小屋','两份木头和一份晶砂都齐了。',plot,11);
+  if(purse.cabin&&purse.crop>=61)add(0,13,'麦子熟了','回小院收割，留点金麦烤面包。',plot,12);
+  if(purse.cabin)add(0,37,'整理小院','回家看看花箱装在哪儿最合适。',plot,4);
+  const resource=patches.filter(a=>!purse.regrow[a.id]&&a.kind===(!purse.cabin&&purse.wood>=2?'sand':'wood')).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
+  if(resource&&packLoad()<packLimit())add(0,3,'去林间备料','顺路采一份'+items[resource.kind].name+'，留给家园。',resource,4);
+  add(0,17,'看看今天的行情','到晴岬货栈看看海盐的价格。',depots[0],3);
+  add(1,0,weather?'雨中的鱼讯':'去芦湾抛一竿',weather?'雨天鱼群会变化。试试不同的深浅。':'先看浮漂，钓到的鱼可以做船饭。',{x:-10,z:9},weather?11:4);
+  if(purse.bond<3)add(1,4,'和小杏打招呼',purse.bond?'带上红果，靠近后停一停。':'轻轻走近，别急着追它。',petMeadow,purse.berry>=2?8:4);
+  else add(1,21,'听小杏的回应','看耳朵和点头，试试一长一短的口哨。',petMeadow,4);
+  add(1,28,late?'松帆灯下':'去驿站歇脚',late?'晚归了，看看今天谁来吃饭。':'认识村民，留意他们的回礼。',lodge,late?9:2);
+  if(save.letter<2){
+    const guest=world.people[save.letter];
+    add(1,29,'麦穗来信','去找'+guest.title+(save.letter?'，把信交给他。':'，听听有什么心愿。'),guest,3);
+  }
+  for(const [i,a] of sites.entries())if(!lit(i))add(2,25,'唤醒'+a.title,'走近塔下敲铃，以后就可以传送回来。',a,6);
+  if(!purse.snowFire)add(2,23,'红旗的方向','去松雪驿领火种，先认清上山的路。',snowPost,4);
+  add(2,42,'北岸的回音','沿栈桥走进水帘，留意石壁上的光。',trail[0],save.echo===7?1:5);
+  add(2,2,'借风远行','在启程坡起跳，朝金色飞絮展开翅膀。',spawn,weather?1:3);
+  add(2,10,'轻雾里的归航','从渡口出发，记住返航的红旗。',ferry,purse.bento?8:2);
+  return pool.map(group=>group.sort((a,b)=>b.rank-a.rank)[nextIdeas%group.length]);
+}
+function todayPage(){
+  label('bookTitle','今天去哪儿');
+  label('balance',periods[watchIndex()]+'　·　'+(uniforms.weather.value.x>.4?'雨中':dusk?'黄昏':'微风')+'　·　随时可以改主意');
+  const list=el('entries');
+  for(const a of dayIdeas()){
+    const card=document.createElement('article'),target=a.point;
+    card.className='idea';
+    card.innerHTML='<small>'+['生活','相遇','远行'][a.group]+'　 /　'+Math.ceil(a.distance)+' 米</small><strong>'+a.title+'</strong><p>'+a.why+'</p>';
+    list.append(card);
+    packButton(card,'看地图',()=>{
+      el('chart').click();
+      Object.assign(chartState,{x:target.x,z:target.z,k:6,layer:0,group:0});
+      selectedPlace={x:target.x,z:target.z,title:a.title,layer:0,note:a.why};drawMap();
+      el('landInfo').scrollIntoView({block:'nearest'});
+    },true);
+    packButton(card,'教我玩',()=>{
+      lessonIndex=a.i;lessonStep=0;lessonGroup=schoolGroups.findIndex(g=>g.includes(a.i));showBook(-11);
+    });
+    if(a.i===8&&!trip)packButton(card,'去下厨',()=>showBook(hearthBook));
+  }
+  entry('换一组',()=>{nextIdeas++;showBook(-12)});
 }

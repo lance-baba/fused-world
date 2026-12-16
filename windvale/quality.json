@@ -1,13 +1,13 @@
 {
-  "version": "0.1.92",
+  "version": "0.1.93",
   "standard": 1,
   "reference": {
-    "version": "0.1.91",
-    "sha256": "f83c3257a4d13fcc139dcbe6626cfa8ddd5f7f1128da8881d3dfdf7af9a24abb",
+    "version": "0.1.92",
+    "sha256": "7216ad27c23d8e756e3f5023495459b02df307775b0bd21778d246a7d0140bff",
     "mae": 2,
     "rms": 8,
-    "source": "fe658078d7b013be8f830d62275a4560e434448be6c39b1d80abdaecafdcb226",
-    "commit": "aceb5b8337c1d145649a9528f335a20df37f2054"
+    "source": "b4ae815c8130d179415980c79f41d4d4886ed79e116b0ff8d46f43434a958399",
+    "commit": "e63d425bcee2728a45a01a3376885d90bd7e4db1"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,20 +365,21 @@
     ]
   ],
   "release": {
-    "title": "风的指引",
-    "entry": "atlas=1",
+    "title": "今天去哪儿",
+    "entry": "today=1",
     "cards": [
       {
         "id": "journey",
         "files": [
+          "voyage.js",
           "wayfinder.js",
           "adventure.js",
           "shell.html"
         ],
-        "source": "风的指引",
+        "source": "今天去哪儿",
         "site": "启程坡、湖岸与旅行界面",
         "contact": "触摸、移动、重开",
-        "response": "在地图选地标，沿风迹徒步或开启自动赶路。推摇杆随时接管。",
+        "response": "打开旅记，挑一个心动的去处。跟着风迹走，或随时去别处看看。",
         "cost": "复用场景与画布，按需计算",
         "proof": "guide-checks.py 与九机位"
       }
@@ -620,24 +621,25 @@
       ]
     ],
     "economy": {
-      "first": "选定终点",
-      "second": "规划路线",
-      "third": "风迹引路",
-      "fourth": "自动赶路"
+      "first": "今日提案",
+      "second": "玩法指南",
+      "third": "群岛绘卷",
+      "fourth": "行旅途中"
     },
     "reviewed": {
-      "wayfinder.js": "70b37c9a35008c40c6dbf6e7dbd28e523e40eb88cc061c2d99ed5df611d076a8",
-      "adventure.js": "1048c2efe5745e0c546c946aa5875c1e6414b01221350443be87099edaa3e97b",
-      "shell.html": "50990b1c59256bbf489f6dcb61bea9663bb736a9d7468615efcac6d4fb989340",
+      "voyage.js": "4e6ca34d03cf038d4fe194c9cf99e88d8c14fa0f382c5259dc650046d4522c36",
+      "wayfinder.js": "62a37f07a1ea2d339c5655644749e8942730ceb320527fae16eefe0085f1bab2",
+      "adventure.js": "7a85aead3d63e7920bd451a284448c9e22b25ba5fe96bb268eda46a0e11358f8",
+      "shell.html": "76906c07e4be7c857ecbd9dcd6ae27b96c7dde86fe8022a1d64cedb20e832294",
       "build.py": "9a0691aaac5becdb4caf471f65b4b0fcec2444edbf1c4ecd612d82dd6a087387",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "guide-checks.py": "b91854f163cfacb7c853bacd412f68eac00353c38196538e0102325a392de045",
+      "guide-checks.py": "26a17b45580de65810eacce55f515c9fdf9dd661565c41668cc65033ea470173",
       "school-checks.py": "02fd568a6d84cb72d8d7c605c4cdea554d80a1815bfdb0be07114467cb42ef87"
     },
     "economyCheck": "guide-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "在地图选地标，沿风迹徒步或开启自动赶路。推摇杆随时接管。"
+    "intro": "打开旅记，挑一个心动的去处。跟着风迹走，或随时去别处看看。"
   },
   "life": {
     "village": {

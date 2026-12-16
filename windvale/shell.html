@@ -377,6 +377,16 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 #panel :is(#layers,#filters) button{min-width:0;padding:4px;min-height:44px;flex:1;font-size:14px}
 #windLine{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #halt{position:absolute;bottom:calc(var(--b,12px) + 4px);left:50%;transform:translateX(-50%);border:1px solid #efce84aa;background:#0d312fdf;color:#ffe8ac;border-radius:22px;padding:0 16px;min-height:44px;white-space:nowrap}
+#panel .ideaLink{border-color:#d7ac6a;color:#ffe6ac;background:linear-gradient(115deg,#335d56,#184346);font-size:17px}
+#panel .idea{position:relative;overflow:hidden;margin:10px 0;border-radius:16px;padding:14px 16px;border:1px solid #a4be935c;background:linear-gradient(115deg,#26574e,#143a3b)}
+#panel .idea:nth-of-type(2){background:linear-gradient(115deg,#5d4f40,#333d36)}
+#panel .idea:nth-of-type(3){background:linear-gradient(115deg,#265367,#183543)}
+#panel .idea small{font-size:13px;letter-spacing:1px;color:#f3d598}
+#panel .idea strong{display:block;margin:4px 0;font:600 21px serif;letter-spacing:1px;color:#fff6df}
+#panel .idea p{margin:4px 0 9px;line-height:1.6;font-size:15px;color:#d4e6dd}
+#panel .idea button{min-height:44px;padding:0 14px;margin:3px 6px 0 0;border-radius:12px;border:1px solid #e6d4a667}
+#panel .idea button[aria-pressed=true]{background:#fae0a3;color:#1b3b36}
+@media(max-width:420px){#hud #halt{padding:0 8px;left:47%;font-size:13px}}
 </style></head><body>
 <svg style="position:absolute;width:0;height:0"><defs>
 <symbol id="rose" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15"/><path d="M24 1 29 19 47 24 29 29 24 47 19 29 1 24 19 19Z" fill="#174d51"/><path d="m24 10 3 12 11 2-11 2-3 12-3-12-11-2 11-2Z" fill="currentColor"/><path d="m9 9 4 4m22 22 4 4M9 39l4-4m22-22 4-4"/></symbol>
