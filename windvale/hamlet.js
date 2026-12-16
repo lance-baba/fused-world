@@ -186,14 +186,17 @@ function hearths(scene){
   for(const [i,[x,z,,k]] of cottages.entries()){
     if(i%3===1)continue;
     const seed=rng();
-    for(let j=0;j<11;j++){
-      const ink=[(j+seed)/11,seed,k];
-      const p=w=>b.point(x+1.66*k,bed(x,z)+7.37*k,z-.83*k,ink,w);
+    // The bakehouse burns both hearths. Stagger the taller leeward plume.
+    const n=i===0||i===5?14:8;
+    for(let j=-n;j<11;j++){
+      const tall=j<0;
+      const ink=[tall?(j+n+.4)/n:(j+seed)/11,tall?1-seed:seed,k*(tall?1.91:1)];
+      const p=w=>b.point(x+(tall?2.06:1.66)*k,bed(x,z)+7.37*k,z-.83*k,ink,w);
       b.quad(p(-3),p(-1),p(3),p(1));
     }
   }
   const m=object(scene,b.geometry(),material('hearth',{transparent:true,depthWrite:false,forceSinglePass:true}));
   m.geometry.computeBoundingSphere();
-  m.geometry.boundingSphere.radius+=9;
+  m.geometry.boundingSphere.radius+=19;
   m.renderOrder=8;
 }

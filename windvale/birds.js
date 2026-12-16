@@ -147,9 +147,10 @@ function seabirds(scene){
       });
       return {arm,hand,s};
     });
+    if(i>=7)body.scale.setScalar(1.42);
     birds.push({body,wings,i,j,k,side,title:'海鸥',size:1,avoid:0,x:0,y:0,z:0});
   }
-  const {mesh,skin}=finish(82);
+  const {mesh,skin}=finish(112);
   mesh.position.set(0,0,-17);
   let last=-1;
   function update(p,t,dt,rain){
@@ -158,11 +159,13 @@ function seabirds(scene){
     const elapsed=last<0?dt:t-last;last=t;
     for(const a of birds){
       const {i,j,k,side,body,wings}=a,low=i<7;
-      const phase=low?.326*t+.83:.206*t+3.5;
+      const phase=low?.326*t+.83:.114*t+3.5;
       const theta=phase-k*(low?.147:.086)+.012*sin(t+i);
-      const r=(low?13.4:27.3)+side*k*(1.75-1.09*rain);
-      const x=1+sin(theta)*r,z=(low?-18:-22)+cos(theta)*r*.79;
-      const h=(low?5.2:22)+k*.36+(low?1.65:3.2)*sin(theta*2+i*.11)-(low?1.48:5)*rain;
+      const r=(low?13.4:51)+side*k*(low?1.75-1.09*rain:3.2-1.45*rain);
+      const x=1+sin(theta)*r,z=(low?-18:-29)+cos(theta)*r*.79;
+      const north=low?0:sstepGL(-21,-66,z);
+      const h=(low?5.2:32+13*north)+k*.36+(low?1.65:3.2)*sin(theta*2+i*.11)-(low?1.48:5)*rain;
+
       const gap=hypot(x-p.x,z-p.z,h-p.y);
       a.avoid+=((1-sstepGL(1.3,7.9,gap))-a.avoid)*(1-exp(-elapsed*4.15));
       a.x=x+side*1.64*a.avoid;a.y=max(h,bed(a.x,z)+5)+3.35*a.avoid;a.z=z;

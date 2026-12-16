@@ -21,7 +21,7 @@ function streamPoint(fork,z,u){
   const w=width*(1+.16*sin(.8*z+fork)+.08*cos(1.66*z))*sstepGL(-80.5,-76,z);
   return center+offset+u*w;
 }
-function falls(scene){
+function falls(scene,moving){
   const sheet=batch(),spray=batch(),rng=sequence(9341);
   const cols=17;
   const pools=new THREE.Vector4();
@@ -74,8 +74,40 @@ function falls(scene){
       }
     }
   }
+  // Soft veils drift along the prevailing wind. Keep their vertices at
+  // the end of the same batch, leaving the waterfall static.
+  const start=spray.count(),banks=[];
+  function wisp(x,y,z,speed){
+    const p=[rng(),speed>1?-.93:rng(),1],at=k=>spray.point(x,y,z,p,k);
+    spray.quad(at(-3),at(-1),at(3),at(1));
+    banks.push([x,y,z,speed]);
+  }
+  for(const [crest] of lips){
+    const z=crest+(crest===-56?4.36:2.5);
+    for(let i=0;i<22;i++)wisp(streamPoint(0,z,rng()*2-1),max(0,channelBed(z))+rng()*.95,z+rng(),.8);
+  }
+  for(const [x,y,z,w] of skyRocks)if(w>=8){
+    for(let i=0;i<95;i++){
+      const a=(i+rng())/95-.5;
+      const tail=1-4*a*a;
+      wisp(x+22*a,y-6+1.41*sin(a*6)+rng()*tail,z+9+1.54*tail*rng(),9);
+    }
+  }
   const mist=object(scene,spray.geometry(),material('spray',{transparent:true,depthWrite:false,forceSinglePass:true}));
-  mist.geometry.computeBoundingSphere();mist.geometry.boundingSphere.radius+=5;
+  mist.geometry.computeBoundingSphere();mist.geometry.boundingSphere.radius+=16;
+  const pos=mist.geometry.attributes.position;
+  let last=-1;
+  moving.push(t=>{
+    if(t-last<.068)return;
+    last=t;
+    let j=start;
+    for(const [x,y,z,r] of banks){
+      const a=t*(r>1?.091:.68)+z*.03;
+      const dx=r*sin(a)+.34*sin(t*.47+x),dy=.53*cos(a*2+x*.17);
+      for(let i=0;i<4;i++)pos.setXYZ(j++,x+dx,y+dy,z);
+    }
+    changedRange(pos,3*j,3*start);
+  });
   mist.renderOrder=6;
   return sheet.mesh(scene);
 }

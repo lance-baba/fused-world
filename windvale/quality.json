@@ -1,13 +1,13 @@
 {
-  "version": "0.1.73",
+  "version": "0.1.74",
   "standard": 1,
   "reference": {
-    "version": "0.1.72",
-    "sha256": "bd2ac88b4c4af15ff2f4668b6ec0f64d51359ceec338053b47afe2e7a3b19ecb",
+    "version": "0.1.73",
+    "sha256": "1bdc511ec589dc3ca8513894bb4e6506f9579e301da02483a549e8f99b832d3d",
     "mae": 2,
     "rms": 8,
-    "source": "245f44e55a0acc040e7a6eab581b025ff6d5530e2806a2e1f383fcd6652848e5",
-    "commit": "764b41baf4c6f9588f9b30a9532c1ff217a2fbc3"
+    "source": "db5c360f675ccd0c7a000a39ff8c3186dd38203959e3709bfd2c066283be7579",
+    "commit": "d90c9fd3d7735d0f18ba9a8c69a54f216de01b8e"
   },
   "budget": {
     "vaultCalls": 18,
@@ -353,21 +353,35 @@
     ]
   ],
   "release": {
-    "title": "一竿春水",
-    "entry": "tackle=1",
+    "title": "烟岚归鸟",
+    "entry": "vista=1",
     "cards": [
       {
-        "id": "tackle",
+        "id": "vista",
         "files": [
-          "angling.js",
-          "traveller.js"
+          "hamlet.js",
+          "birds.js",
+          "valley.js",
+          "cascades.js"
         ],
-        "source": "南岸芦湾与石阵",
-        "site": "南岸芦湾与石阵",
-        "contact": "竿身与重心",
-        "response": "受力弯曲、回弹、采摘、交付与开箱",
-        "cost": "复用既有骨架与钓竿网格",
-        "proof": "tackle-checks.py 双后端"
+        "source": "青岚湖北岸与浮岛",
+        "site": "青岚湖北岸与浮岛",
+        "contact": "烟囱、瀑脚和浮岛",
+        "response": "风吹云烟、鸟群迁飞与古环灯火",
+        "cost": "沿用现有批次",
+        "proof": "vista-checks.py 双后端"
+      },
+      {
+        "id": "payload",
+        "files": [
+          "shell.html"
+        ],
+        "source": "启动页",
+        "site": "启动页",
+        "contact": "载荷字节",
+        "response": "解码与启动",
+        "cost": "沿用现有批次",
+        "proof": "vista-checks.py 双后端"
       }
     ],
     "views": [
@@ -607,19 +621,21 @@
       ]
     ],
     "economy": {
-      "cast": "蓄力抛竿",
-      "hook": "提竿中鱼",
-      "reel": "收线受力",
-      "pick": "弯身采摘",
-      "give": "送出料理",
-      "gem": "举起宝石"
+      "village": "屋顶炊烟",
+      "dusk": "黄昏灯火",
+      "flight": "越湖归鸟",
+      "falls": "北岸飞瀑",
+      "cloud": "云中石环"
     },
     "reviewed": {
-      "angling.js": "986d425183c43b8c89e525b3acc1c0554224eecad9058c71c9a9770faaad0d4c",
-      "traveller.js": "669a96ef12436562d47a657937b85f1c1e71ee112dec48f829f698a256f1d50e",
-      "build.py": "4cb5f73d14a4b6df398724b9de3f4c23f644c45d77b5c2a62d522f8b15e6e4fe"
+      "hamlet.js": "14f1bc9a44754b729e740f7f47389f607ae913594ed1d9e34a21a406e6a52ec8",
+      "birds.js": "6ca0ab0a417513097c0081fa6e6d8ed1faf4d63e786714ae5da4a339cee9a544",
+      "valley.js": "535a62dd45f8b1d598c235dabbc9f02382633f84ed97ad0bbebcf10b7266a884",
+      "cascades.js": "5855309d62658409de22cf4394d35f85574bdb2f80274ff1cec513f98e1be72b",
+      "shell.html": "fe85a1ebd4cb9692f3d3e0aa3f597b63bb171f2f28303c750c6f8327805f2dd3",
+      "build.py": "2a46183f78faf5574c992564cf89c8028959efc71059f477b9d9492fb6a26a29"
     },
-    "economyCheck": "tackle-checks.py",
+    "economyCheck": "vista-checks.py",
     "strideClip": false
   }
 }

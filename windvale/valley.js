@@ -398,7 +398,13 @@ function village(scene,moving,mills){
       const a=j*PI/6;
       b.box(x+2.28*sin(a),y+6.69,z+2.28*cos(a),.092,.88,.089,0x673e2b,a,8);
       b.box(x+2.24*sin(a+.262),y+7.094,z+2.24*cos(a+.262),1.25,.09,.11,0x673e2b,a+.262,8);
-      if(j%3===0)b.box(x+2.27*sin(a),y+4.27,z+2.27*cos(a),.68,1.15,.21,0x403530,a);
+      if(j%3===0){
+        const frame=(r,w,h,c,f)=>b.box(x+r*sin(a),y+4.27,z+r*cos(a),w,h,.21,c,a,f);
+        frame(2.27,.68,1.15,0x403530,0);
+        frame(2.29,.51,.91,0xffae42,10);
+        frame(2.31,.56,.074,bronze,0);
+      }
+      if(j%2)b.lathe(x+2.31*sin(a),y+6.34,z+2.31*cos(a),[[0,.116],[.32,.171],[.59,.127]],5,0xffc049,18);
     }
     const blades=batch();
     for(let j=0;j<4;j++){
@@ -477,6 +483,17 @@ function shrines(scene,moving,save){
       b.box(px,y+w*.16,pz,1.22,w*(.36+k*.39),1.25,stone);
       b.box(px,y+w*(.34+k*.195),pz,1.54,.42,1.48,gold);
       barriers.push({x:px,z:pz,r:.74,bottom:y-.3,top:y+w*(.34+k*.195)+.24});
+    }
+    // Broken brass astrolabes suspended from the two outer crags.
+    if(w===8){
+      const p=(a,r)=>[x+r*cos(a),y-9+r*sin(a),z+1];
+      for(let j=0;j<24;j++){
+        const a=j*PI/12;
+        if(j%7!==2)b.rod(p(a,4),p(a+PI/12,4),.34,stone,.34,5);
+        if(j%3===0)b.rod(p(a,3.42),p(a,4.64),.24,gold,.11,5,3);
+      }
+      b.rod(p(PI/2,4),p(PI/2,0),.08,bronze);
+      b.lathe(x,y-9,z+1,[[-1.9,0],[0,.77],[1.18,0]],6,0x80edcf,4);
     }
     if(w!==15)continue;
     b.lathe(x,y,z,[[0,7],[.03,7],[.03,0]],24,stone);
@@ -568,7 +585,7 @@ function makeWorld(renderer,scene,save){
   const plane=new THREE.PlaneGeometry(960,960);plane.rotateX(-PI/2);
   object(scene,plane,material('water')).renderOrder=3;
   const grass=meadow(scene),deer=herd(scene,woods.roots),brush=footfalls();
-  const cascade=falls(scene),gulls=seabirds(scene),ducks=dabblers(scene);
+  const cascade=falls(scene,moving),gulls=seabirds(scene),ducks=dabblers(scene);
   cascade.material=material('rapids');
   const warrens=[
     warren(scene,-2.54,51.29,-6.73,52.31,[[0,0,1,0xe6a567],[-1.29,.69,.85,0xffefd0],[-1.13,-.63,.74,0x945537]]),

@@ -303,20 +303,30 @@ guard.require(tool and subprocess.check_output([tool,'--version']).strip()==b'0.
 prefix,game=code.split('\n;(()=>{\n',1)
 game=subprocess.check_output([tool,'--minify-identifiers','--minify-whitespace','--charset=utf8'],input=('(()=>{\n'+game).encode()).decode()
 raw=release_gzip(pack_words(prefix+'\n;'+game,True,True).encode())
-digits=bytes(i for i in range(33,127) if i not in (39,60,92))[:85]
-def encode85(raw):
-    result=bytearray()
-    for i in range(0,len(raw),4):
-        value=int.from_bytes(raw[i:i+4].ljust(4,b'\0'),'big')
-        block=bytearray(5)
-        for j in range(4,-1,-1):
-            value,r=divmod(value,85)
-            block[j]=digits[r]
-        result.extend(block)
-    return bytes(result)
-payload=encode85(raw)
+digits=bytes(i for i in range(33,127) if i not in (39,60,92))
+def encode91(data):
+    # 13 bits per pair, no HTML or JS delimiters.
+    buf=bits=0
+    out=bytearray()
+    for v in data:
+        buf|=v<<bits
+        bits+=8
+        if bits>=13:
+            hi,lo=divmod(buf&8191,91)
+            out.extend((digits[lo],digits[hi]))
+            buf>>=13
+            bits-=13
+    if bits:
+        hi,lo=divmod(buf,91)
+        out.extend((digits[lo],digits[hi]))
+    return bytes(out)
+payload=encode91(raw)
 html=(here/'shell.html').read_bytes().replace(b'@@VERSION@@',version.encode()).replace(b'@@BYTES@@',str(len(raw)).encode()).replace(b'@@PAYLOAD@@',payload)
 readme=(here/'README.md').read_bytes()
+if checking:
+    start=html.index(b"const encoded=")
+    stop=html.index(b"const data=await",start)
+    guard.require(subprocess.check_output(['node','-'],input=html[start:stop]+b'process.stdout.write(bytes)')==raw,'payload round trip')
 guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
 files=engine+local+([] if economy else [base/'AGENTS.md'])+[here/p for p in ('build.py','vendor.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
                                    'shell.html','README.md','capture.py','reference.py','measure.py','phone.html','verify.py')+tuple(metrics)]
