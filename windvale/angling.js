@@ -122,12 +122,14 @@ function angleFish(site,lure,bank,practice=false){
   // Keep the float outside the silhouette even on a portrait display.
   yaw-=.245;zoom=6.05;notice=0;boom=Infinity;
   pitch=max(pitch,.54);
-  s.fishing=true;s.rodLift=0;s.pickUntil=0;
+  s.fishing=true;s.strain=s.rodLift=0;s.pickUntil=0;
   s.gripPoint=new V(.16,1.12,-.32);s.reelPoint=new V(-.18,-.033,.07);
   el('run').hidden=true;el('jump').hidden=false;
   if(!tackle){
     const g=batch(),bob=batch(),line=batch(),wake=batch();
-    g.rod([.32,.93,0],[.48,2.23,-2.98],.044,0xd89f55,.015);
+    // The blank comes first. Each section has six pairs of rim vertices.
+    const at=u=>[.32+.16*u,.93+1.3*u,-2.98*u];
+    for(let i=0;i<10;i++)g.rod(at(i/10),at((i+1)/10),.044-.003*i,i===3||i===8?gold:0xb76631,.041-.003*i);
     g.rod([.31,.87,.13],[.34,1.11,-.4],.045,0x504334);
     for(let i=0;i<14;i++){
       const at=j=>[.245,1.018+.072*cos(j*TAU/14),-.235+.072*sin(j*TAU/14)];
@@ -157,6 +159,7 @@ function angleFish(site,lure,bank,practice=false){
     tackle[5].rotation.x=tackle[3].rotation.x=PI/2;
   }
   const [rod,bob,line,wake,flash,aim]=tackle;
+  const pos=rod.geometry.attributes.position,base=rod.blank??=pos.array.slice(0,360);
   rod.visible=true;
   const heading=s.face,cs=cos(heading),sn=sin(heading);rod.rotation.y=-heading;
   let phase=0,t=0,power=0,fish,weight,delay,tension,left,rest=0,outcome='';
@@ -330,6 +333,9 @@ function angleFish(site,lure,bank,practice=false){
         phase===5?.55*(1-sstepGL(.16,.78,t)):.023*sin(s.time*2);
       pull=mix(pull,tilt+(phase===4&&beat===2?.14:0),1-exp(-dt*19));
       s.rodLift=pull;
+      const force=phase===4?.19+.74*tension+.09*sin(t*17)+.18*(1-sstepGL(0,.26,t)):
+        phase===2?-.33*sin(20*t)*exp(-6*t):0;
+      s.strain=mix(s.strain,force,1-exp(-dt*16));
       s.gripPoint.set(.16+.064*pull,1.12+.31*pull,-.36+.19*pull);
       s.reelPoint.set(-.177,-.06+.071*cos(crank),.105+.071*sin(crank)).applyAxisAngle(vec.set(1,0,0),pull);
       hand.copy(s.gripPoint).applyAxisAngle(up,-heading);hand.x+=s.x;hand.y+=s.y;hand.z+=s.z;
@@ -344,7 +350,19 @@ function angleFish(site,lure,bank,practice=false){
       }
       rod.rotation.set(pull,-heading-(phase===4?lean*.23:0),0,'YXZ');
       rod.position.copy(hand).sub(vec.set(.34,1.078,-.34).applyQuaternion(rod.quaternion));
-      tip.set(.48,2.23,-2.98).applyQuaternion(rod.quaternion).add(rod.position);
+      // Integrate equal-length segments. Bend toward the float, never stretch.
+      let y=0,z=0;
+      for(let i=0;i<10;i++){
+        const a=s.strain*((i+.5)/10)**1.6;
+        const dy=.13*(cos(a)-1)-.298*sin(a),dz=.298*(1-cos(a))-.13*sin(a);
+        for(let j=12*i;j<12*i+12;j++){
+          pos.setY(j,base[3*j+1]+y+dy*(j%2));
+          pos.setZ(j,base[3*j+2]+z+dz*(j%2));
+        }
+        y+=dy;z+=dz;
+      }
+      pos.clearUpdateRanges();pos.addUpdateRange(0,360);pos.patchBytes=1440;pos.needsUpdate=true;
+      tip.set(.48,2.23+y,-2.98+z).applyQuaternion(rod.quaternion).add(rod.position);
       bob.visible=line.visible=wake.visible=phase>=2&&phase<=4;
       flash.visible=phase===4;
       if(!bob.visible)return;
@@ -392,6 +410,6 @@ function angleFish(site,lure,bank,practice=false){
       }
       return ['蓄力','抛竿','提竿','快提竿','按住收线','再来一竿'][phase];
     },
-    stop(){strip.hidden=true;s.fishing=false;zoom=previous;yaw+=.245;for(const m of tackle)m.visible=false}
+    stop(){strip.hidden=true;s.fishing=false;s.strain=0;zoom=previous;yaw+=.245;for(const m of tackle)m.visible=false}
   };
 }

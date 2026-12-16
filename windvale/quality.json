@@ -1,13 +1,13 @@
 {
-  "version": "0.1.72",
+  "version": "0.1.73",
   "standard": 1,
   "reference": {
-    "version": "0.1.71",
-    "sha256": "e10f8b1eb0dd3236833c79499d6c80d5e24708a8ea7a43bfd38b27b2f856a3bc",
+    "version": "0.1.72",
+    "sha256": "bd2ac88b4c4af15ff2f4668b6ec0f64d51359ceec338053b47afe2e7a3b19ecb",
     "mae": 2,
     "rms": 8,
-    "source": "376ac887671f720104eabbcca25864844f43e6e044a8e4392798ddef18a63869",
-    "commit": "607be0924b248383da09a10a33075bdbbc292584"
+    "source": "245f44e55a0acc040e7a6eab581b025ff6d5530e2806a2e1f383fcd6652848e5",
+    "commit": "764b41baf4c6f9588f9b30a9532c1ff217a2fbc3"
   },
   "budget": {
     "vaultCalls": 18,
@@ -353,20 +353,21 @@
     ]
   ],
   "release": {
-    "title": "一步一息",
-    "entry": "stride=1",
+    "title": "一竿春水",
+    "entry": "tackle=1",
     "cards": [
       {
-        "id": "stride",
+        "id": "tackle",
         "files": [
+          "angling.js",
           "traveller.js"
         ],
-        "source": "草坡与浅水",
-        "site": "草坡与浅水",
-        "contact": "髋、膝、脚底和肩肘",
-        "response": "起步、急停、转向、上下坡、落地和涉水",
-        "cost": "沿用骨架和脚步信号",
-        "proof": "stride-checks.py 双后端"
+        "source": "南岸芦湾与石阵",
+        "site": "南岸芦湾与石阵",
+        "contact": "竿身与重心",
+        "response": "受力弯曲、回弹、采摘、交付与开箱",
+        "cost": "复用既有骨架与钓竿网格",
+        "proof": "tackle-checks.py 双后端"
       }
     ],
     "views": [
@@ -606,20 +607,19 @@
       ]
     ],
     "economy": {
-      "dash": "起跑倾身",
-      "pivot": "转身换步",
-      "plant": "急停支撑",
-      "sink": "落地卸力",
-      "bound": "连跳蹬地",
-      "ford": "踏水而行",
-      "tuck": "翻滚",
-      "grasp": "攀爬"
+      "cast": "蓄力抛竿",
+      "hook": "提竿中鱼",
+      "reel": "收线受力",
+      "pick": "弯身采摘",
+      "give": "送出料理",
+      "gem": "举起宝石"
     },
     "reviewed": {
-      "traveller.js": "6b2a198163b6b66be5cf4f811abadf6c21f20afd953244f17f5634346c93abb1",
-      "build.py": "fe938a5dcdd57662b0d26b6250025b8af1f4668ac3d748f4c8071d04252d43a6"
+      "angling.js": "986d425183c43b8c89e525b3acc1c0554224eecad9058c71c9a9770faaad0d4c",
+      "traveller.js": "669a96ef12436562d47a657937b85f1c1e71ee112dec48f829f698a256f1d50e",
+      "build.py": "4cb5f73d14a4b6df398724b9de3f4c23f644c45d77b5c2a62d522f8b15e6e4fe"
     },
-    "economyCheck": "stride-checks.py",
-    "strideClip": true
+    "economyCheck": "tackle-checks.py",
+    "strideClip": false
   }
 }

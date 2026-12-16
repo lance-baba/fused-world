@@ -37,11 +37,11 @@ def publish(q, md, phone, stats):
     head=body
     if r.get('economy'):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
-        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　旅人步态</small>
+        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　旅途互动</small>
         <nav><a href="{start}">进入群岛</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p>疾跑后急停，反向转身，再跳下缓坡。走过草地和湖岸浅水，观察脚步与手臂的变化。</p>
-        <section class="roam"><figure><video controls playsinline preload="metadata" poster="views/guild-dash-{tag}.webp" src="views/stride-{tag}.mp4"></video><figcaption>连续动作 · WebGL2 实录</figcaption></figure>{pictures}</section>
-        <p>截图取自桌面 Chromium 软件 WebGPU。短片按模拟时间录制，不代表手机帧率。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
+        <p>浮漂下沉时提竿，观察鱼线绷紧时的竿梢和脚下。再看看采摘、送餐和寻宝时的动作。</p>
+        <section class="roam">{pictures}</section>
+        <p>截图取自桌面 Chromium 软件 WebGPU。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     else:
         import reports
         body=reports.gallery(q,md,phone,stats)

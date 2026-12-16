@@ -1,22 +1,10 @@
-# 风铃群岛 Windvale · v0.1.72
+# 风铃群岛 Windvale · v0.1.73
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0172) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0172.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.72.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.72.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0173) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0173.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.73.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.73.zip)
 
-## 一步一息
+## 一竿春水
 
-在坡上疾跑，松开摇杆或反向转身，留意脚下的支撑。跳回草地看屈膝卸力，再走进浅水对比抬腿和摆臂。
-
-## 风起花间
-
-从起点走向路旁的花丛，停下看蜂蝶采蜜。跑过白绒球，种子会随风散开。去雾松林找赤狐和惊起的鸟群，退开几步等它们回来。
-
-## 麦香小巷
-
-到风车村面包房和穗禾摊位之间，等孩子开始传球，在旁边跳一下。他们会跳起来，把球抛得更高。下雨时他们会躲到屋檐下，切到黄昏会回家。清梨和汐生在松帆驿碰面会互相招呼。
-
-## 掌心烟火
-
-备好两份金麦，在群岛生活里做面包，合上手记看翻锅。接单交付料理、修风门、石阵开匣和轻抚小杏也有动作。动作可打断，结算只发生一次。
+去湖岸抛竿，等漂下沉后提竿。看弯曲的竿梢和身后支撑脚，线太紧就放线。采摘、开箱和交付也可以留意旅人的视线和姿态。
 
 ## 游玩
 
@@ -55,7 +43,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.72.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.73.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -93,6 +81,6 @@ python3 windvale/street-checks.py
 
 Three.js 的版权归 Three.js Authors 所有，使用 MIT 许可。代码来源及许可声明保留在 src/three.js。
 
-[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.71.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
+[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.72.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
 
 背包可扩容至 112 件，木屋旁可用仓箱。小杏可从图册打开，也能靠近后轻点。

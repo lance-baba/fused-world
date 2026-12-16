@@ -68,10 +68,11 @@ function handMotion(s,dt){
   const w=sstepGL(0,.23,t)*(1-sstepGL(.76,1,t));
   const strike=sin(PI*clamp((t-.18)/.69,0,1)*2)**4;
   const lift=sstepGL(.29,.64,t),toss=max(0,sin(PI*(t-.27)/.48));
-  const height=pet?.93+.055*cos(t*TAU*3):gem?.63+.66*lift:pan?1.06+.09*toss:build?1.52-.51*strike:1.11;
+  const give=k==='give',offer=give?w*sin(PI*t)**2:0;
+  const height=give?1.04+.17*offer:pet?.93+.055*cos(t*TAU*3):gem?.63+.66*lift:pan?1.06+.09*toss:build?1.52-.51*strike:1.11;
   const z=build?.22+.265*strike:pet?.56:gem?.55-.19*lift:pan?.38+.065*sin(TAU*t):.31+.22*sin(PI*t);
   if(box){
-    box.visible=true;box.children[0].rotation.x=-1.84*sstepGL(.12,.42,t);
+    box.visible=true;box.children[0].rotation.x=-1.84*sstepGL(.12,.42,t)-.14*sin(28*(t-.42))*exp(-10*max(0,t-.42))*Number(t>.42);
   }
   if(!pet){
     const m=a.tool=handProp(gem?ink:k,g=>{
@@ -137,7 +138,7 @@ function handMotion(s,dt){
   const f=clamp(age/(pan?.48:.31),0,1);
   m.position.set(build?.25:pan?.17:0,(pan?height+.36*sin(a.tool.rotation.x)+.04:build?.94:pet?1.02:1.23)+sin(PI*f)*(pan?.42:.21),pan?-z-.36*cos(a.tool.rotation.x):build?-.775:pet?-.69:-.47);
   m.rotation.y=t*4;m.scale.setScalar(pan?w*(.54+.46*sin(PI*f)):sin(PI*f));
-  return {w,pet,build,pan,height,z,strike,dip:gem?w*(1-lift):0};
+  return {w,pet,build,pan,height,z,strike,offer,admire:gem?lift*w:0,dip:gem?w*(1-lift):0};
 }
 
 // Articulated rig adapted from fused-world v5.4.2. Metres, facing local -Z.
@@ -764,9 +765,11 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
   function stepLeg(limb,s,cycle,run,weight,brace,wet,grade,pivot){
     const {side,hip,knee,foot}=limb;
     let [z,lift,pitch]=stride(cycle,run);
+    if(s.fishing)z=0;
     z*=weight;lift*=weight;pitch*=weight;
     // Keep the leading boot forward through braking, unweight the inside foot.
     z+=clamp(sin(cycle)*2,-1,1)*brace*.24;
+    if(s.fishing)z+=side*(.076+.18*s.strain);
     const swing=sstepGL(0,.125,lift);
     lift+=swing*(.154*wet+.19*max(0,grade))+.083*max(0,side*pivot);
     pitch+=swing*(.31*wet+.26*grade);
@@ -916,7 +919,9 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     const motion=!role&&s.gesture&&handMotion(s,dt);
     const pick=motion?.dip||(grounded&&!s.fishing&&!role&&s.pickUntil>t?
       sin(PI*clamp((s.pickUntil-t)/.64,0,1))**2*(1-.67*m):0);
-    const cast=s.fishing?s.rodLift:0;
+    const cast=s.fishing?s.rodLift:0,loadLine=s.fishing?s.strain:0;
+    const offer=motion?.offer||0,admire=motion?.admire||0;
+    const stow=pick&&!motion?sstepGL(.33,.16,s.pickUntil-t)*sstepGL(0,.13,s.pickUntil-t)*(1-m):0;
     const recoil=air&&!swim&&!a?1-min(1,abs(s.vy)/6.8):0;
     const walk=(!role||neighbour)&&grounded;
     run+=(Number(!!s.running)-run)*(1-exp(-dt*12));
@@ -931,7 +936,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     const brace=hiking?brake*(1-m)+.42*load:0;
     const height=climb?.102+.91*cos(tilt)+.031*cos(phase*2):swim?-.19+.043*sin(t*3):walk?
       .936-.207*load-.108*brake-.092*abs(pivot)-.09*start-m*(.044+.018*run)-step*(.019+.031*run):.936-.058*swing*swing-.125*s.land;
-    rig.position.y+=(height-.32*pick-.066*cast-rig.position.y)*(walk&&m>.2?1:follow);
+    rig.position.y+=(height-.32*pick-.066*cast-.085*loadLine-.062*offer-rig.position.y)*(walk&&m>.2?1:follow);
     rig.position.z+=((climb?.52-.9*sin(tilt):0)-rig.position.z)*follow;
     rot(rig,swim?mix(-.69-.4*m,-1.34-.16*m+(s.tilt||0),sstepGL(0,1.4,s.depth||0)):s.glide?-.072-.21*(s.dip||0)+.12*(s.flare||0)+(s.draft?.078*sin(t*2.3):0):climb?-tilt:0,0,-turn*(s.glide?.31:.104));
     body.position.y=.004*sin(t*2);
@@ -943,9 +948,9 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     const drive=walk?m*(.119+.186*run)+.39*grade-.13*balance+.24*(s.crest||0)-.32*brake+.46*start:0;
     body.position.x=.091*pivot+(hiking?.033*m*cos(phase):0)+weight+(s.glide?0:.018*swing);
     body.position.z=.004*ease*sin(t*1.45);
-    rot(body,swim||s.glide?0:climb?-.054:air?-.08-.26*recoil:-.89*pick+.23*cast-.146*work-(role?.145*m:drive)-(hiking?.44:.31)*load+.018*sin(t*2),
+    rot(body,swim||s.glide?0:climb?-.054:air?-.08-.26*recoil:-.89*pick+.23*cast+.2*loadLine-.24*offer+.13*admire-.146*work-(role?.145*m:drive)-(hiking?.44:.31)*load+.018*sin(t*2),
       s.glide?0:climb?-.086*sin(phase):-.41*pivot-.31*cast+.22*pick*(s.pickSide||1)+swing*.17+ease*.067*sin(.76*t+.74),-weight);
-    rot(head,swim?.68+.31*sstepGL(0,1.4,s.depth||0):climb?.38+tilt*.6:s.glide?.08:.05+.71*drive-.31*work-.31*pick-.19*cast+.043*sin(t*2.7)*ease-.41*balance-.17*checkStrap,
+    rot(head,swim?.68+.31*sstepGL(0,1.4,s.depth||0):climb?.38+tilt*.6:s.glide?.08:.05+.71*drive-.31*work-.31*pick-.19*cast-.17*loadLine-.29*admire-.21*offer-.33*stow+.043*sin(t*2.7)*ease-.41*balance-.17*checkStrap,
       .058*sin(t)+ease*.121*sin(.88*t+1.1)-(s.glance||0)-.42*pivot-turn*.31-.093*swing,weight+.078*turn);
     needle.rotation.z=-s.face;
     rot(charm,.074+.18*swing,0,.21+.27*sin(phase+.85)*m+.36*turn+.33*s.land);
@@ -1027,6 +1032,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
           shoulder=mix(shoulder,near?1.25:-.62,pick);
           spread=mix(spread,near?.12:.63,pick);
           curl=mix(curl,near?.085:.51,pick);
+          if(near){curl+=1.27*stow;shoulder+=.29*stow}
         }
         if(hiking){
           spread+=.41*wet+.19*grass+.34*max(0,-grade);
