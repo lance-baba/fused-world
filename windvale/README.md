@@ -1,10 +1,10 @@
-# 风铃群岛 Windvale · v0.1.75
+# 风铃群岛 Windvale · v0.1.76
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0175) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0175.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.75.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.75.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0176) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0176.html) · [单文件包](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.76.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.76.zip)
 
-## 三音穿星
+## 风送花开
 
-地图选水帘秘径，听泉后留意铃上的星点。旧存档可重走，踏错只需在圆台重试。圆心乘风仍可登岛。
+从星环遗迹圆心乘风上云樱台，敲铃后跟着金花瓣走。已敲过铃可从地图直达。
 
 ## 游玩
 
@@ -21,11 +21,11 @@
 | 定格旅拍 | 设置 → 定格旅拍 | P，Esc 返回 |
 | 地图及目标 | 右上地图或左上进度 | M，Esc 返回 |
 
-向陡坡行走会自动攀爬，进入深水会游泳。疾跑、攀爬和滑翔要消耗体力，减速休息能恢复。空中展开翼后自动前进，可以拖动镜头转向。在已唤醒的塔下再次互动可以起飞，快到最高点时展开翼。
+朝陡坡走可自动攀爬，进入深水会游泳。疾跑、攀爬、滑翔耗体力，休息可恢复。地图可传送至已唤醒的塔，在塔下互动可起飞。
 
-地图可切换目标，也能传送至已唤醒的塔。风铃、秘径回音、送信与青瓷翼进度保存在当前浏览器本地，刷新后从启程坡出发。设置中的“重新启程”需要点两次才会清除本作进度。浏览器禁用本地存储时仅本次游玩有效。
+进度存在本机浏览器，禁用存储时仅本次有效。设置中点两次“重新启程”会清除进度。
 
-右上设置可以开启音乐和音效、切换黄昏和天气、调整音量和画质。默认尝试原生 WebGPU，低帧率时会提示切换。WebGL2 需要主动选择。手机推荐用新版 Safari 打开 HTTPS 链接，文件管理器的预览可能无法运行脚本。
+右上设置可调音量、天气、画质。默认 WebGPU，低帧率时可手动切换 WebGL2。手机请用新版 Safari 打开 HTTPS 链接。
 
 ## 开发
 
@@ -43,7 +43,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.75.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.76.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -81,6 +81,6 @@ python3 windvale/street-checks.py
 
 Three.js 的版权归 Three.js Authors 所有，使用 MIT 许可。代码来源及许可声明保留在 src/three.js。
 
-[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.74.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
+[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.75.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
 
 背包可扩容至 112 件，木屋旁可用仓箱。小杏可从图册打开，也能靠近后轻点。

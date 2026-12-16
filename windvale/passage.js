@@ -215,3 +215,13 @@ events.push({step(){
     streamers.rotation.x=.038*sin(s.time*6);
   }
 },reset(){lastStarZ=null;atCourt=false;heldSeal=-1}});
+
+field('blossom',0,1);
+events.push({step(){
+  if(!save.bloom||purse.blossom||trip||s.air||hypot(s.x+42.4,s.z+118.6,s.y-53)>1.56)return;
+  const coins=min(8,9999999-purse.coins);
+  if(exchange({coins},{blossom:1})){
+    ringBell(3);world.chime.strike({x:-42.4,y:53,z:-118.6,ink:gold},s.time);
+    message('风送花开 · 风币 +'+coins);
+  }
+}});

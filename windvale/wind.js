@@ -110,11 +110,29 @@ function windGarden(scene,save){
   uniforms.gust={value:new THREE.Vector2()};
   const air=object(scene,g.geometry(),material('windVeil',{transparent:true,depthWrite:false,forceSinglePass:true}));
   air.frustumCulled=false;air.renderOrder=6;
+  // A repeating gust lets slow walkers follow the same clue.
+  const drift=batch(),bud=batch();
+  for(let j=0;j<10;j++){
+    const a=j*2.4;
+    drift.orb(-.14*j,.17*cos(a),.22*sin(a),.113,.051,.084,0xffcf30,4,4);
+    bud.orb(.42*cos(a),.4+.17*(j%2),.42*sin(a),.28,.19,.28,j%2?0xff95aa:0xffdae0,2,6);
+  }
+  bud.orb(0,.57,0,.29,.26,.29,gold,4,8);
+  const gust=drift.mesh(scene),flower=bud.mesh(scene);
+  flower.scale.x=.32;flower.position.set(-42.4,53,-118.6);
   const audio=valleySound();
   return {tree,...audio,chime:-20,update(p,t,dt){
     const dist=hypot(p.x+46,p.y-53,p.z+118);
     tree.visible=dist<142;bell.visible=near.visible=dist<69;
     const age=t-this.chime;
+    flower.visible=save.bloom&&dist<22;
+    gust.visible=flower.visible&&!purse.blossom;
+    if(flower.visible){
+      const u=t%2/2;
+      gust.position.set(-45.8+3.5*u,54.3-.66*u,-118.6+.34*sin(6*u));
+      const w=mix(flower.scale.x,purse.blossom?1.24:.38,1-exp(-dt*6));
+      flower.scale.set(w,1,w);
+    }
     bell.rotation.z=.055*sin(2*t)+.79*exp(-2*max(age,0))*sin(age*9.3);
     const flow=uniforms.gust.value;
     flow.x+=((save.echo===7?1:0)-flow.x)*(1-exp(-dt*2.7));

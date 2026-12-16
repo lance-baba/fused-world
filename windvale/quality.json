@@ -1,13 +1,13 @@
 {
-  "version": "0.1.75",
+  "version": "0.1.76",
   "standard": 1,
   "reference": {
-    "version": "0.1.74",
-    "sha256": "302f786d1add3d8c182a82e45373f7f46ed29849366b32490f17eb436315aefa",
+    "version": "0.1.75",
+    "sha256": "ce4fbedbcb671cfd145d66c9ddffb984f291e50369a6c724d382d5f5b35ff5b1",
     "mae": 2,
     "rms": 8,
-    "source": "a22bf59a4b0f69abefbb17904eed55ba7fdbb5c24eb04e2bb53199f1c8e44908",
-    "commit": "89918e2d2eb8ee7e4f6500ff40cf884d2df0fa0b"
+    "source": "cc1b3c78b2909fb7dbe8eaedbc0c6957aeb56cd985805262d99aaf0a71772a7b",
+    "commit": "71463273ac9930e5a153803a89d0cb07b734d1e7"
   },
   "budget": {
     "vaultCalls": 18,
@@ -353,22 +353,22 @@
     ]
   ],
   "release": {
-    "title": "三音穿星",
-    "entry": "trail=1",
+    "title": "风送花开",
+    "entry": "wind=1",
     "cards": [
       {
-        "id": "chord",
+        "id": "bloom",
         "files": [
-          "hollow.js",
+          "adventure.js",
           "passage.js",
           "wind.js"
         ],
-        "source": "水帘秘径",
-        "site": "水帘秘径",
-        "contact": "三处石印与浮岛星环",
-        "response": "循音解谜、乘风穿环、流星翼穗",
+        "source": "云樱台",
+        "site": "云樱台",
+        "contact": "花铃与花苞",
+        "response": "花瓣引路、风币与存档",
         "cost": "沿用现有批次",
-        "proof": "chord-checks.py 双后端"
+        "proof": "bloom-checks.py 双后端"
       }
     ],
     "views": [
@@ -608,19 +608,18 @@
       ]
     ],
     "economy": {
-      "spring": "瀑后泉音",
-      "court": "星环石印",
-      "ring": "穿环滑翔",
-      "gift": "流星翼穗"
+      "bell": "云樱花铃",
+      "gust": "花瓣引路",
+      "flower": "风送花开"
     },
     "reviewed": {
-      "hollow.js": "13610e312022c9c27f3854a07bc4a28ab3f60cffb825b905ce9304df24158e82",
-      "passage.js": "6eee5e1f1814f4f2363975b701367dc7b06acfd4e2ab3e6a1371cc007731b69e",
-      "wind.js": "0a7bb01417d1879c5f24a6c8a69455e71ba144908c9b3a4f0e642d3de08a635c",
+      "adventure.js": "28f156f6b0f723f0ddf6aa0a0a01d9e5b8cdc103509ed0639b496e242f47aba0",
+      "passage.js": "439984d473267c398c8ffbaaa71a6edc82dece45590ce831feb3956549d7bec5",
+      "wind.js": "a5f5a015e1794dcfd4a9497757aa7c6b492523c536a92b908d296742add5ccf9",
       "build.py": "2a46183f78faf5574c992564cf89c8028959efc71059f477b9d9492fb6a26a29",
       "ui_checks.py": "46194a1b89c4c1b4c27cda35b8dcaac83235b91f9563263e65de139f290cfa1c"
     },
-    "economyCheck": "chord-checks.py",
+    "economyCheck": "bloom-checks.py",
     "strideClip": false
   }
 }

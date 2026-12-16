@@ -105,7 +105,7 @@ function action(){
   }
   if(atBell()){
     save.bloom=true;write();ringBell(3);s.ring=1;world.wind.chime=s.time;world.chime.strike({x:-46,z:-120,y:53,ink:0xffb8ad},s.time);
-    message('云樱台 · 花铃已响');hud();return;
+    message(purse.blossom?'云樱台 · 花铃已响':'跟着金花瓣走到花苞旁');hud();return;
   }
   if(guide>=0){pace=!pace;stalled=0;hud();return}
   if(resident){chat(resident);return}
