@@ -58,7 +58,7 @@ field('hook',0,1);field('suppers');field('counter',0,2);
 let packType=0,selected='',storage=false;
 function division(k){
   if(fishList.includes(k))return 2;
-  if(k.startsWith('wild')||['berry','truffle','wheat',...dishes].includes(k))return 1;
+  if(k.startsWith('wild')||['egg','milk','cake','berry','truffle','wheat',...dishes].includes(k))return 1;
   return ['wood','sand','seed','bait'].includes(k)||depots.some(a=>a.key===k)?3:4;
 }
 const art={
@@ -133,7 +133,7 @@ function inventory(){
   if(!k)note(storage?'这里还没存放物品。':packType?'暂未携带这类物品。':'走近路边的果丛就能采摘。靠岸拿竿，起跳后再按跳跃展开风筝翼。');
   else{
     const {name,value}=items[k],n=purse[key(k)],fish=catches.find(f=>f[0]===k);
-    const uses={...Object.fromEntries(forage.map((_,i)=>['wild'+i,'交给'+locals[i%2].title+'做成★'+items[dishes[i]].name])),wood:'搭屋、长椅与湖边风门',sand:'搭屋、风门与气囊',seed:'在风车村小院播种',wheat:'烘焙或搓成鱼饵',berry:'喂小杏、做果酱、随时补充体力',truffle:'与金麦一起烤松露派',bait:'装上后每次抛竿消耗一份',pearl:'加固气囊或寄售',disc:'打捞出的沉星遗物'};
+    const uses={egg:'到牧场东边配鲜奶烤蛋奶糕',milk:'到牧场东边配鸡蛋烤蛋奶糕',wool:'到牧场东边纺毛线',...Object.fromEntries(forage.map((_,i)=>['wild'+i,'交给'+locals[i%2].title+'做成★'+items[dishes[i]].name])),wood:'搭屋、长椅与湖边风门',sand:'搭屋、风门与气囊',seed:'在风车村小院播种',wheat:'烘焙或搓成鱼饵',berry:'喂小杏、做果酱、随时补充体力',truffle:'与金麦一起烤松露派',bait:'装上后每次抛竿消耗一份',pearl:'加固气囊或寄售',disc:'打捞出的沉星遗物'};
     const detail=line('detail'),q=prime(key(k));
     const goods=depots.find(a=>a.key===k);
     const info=goods?goods.title+'特产 · 运往外地货栈':fish?fish[5]+' · 最重 '+purse['max'+k]+' 克':uses[k]||

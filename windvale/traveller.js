@@ -69,14 +69,23 @@ function handMotion(s,dt){
   const strike=sin(PI*clamp((t-.18)/.69,0,1)*2)**4;
   const lift=sstepGL(.29,.64,t),toss=max(0,sin(PI*(t-.27)/.48));
   const give=k==='give',offer=give?w*sin(PI*t)**2:0;
-  const height=give?1.04+.17*offer:pet?.93+.055*cos(t*TAU*3):gem?.63+.66*lift:pan?1.06+.09*toss:build?1.52-.51*strike:1.11;
-  const z=build?.22+.265*strike:pet?.56:gem?.55-.19*lift:pan?.38+.065*sin(TAU*t):.31+.22*sin(PI*t);
+  const collect=k==='egg'||k==='milk'||k==='wool';
+  const height=collect?.42+.58*lift+.12*strike:give?1.04+.17*offer:pet?.93+.055*cos(t*TAU*3):gem?.63+.66*lift:pan?1.06+.09*toss:build?1.52-.51*strike:1.11;
+  const z=collect?.74-.32*lift:build?.22+.265*strike:pet?.56:gem?.55-.19*lift:pan?.38+.065*sin(TAU*t):.31+.22*sin(PI*t);
   if(box){
     box.visible=true;box.children[0].rotation.x=-1.84*sstepGL(.12,.42,t)-.14*sin(28*(t-.42))*exp(-10*max(0,t-.42))*Number(t>.42);
   }
   if(!pet){
     const m=a.tool=handProp(gem?ink:k,g=>{
-      if(build){
+      if(k==='egg')g.orb(0,0,0,.11,.15,.11,0xffedcc);
+      else if(k==='milk')g.lathe(0,-.24,0,[[0,.13],[.26,.18],[.27,.15],[.24,0]],9,0xaacfd4);
+      else if(k==='wool'){
+        for(const side of [-1,1]){
+          g.rod([side*.1,0,.08],[-side*.1,0,-.31],.036,0xb8cdd7,.012);
+          g.ring(side*.1,0,.1,.07,.02,0xe89142);
+        }
+      }else if(k==='yarn')g.orb(0,0,0,.18,.18,.18,0xffd89a);
+      else if(build){
         g.rod([0,-.095,0],[0,.34,0],.026,0x834328);
         g.box(0,.29,0,.145,.15,.31,0xb26532);
         for(const h of [-.112,.112])g.box(0,.29,h,.15,.16,.036,0xffbf52);
@@ -94,7 +103,7 @@ function handMotion(s,dt){
       }
     });
     m.position.set(build?.25:pan?.17:0,height,-z);
-    m.rotation.x=build?.46-1.95*strike:pan?.36*sin(TAU*t):0;
+    m.rotation.x=k==='wool'?.53*strike:build?.46-1.95*strike:pan?.36*sin(TAU*t):0;
     m.rotation.y=gem?t*5:0;
     m.scale.setScalar(w*(gem?lift:k==='give'?1-sstepGL(.65,.82,t):1));
   }
@@ -138,7 +147,7 @@ function handMotion(s,dt){
   const f=clamp(age/(pan?.48:.31),0,1);
   m.position.set(build?.25:pan?.17:0,(pan?height+.36*sin(a.tool.rotation.x)+.04:build?.94:pet?1.02:1.23)+sin(PI*f)*(pan?.42:.21),pan?-z-.36*cos(a.tool.rotation.x):build?-.775:pet?-.69:-.47);
   m.rotation.y=t*4;m.scale.setScalar(pan?w*(.54+.46*sin(PI*f)):sin(PI*f));
-  return {w,pet,build,pan,height,z,strike,offer,admire:gem?lift*w:0,dip:gem?w*(1-lift):0};
+  return {w,pet,build,pan,height,z,strike,offer,admire:gem?lift*w:0,dip:gem||collect?w*(1-lift):0};
 }
 
 // Articulated rig adapted from fused-world v5.4.2. Metres, facing local -Z.

@@ -1,6 +1,7 @@
 item('seed','麦种',1);item('wheat','金麦',4);
 field('cabin',0,1);field('seat',0,3);field('crop',0,61);
 field('harvests');
+item('egg','鸡蛋',4);item('milk','鲜奶',6);item('wool','羊毛',7);item('cake','蛋奶糕',18);item('yarn','毛线',12);
 const plot={x:-13,z:19};
 let estate,seasonTime=0;
 const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
@@ -11,6 +12,7 @@ const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
       act(){if(distanceTo(plot)<10)showBook(villageHome)}};
   }),'on');
   note('物资　'+stock());
+  if(purse.cabin)entry('去牧场 · 抚摸幼崽，隔天收获',()=>pointWalk(flock[1],'小院牧场'));
   if(!near){note('到小院后可动工。木料可在行囊采购或采集。');return}
   if(!purse.cabin){
     entry('搭建木屋 · 2 木 + 1 砂',()=>{

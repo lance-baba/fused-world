@@ -1,13 +1,13 @@
 {
-  "version": "0.1.104",
+  "version": "0.1.105",
   "standard": 1,
   "reference": {
-    "version": "0.1.103",
-    "sha256": "e40baa5befd84bc223fa5adad4fee1de336c3fc4c3d8752fd5a6e76f455a3dce",
+    "version": "0.1.104",
+    "sha256": "3cbcd58a423a4c46a3328aa06a26b2e5520e6524b9455aa9ad716fe5b1a107ff",
     "mae": 2,
     "rms": 8,
-    "source": "840d12c6512773825109cea266413bc4500818a4e9c02b7ac7ce136f2477fd86",
-    "commit": "002b870343450616ee48da1136c9837c6a87c474"
+    "source": "1d88e5fd0765c7df5801f34bf382aca1166205d3c290f75d0a0674c6d19be0b4",
+    "commit": "9765177071b033d3ef2f4577dec909baa48b7c4a"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,22 +365,23 @@
     ]
   ],
   "release": {
-    "title": "农场与果园",
+    "title": "牧场初鸣",
     "entry": "farm=1",
     "cards": [
       {
         "id": "journey",
         "files": [
+          "traveller.js",
           "homestead.js",
-          "garden.js",
-          "adventure.js"
+          "pack.js",
+          "garden.js"
         ],
-        "source": "农场与果园",
-        "site": "风铃小屋东田",
-        "contact": "种树、采摘与加工",
-        "response": "建好风铃小屋后，到南北田畦旁各栽一棵果树。选择夏蜜或秋霞，修枝育优，采摘后加工成果酱。",
-        "cost": "复用村钟，开页绘制",
-        "proof": "season-checks.py 果树与田畦、九机位"
+        "source": "牧场初鸣",
+        "site": "风铃小屋牧场",
+        "contact": "领养、放牧与加工",
+        "response": "建好小屋，到牧场领养鸡、牛和羊。次日轻抚，再收蛋、挤奶、剪毛。东边工作台烤蛋奶糕、纺毛线。",
+        "cost": "近院启用关节模型",
+        "proof": "season-checks.py 牧场与田畦、九机位"
       }
     ],
     "views": [
@@ -620,18 +621,19 @@
       ]
     ],
     "economy": {
-      "first": "栽树",
-      "second": "初果",
-      "third": "采摘",
-      "fourth": "果园"
+      "first": "幼崽",
+      "second": "亲近",
+      "third": "采收",
+      "fourth": "加工"
     },
     "reviewed": {
-      "homestead.js": "bc234d80f42d721e7d6a9d611080b7f14783c536fee9693a5ead65ba89ef1a86",
-      "garden.js": "90223e6f58299bfbb60a8652a40318fa03b491d6fcfed7be6a193c0a2674ac27",
-      "adventure.js": "fff780864ba082b0035386f4e0ec64765cfe40ad4fd394f0e2f6c1ed7f4a6724",
-      "build.py": "bd8aabc7299f7de4ae2461889b495f37cbfc7e823cfd163611cd5c8babfd05e0",
-      "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "season-checks.py": "32ad8b3b996e94dfb8970a3990be20f721cf29a6a44d03c442147f2ed6171c5b",
+      "traveller.js": "45ed9e451fd79c486e93210bc798d28fdcaa9f2ff2962ca053efa3fd21b1b783",
+      "homestead.js": "b5c4d726e9fe453ef977d73453ec25aaacf0bb1a1d0f3a0c6c11d97270de542d",
+      "pack.js": "050797471e20e675fb6c12e6609b5e08404c79017e03b153d7f605ca9f31b096",
+      "garden.js": "6652064de5691dc3d806eaa510d80e0c17284a3e41cfb3245d708d7e021786d9",
+      "build.py": "b375bd9bc4234992bcb191c51563f4f04c6ca406e10cdd3582cc087988197686",
+      "guard.py": "ce5b43ba4fdd739373c54a58d3a3d96bbb36e9bc4f25f08da455b2f9e1e91f67",
+      "season-checks.py": "8c4f1e3d4ffb9b1950de894f0b5d289d77280191cf520cc16dcb8be51c0a6545",
       "check.py": "fdff0ec06c5c605785320ac524729965481b5028d5d3125cf7ac7a20f555674e",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
       "pages.py": "cc06bdbb9d7b376deb0135937f116661f3fd25265f5c04ce60eafe2b9dbde729"
@@ -639,7 +641,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "建好风铃小屋后，到南北田畦旁各栽一棵果树。选择夏蜜或秋霞，修枝育优，采摘后加工成果酱。"
+    "intro": "建好小屋，到牧场领养鸡、牛和羊。次日轻抚，再收蛋、挤奶、剪毛。东边工作台烤蛋奶糕、纺毛线。"
   },
   "life": {
     "village": {

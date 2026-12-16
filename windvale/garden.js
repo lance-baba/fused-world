@@ -116,8 +116,99 @@ function tend(i,msg=''){
     if(n===1)entry('留种 · 金麦 ×'+(size-1)+' 和麦种 ×2',()=>harvest(1));
   }
 }
+const flock=['鸡','牛','羊'].map((name,i)=>{
+  for(const k of ['born','care','yield','fond'])field(k+i,0,360001);
+  return {name,i,x:-13+i*3,z:29.3,home:-13+i*3,t:-5};
+});
+const churn={x:-4,z:29.3};
+function pastureActions(near,list){
+  for(const a of flock)if(near(a,1.8)){
+    const {name,i}=a,b='born'+i,c='care'+i,h='fond'+i,y='yield'+i,d=townDay();
+    const care=purse[c]!==d,ready=purse[b]&&purse[b]<d&&!care&&purse[y]!==d;
+    if(!care&&(!ready||a.t+1.5>s.time))continue;
+    const id=['egg','milk','wool'][i],n=purse[h]>=3?2:1;
+    list.unshift([care?(purse[b]?'轻抚':'领养')+name:['捡蛋','挤奶','剪毛'][i],()=>{
+      if(!near(a,1.8)||townDay()!==d||a.t+1.5>s.time||(!care?purse[y]===d:purse[c]===d))return;
+      if(!exchange(care?{}:{[id]:n},care?{[b]:purse[b]||d,[c]:d,[h]:purse[h]+1}:{[y]:d}))return message('背包已满');
+      gesture(care?'pet':id,a);a.t=s.time;a.love=care;
+      ringBell(care?1:2);message(care?(purse[b]===d?'明天长大':'♥ '+min(3,purse[h])+'/3'):items[id].name+' ×'+n);
+    }]);
+  }
+  if(near(churn,1.6))for(const [label,cost] of [['烤蛋奶糕',{egg:-1,milk:-1,cake:1}],['纺毛线',{wool:-1,yarn:1}]]){
+    if(Object.keys(cost).some(k=>cost[k]<0&&!purse[k]))continue;
+    list.unshift([label,()=>{if(near(churn,1.6)&&exchange(cost)){gesture(cost.yarn?'yarn':'pan',churn);ringBell(2);message(label+' · 可寄售')}}]);
+  }
+}
+function grazer(a){
+  const {i}=a,{part,root,finish}=animalRig(scene),bird=!i,cow=i===1,dark=0x382932,red=0xf35233,white=0xffedd1;
+  const ball=(g,x,y,z,r,c)=>g.orb(x,y,z,r,r,r,c,0,5);
+  const body=part(root,0,.64,0,g=>{
+    g.orb(0,0,0,.39,.41,bird?.43:.65,white,0,7);
+    for(const j of [-1,1])ball(g,j*.29,.08,.1,.2,bird?0xf8ab4b:cow?dark:white);
+    if(cow){
+      ball(g,0,.21,-.21,.27,dark);
+      for(const j of [-1,1])ball(g,j*.26,.07,-.24,.144,dark);
+    }
+  });
+  const head=part(body,0,.18,bird?-.32:-.57,g=>{
+    ball(g,0,.07,-.12,.31,i===2?dark:white);
+    for(const j of [-1,1]){
+      ball(g,.158*j,.13,-.37,.055,dark);
+      if(!bird)g.orb(j*.31,.2,-.09,.17,.085,.09,dark,0,5);
+      if(cow)g.rod([j*.19,.25,0],[j*.26,.5,0],.069,white,.01,5);
+    }
+    if(bird)for(let k=0;k<3;k++)ball(g,0,.39,-.21+k*.12,.095,red);
+    g.orb(0,-.04,-.42,bird?.11:.23,.13,.14,bird?0xffac27:cow?0xff968a:0xbd8375,0,6);
+  });
+  const legs=Array.from({length:bird?2:4},(_,k)=>part(body,k%2?.18:-.18,-.16,bird?0:k<2?.33:-.33,g=>{
+    g.box(0,-.23,0,.12,.48,.12,bird?0xf9a42e:dark);
+  }));
+  const fleece=part(body,0,0,0,g=>{
+    for(let k=0;k<9;k++)ball(g,.3*sin(k*2.4),.19,.12*(k-4),.265,white);
+  });
+  const heart=part(root,0,1.6,0,g=>{
+    for(const j of [-1,1])ball(g,j*.08,0,0,.105,red);
+    ball(g,0,-.095,0,.07,red);
+  });
+  const goods=part(root,.58,0,0,g=>{
+    if(cow)g.lathe(0,0,0,[[0,.15],[.36,.21],[.37,0]],8,0x91c5d3);
+    else if(bird)g.orb(0,.14,0,.18,.23,.18,white);
+    else ball(g,0,.16,0,.22,white);
+  });
+  const {mesh,skin}=finish(3);
+  a.mesh=mesh;
+  a.pose=()=>{
+    const age=townDay()-purse['born'+i],adult=purse['born'+i]&&age>0;
+    const now=s.time,t=now-a.t,dt=clamp(now-(a.last??now),0,.1);
+    a.last=now;
+    const close=distanceTo(a)<2.2;
+    const friendly=close&&purse['fond'+i]>=3&&distanceTo(a)>1.12;
+    const f=a.phase=(a.phase??i*2)+(close?0:dt*[1.3,.54,.85][i]),walk=!close&&abs(cos(f))>.38;
+    const k=1-exp(-dt*4);
+    a.x+=(a.home+.72*sin(f)-a.x)*k;
+    a.z+=(29.3+.38*cos(f)-a.z)*k;
+    if(friendly){
+      a.x+=clamp(s.x-a.x,-1,1)*k*.33;
+      a.z+=clamp(s.z-a.z,-1,1)*k*.33;
+    }
+    const size=(bird?.57:cow?1.18:.84)*(adult?1:.67);
+    mesh.position.set(a.x,bed(a.x,a.z),a.z);
+    mesh.scale.setScalar(size);
+    mesh.rotation.y=steer(mesh.rotation.y,close?-bearing(a,s):cos(f)>0?-1.57:1.57,dt*(close?10:4));
+    body.position.y=.64+.045*abs(sin(f*6))+.19*max(0,1-t)*abs(sin(t*8));
+    head.rotation.x+=((close?.21*sin(t*8):walk?0:-.96+.16*sin(f*10))-head.rotation.x)*k;
+    legs.forEach((l,k)=>l.rotation.x=walk?.54*sin(f*6)*(k===1||k===2?-1:1):0);
+    const unpicked=purse['yield'+i]!==townDay();
+    fleece.scale.setScalar(i===2&&unpicked?1:.001);
+    goods.scale.setScalar(adult&&unpicked&&purse['care'+i]===townDay()&&t>1?1:.001);
+    heart.position.y=1.48+clamp(t,0,1.5)*.38;heart.rotation.y=Math.atan2(camera.position.x-a.x,camera.position.z-a.z)-mesh.rotation.y;heart.scale.setScalar(t<1.5&&a.love?1:.001);
+    skin();
+  };
+}
+
 function yardOptions(nearAt,list){
   if(!purse.cabin)return;
+  pastureActions(nearAt,list);
   if(nearAt({x:plot.x,z:plot.z+3.11},1.08))list.unshift(['进屋 · 风铃小屋',()=>travel(openLoft)]);
   for(const [i,a] of plots.entries())if(purse['tree'+i]&&a.sap&&nearAt(a.sap,1.26))
     list.unshift([scions[purse['tree'+i]]+(fruitStage(i)===3?' · 采果':' · 果园'),()=>orchard(i)]);
@@ -187,6 +278,20 @@ events.push({
   },
   draw(){
     const show=purse.cabin&&distanceTo(plot)<29;
+    for(const a of flock){
+      if(show&&!a.mesh)grazer(a);
+      if(a.mesh){
+        a.mesh.visible=!!show;
+        if(show)a.pose();
+      }
+    }
+    decorate(churn,show?44:0,()=>{
+      const g=batch();
+      g.box(0,.42,0,1.25,.84,.8,0x935734);
+      g.lathe(0,.84,0,[[0,.28],[.24,.4],[.29,.32]],9,0x454347);
+      g.ring(.46,1.19,0,.29,.046,0xe4ad57,0,12);
+      return g.mesh(scene);
+    });
     if(!show&&!plots[0].mesh?.visible)return;
     beds.forEach((a,i)=>{
       const v=purse['lamp'+i],m=decorate(a,show?v>>2:0,ornament);
@@ -233,7 +338,7 @@ events.push({
       }
     });
   },
-  reset(){gardenTime=0}
+  reset(){gardenTime=0;for(const a of flock)a.t=-5}
 });
 
 // A quarter-metre plan, north up. Unmoved ornaments retain their exact legacy sockets.

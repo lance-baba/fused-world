@@ -365,17 +365,22 @@ bundleData='\0'.join(part for p in compressed for part in source_part(p))
 guard.require(bundleData.count('\0')==2*len(compressed)-1,'NUL in source bundle')
 # The package entry extracts only the build metadata. The normal build
 # expands the rest using its registered file list.
-encoded=bytes([255])+('WV4\n'+pack_words(bundleData.replace('  ',chr(127)),True,True)).encode('gb18030')
-guard.require(guard.expand_words(encoded[1:].decode('gb18030')[4:],True,True).replace(chr(127),'  ')==bundleData,'source encoding round trip')
+# Separate dictionaries leave all source bytes intact.
+split=bundleData.index('\0',len('windvale/r170.min')+1)
+def encode(part):return pack_words(part.replace('  ',chr(127)),True,True).encode('gb18030')
+lib=encode(bundleData[:split])
+encoded=b'WV5'+len(lib).to_bytes(4,'big')+lib+encode(bundleData[split:])
+guard.require(guard.unpack5(encoded)==bundleData,'source encoding round trip')
 bootstrap=b"""import lzma, runpy
 from pathlib import Path
 
 here=Path(__file__).resolve().parent
 import re
-head,body=lzma.decompress((here/'sources.xz').read_bytes())[5:].decode('gb18030').split('\\n',1)
+raw=lzma.decompress((here/'sources.xz').read_bytes())
+head,body=raw[7+int.from_bytes(raw[3:7],'big'):].decode('gb18030').split('\\n',1)
 words=head.split()
 parts=re.sub(r'[\\x01-\\x08\\x0b-\\x1f][\\x00-\\x7f]',lambda m:words[(ord(m[0][0])-(3 if ord(m[0][0])>10 else 1))*128+ord(m[0][1])],body).replace(chr(127),'  ').split('\\0')
-sources=dict(zip(parts[::2],parts[1::2],strict=True))
+sources=dict(zip(parts[1::2],parts[2::2],strict=True))
 for name in ('guard.py','quality.json','build.py'):
     (here/name).write_text(sources['windvale/'+name])
 runpy.run_path(str(here/'build.py'),run_name='__main__')
