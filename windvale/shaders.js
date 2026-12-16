@@ -1025,7 +1025,8 @@ float netLight(vec3 pos){
   vec2 a=texture2D(grain,p+uTime*vec2(.015,-.017)).rg;
   vec2 b=texture2D(grain,p.yx*.83+.18*a+uTime*vec2(-.014,.021)).gr;
   float d=abs(a.x-b.y+.34*(a.y-b.x));
-  return (1.-smoothstep(.005,.086,d))*(.28+.72*b.x);
+  float depth=smoothstep(3.,14.,-pos.y);
+  return (1.-smoothstep(.004,.067+.058*depth,d))*(.31+.86*b.x)*(1.-.55*depth);
 }
 vec3 waterPath(vec3 col,vec3 pos){
   vec3 delta=pos-cameraPosition;
@@ -1036,15 +1037,16 @@ vec3 waterPath(vec3 col,vec3 pos){
   vec3 filterK=exp(-d*vec3(.054,.034,.025)*(1.+.32*rain))*(1.-smoothstep(21.,27.,d));
   vec3 hazeK=mix(vec3(.013,.345,.505),vec3(.123,.695,.739),smoothstep(-.36,.88,ray.y));
   float deep=smoothstep(3.,13.,z);
-  hazeK=mix(hazeK,vec3(.125,.19,.46),deep*(1.-smoothstep(-.3,.83,ray.y))*.79);
+  hazeK=mix(hazeK,vec3(.104,.151,.425),deep*(1.-smoothstep(-.3,.83,ray.y))*.79);
   hazeK*=exp(-z*vec3(.081,.029,.019))*(1.-.26*evening-.14*rain);
   // Integrate the visible band of light along the view segment.
   vec3 light=wetLight();
   vec3 mid=cameraPosition+min(.54*d,7.)*ray;
   vec2 p=mid.xz-mid.y*light.xz/light.y;
   vec2 shafts=texture2D(grain,p*.048+vec2(uTime*.008,0.)).rg;
-  float glint=smoothstep(.47,.81,.67*shafts.g+.33*shafts.r);
-  hazeK+=vec3(.13,.24,.22)*glint*(1.-rain)*(.29+.71*max(0.,dot(ray,light)))*(1.-.63*evening);
+  float glint=smoothstep(.45,.76,.67*shafts.g+.33*shafts.r);
+  glint+=.65*(1.-smoothstep(.018,.125,abs(shafts.r-shafts.g)))*glint;
+  hazeK+=vec3(.23,.36,.29)*glint*(1.-rain)*(.29+.71*max(0.,dot(ray,light)))*(1.-.63*evening);
   vec3 result=mix(hazeK,col,filterK);
   // Closest approach along the visible segment keeps the pearl glow behind occluders.
   vec3 eye=cameraPosition-vec3(6.,-4.35,-11.);
@@ -1680,10 +1682,11 @@ void main(){
   }
   if(p.z> -24.&&p.z< -6.&&kind<6.5){
     float a=whaleShift.w;
-    vec2 offset=p.xz-whaleShift.xz-vec2(6.+9.7*sin(a),-15.25-6.*cos(a));
+    float gap=max(0.,-3.14+whaleShift.y+.36*sin(2.*a)-p.y);
+    vec2 offset=p.xz+l.xz*(gap/l.y)-whaleShift.xz-vec2(6.+9.7*sin(a),-15.25-6.*cos(a));
     vec2 dir=normalize(vec2(9.7*cos(a),6.*sin(a)));
-    vec2 body=vec2(dot(offset,dir)*.31,dot(offset,vec2(-dir.y,dir.x))*.76);
-    c*=1.-.49*sunK*exp(-dot(body,body))*smoothstep(4.,7.,-p.y);
+    vec2 body=vec2(dot(offset,dir)*.31,dot(offset,vec2(-dir.y,dir.x))/(1.12+.055*gap));
+    c*=1.-.67*sunK*exp(-dot(body,body))*smoothstep(.2,1.8,gap)/(1.+.052*gap);
     vec2 beam=p.xz-vec2(6.,-11.)+vec2(.09,-.12)*(p.y+5.);
     c+=vec3(.63,.35,.085)*exp(-.17*dot(beam,beam))*(.83+.17*sin(uTime*1.4));
   }
@@ -1744,10 +1747,10 @@ void main(){
     p.xz+=wakeDir.xz*(.64-wakeDir.y*t*4.3);
     fade=.78*smoothstep(0.,.06,t)*(1.-smoothstep(.5,1.,t));
   }else{
-    p.y+=.083*uTime;
+    p.y+=(.065+.045*fract(position.x))*uTime;
     p.x+=.24*sin(uTime*.6+p.z);
     p=cameraPosition+mod(p-cameraPosition+8.,16.)-8.;
-    fade=.59*(1.-smoothstep(3.,8.,distance(p,cameraPosition)));
+    fade=(.46+.26*sin(.83*uTime+p.x+1.4*p.z))*(1.-smoothstep(3.,8.,distance(p,cameraPosition)));
   }
   fade*=smoothstep(-.04,.4,-p.y);
   vec4 eye=viewMatrix*vec4(p,1.);

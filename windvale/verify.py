@@ -125,7 +125,7 @@ def plan():
             if path=='windvale/bank.json' and economyCheck=='reef-checks.py':
                 prior=list(json.loads(old[path]).items())
                 current=list(json.loads((root/path).read_text()).items())
-                if len(current)==len(prior)==36 and [i for i in range(36) if current[i]!=prior[i]]==[31,32]:continue
+                if len(current)==len(prior)==36 and [i for i in range(36) if current[i]!=prior[i]]==[30,31,32,33,34,35]:continue
             if old[path]!=(root/path).read_text():raise ValueError(path)
         def emitter(code):
             part=code.split('def compute_roots(')[1].split('readme=(here/')[0]
@@ -149,7 +149,7 @@ def plan():
             pins=q['release']['reviewed']
             pinned=changed|{'guard.py','build.py','pages.py','bank.json','check.py',economyCheck}
             extra=dirty-{'windvale/'+k for k in pinned|{'verify.py','README.md','STANDARD.md','quality.json'}}
-            if not extra and not oldPacks and '--full' not in sys.argv and changed=={'diving.js','shaders.js','shoal.js'} and all(sha(here/k)==pins.get(k) for k in pinned):
+            if not extra and not oldPacks and '--full' not in sys.argv and changed=={'shaders.js'} and all(sha(here/k)==pins.get(k) for k in pinned):
                 return 'reef',sorted(changed),oldPacks
             return 'full',sorted(changed),oldPacks
         if economyCheck=='guide-checks.py':

@@ -1,13 +1,13 @@
 {
-  "version": "0.1.100",
+  "version": "0.1.101",
   "standard": 1,
   "reference": {
-    "version": "0.1.99",
-    "sha256": "df5e62868259e4a3175556b51398de177148c146b956e1c684952f3098d32988",
+    "version": "0.1.100",
+    "sha256": "619965f58c62a4678159e65108900cb2be7098615de5039ed61a7127287047a5",
     "mae": 2,
     "rms": 8,
-    "source": "ff6c914d410b9fdddd2204a9dcf52fc69f02999b91d8a620e8c10e8978d103c4",
-    "commit": "7893910bcfed4bdf364d6dd247354d04879f4aeb"
+    "source": "4bdbf742c4077499814571e4d4537cf4c140773b72e68f72609bf8ab9e14e882",
+    "commit": "1ca9c8664a045bd3c96499b8d801c1f7216d3467"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,21 +365,19 @@
     ]
   ],
   "release": {
-    "title": "潮来鱼隐",
+    "title": "水下天光",
     "entry": "whale=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "shaders.js",
-          "shoal.js",
-          "diving.js"
+          "shaders.js"
         ],
-        "source": "潮来鱼隐",
+        "source": "水下天光",
         "site": "青岚湖石窟与开阔水域",
-        "contact": "避让、隐蔽、潮汐与尾流",
-        "response": "在石窟南口靠近小鱼，再静静等它们从长叶间游出。留意鲸经过时的鱼群、随流聚散的水母和身后的草浪。",
-        "cost": "复用湖底批次，顶点着色器驱动",
+        "contact": "光束、焦散、投影与悬粒",
+        "response": "在鲸歌峡抬头看透水天光，再沿岩壁下潜，看光斑慢慢变柔，鲸影随阳光偏移。",
+        "cost": "复用水下光照和悬粒批次",
         "proof": "reef-checks.py 实测声道和水流响应、九机位"
       }
     ],
@@ -621,25 +619,23 @@
     ],
     "economy": {
       "first": "叶间银线鲦",
-      "second": "琉璃水母",
+      "second": "深水天光",
       "third": "星背鲸",
       "fourth": "星盏花"
     },
     "reviewed": {
-      "shaders.js": "ebec6cb06304663fe59bf67acafe7f3528a6ad5d23d4ac79ff617d52addc7298",
-      "shoal.js": "0b9ba6397c096eb89b2cf2d116d2ba1d6e2646a4e486a568abb9d62bae607a8e",
-      "diving.js": "24d79f10edba5231adc5cff6c4f4c14e549b667c579a62ba1de849819dca4271",
+      "shaders.js": "abae609c3dfa499a7b1701f74cc6479ba0ea556f276ad355a02a00e05c9cc0f5",
       "build.py": "8c2976f275e48e65e941a7bb4eb9166b9be192f03473afb3af3c8f885b2b0486",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "reef-checks.py": "3f6bcc05683a97d17159d56c75049abef60f7e1d03682838b6debffd5bda5b37",
+      "reef-checks.py": "77d73970d77b31d3752efa59bc8552e25e36a4425395130232df3550001c67f7",
       "check.py": "fdff0ec06c5c605785320ac524729965481b5028d5d3125cf7ac7a20f555674e",
-      "bank.json": "22e2c0e810755fee15dcb4dc2c21bacebc8d06410c750cd9db7f4d2f0ad74ca3",
+      "bank.json": "e9598757c4b38e63b4f0c27ba36136a62de7819383f15d201532ec3087f05f51",
       "pages.py": "cc06bdbb9d7b376deb0135937f116661f3fd25265f5c04ce60eafe2b9dbde729"
     },
     "economyCheck": "reef-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "在石窟南口靠近小鱼，再静静等它们从长叶间游出。留意鲸经过时的鱼群、随流聚散的水母和身后的草浪。"
+    "intro": "在鲸歌峡抬头看透水天光，再沿岩壁下潜，看光斑慢慢变柔，鲸影随阳光偏移。"
   },
   "life": {
     "village": {

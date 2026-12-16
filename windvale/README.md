@@ -1,43 +1,11 @@
-# 风铃群岛 Windvale · v0.1.100
+# 风铃群岛 Windvale · v0.1.101
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01100) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01100.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.100.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.100.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01101) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01101.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.101.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.101.zip)
 
 ## 游玩入口
 
 新存档从启程坡跟着提示做。老存档点旅册 → 玩法指南 → 重走初来群岛。沿途提示可在同一页关闭，练习不会消耗鱼饵。学过的内容可以重新练。
 旅册 → 旅记 → 今天去哪儿，可以打开推荐的课程和地图。地图用双指缩放，单指拖动，点空地可留标记。选地点后点规划路线，可选风迹或自动赶路。推摇杆立即接管。没有安全步道时请手动探索，水下、滑翔和跨层移动不会自动执行。
-
-跟小杏学走路、环视、采果、背包、钓鱼、下厨和滑翔。关闭提示可自由探索。地图选地标后可跟随风迹或自动赶路，推摇杆就能接管。
-
-## 潮灯深庭
-
-石窟南口亮金灯，北口亮蓝灯。潜水时跟着箭头找回入水处，打开水下地图追踪两座珠庭。
-
-## 鲸歌峡
-
-在石窟金灯南侧潜到八米，沿荧光海草向南游。看鲸从头顶经过，跟随银鱼找到沉星仪。
-
-停下等鲸靠近，转身听鲸鸣。入夜后鲸背与海草会亮起。西岸是紫色海草，东岸有珊瑚红与琥珀色叶尖。石窟南口有鳟鱼追逐银线鲦，两侧珠庭可见琉璃水母。
-
-## 游息有时
-
-留意星背鲸发力后的滑行、水母伞盖收缩和鱼鳃开合。潜到湖底寻找阔叶草、红扇藻、螺旋水草、羽叶草与星盏花。
-
-## 潮来鱼隐
-
-在石窟南口靠近小鱼，再静静等它们从长叶间游出。留意鲸经过时的鱼群、随流聚散的水母和身后的草浪。
-
-## 瀑布之后
-
-从北岸栈桥走进萤石回廊。听水声，留意石壁间的天光。新路能往返，原来的三音路线仍通向星环遗迹。
-
-### 邻里一日
-
-早市跟着汐生去看望面包房的兄妹，再到集市看他和清梨交换食物。晚归去松帆驿，看两人共进晚餐。
-
-### 听见手艺
-
-在风车村和赤陶岭的摊位外停步，听筛麦和陶轮。靠近打招呼，手艺人会停手。送完信再回村，听檐下的麦穗铃。
 
 首次移动开启音乐与音效，可在设置中分别关闭。离线包内含完整声轨。轻量版和源码另取网站 audio 目录。
 
@@ -78,7 +46,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.100.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.101.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -101,3 +69,11 @@ Three.js 的版权归 Three.js Authors 所有，使用 MIT 许可。代码来源
 [上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.84.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
 
 背包可扩容至 112 件，木屋旁可用仓箱。小杏可从图册打开，也能靠近后轻点。
+
+## 水下天光
+
+在鲸歌峡抬头看透水天光，再沿岩壁下潜，看光斑慢慢变柔，鲸影随阳光偏移。
+
+## 瀑布之后
+
+青岚湖石窟南口是金灯，北口是蓝灯。靠近岩顶水草观察鱼群，向南潜到八米寻找鲸歌峡。更多游览路线见制作标准。
