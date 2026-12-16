@@ -172,7 +172,7 @@ def plan():
                 scope='hands'
         if economyCheck=='street-checks.py':
             scope='full'
-            allowed={'village.js'} if q['version']=='0.1.77' else {'village.js','village-life.js','hospitality.js','traveller.js'}
+            allowed={'village.js'} if changed=={'village.js'} else {'village.js','village-life.js','hospitality.js','traveller.js'}
             extras=dirty-{'windvale/'+k for k in changed|{'verify.py','pages.py','quality.json','README.md','STANDARD.md','build.py',economyCheck}}
             if not extras and changed==allowed and all(sha(here/k)==reviewed.get(k) for k in changed|{'build.py','ui_checks.py'}):
                 scope='street'
@@ -257,7 +257,7 @@ def signature():
     files+=[f'views/guild-{key}-{tag}.webp' for key in economy]
     if q['release'].get('strideClip'):files.append(f'views/stride-{tag}.mp4')
     if q['release'].get('audioClip'):files.append(f'views/listen-{tag}.m4a')
-    if economyCheck=='score-checks.py':files+=soundtrack()
+    if economyCheck=='score-checks.py' or economyCheck=='street-checks.py':files+=soundtrack()
     sig={f:sha(out/f) for f in files}
     for path in ('verify.py','delivery.py','life-checks.py','score/regions.py','studio.py','ui_checks.py','reference.py','guard.py','build.py','quality.json',economyCheck,'journeys.py','check.py'):
         if (here/path).is_file():sig['test/'+path]=sha(here/path)

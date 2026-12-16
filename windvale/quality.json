@@ -1,13 +1,13 @@
 {
-  "version": "0.1.86",
+  "version": "0.1.87",
   "standard": 1,
   "reference": {
-    "version": "0.1.85",
-    "sha256": "c46fece33205a30f1b2ea03e6ff64974342323cd7b17c7c895f81c0033ad451a",
+    "version": "0.1.86",
+    "sha256": "359804034eb8ee8d575dc68c9d414c55205fb87b661310ab8db5e7a2f2210e30",
     "mae": 2,
     "rms": 8,
-    "source": "8402db132f6ae66bdaca07b3f267e4377e756122fb6e8cc3cfdccc7d4f8a60e0",
-    "commit": "35d331a72b3557066ea4f3c6c9040c6449442a4f"
+    "source": "8a35af36e6493fc9f072a5dd2f82a78262391a96a58ecdbe614d368d597c4332",
+    "commit": "301d3c7828d9cd7b5eade28ab237e413ffc50a37"
   },
   "budget": {
     "vaultCalls": 18,
@@ -359,20 +359,20 @@
     ]
   ],
   "release": {
-    "title": "听见手艺",
+    "title": "邻里一日",
     "entry": "life=1",
     "cards": [
       {
-        "id": "craft",
+        "id": "neighbours",
         "files": [
-          "soundscape.js"
+          "village.js"
         ],
-        "source": "工作台工具与麦穗铃",
-        "site": "风车村、赤陶岭",
-        "contact": "摊位外停步",
-        "response": "筛麦、陶轮、交谈停工与送信后风铃",
-        "cost": "复用音效总线，按动作相位发声",
-        "proof": "score-checks.py 双后端"
+        "source": "村钟与居民路线",
+        "site": "风车村、松帆驿",
+        "contact": "观察作息",
+        "response": "串门、赶集、同桌晚餐",
+        "cost": "按需复用两只碗",
+        "proof": "street-checks.py 双后端"
       }
     ],
     "views": [
@@ -612,23 +612,23 @@
       ]
     ],
     "economy": {
-      "stretch": "山坡舒展",
-      "sit": "小杏相伴",
-      "roof": "风车村雨后",
-      "post": "松雪驿",
-      "stream": "瀑上溪流",
-      "coast": "东海岸",
-      "woods": "树下听风"
+      "play": "门前接球",
+      "visit": "串门问好",
+      "shop": "分面包",
+      "basket": "赶集",
+      "exchange": "红果换鱼干",
+      "market": "歇脚",
+      "porch": "檐下避雨",
+      "home": "归家",
+      "talk": "驿站夜话",
+      "meal": "同桌晚饭"
     },
     "reviewed": {
-      "soundscape.js": "25ed5e317ba26c6a8e8c1470831b1a5dd4ae964b37ada931cd7e6c9ce4b2aea4",
-      "build.py": "1483a336b9bca2cc71ef603622e9c6471ae9bdcec44241fa48fab88f1f8427e0",
-      "studio.py": "49f5d4d759bf5d0ae5b5a1fc2dd1e311977988edef319ae51b7b07cbdec0e321",
-      "guard.py": "96ccb5c06bd258157b362da94355cc954d87ed695f8bd66b0045c3016a2f0e44",
-      "reference.py": "ebf34778b8bbea1b1bfc9967fe591df9f16bb0773d01c2d1c37fa00d73912232",
+      "village.js": "63961975331ce31002f7643fb1baa546d8a8420c900c65e4d5eb05925153e608",
+      "build.py": "5b0b36fe5c262c4376f2c708f351eb577bf8d06a6b46fbcc569c393021237e3a",
       "ui_checks.py": "46194a1b89c4c1b4c27cda35b8dcaac83235b91f9563263e65de139f290cfa1c"
     },
-    "economyCheck": "score-checks.py",
+    "economyCheck": "street-checks.py",
     "strideClip": false,
     "audioClip": false
   },

@@ -48,6 +48,11 @@ def test(gl):
     assert js("lane.ball.visible&&lane.ball.position.y>4")
     js("wv.jump();wait(3)")
     assert js("lane.bounce>0")
+    js("wait(124-wv.purse.townTick)")
+    assert shot('visit',-20.95,3.77,16.84,-17.93,3.1,13.65)=='visit'
+    assert js('lane.ready&&wv.locals[1].visit===1&&wv.locals[1].wave>0&&lane.kids[1].wave>0&&!lane.bun.visible')
+    js("wait(45)")
+    assert js('!wv.locals[1].visit&&lane.mode==="play"')
     js("wait(319-wv.purse.townTick)")
     assert shot('shop',-25.46,3.92,16.73,-24.26,3.32,13.96)=='shop'
     assert js("lane.ready&&wv.world.people[0].carry>.9")
@@ -57,7 +62,13 @@ def test(gl):
     x,y,z=js('[wv.locals[0].x,wv.locals[0].y,wv.locals[0].z]')
     shot('basket',x-3,y+1.7,z-1,x,y+1,z)
     assert js('wv.locals.every(a=>a.basket.visible)')
-    js('wait(94)')
+    js('wait(49)')
+    y=js('wv.locals[0].y')
+    shot('exchange',-15.2,y+1.77,18.9,-15.3,y+.86,22.7)
+    assert js('wv.locals.some(a=>a.dish?.visible)')
+    js('wait(32)')
+    assert js('wv.locals[1].dish.visible&&wv.locals[0].pose.carry>0')
+    js('wait(22)')
     y=js('wv.locals[0].y')
     shot('market',-15.2,y+2,18.4,-15.3,y+.84,22.7)
     assert js('wv.locals.every(a=>a.position===a.market&&!a.pose.carry)')
@@ -76,6 +87,9 @@ def test(gl):
     base=js('wv.bed(-5.4,25.82)')
     shot('talk',-5.26,base+2.36,19.79,-5.45,base+1.23,25.31)
     assert js("wv.locals.every(a=>a.position===a.shelter)&&lane.kids.every(a=>!a.rig.mesh.visible&&!a.rig.contact.visible)")
+    js('wait(96)')
+    shot('meal',-5.36,base+1.86,30.12,-5.45,base+1.12,25.31)
+    assert js('wv.locals.every(a=>a.dish.visible&&a.pose.carry&&a.position===a.shelter)')
     assert js("wv.purse.coins===12&&wv.purse.berry===1&&!wv.purse.tables&&!wv.purse.orders")
     js("""()=>{
       document.getElementById('dusk').click();
@@ -90,6 +104,13 @@ def test(gl):
     assert js('wv.purse.errand1===1&&wv.locals[0].position===wv.locals[0].shelter')
     js("weather('clear');wv.advance(25);at(-5.5,27.6)")
     assert js("wv.purse.errand1===3&&JSON.parse(localStorage.getItem('windvale-voyage')).errand1===3")
+    assert js('wv.locals.every(a=>!a.dish.visible)')
+    js("at(-20,16);wv.advance((4920-wv.purse.townTick)/10);wait(6)")
+    assert js('wv.locals[1].visit===1')
+    js("weather('rain');wait(10)")
+    assert js('!wv.locals[1].visit&&wv.locals[1].phaseName==="避雨"&&lane.mode==="rain"')
+    js("wv.advance(18);wv.journeyDraw(.1)")
+    assert js('wv.locals.every(a=>a.position===a.shelter&&!a.dish.visible)')
     assert not errors,errors
     d.close()
 
