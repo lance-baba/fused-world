@@ -31,7 +31,7 @@ def play(browser,url,gl):
     def close():
         if d.locator('#panel').is_visible():tap('#close')
     def snap(key):
-        if gl:return
+        if gl or key not in ("first","second","third","fourth"):return
         path=root/'views'/f'guild-{key}-{tag}.webp'
         subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','94',str(path)],
                        input=d.screenshot(),check=True)
@@ -58,7 +58,12 @@ def play(browser,url,gl):
     load(dict(islandSeed=2346,cabin=1,plant0=1,plant1=2))
     js('wv.advance(5.2)');frame()
     assert stock()['growth1']==stock()['growth0']+1,stock()['growth1']
-    calendar();snap('calendar');assert '花种会' in sheet()
+    calendar();snap('first');assert '花种会' in sheet()
+    tick=stock()['townTick']
+    pick('全年');snap('second')
+    assert all(n in sheet() for n in ['花种会','听潮夜','麦穗节','围炉祭'])
+    pick('岁时册');assert stock()['townTick']==tick and stock()['bound']==0
+    assert js("document.querySelector('#entries').scrollWidth<=document.querySelector('#entries').clientWidth+1")
     load(dict(islandSeed=2346,townTick=7200))
     calendar();pick('查看水情');assert '外海沙滩鱼汛' in sheet();snap('fish')
     load(dict(islandSeed=2346,townTick=14400))
@@ -79,11 +84,24 @@ def play(browser,url,gl):
     assert '灯已亮' in sheet() and not button('合灯 ·').count()
     close();js('wv.advance(121)');frame();calendar()
     assert '春芽' in d.locator('#bookTitle').inner_text() and stock()['fairBook']==15
-    load(dict(islandSeed=2346,townTick=4800,dace=2,q_dace=1))
+    load(dict(islandSeed=2346,townTick=4800,volumes=1,dace=2,q_dace=1))
     field(-5.5,27.6);calendar();pick('挂礼 · 银线鲦')
     assert stock()['seed']==1 and stock()['dace']==stock()['q_dace']==1
     pick('日光');close();js('wv.advance(180)');frame()
     assert stock()['sunClock'] and '白昼' in d.locator('#dusk').text_content()
+    field(-5.5,27.6);calendar();assert button('合灯 · 领取灯印与 18 币').count()
+    before=stock()['coins'];pick('合灯 ·');assert stock()['coins']==before+18
+    load(dict(islandSeed=2346,townTick=28700,bound=7,wild3=2,pie=1,q_pie=1))
+    field(-5.5,27.6);calendar();pick('岁时册');snap('third')
+    assert button('留页 · 松露派').is_disabled()
+    button('留页 ·').first.evaluate('b=>window.stale=b')
+    pick('留页 ·');js('stale.click()');snap('fourth')
+    assert stock()['volumes']==1 and stock()['wild3']==1 and stock()['coins']==72 and not button('留页 ·').count()
+    d.reload();ready();field(-5.5,27.6);calendar();pick('岁时册')
+    assert stock()['volumes']==1 and '本季已留页' in sheet()
+    close();js('wv.advance(12)');frame();calendar()
+    assert '第 2 年' in d.locator('#bookNote').text_content()
+    pick('岁时册');assert stock()['bound']==0 and stock()['volumes']==1
     assert not errors,errors
     print('PASS',gl,'calendar, growth, fish, quotes, fair, replay and new year',flush=True)
     d.close()

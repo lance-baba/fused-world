@@ -879,7 +879,7 @@ async function start(){
   const page=Number(args.get('play'))-27;
   if(args.has('today'))showBook(-12);
   if(args.has('atlas'))el('quest').click();
-  if(args.has('learn'))openClass();else if(chapters[page])showBook(page);
+  if(args.has('calendar'))showBook(-10);else if(args.has('learn'))openClass();else if(chapters[page])showBook(page);
   if(args.has('inspect'))window.wv={dayIdeas,get escort(){return escort},walkPlan,chartState,get tour(){return tour},sound,journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){notice-=seconds;for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};

@@ -133,7 +133,8 @@ const finishes=[['原木','风车','钟楼'],['草地','石板','红砖'],['敞�
 field('facade',0,80);
 field('suite',0,2);
 const readTrim=n=>trimNames.map((_,i)=>floor(n/3**i)%3);
-const gardenSeason=()=>floor((townDay()-1)/3)%4;
+const seasonIndex=day=>floor((day-1)/3);
+const gardenSeason=()=>seasonIndex(townDay())%4;
 const seasonName=()=>['春芽','盛夏','金秋','冬霜'][gardenSeason()];
 const trims=[];
 function craftTrim(i,n){

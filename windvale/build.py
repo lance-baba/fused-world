@@ -23,7 +23,7 @@ guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module 
 compressed=engine+[here/f for f in moduleNames+['bank.json',
     'phone.html','STANDARD.md','shell.html','vendor.py','pages.py','README.md',
     'build.py','guard.py','quality.json']+metrics+(['capture.py','measure.py','timing.py','reports.py'] if not economy else [])+
-    (['encounter-checks.py'] if coast else [economyCheck] if economy and economyCheck not in ('street-checks.py','score-checks.py','falls-checks.py','reef-checks.py') else [])]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
+    (['encounter-checks.py'] if coast else [economyCheck] if economy and economyCheck not in ('street-checks.py','score-checks.py','falls-checks.py','reef-checks.py','season-checks.py') else [])]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 packed=here/'sources.xz'
 if packed.exists() and any(not p.exists() for p in compressed):
     sources=guard.sources(packed.read_bytes())
@@ -433,6 +433,6 @@ if '--media' in sys.argv or '--public' in sys.argv:
         if panels or coast or economy:
             import verify
             verify.require_pass()
-            if economyCheck=='score-checks.py' or economyCheck in ('street-checks.py','falls-checks.py','guide-checks.py','reef-checks.py'):names+=verify.soundtrack()
+            if economyCheck=='score-checks.py' or economyCheck in ('street-checks.py','falls-checks.py','guide-checks.py','reef-checks.py','season-checks.py'):names+=verify.soundtrack()
         if motion:names.extend(f"{kind}-{version.replace('.','')}.json" for kind in ('measure','passes'))
         delivery.public(q,out,list(products)+names)

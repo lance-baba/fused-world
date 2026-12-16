@@ -145,6 +145,12 @@ def plan():
                 part=re.sub(r'^digits=bytes.*?(?=^html=)', '',part,flags=re.M|re.S)
             # guard.materials checks the decoded WGSL byte for byte.
             return re.sub(r'^def pack\(bank\):\n(?:[ \t][^\n]*\n)+','',part,flags=re.M)
+        if economyCheck=='season-checks.py' and '--full' not in sys.argv and not oldPacks:
+            pins=q['release']['reviewed']
+            pinned=changed|{'build.py','guard.py','pages.py','bank.json','check.py',economyCheck}
+            extra=dirty-{'windvale/'+k for k in pinned|{'verify.py','README.md','STANDARD.md','quality.json'}}
+            if not extra and changed=={'adventure.js','village.js','homestead.js'} and all(sha(here/k)==pins.get(k) for k in pinned):
+                return 'calendar',sorted(changed),oldPacks
         if economyCheck=='reef-checks.py':
             pins=q['release']['reviewed']
             pinned=changed|{'guard.py','build.py','pages.py','bank.json','check.py',economyCheck}
@@ -283,7 +289,7 @@ def signature():
     files+=[f'views/guild-{key}-{tag}.webp' for key in economy]
     if q['release'].get('strideClip'):files.append(f'views/stride-{tag}.mp4')
     if q['release'].get('audioClip'):files.append(f'views/listen-{tag}.m4a')
-    if economyCheck=='score-checks.py' or economyCheck in ('street-checks.py','falls-checks.py','guide-checks.py','reef-checks.py'):files+=soundtrack()
+    if economyCheck=='score-checks.py' or economyCheck in ('street-checks.py','falls-checks.py','guide-checks.py','reef-checks.py','season-checks.py'):files+=soundtrack()
     sig={f:sha(out/f) for f in files}
     if economyCheck=='falls-checks.py':sig['test/score-checks.py']=sha(here/'score-checks.py')
     for path in ('school-checks.py','verify.py','delivery.py','life-checks.py','score/regions.py','studio.py','ui_checks.py','reference.py','guard.py','build.py','quality.json',economyCheck,'journeys.py','check.py'):
@@ -302,6 +308,7 @@ def main(dry=False):
     tasks=['encounter-checks.py'] if coast else [economyCheck] if economy else []
     if scope=='full' or set(changed)&{'shaders.js','traveller.js','traces.js','wildlife.js','companion.js','village-life.js','village.js','snow.js','valley.js','details.js','adventure.js'} or 'stretch' in economy:tasks.insert(0,'life-checks.py')
     if economyCheck=='guide-checks.py':tasks.append('school-checks.py')
+    if scope=='calendar':tasks+=['school-checks.py','journeys.py --supper']
     if scope=='reef':tasks+=['check.py --lake','school-checks.py']
     if scope=='falls':tasks.append('score-checks.py')
     if scope=='economy':

@@ -648,10 +648,47 @@ function runForecast(){
 function yearLink(){
   entry('四时历 · '+seasonName()+'　'+(fairDay()?todayFair()[0]+'开场':'距灯会 '+(3-townDay()%3)+' 天'),()=>showBook(-10),'townLink');
 }
+// Long-lived dates use the village tick, not the sky or wall clock.
+function islandDate(day=townDay()){
+  const term=seasonIndex(day);
+  return {year:floor(term/4)+1,term,season:term%4,date:(day-1)%3+1};
+}
+field('bound',0,14);field('volumes',0,30000);field('lastLeaf',0,120001);
+const lampBonus=()=>2*min(3,purse.volumes);
 function yearPage(){
+  const {year,date,term,season}=islandDate();
+  label('bookTitle','四时历 · '+seasonName()+' '+date+'/3');
+  label('bookNote','第 '+year+' 年　'+periods[watchIndex()]+' · '+Math.ceil((laneTime-purse.townTick%laneTime)/10)+' 秒后明早');
+  pageGroups(['今日','全年','岁时册'])(todayPageFair,()=>{
+    for(const [i,[name,k,zone,goods]] of seasons.entries()){
+      const n=(i-season+4)%4;
+      guildCard(['春','夏','秋','冬'][i]+' · '+(n?'再过 '+(3*n-date+1)+' 天':'当季')+' · '+name,items[k].name+'长得快 · '+fisheries[zone]+'鱼汛 · '+depots[goods].name+'涨价');
+    }
+    note('每季三天，第三天办灯会。游玩四分钟过一天，打开旅册或离线时停表。');
+  },()=>{
+    const bit=1<<season,mask=purse.bound|bit,done=purse.bound&bit||purse.lastLeaf===term+1;
+    const k='wild'+season,food=dishes[season],reward=mask===15?60:12;
+    guildCard('已装订 '+purse.volumes+' 册 · '+marks(purse.bound)+'/4',seasons.map(([name],i)=>(purse.bound>>i&1?'✦':'◇')+name).join('　'));
+    note('每册让合灯多得 2 币，最多 6 币。现已加 '+lampBonus()+' 币。');
+    note('每季在松帆驿留一页。四季集齐再开新册，跨年保留。普通料理或野味任选一份，星级品会保留。');
+    if(done)return note('本季已留页。可等缺页的季节再来。');
+    guildCard(seasonName()+' · '+reward+' 风币','循鹿采'+forage[season]+'，或准备'+items[food].name+'。');
+    if(!hereAt(lodge))return entry('前往松帆驿 · 指路',()=>cornerRoute(lodge));
+    for(const id of [k,food]){
+      const b=entry('留页 · '+items[id].name+' ×1',()=>{
+        if(!b.isConnected||!paused||!hereAt(lodge)||term!==islandDate().term||purse.lastLeaf===term+1||purse[id]<=prime(id))return;
+        if(exchange({[id]:-1,coins:reward},{lastLeaf:term+1,bound:mask===15?0:mask,volumes:purse.volumes+Number(mask===15)})){
+          ringBell(2);again('留页');message('岁时册 +'+reward+' 风币');
+        }
+      });
+      b.disabled=purse[id]<=prime(id);
+    }
+  });
+}
+function todayPageFair(){
   const day=townDay(),season=gardenSeason(),[name,crop,zone]=todayFair(),at=hereAt(lodge);
   const ready=purse.fairGift===day,lit=purse.fairLit===day;
-  label('bookTitle','四时历 · '+seasonName()+' '+((day-1)%3+1)+'/3');
+
   const row=document.createElement('div');row.className='shifts';
   for(const [i,a] of seasons.entries()){
     const b=document.createElement('span');
@@ -675,9 +712,9 @@ function yearPage(){
       });b.disabled=count<1;
     }
     else if(watchIndex()>=2){
-      const b=entry('合灯 · 领取灯印与 16 币',()=>{
+      const b=entry('合灯 · 领取灯印与 '+(16+lampBonus())+' 币',()=>{
         if(!valid(b)||watchIndex()<2||purse.fairGift!==day)return;
-        if(exchange({coins:16},{fairLit:day,fairBook:purse.fairBook|1<<season})){
+        if(exchange({coins:16+lampBonus()},{fairLit:day,fairBook:purse.fairBook|1<<season})){
           dinnerSong=s.time;ringBell(3);backToWorld();message(name+' · 灯火相传');
         }
       },'on');

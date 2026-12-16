@@ -1,13 +1,13 @@
 {
-  "version": "0.1.102",
+  "version": "0.1.103",
   "standard": 1,
   "reference": {
-    "version": "0.1.101",
-    "sha256": "1415f221f7bf94ed8c67fde3240e00cc343d544bde7142c98a4b76d3a11428d0",
+    "version": "0.1.102",
+    "sha256": "820eb0823742aef85c4435955438eb911775c1dee59feb6059071c580a764548",
     "mae": 2,
     "rms": 8,
-    "source": "de5cd11abdbe689d90cc644709472e9e278a9a9e0347fb205712ed1b109fd7c0",
-    "commit": "6ff0cbb01d974de857fd8ef7c87c7156672c97f9"
+    "source": "524185d89fcb31818525b9af3e3f040182f36575a3fd23239d8126ec7c7bc676",
+    "commit": "f5e399e5f495607dfd6611dbb5fd6635045ea5d2"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,21 +365,22 @@
     ]
   ],
   "release": {
-    "title": "双庭花礁",
-    "entry": "whale=1",
+    "title": "四季流转",
+    "entry": "calendar=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "shaders.js",
-          "diving.js"
+          "homestead.js",
+          "village.js",
+          "adventure.js"
         ],
-        "source": "双庭花礁",
-        "site": "青岚湖石窟与开阔水域",
-        "contact": "花礁、层岩、砂脊与夜光",
-        "response": "石窟西侧有随流摇摆的蓝紫海葵，东侧是金枝珊瑚。沿层岩与砂脊下潜，入夜看草尖亮起。",
-        "cost": "复用水下光照和悬粒批次",
-        "proof": "reef-checks.py 实测声道和水流响应、九机位"
+        "source": "四季流转",
+        "site": "四时历与松帆驿",
+        "contact": "跨年与重复交付",
+        "response": "在四时历预览鱼汛和行情，带当季野味或料理到松帆驿留页。四季合成一册，跨年也能继续。",
+        "cost": "复用村钟，开页绘制",
+        "proof": "season-checks.py 旧档与四季、九机位"
       }
     ],
     "views": [
@@ -619,25 +620,26 @@
       ]
     ],
     "economy": {
-      "first": "叶间银线鲦",
-      "second": "深水天光",
-      "third": "金枝珊瑚",
-      "fourth": "琉光海葵"
+      "first": "今日",
+      "second": "全年",
+      "third": "岁时册",
+      "fourth": "合订"
     },
     "reviewed": {
-      "shaders.js": "14780d5fd5f02118487b0707e481a1b276b6ac3598169d72f1d185a3e7055d83",
-      "diving.js": "ea1c9f5800ce29932273d5c8df824975f094c782fabb583440399cc777578d54",
-      "build.py": "8c2976f275e48e65e941a7bb4eb9166b9be192f03473afb3af3c8f885b2b0486",
+      "homestead.js": "844dd5d635ac65c96e43dfd868eb4c1306e4d1cecc1fcc28261d69fcde9834ea",
+      "village.js": "636ae049972ab4c9ccbec03e1c946c08e91b798f430a27c30442c14c0296b6d9",
+      "adventure.js": "d8203f08e4a5b4a76007461e33594ebbe91cb0f9be1a1d599528a6abcabf8c1d",
+      "build.py": "bd8aabc7299f7de4ae2461889b495f37cbfc7e823cfd163611cd5c8babfd05e0",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "reef-checks.py": "347b8308556c36612e84ed2be620828d46c7584b2d8905988691de5b74cf0c65",
+      "season-checks.py": "bc23a86278ebda65edd2595b08bfbce2aa357507a76ebde7f05e7d11486bc403",
       "check.py": "fdff0ec06c5c605785320ac524729965481b5028d5d3125cf7ac7a20f555674e",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
       "pages.py": "cc06bdbb9d7b376deb0135937f116661f3fd25265f5c04ce60eafe2b9dbde729"
     },
-    "economyCheck": "reef-checks.py",
+    "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "石窟西侧有随流摇摆的蓝紫海葵，东侧是金枝珊瑚。沿层岩与砂脊下潜，入夜看草尖亮起。"
+    "intro": "在四时历预览鱼汛和行情，带当季野味或料理到松帆驿留页。四季合成一册，跨年也能继续。"
   },
   "life": {
     "village": {
