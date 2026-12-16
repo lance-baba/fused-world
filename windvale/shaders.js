@@ -1465,7 +1465,7 @@ vec2 shoalTurn(vec3 center,vec2 dir,float seed){
   float flank=clamp(side*3.+.5*sin(seed),-1.,1.);
   return flank*nearK*vec2(1.62,clamp(-along,-1.,1.));
 }
-uniform float uTime;
+uniform float uTime,evening;
 varying vec3 place,ink;
 varying float kind;
 varying vec3 shellPos;
@@ -1565,6 +1565,10 @@ void main(){
       if(origin.y>-.64)origin.y=2.;
     }
     p+=origin;
+  }else if(kind==6.&&normal.x<5.6){
+    float f=max(0.,p.y-normal.y);
+    p.xz+=.14*f*f*vec2(sin(uTime*1.6+p.z*2.),cos(uTime+p.x*2.));
+    ink*=vec3(.7,.89,1.12)+evening*f;
   }else if(kind>6.5&&kind<8.5){
     shellPos.x=normal.y;
     float patchK=fract(normal.x*.37+normal.z*.28);
@@ -1601,8 +1605,8 @@ void main(){
     vec2 patches=texture2D(grain,.033*p.xz).rg;
     float f=.52*patches.x+.29*patches.y+.19*grit.y;
     c=mix(vec3(.24,.42,.36),vec3(.94,.82,.53),smoothstep(.37,.58,f));
-    float sand=sin(p.z*20.+p.x*5.+7.*patches.g+grit.r);
-    c*=.91+.078*sand+.19*grit.x;
+    float sand=sin(p.z*15.+p.x*4.+9.*patches.g+grit.r+2.*sin(p.x*1.6+p.z*.8));
+    c*=.92+.13*sand+.19*grit.x;
     c=mix(c,vec3(.42,.26,.49),.63*smoothstep(.52,.76,patches.y));
     c+=vec3(.46,.13,.035)*smoothstep(.48,.79,f);
   }
@@ -1620,14 +1624,15 @@ void main(){
   if(kind>3.5){
     if(kind<4.5){
       vec2 rock=texture2D(grain,.15*(p.xz+p.y*vec2(.19,1.2))).rg;
-      float seam=sin(7.5*p.y+p.x*.62+2.3*rock.x+.35*p.z);
+      float seam=sin(6.*p.y+p.x*.62+3.2*rock.x+.35*p.z+.6*sin(p.x*2.));
       c=ink*mix(.42,1.51,.47+.36*n.y+.22*n.x+.27*rock.g);
       c*=.69+.37*rock.x+.26*smoothstep(.23,.67,seam);
+      c+=mix(vec3(.14,.24,.42),vec3(.51,.22,.08),smoothstep(2.,9.,p.x))*smoothstep(.74,.99,seam)*rock.g;
       c+=vec3(.22,.62,.46)*smoothstep(.4,.81,rock.g)*max(0.,n.y);
       c+=vec3(.35,.58,.59)*caustic*sunK;
     }else if(kind<5.5)c=ink*(p.z> -14.?vec3(1.95,1.53,1.19):vec3(3.5,2.,1.84))*(.95+.24*sin(2.*uTime+p.z));
     else c=ink*(1.06+.45*n.y+.27*n.x+caustic*sunK);
-    if(kind>5.5&&kind<6.5)c*=vec3(1.85,1.14,1.24);
+    if(kind>5.5&&kind<6.5)c*=vec3(1.36,.97,1.03);
     if(kind>22.5&&kind<23.5){
       vec3 jewel=p-vec3(6.,-4.35,-11.);
       c=mix(vec3(.6,.23,.06),vec3(2.9,1.8,.62),max(0.,1.-length(jewel.xy)*2.));
@@ -1694,6 +1699,7 @@ void main(){
   if(evening>.001){
     float night=smoothstep(.08,.98,evening);
     c*=mix(vec3(1.),vec3(.53,.76,.93),night);
+    if(kind>=2.&&kind<=3.)c+=ink.gbr*night*smoothstep(2.65,3.,kind)*.63;
     if(kind>6.5){
       float wave=.65+.35*sin(1.9*uTime+p.x*1.7+p.z*.86);
       float glow=kind<8.5?smoothstep(7.55,8.,kind):kind<10.5?.39:kind>23.5&&kind<25.5?0.:.23;

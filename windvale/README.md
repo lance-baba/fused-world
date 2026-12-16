@@ -1,6 +1,6 @@
-# 风铃群岛 Windvale · v0.1.101
+# 风铃群岛 Windvale · v0.1.102
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01101) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01101.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.101.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.101.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01102) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01102.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.102.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.102.zip)
 
 ## 游玩入口
 
@@ -36,8 +36,6 @@
 
 仓库内先运行 `python3 windvale/build.py --plan`。构建后用 `python3 windvale/build.py --check --play --reference --media --affected` 按依赖验收。里程碑追加 `--full`。适用边界见制作标准。
 
-本篇从融合世界 v5.4.2 的提交 `70fa1ff` 起步，复用 Three.js r170、原生 WebGPU 渲染器及着色器编译工具，改编旅人骨架。地图、风铃建筑、风筝翼、探索规则、画面材质和界面独立实现。现阶段为单人探索短篇，战斗和完整剧情尚未开放。旧作的海洋、鱼群和飞行模式仍可在[原版页面](https://lance-baba.github.io/fused-world/)游玩。
-
 在仓库或源码包根目录使用 Python 3.12 和 libdeflate 共享库（发布环境 1.23，Debian 包 libdeflate0），构建产物只写入 docs/windvale。日常构建使用随附的 WGSL 库，无需联网。
 
 ```sh
@@ -46,7 +44,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.101.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.102.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -66,14 +64,12 @@ python3 windvale/street-checks.py
 
 Three.js 的版权归 Three.js Authors 所有，使用 MIT 许可。代码来源及许可声明保留在 src/three.js。
 
-[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.84.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
-
 背包可扩容至 112 件，木屋旁可用仓箱。小杏可从图册打开，也能靠近后轻点。
 
-## 水下天光
+## 双庭花礁
 
-在鲸歌峡抬头看透水天光，再沿岩壁下潜，看光斑慢慢变柔，鲸影随阳光偏移。
+石窟西侧有随流摇摆的蓝紫海葵，东侧是金枝珊瑚。沿层岩与砂脊下潜，入夜看草尖亮起。
 
-## 瀑布之后
+## 青岚湖
 
 青岚湖石窟南口是金灯，北口是蓝灯。靠近岩顶水草观察鱼群，向南潜到八米寻找鲸歌峡。更多游览路线见制作标准。

@@ -243,13 +243,22 @@ function tideGarden(g,anchors,bells){
   for(let i=0;i<21;i++){
     const x=grottoX+(i%2?1:-1)*(3.6+r()*8),z=-43+r()*24,y=bed(x,z)-.18;
     if(underArch(x,z)||y>-4)continue;
-    const a=r()*TAU,c=i%3?0xff586b:0xaa68ff;
+    const a=r()*TAU,west=x<grottoX;
+    while(anchors.length<g.count()*3)anchors.push(0,0,0);
     for(let j=-3;j<=3;j++){
       const h=(1.4-.07*j*j)*(.68+r()),w=j*.38;
-      const tip=[x+w*cos(a),y+h,z+w*sin(a)];
-      g.rod([x,y,z],tip,.093,c,.038,3,6);
-      g.rod(tip,[tip[0]+.07,y+h+.18,tip[2]],.07,0xffbd85,.02,3,5);
+      if(west){
+        const u=a+j*2.4,v=cos(u),l=sin(u);
+        const tip=[x+.41*v,y+.44+.29*h,z+.41*l];
+        g.rod([x+.19*v,y,z+.19*l],tip,.14,0x5938ae,.066,3,6);
+        g.rod(tip,[x+.59*v,tip[1]+.32,z+.59*l],.073,0x64ebd6,.014,3,6);
+      }else{
+        const v=cos(a),l=sin(a),tip=[x+w*v,y+h,z+w*l];
+        g.rod([x,y,z],tip,.118,0xff475a,.046,3,6);
+        g.rod([x+.69*w*v,y+.69*h,z+.69*w*l],[tip[0]+.29*v,y+h+.12,tip[2]+.29*l],.078,0xffad49,.026,3,6);
+      }
     }
+    while(anchors.length<g.count()*3)anchors.push(x,y,z);
   }
   while(anchors.length<g.count()*3)anchors.push(0,0,0);
   // Local animal coordinates. Store the shared swim origin in the vacant normal slot.

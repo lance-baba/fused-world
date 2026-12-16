@@ -4,6 +4,7 @@ version=int(q['version'].split('.')[-1])
 def check(gl):
     d=browser.new_page(viewport={'width':393,'height':852},has_touch=True)
     errors=[]
+    d.on("console",lambda m:errors.append(m.text[:600]) if m.type=="error" and "Shader Error" in m.text else None)
     d.on('pageerror',lambda e:errors.append(str(e)))
     d.set_default_timeout(8000)
     js=d.evaluate
@@ -37,7 +38,15 @@ def check(gl):
         uri=js("""id=>{
           const {camera:c,traveller,school,scene,uniforms:u,renderer}=wv;
           let [x,y,z]=[6,-3.14,-21.25],dx=0,dy=0,dz=5;
-          if(id===5){x=6;y=-4.3;z=-11;dx=-2;dy=-6.6;dz=-10}
+          if(id>=6){
+            const g=scene.children.find(m=>m.layers.mask===16&&m.geometry.attributes.paint?.array.some((v,i)=>i%4===3&&v===6)).geometry.attributes;
+            const sites=new Map();
+            for(let k=0;k<g.paint.count;k++)if(g.paint.getW(k)===6&&(g.normal.getX(k)<5.6)===(id===7))sites.set(g.normal.getX(k),k);
+            const j=[...sites.values()][id===7?0:3]??-1;
+            if(j<0)throw Error('missing reef');
+            x=g.normal.getX(j);y=g.normal.getY(j)+(id===7?.83:1.08);z=g.normal.getZ(j);
+            dx=id===7?1:1.6;dy=1.4;dz=id===7?2.4:-3.4;
+          }else if(id===5){x=6;y=-4.3;z=-11;dx=-2;dy=-6.6;dz=-10}
           else if(id===4){x=window.bankX;y=-5.22;z=-27.35;dx=1.25;dy=2.8;dz=1.95}
           else if(id===3){x=5;y=wv.bed(5,-22)+.58;z=-22;dx=.55;dy=1.02;dz=2.45}
           else if(id===0){
@@ -75,6 +84,8 @@ def check(gl):
     night=portrait(None,5)
     assert sum(ImageStat.Stat(day).mean)>sum(ImageStat.Stat(night).mean)+10
     js("wv.uniforms.evening.value=0")
+    portrait('third',6)
+    portrait('fourth',7)
     # Anchor the swimmer beside the blossoms, outside the camera line.
     js("wv.uniforms.heroPos.value.set(5,wv.bed(5,-22)+.5,-22)")
     def leaves(speed):
