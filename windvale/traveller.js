@@ -766,12 +766,16 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     for(const eye of eyes)eye.scale.y=.11+.89*sstepGL(.015,.089,blink);
     releaseArms=(s.glide||climb)?.29:max(0,releaseArms-dt);
     const grounded=!swim&&!air&&!climb;
+    const pick=grounded&&!s.fishing&&!role&&s.pickUntil>t?
+      sin(PI*clamp((s.pickUntil-t)/.64,0,1))**2*(1-.67*m):0;
+    const cast=s.fishing?s.rodLift:0;
+    const recoil=air&&!swim&&!a?1-min(1,abs(s.vy)/6.8):0;
     const walk=(!role||neighbour)&&grounded;
     run+=(Number(!!s.running)-run)*(1-exp(-dt*12));
     const brake=walk?(s.braking||0):0,step=m*cos(phase*2),turn=s.bank;
     const height=climb?.102+.91*cos(tilt)+.031*cos(phase*2):swim?-.19+.043*sin(t*3):walk?
       .936-.15*s.land-.058*brake-m*(.044+.018*run)-step*(.019+.031*run):.936-.058*swing*swing-.125*s.land;
-    rig.position.y+=(height-rig.position.y)*(walk&&m>.2?1:follow);
+    rig.position.y+=(height-.32*pick-.066*cast-rig.position.y)*(walk&&m>.2?1:follow);
     rig.position.z+=((climb?.52-.9*sin(tilt):0)-rig.position.z)*follow;
     rot(rig,swim?mix(-.69-.4*m,-1.34-.16*m+(s.tilt||0),sstepGL(0,1.4,s.depth||0)):s.glide?-.072-.21*(s.dip||0)+.12*(s.flare||0)+(s.draft?.078*sin(t*2.3):0):climb?-tilt:0,0,-turn*(s.glide?.31:.104));
     body.position.y=.004*sin(t*2);
@@ -783,9 +787,9 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     const drive=walk?m*(.119+.186*run)+.27*grade-.13*balance+.24*(s.crest||0)-.21*brake:0;
     body.position.x=weight+(s.glide?0:.018*swing);
     body.position.z=.004*ease*sin(t*1.45);
-    rot(body,swim||s.glide?0:climb?-.054:air?-.14:-.146*work-(role?.145*m:drive)-.31*s.land+.018*sin(t*2),
-      s.glide?0:climb?-.086*sin(phase):swing*.17+ease*.067*sin(.76*t+.74),-weight);
-    rot(head,swim?.68+.31*sstepGL(0,1.4,s.depth||0):climb?.38+tilt*.6:s.glide?.08:.05+.71*drive-.31*work+.043*sin(t*2.7)*ease-.41*balance-.17*checkStrap,
+    rot(body,swim||s.glide?0:climb?-.054:air?-.08-.26*recoil:-.89*pick+.23*cast-.146*work-(role?.145*m:drive)-.31*s.land+.018*sin(t*2),
+      s.glide?0:climb?-.086*sin(phase):-.31*cast+.22*pick*(s.pickSide||1)+swing*.17+ease*.067*sin(.76*t+.74),-weight);
+    rot(head,swim?.68+.31*sstepGL(0,1.4,s.depth||0):climb?.38+tilt*.6:s.glide?.08:.05+.71*drive-.31*work-.31*pick-.19*cast+.043*sin(t*2.7)*ease-.41*balance-.17*checkStrap,
       .058*sin(t)+ease*.121*sin(.88*t+1.1)-(s.glance||0)-turn*.31-.093*swing,weight+.078*turn);
     needle.rotation.z=-s.face;
     rot(charm,.074+.18*swing,0,.21+.27*sin(phase+.85)*m+.36*turn+.33*s.land);
@@ -845,8 +849,11 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
         hold(limb,reach);
       }else if(air){
         const rise=sstepGL(-4,4,s.vy);
-        leg=side>0?.15+.65*rise:-.25;bend=.49+.54*rise;spread=.94-.41*rise;
-        shoulder=.173+side*.72*rise;curl=.48+.42*rise;
+        const lead=side>0,land=sstepGL(-2,-6,s.vy);
+        leg=lead?.14+.56*rise+.44*recoil:-.49+.64*land;
+        bend=.24+.51*rise+(lead?.92:1.22)*recoil;
+        spread=.34+.82*land+.26*recoil;
+        shoulder=.12-side*(.99*rise+.51*recoil);curl=.32+(lead?.31:.86)*rise+.22*recoil;
       }else if(walk){
         const pump=side*sin(phase+.34);
         shoulder=-.16+m*(.13+run*.11+pump*(.54+run*.138));
@@ -855,6 +862,12 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
       if(grounded){
         spread+=balance*(.82+.16*sin(t*3+side))+.26*brake;
         if(side<0){shoulder+=checkStrap*.37;curl+=checkStrap*1.49;hand-=checkStrap*.63}
+        if(pick){
+          const near=side===s.pickSide;
+          shoulder=mix(shoulder,near?1.25:-.62,pick);
+          spread=mix(spread,near?.12:.63,pick);
+          curl=mix(curl,near?.085:.51,pick);
+        }
         const crouch=s.land*.83;
         bend+=crouch;leg+=.22*crouch;spread+=.47*crouch;
         if(side===1){
@@ -898,11 +911,13 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     if(s.vault)crossPose(s);
     if(s.carry)carryTray(s);
     if(s.fishing){
-      const limb=limbs.find(l=>l.side===1);
-      target.set(.34,1.078,-.34);
-      body.worldToLocal(target).sub(limb.arm.position);
-      pole.set(.84,-.65,1.07);
-      solveArm(limb.arm,limb.elbow);
+      for(const {side,arm,elbow} of limbs){
+        target.copy(s.gripPoint);
+        if(side<0)target.add(s.reelPoint);
+        body.worldToLocal(target).sub(arm.position);
+        pole.set(.84*side,-.65,1.07);
+        solveArm(arm,elbow);
+      }
     }
     pack();
     mesh.position.set(s.x,s.y,s.z);mesh.rotation.y=-s.face;

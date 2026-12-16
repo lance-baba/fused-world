@@ -136,7 +136,7 @@ function surface(x,z,y){
   if(y>38)for(const [cx,h,cz,r] of skyRocks){
     if(y>=h-.05&&hypot(cx-x,cz-z)<r*.978)return h;
   }
-  if(z< -113&&x>=-54&&x<22)return max(bed(x,z),snowFloor(x,z));
+  if(z< -113&&x>=-54&&x<22)return rockFloor(x,z,max(bed(x,z),snowFloor(x,z)),snowCaps);
   if(underHill(x,y,z))return shelf(x,z);
   // The roof over each cut reaches the arch, not the floor at its foot.
   if((x>=-109&&x< -108&&abs(z-39)<3||x> -83&&x<=-82&&abs(z-49)<3)&&y>=soffit(x,z)){

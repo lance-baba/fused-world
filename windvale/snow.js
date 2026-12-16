@@ -18,7 +18,7 @@ function alpinePoint(x,t){
   const bed=mix(y,snowRise(t)-.51+.95*sstepGL(.65,2.3,a),flow*(1-sstepGL(2,3,a)));
   return mix(-9,bed,bank*sstepGL(-6,1,t)*sstepGL(113,107,t));
 }
-let alpineGrid;
+let alpineGrid,snowCaps=new Map();
 function snowFloor(x,z){
   const t=-119-z;
   if(x< -54||x>=22||t< -6||t>=113)return -30;
@@ -39,7 +39,7 @@ function snowPass(scene){
     blocks.push(p);
   }
   function* build(){
-    const g=batch(),b=batch(),r=sequence(6319),shadows=[];
+    const g=batch(),b=batch(),r=sequence(6319),leaf=sequence(6501),caps=new Map(),shadows=[];
     // Never expose a partially filled height field to collision queries.
     if(!alpineGrid){
       const grid=new Float32Array(77*120);
@@ -68,27 +68,53 @@ function snowPass(scene){
       const t=5+85*r(),u=(r()<.5?-1:1)*(3.3+21*r()),x=snowPath(t)+u,z=-119-t,y=height(x,t);
       if(y<1||hypot(x-snowPost.x,z+136)<5.1||abs(x-snowRun(t))<2.2||t>72&&abs(u)<8)continue;
       const h=3.1+r()*6.3,c=blend(0x134444,0x326656,r());
-      b.rod([x,y-1.3,z],[x,y+.86*h,z],h*.039,cedar,.045,6,8);
-      for(let i=0;i<5;i++){
-        const w=(.22-i*.033)*h,l=y+h*(.16+i*.159);
-        const cap=sstepGL(37,49,y+r()*5);
-        for(let a=0;a<9;a++){
-          const pt=(n,q,k)=>[x+w*q*cos(n),l+k*h,z+w*q*sin(n)];
-          const f=a*TAU/9,d=f+TAU/9;
-          const m=pt(f+.36,1+r()*.18,-.04*r());
-          b.face(pt(f,.67,.04),m,pt(d,.67,.04),pt(f,.01,.31),
-            tint(blend(c,snow,cap*(.42+.58*r())),.86+.06*i+.15*r()),3);
+      const near=abs(u)<10,spokes=near?16:10,levels=near?6:4;
+      const start=b.count(),birch=y<35&&leaf()<.31,larch=!birch&&leaf()<.38;
+      const bark=birch?0xccb998:cedar;
+      b.rod([x,y-1.3,z],[x,y+.86*h,z],h*.036,bark,.045,6,16);
+      const cap=sstepGL(34,48,y+3*leaf());
+      if(birch){
+        for(let i=0;i<6;i++){
+          const a=i*2.4+j,u=x+.16*h*cos(a),v=z+.16*h*sin(a),l=y+h*(.5+.069*i);
+          b.rod([x,l-h*.22,z],[u,l,v],h*.017,bark,.015,4,16);
+          const dye=blend(0x737e26,0xf6b739,leaf());
+          b.orb(u,l,v,h*.16,h*.22,h*.147,dye,2,6);
+          if(near)b.orb(u+.07*h,l+.08*h,v,h*.135,h*.14,h*.14,tint(dye,1.12),2,5);
+        }
+      }else for(let i=0;i<levels;i++){
+        const w=(larch?.18:.255)*h*(1-i*.79/levels),l=y+h*(.186+i*.85/levels);
+        const green=larch?blend(0x756225,0xdd982c,i*.16):tint(c,.78+.079*i);
+        const top=b.point(x,l+h*.29,z,blend(green,snow,cap),2);
+        const bottom=b.point(x,l,z,tint(green,.55),2);
+        for(let a=0;a<spokes;a++){
+          const f=a*TAU/spokes+i*.67+j,radius=w*(a%2?.61:.94+.26*leaf());
+          const u=cos(f)*radius,v=sin(f)*radius;
+          const k=b.point(x+u,l+w*(a%2?.12:-.13*leaf()),z+v,tint(green,.72+.3*leaf()),2);
+          b.point(x+u*.71,l+h*(.053+.039*leaf()),z+v*.71,blend(green,snow,cap*(.57+.43*leaf())),2);
+          const n=a===spokes-1?k-2*(spokes-1):k+2;
+          b.tri(k,n,bottom);b.quad(k,k+1,n+1,n);b.tri(k+1,top,n+1);
         }
       }
+      b.flexFrom(start,y,h);
       shadows.push([x,z,h*.26]);block(x,z,h*.033,h*.8);
+    }
+    // Low junipers and alpine blooms on the verge.
+    for(let j=0;j<68;j++){
+      const t=8+62*leaf(),x=snowPath(t)+(j%2?1:-1)*(2.35+leaf()*4),z=-119-t,y=height(x,t);
+      if(abs(x-snowRun(t))<1.86||hypot(x-snowPost.x,z+136)<4)continue;
+      const v=.34+leaf()*.45;
+      b.orb(x,y+.1,z,v,v*.78,v*.7,y>39?0x71969c:0x406b43,2,6);
+      for(let i=0;i<5;i++){
+        const u=x+v*.56*cos(i*2.4),w=z+v*.42*sin(i*2.4);
+        b.face([u-.1,y+v*.52,w],[u+.1,y+v*.67,w],[u,y+v+.12,w+.06],null,j%3?0xf9e095:0xc9b4ff,2);
+      }
     }
     // Layered stone shoulders and a narrow meltwater ribbon.
     for(let i=0;i<106;i++){
       if(i%35===34)yield;
       const t=10+r()*83,x=snowPath(t)+(r()<.5?-1:1)*(10+13*r()),z=-119-t,y=height(x,t),w=1+r()*3;
       if(y<2)continue;
-      outcrop(b,x,y-w*.6,z,w,w*1.52,w*.89,r()*3,blend(0x455269,0x9a9ca1,r()),r);
-      block(x,z,w*.63,w);
+      outcrop(b,x,y-w*.6,z,w,w*1.52,w*.89,r()*3,blend(0x455269,0x9a9ca1,r()),r,undefined,caps);
     }
     yield;
     const creek=batch();
@@ -151,7 +177,7 @@ function snowPass(scene){
     }
     const land=g.geometry();
     yield;
-    barriers.push(...blocks);
+    snowCaps=caps;barriers.push(...blocks);
     flame=f.mesh(scene);flame.position.set(cx,cy,cz);
     group.push(flame,object(scene,land,soil),b.mesh(scene),object(scene,creek.geometry(),water));
   }
@@ -162,7 +188,7 @@ function snowPass(scene){
       job=null;
       for(const m of group){scene.remove(m);renderer.releaseLocal?.(m.geometry);m.geometry.dispose()}
       if(group.length)for(const a of blocks)barriers.splice(barriers.indexOf(a),1);
-      blocks.length=group.length=0;flame=alpineGrid=null;return;
+      snowCaps.clear();blocks.length=group.length=0;flame=alpineGrid=null;return;
     }
     if(!group.length){
       if(!job&&range>=66)return;

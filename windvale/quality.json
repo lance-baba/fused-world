@@ -1,13 +1,13 @@
 {
-  "version": "0.1.64",
+  "version": "0.1.65",
   "standard": 1,
   "reference": {
-    "version": "0.1.63",
-    "sha256": "8bff80e3c582976dba76f138c6ef7bb31ee5141b6475bd8b68b16bb42059dc17",
+    "version": "0.1.64",
+    "sha256": "9bcfcae643ffe7b825699c84eda089118ef19397e08ed4414b8e6d99bf340534",
     "mae": 2,
     "rms": 8,
-    "source": "767b853dbeb1581a3117b71ad1c9bb2a58707adc260d732cc7720674f7da7b89",
-    "commit": "69460e27f6848848a5fb1761c46e0f2d3870d06d"
+    "source": "6cfc2a1d4a433cec38523e4e60a91ea1423ea5030ac9e82f067b11a6c845f5bd",
+    "commit": "fa38997f191061ef33147068132bdfb456439b68"
   },
   "budget": {
     "vaultCalls": 18,
@@ -347,24 +347,51 @@
     ]
   ],
   "release": {
-    "title": "小杏教我玩",
-    "entry": "learn=1",
+    "title": "松间跃影",
+    "entry": "snow=1",
     "cards": [
       {
-        "id": "school",
+        "id": "alpine",
         "files": [
-          "school.js",
-          "voyage.js",
+          "snow.js",
+          "valley.js",
+          "ranges.js"
+        ],
+        "source": "雪线松林",
+        "site": "雪线松林",
+        "contact": "岩顶承重与越坡",
+        "response": "树冠随风、让镜",
+        "cost": "分帧生成与回收",
+        "proof": "motion-checks.py · 双后端与实景"
+      },
+      {
+        "id": "motion",
+        "files": [
           "adventure.js",
+          "traveller.js",
+          "roam.js",
           "angling.js",
           "shell.html"
         ],
-        "source": "十章玩法与野外操作",
-        "site": "旅册与湖岸",
-        "contact": "试做、纠错、实操",
-        "response": "高亮、语音与进度",
-        "cost": "按需更新，不增加场景绘制",
-        "proof": "school-checks.py 触屏、重试和双端实操"
+        "source": "行旅与湖岸",
+        "site": "行旅与湖岸",
+        "contact": "跳跃、取物和持竿",
+        "response": "关节与道具联动",
+        "cost": "复用骨架",
+        "proof": "motion-checks.py · 双后端与实景"
+      },
+      {
+        "id": "arches",
+        "files": [
+          "race.js",
+          "sunken.js"
+        ],
+        "source": "晴岬与鱼影石窟",
+        "site": "晴岬与鱼影石窟",
+        "contact": "穿环和唤醒",
+        "response": "羽翼与潮纹",
+        "cost": "静态合批与整体旋转",
+        "proof": "motion-checks.py · 双后端与实景"
       }
     ],
     "views": [
@@ -604,14 +631,15 @@
       ]
     ],
     "economy": {
-      "learn": "小杏课堂",
-      "cast": "抛竿",
-      "bite": "等浮漂",
-      "pull": "放线",
-      "win": "第一条练习鱼",
-      "stone": "寻找石柱"
+      "fir": "山路林相",
+      "cliff": "岩壁攀爬",
+      "leap": "山间起跳",
+      "pick": "俯身采集",
+      "cast": "扬竿蓄力",
+      "wind": "逐风翼门",
+      "tide": "潮纹水门"
     },
     "reviewed": {},
-    "economyCheck": "school-checks.py"
+    "economyCheck": "motion-checks.py"
   }
 }

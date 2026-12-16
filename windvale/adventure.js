@@ -56,7 +56,7 @@ function place(p){
   boom=Infinity;focusLift=track=0;
   stopTrail();
   const z=p.z+(p===spawn?0:3.6);
-  Object.assign(s,{grace:0,tailwind:0,leaveRock:0,diving:false,depth:0,targetDepth:0,tilt:0,vault:null,crest:0,draft:null,edge:0,gradeWalk:0,bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,braced:false,swimming:false,glide:false,climb:false,motion:0});
+  Object.assign(s,{pickUntil:0,grace:0,tailwind:0,leaveRock:0,diving:false,depth:0,targetDepth:0,tilt:0,vault:null,crest:0,draft:null,edge:0,gradeWalk:0,bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,braced:false,swimming:false,glide:false,climb:false,motion:0});
   resident=null;flightZoom=0;yaw=0;pitch=.091;exhausted=false;legs=0;near=porch=-1;
 }
 function toCourt(){
@@ -155,8 +155,12 @@ function jump(){
       s.glide=!s.glide;
       if(s.glide)s.vy=clamp(s.vy*.33,-1.35,2);
     }
-  }else if(!s.climb){
-    s.vy=6.8;s.air=true;
+  }else{
+    if(s.climb||s.braced){
+      if(exhausted||s.energy<.08)return;
+      s.energy-=.08;s.climb=s.braced=false;s.crest=1;
+    }
+    s.pickUntil=0;s.vy=6.8;s.air=true;
   }
 }
 function move(dt){
@@ -261,6 +265,11 @@ function move(dt){
   // movement, stamina or collision rules.
   s.braced=s.climb||(!s.air&&push<=.04&&s.braced);
   if(s.climb)s.grade=up;
+  // Keep the rising arc even if the stick is still pressed into the cliff.
+  if(s.air&&!s.glide&&s.vy>0&&up>.93&&s.crest>0){
+    const reach=min(1,.71*s.vy/(speed*up));
+    vx*=reach;vz*=reach;
+  }
   if(s.climb){
     const factor=exhausted?0:min(1,2.6/(up*speed));
     vx*=factor;vz*=factor;
@@ -592,7 +601,7 @@ function hud(){
   el('bearing').style.transform='rotate('+(Math.atan2(a.x-s.x,s.z-a.z)-yaw)+'rad)';
   el('heading').hidden=cave||inn||hunt||lane&&!walkingTo?true:course?s.z<58.37:onPeak?save.bloom:!s.draft&&guide<0&&save.done&&aim===3&&!followLetter&&!walkingTo;
   label('runLabel',s.diving?'深潜':s.glide?'俯冲':'疾跑');
-  label('jumpLabel',s.vault?(s.vault.a.low?'撑越':'攀登'):obstacle()?'翻越':launchReady()?'乘风':s.glide?'收翼':s.air?'滑翔':s.climb?'攀爬':s.swimming?(s.leaveRock?'停下':s.diving?'上浮':'下潜'):'跳跃');
+  label('jumpLabel',s.vault?(s.vault.a.low?'撑越':'攀登'):obstacle()?'翻越':launchReady()?'乘风':s.glide?'收翼':s.air?'滑翔':s.climb||s.braced?'蹬跳':s.swimming?(s.leaveRock?'停下':s.diving?'上浮':'下潜'):'跳跃');
   resident=!s.air&&!s.swimming&&world.people.find(p=>hypot(s.x-p.x,s.z-p.z,s.y-p.y)<2.66);
   const echo=echoHere();
   el('rest').hidden=!inn||porch<0||!!visit||s.z<inn.z+2.58*inn.k;
@@ -644,7 +653,7 @@ function frame(dt){
     s.gradeWalk=clamp(ahead/.65,-.7,.7);
     s.edge=1-sstepGL(-2,-.57,ahead);
   }else s.gradeWalk=s.edge=0;
-  traveller.pose(s,dt);wing(s);view(dt);journeyDraw(dt);
+  trip?.grip?.(dt);traveller.pose(s,dt);wing(s);view(dt);journeyDraw(dt);
   if((s.depth>0&&s.depth<1)||wetLens){
     wetLens=1-sstepGL(0,.37,abs(s.depth-.61));
     el('crossing').style.opacity=wetLens*.96;

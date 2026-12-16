@@ -68,6 +68,9 @@ function pickPatch(a){
     }
   }
   if(!exchange({[a.kind]:n},extra))return;
+  picked=a;
+  s.pickUntil=s.time+.64;
+  s.pickSide=cos(s.face)*(a.x-s.x)+sin(s.face)*(a.z-s.z)<0?-1:1;
   if(hare)progress=closer(1,old)||progress;
   if(a.mesh)a.mesh.visible=false;
   sound.cue('stone');message((star?'★ ':'')+items[a.kind].name+' ×'+n+'　·　'+packLoad()+'/'+packLimit()+progress);
@@ -136,7 +139,33 @@ function buildField(){
   for(const [a,tag] of [[plot,'plot'],[scrollSite,'chart'],[ferry,'ferry'],[kitchen,'kitchen'],[walkFlags[0],0],[walkFlags[1],1]])
     outdoors.push({a,tag});
 }
-const visiblePatches=[];
+const visiblePatches=[],harvest={};
+let picked=null,held=null;
+// Reuse a single prop per type. The glove frame is local to the posed mesh.
+function gatherPose(){
+  if(held)held.visible=false;
+  const u=1-(s.pickUntil-s.time)/.64;
+  if(u>=1){picked=held=null;return}
+  const {kind,x,y,z}=picked;
+  if(!harvest[kind]){
+    const g=batch();
+    if(kind==='berry'){
+      g.orb(0,0,0,.105,.108,.1,0xfa3823);
+      g.orb(.036,.1,0,.084,.028,.048,0x9acd41);
+    }else if(kind==='wood')g.rod([-.29,0,0],[.29,0,0],.067,0xb26f42,.048);
+    else g.lathe(0,0,0,[[-.13,.062],[.068,.089],[.16,0]],5,0x59f2e7);
+    harvest[kind]=g.mesh(scene);
+  }
+  held=harvest[kind];
+  held.visible=traveller.mesh.visible;
+  const l=traveller.limbs.find(l=>l.side===s.pickSide),p=held.position;
+  const take=sstepGL(.05,.49,u),stow=sstepGL(.62,1,u);
+  p.set(0,-.34,0).applyMatrix4(l.elbow.matrixWorld);
+  p.set(mix(p.x,.18*s.pickSide,stow),mix(p.y,1.21,stow),mix(p.z,.24,stow));
+  p.applyQuaternion(traveller.mesh.quaternion).add(traveller.mesh.position);
+  p.set(mix(x,p.x,take),mix(y+.3,p.y,take)+.18*sin(PI*take)+.24*sin(PI*stow),mix(z,p.z,take));
+  held.rotation.set(0,-s.face,.52-u);held.scale.setScalar(1-.88*stow);
+}
 events.push({
   step(dt){
     lastBeat+=dt;
@@ -153,6 +182,7 @@ events.push({
     if(saveNow)bank();
   },
   draw(){
+    if(picked)gatherPose();
     for(const a of visiblePatches)a.mesh.visible=false;
     visiblePatches.length=0;
     for(const a of nearbyPatches()){

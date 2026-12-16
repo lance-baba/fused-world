@@ -45,14 +45,60 @@ function ancientCourt(){
       g.ring(a.x,a.y+1.92,a.z,.71,.08,0xffbf4b,5,24);
     }
   }
+  // Broken stone ribs, luminous nacre and branching coral. The outline
+  // is rooted in the ruin, leaving the swimming lane clear.
+  for(const [j,a] of seals.entries())for(const side of [-1,1]){
+    const x=a.x+side*1.64;
+    for(let i=0;i<6;i++){
+      const u=x+side*i*.115,z=a.z+.37*cos(i*2),y=a.y-1.12;
+      const v=[u,y+.27+.41*sin(i*.69),z];
+      const c=i%2?0xd87b55:0x7ab799;
+      g.rod([x,y-.78,z],v,.057,c,.023,5,4);
+      for(const dir of [-1,1]){
+        const bud=[u+.12*dir,v[1]+.18,z+.08*dir];
+        g.rod(v,bud,.032,c,.012,4,4);
+        g.orb(...bud,.03,.049,.03,0x49e6ac,5,4);
+      }
+    }
+    const p=(t,d,z)=>[a.x+side*cos(t)*d,a.y+sin(t)*d,a.z+z];
+    for(let k=0;k<12;k++){
+      const t=-1.36+k*.21;
+      g.face(p(t,1.42,0),p(t+.196,1.42,0),p(t+.196,1.61,.08),p(t,1.61,.08),0x578289,4);
+      g.face(p(t,1.42,0),p(t+.196,1.42,0),p(t+.196,1.42,-.33),p(t,1.42,-.33),0x395269,4);
+    }
+  }
   const lights=seals.map((a,i)=>{
     const h=batch(),c=[0xf8996b,0xffc046,0x34ffe4][i];
-    h.ring(a.x,a.y,a.z,1.24,.064,c,5,32);
-    for(let k=0;k<8;k++){
-      const u=k*TAU/8;
-      h.orb(a.x+1.4*cos(u),a.y+1.4*sin(u),a.z,.085,.085,.12,c,5);
+    const p=(t,d,z)=>[a.x+d*cos(t),a.y+d*sin(t),a.z+z];
+    for(let j=0;j<12;j++){
+      const f=j*TAU/12;
+      for(let k=0;k<5;k++){
+        const u=f+k*.097,v=u+.097;
+        const w=n=>1.16+.089*sin(n*PI/5);
+        h.face(p(u,1.14,0),p(v,1.14,0),p(v,w(k+1),.05),p(u,w(k),.05),j%3?0x33cec0:c,5);
+      }
+      const t=f+.24;
+      h.face(p(t-.115,1.28,.04),p(t,1.41,.12),p(t+.115,1.28,.04),p(t,1.23,.06),0x387d88,4);
+      h.orb(...p(t,1.326,.157),.043,.049,.056,c,5,5);
     }
-    return stone(h);
+    const start=h.count();
+    for(let k=0;k<16;k++){
+      const t=k*2.4,v=.018+.018*(k%3);
+      h.orb(...p(t,1+.08*cos(k),.2),v,v,v,k%4?0x64ffee:c,5,4);
+    }
+    const m=stone(h),position=m.geometry.attributes.position;
+    const offset=start*3,base=position.array.slice(offset);
+    position.liveStart=offset*4;
+    m.drift=t=>{
+      for(let i=0;i<base.length;i+=3){
+        const q=t*1.6+floor(i/60);
+        position.array[offset+i]=base[i]+.07*cos(q);
+        position.array[offset+i+1]=base[i+1]+.17*sin(q);
+        position.array[offset+i+2]=base[i+2]+.14*cos(q*1.4);
+      }
+      position.clearUpdateRanges();position.addUpdateRange(offset,base.length);position.needsUpdate=true;
+    };
+    return m;
   });
   const pools=springs.map(a=>{
     const h=batch();
@@ -62,7 +108,12 @@ function ancientCourt(){
       h.orb(a.x+.55*sin(u),a.y-.21,a.z+.55*cos(u),.15,.26,.15,0x86e0cf,5);
     }
     h.orb(a.x,a.y+.17,a.z,.29,.29,.29,0xfff5dc,5);
-    h.ring(a.x,a.y+.47,a.z,.99,.054,0x67ffee,5,24);
+    for(let j=0;j<9;j++){
+      const u=j*TAU/9;
+      const petal=(v,w,y)=>[a.x+w*cos(v),a.y+y,a.z+w*sin(v)];
+      h.face(petal(u,.21,0),petal(u-.33,.63,.23),petal(u,.95,.68),petal(u+.33,.63,.23),0x2d988d,4);
+      h.orb(...petal(u,.9,.67),.04,.088,.04,0x73ffec,5,5);
+    }
     return stone(h);
   });
   return {court:stone(g),lights,pools};
@@ -89,7 +140,7 @@ function salvage(local=false){
   let stage=0,air=65+purse.tank*25;
   const ready=()=>stage<3&&hypot(distanceTo(seals[stage]),seals[stage].y-s.y)<2.05;
   function end(note){stopTrip();showBook(recovery,note)}
-  return {id:recovery,timed:true,get stage(){return stage},seals,springs,get air(){return air},get pearls(){return pearls},
+  return {id:recovery,timed:true,draw(){lights[stage]?.drift(t)},get stage(){return stage},seals,springs,get air(){return air},get pearls(){return pearls},
     alt(){
       if(stage!==2||used===3)return;
       if(near()>=0)return ['汲气 +16 秒',()=>take(near(),true)];

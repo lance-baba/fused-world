@@ -37,11 +37,11 @@ def publish(q, md, phone, stats):
     head=body
     if r.get('economy'):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
-        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　新手课堂</small>
+        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　动作与环境</small>
         <nav><a href="{start}">进入群岛</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p>旅册里点「教我玩」。第一条练习鱼会等你，跟着金边试试。</p>
+        <p>沿山路走入松林，推杆登岩。看跳跃、采集、钓鱼与两种风格的门。</p>
         <section class="roam">{pictures}</section>
-        <p>实景取自桌面 Chromium 软件 WebGPU。同一存档跟着小杏练习。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
+        <p>实景取自桌面 Chromium 软件 WebGPU。实景含正常游玩与固定机位。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     else:
         import reports
         body=reports.gallery(q,md,phone,stats)

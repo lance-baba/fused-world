@@ -122,12 +122,18 @@ function angleFish(site,lure,bank,practice=false){
   // Keep the float outside the silhouette even on a portrait display.
   yaw-=.245;zoom=6.05;notice=0;boom=Infinity;
   pitch=max(pitch,.54);
-  s.fishing=true;
+  s.fishing=true;s.rodLift=0;s.pickUntil=0;
+  s.gripPoint=new V(.16,1.12,-.32);s.reelPoint=new V(-.18,-.033,.07);
   el('run').hidden=true;el('jump').hidden=false;
   if(!tackle){
     const g=batch(),bob=batch(),line=batch(),wake=batch();
     g.rod([.32,.93,0],[.48,2.23,-2.98],.044,0xd89f55,.015);
     g.rod([.31,.87,.13],[.34,1.11,-.4],.045,0x504334);
+    for(let i=0;i<14;i++){
+      const at=j=>[.245,1.018+.072*cos(j*TAU/14),-.235+.072*sin(j*TAU/14)];
+      g.rod(at(i),at(i+1),.014,gold,.014,4);
+    }
+    g.rod([.175,1.018,-.235],[.34,1.018,-.235],.042,0x553825);
     bob.lathe(0,0,0,[[-.14,0],[-.05,.107],[.14,.08],[.23,0]],8,0xff6633);
     bob.rod([0,.12,0],[0,.46,0],.036,0xffdf82);
     line.rod([0,0,0],[0,1,0],.01,0xffecc2);
@@ -162,7 +168,7 @@ function angleFish(site,lure,bank,practice=false){
     saved=true;tension=veteran?.33:.52;hold=0;rest=.24;
     message('蓝哨压住了线 · 先放线');sound.cue('splash');
   }
-  const tip=new V(),vec=new V(),up=new V(0,1,0),hand=new V(s.x+.34*cs+.34*sn,s.y+1.078,s.z+.34*sn-.34*cs);
+  const tip=new V(),vec=new V(),up=new V(0,1,0),hand=new V();
   let hold=0,pull=0,lean=0,dart=0,landed=false;
   const strip=el('bite');
   let deepLane=true,fruit=false,accurate=false,fast=false,outplay=0,starred=false;
@@ -317,8 +323,18 @@ function angleFish(site,lure,bank,practice=false){
         if(hold&&(hold+=dt)>.21&&rest<=0){shorten();if(hold)hold=.01}
       }
     },
+    grip(dt){
+      const winding=phase===4&&beat!==2,crank=winding?t*13:0;
+      const tilt=phase===1?.48+.75*power:phase===2?-.31+max(0,1-t*8)*(power+.62)+.29*sstepGL(.1,.62,t):
+        phase===4?.19+.52*tension+.095*sin(t*7)+.92*(1-sstepGL(.04,.43,t)):
+        phase===5?.55*(1-sstepGL(.16,.78,t)):.023*sin(s.time*2);
+      pull=mix(pull,tilt+(phase===4&&beat===2?.14:0),1-exp(-dt*19));
+      s.rodLift=pull;
+      s.gripPoint.set(.16+.064*pull,1.12+.31*pull,-.36+.19*pull);
+      s.reelPoint.set(-.177,-.06+.071*cos(crank),.105+.071*sin(crank)).applyAxisAngle(vec.set(1,0,0),pull);
+      hand.copy(s.gripPoint).applyAxisAngle(up,-heading);hand.x+=s.x;hand.y+=s.y;hand.z+=s.z;
+    },
     draw(dt){
-      const tilt=phase===1?.22+.49*power:phase===2?.71*power*max(0,1-t*6):phase===4?.24*tension+.065*sin(t*7):.023*sin(s.time*2);
       aim.visible=phase<=1;
       if(aim.visible){
         const d=bank?mix(bank.start,bank.end,spot()):6.3+7.3*spot();
@@ -326,7 +342,6 @@ function angleFish(site,lure,bank,practice=false){
         else aim.position.set(s.x+d*sn,.14,s.z-d*cs);
         aim.scale.setScalar(bank?.kind===2?.24:max(.35,radius()*(bank?bank.end-bank.start:7.3))+.034*sin(4*s.time));
       }
-      pull=mix(pull,tilt+(phase===4&&beat===2?.125:0),1-exp(-dt*15));
       rod.rotation.set(pull,-heading-(phase===4?lean*.23:0),0,'YXZ');
       rod.position.copy(hand).sub(vec.set(.34,1.078,-.34).applyQuaternion(rod.quaternion));
       tip.set(.48,2.23,-2.98).applyQuaternion(rod.quaternion).add(rod.position);

@@ -41,6 +41,45 @@ const racing=chapter('追风者','穿环 · 竞速',()=>{
   });
   note('计时赛首次完赛每条路线奖励 15 风币，重飞可追逐最佳残影。');
 });
+// Openwork feather vanes face the incoming wing. Both lanes keep their
+// original clear radius and share one geometry per colour.
+function windPortal(blue){
+  const g=batch(),r=blue?2.35:1;
+  const gilt=blue?0x72eedd:0xffbb43,pale=blue?0xbbfff8:0xffedaa;
+  const pt=(a,d,z=0)=>[r*d*cos(a),r*d*sin(a),r*z];
+  for(let i=0;i<48;i++){
+    const a=i*TAU/48,b=a+TAU/48;
+    if(i%12<10){
+      const k=i%12;
+      const w=.037+.043*sin(k*PI/10);
+      g.face(pt(a+.12,1),pt(b+.12,1),pt(b+.12,1+w),pt(a+.12,1+w),gilt,4);
+      g.face(pt(a+.12,1+w),pt(b+.12,1+w),pt(b+.12,1+w,.038),pt(a+.12,1+w,.038),0x946034,17);
+    }
+    if(i%3)g.face(pt(a,.962),pt(b,.962),pt(b,.973),pt(a,.973),pale,4);
+    if(i%12===0){
+      const v=pt(a,1.04,.1);
+      for(const side of [-1,1]){
+        const k=pt(a+side*.072,1.04);
+        g.face(pt(a,.9),k,v,null,pale,4);
+        g.face(v,k,pt(a,1.23),null,gilt,4);
+      }
+    }
+  }
+  for(const d of [-1,1]){
+    const w=(x,y,z)=>[d*x*r,y*r,z*r];
+    for(let j=0;j<5;j++){
+      const a=w(1.02,-.22+.085*j,.01),tip=w(1.17+.067*j,.041*j+.022*j*j,.03);
+      const spine=w(1.13+.028*j,-.15+.094*j,.08);
+      g.face(a,spine,tip,w(1.02,-.135+.085*j,0),j%2?pale:gilt,4);
+      g.face(a,w(1.1,-.18+.081*j,.02),spine,null,0x268881,17);
+    }
+    for(let j=0;j<3;j++){
+      const x=.71+j*.087,y=-.74+.095*j;
+      g.face(w(x,y,0),w(x+.043,y+.042,0),w(x+.05,y-.16,.02),w(x-.018,y-.29+j*.06,.05),j===1?gilt:pale,4);
+    }
+  }
+  return g.geometry();
+}
 function startCircuit(i,local=false,style=false){
   const c=circuits[i],best='best'+i,path=(style?'shadow':'trail')+i,ghost=purse[path];
   if(!local){arrive(c.x,c.z);s.y=c.y}
@@ -49,18 +88,8 @@ function startCircuit(i,local=false,style=false){
   let lift=local?1.55:0;
   s.air=s.glide=true;s.vy=-1.5;pitch=.185;
   if(!flags){
-    const g=batch();
-    g.ring(0,0,0,1,.026,0xffba38,0,36);
-    for(let j=0;j<12;j++){
-      const a=j*TAU/12;
-      g.rod([cos(a),sin(a),0],[.90*cos(a),.90*sin(a),0],.041,0xfff5bd,.002);
-    }
-    const geo=g.geometry();
+    const geo=windPortal(false),side=windPortal(true);
     flags=Array.from({length:8},()=>object(scene,geo));
-    const arc=batch();
-    arc.ring(0,0,0,2.35,.12,0x45ffe9,0,28);
-    for(const j of [-1,1])arc.rod([0,2.32*j,0],[0,1.71*j,0],.13,0xfff1c0,.01);
-    const side=arc.geometry();
     outers=flags.map(()=>object(scene,side));
     const h=batch();
     for(const k of [-1,1])h.face([0,0,-.9],[1.85*k,.14,.51],[.41*k,0,.26],[0,0,.61],0x69ffdf);
@@ -175,6 +204,10 @@ function startCircuit(i,local=false,style=false){
       sound.cue('stone');
     },
     draw(){
+      for(let n=k;n<gates.length;n++){
+        const wave=sin(2.21*t+n*1.74);
+        flags[n].rotation.z=.065*wave;outers[n].rotation.z=-.097*wave;
+      }
       const j=floor(t*10);
       if(result||!ghost[j+1]){shade.visible=false;return}
       shade.visible=true;

@@ -114,6 +114,7 @@ function joints(bytes,n){
 // Split faces share a tilted bedding plane, but chipped rims have independent
 // offsets. Sinking the foot prevents a gap against steep ground.
 function outcrop(g,x,y,z,w,h,d,angle,c,seed,lip,walk){
+  const alpine=walk instanceof Map;
   const a=cos(angle),b=sin(angle),tilt=(seed()-.5)*.37,lean=(seed()-.5)*.28;
   const n=w>.95?8:6,top=[],rim=[],base=[];
   for(let i=0;i<n;i++){
@@ -130,11 +131,16 @@ function outcrop(g,x,y,z,w,h,d,angle,c,seed,lip,walk){
       return [xx,yy,min(zz,wall+.082+.113*sstepGL(0,.71,zz-wall))];
     };
     const grade=u*tilt+.09*v;
-    base.push(at(1.08,-min(1.8,.4+.8/h)));
+    if(alpine){
+      const foot=at(1.28,0);
+      foot[1]=snowFloor(foot[0],foot[2])-.42;
+      base.push(foot);
+    }else base.push(at(1.08,-min(1.8,.4+.8/h)));
     rim.push(at(.95,.37+.34*seed()+grade));
     top.push(at(.54+.27*seed(),.86+grade+.09*seed()));
   }
-  if(walk)stoneCap([x+a*w*lean,y+h,z+b*w*lean,x,z],top,w);
+  const crown=[x+a*w*lean,y+h,z+b*w*lean];
+  if(walk&&!alpine)stoneCap([...crown,x,z],top,w);
   for(let i=0;i<n;i++){
     const k=(i+1)%n;
     const side=tint(c,.76+.23*seed()),bevel=tint(c,.89+.24*seed());
@@ -144,7 +150,15 @@ function outcrop(g,x,y,z,w,h,d,angle,c,seed,lip,walk){
       g.face(base[i],rim[i],rim[k],base[k],side,14);
       g.face(rim[i],top[i],top[k],rim[k],bevel,14);
     }
-    g.face(top[i],[x+a*w*lean,y+h,z+b*w*lean],top[k],null,tint(c,1.11),14);
+    g.face(top[i],crown,top[k],null,alpine&&y+h>36?0xc6d9e9:tint(c,1.11),14);
+    if(alpine){
+      // Match the two triangles of each rendered quad, including its diagonal.
+      for(const [lo,hi] of [[base,rim],[rim,top]]){
+        snowFacet(walk,lo[i],hi[i],hi[k]);
+        snowFacet(walk,lo[i],hi[k],lo[k]);
+      }
+      snowFacet(walk,top[i],crown,top[k]);
+    }
   }
 }
 
@@ -194,14 +208,29 @@ function stoneCap(p,ring,w){
       }
   }
 }
-function rockFloor(x,z,ground){
-  const faces=crags.get(stoneCell(x,z));
+function snowFacet(index,p,q,b){
+  const [x,y,z]=p,u=q[0]-x,v=q[2]-z,r=b[0]-x,t=b[2]-z,d=u*t-v*r;
+  if(abs(d)<.00001)return;
+  const f={x,y,z,u,v,r,t,d,h:q[1]-y,k:b[1]-y};
+  for(let j=floor(min(z,q[2],b[2])/8);j<=floor(max(z,q[2],b[2])/8);j++)
+    for(let i=floor(min(x,q[0],b[0])/8);i<=floor(max(x,q[0],b[0])/8);i++){
+      const key=i+64*j;
+      if(!index.has(key))index.set(key,[]);
+      index.get(key).push(f);
+    }
+}
+function rockFloor(x,z,ground,index=crags){
+  const faces=index.get(stoneCell(x,z));
   if(!faces)return ground;
   let height=ground;
   for(const f of faces){
     const a=((x-f.x)*f.t-(z-f.z)*f.r)/f.d,b=((z-f.z)*f.u-(x-f.x)*f.v)/f.d;
     const m=a+b;
     if(a<-.00001||b<-.00001||m>=1.76)continue;
+    if(index!==crags){
+      if(m<=1.00001)height=max(height,f.y+a*f.h+b*f.k);
+      continue;
+    }
     const cap=f.y+(a*f.h+b*f.k)/max(1,m);
     height=max(height,min(ground+5.5*(f.radius-hypot(x-f.c,z-f.l)),mix(cap,ground,max(0,(m-1)/.76))));
   }
