@@ -157,14 +157,14 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     const browse=deer.range?.[gardenSeason()];
     const dest=follow?dam:shelter?deer.cover:browse||home;
     const gap=hypot(dest.x-x,dest.z-z);
-    const returning=!dam&&distance>(deer.spring?5:8.1)&&gap>(deer.spring?.25:1.4);
+    const returning=(!dam||deer.spring&&!follow)&&distance>(deer.spring?5:8.1)&&gap>(deer.spring?.25:1.4);
     const watch=distance<(deer.spring?4.25:6.3)&&(!wild||calm<3.1+.32*deer.slot);
     const settled=wild&&!alarm&&!watch&&!follow&&!returning&&!shelter&&calm>2.9;
     // The doe stays up with her calf. The stag takes the other shift.
     const shift=floor(t/8)%2;
     const guard=settled&&!young&&deer.slot<2&&deer.slot===shift;
-    const resting=settled&&night&&!guard&&!deer.spring&&speed<.15;
-    const scan=guard||settled&&!night&&sin(t*.77+offset)>.86;
+    const resting=settled&&night&&!guard&&speed<.15;
+    const scan=deer.spring&&settled?!night&&floor(t/5)%2===+!!dam:guard||settled&&!night&&sin(t*.77+offset)>.86;
     const forage=settled&&!scan&&!night&&!young&&!deer.spring&&calm>5&&sin(.94*t+offset)<-.68;
     deer.activity=resting?'rest':scan?'sentry':forage?'browse':null;
     deer.mode=alarm?'flee':follow?'follow':watch?'watch':shelter?'shelter':returning?'return':'graze';
@@ -218,7 +218,7 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     look=mix(look,+!!scan,1-exp(-beat*3.4));
     deer.fold=fold;
     body.position.y=.933-.552*fold+bounce+.009*sin(t*2.4+offset);body.rotation.x=slope;
-    if(deer.spring&&deer.mode==='graze'&&gap<.47&&!scan){
+    if(deer.spring&&!night&&deer.mode==='graze'&&gap<.47&&!scan){
       face=steer(face,PI/2,dt*1.63);deer.mode='drink';
     }
     const eat=rub?.18:resting||scan?0:deer.mode==='drink'?.97+.03*cos(t*5):deer.mode==='graze'?sstepGL(-.6,.16,sin(.88*t+offset)):0;
@@ -257,7 +257,8 @@ function herd(scene,trees){
     [-58,-37,.87,-.54,false],[54,-27.8,1.08,1.75,true],[-4,-94,.94,-2.4,false],[-2.43,48.37,.57,2.38,false]]
     .map(([x,z,h,a,stag],i)=>makeDeer(scene,x,z,h,a,stag,4391+i*517));
   const doe=makeDeer(scene,-42.89,-67.8,.81,PI/2,false,7317);
-  doe.spring=true;deer.push(doe);
+  const calf=makeDeer(scene,-42.8,-69.12,.56,PI/2,false,7341);
+  calf.dam=doe;calf.spring=doe.spring=true;deer.push(doe,calf);
   deer[5].dam=deer[1];
   deer.forEach((d,i)=>d.slot=i);
   for(const d of deer){
@@ -345,21 +346,26 @@ function warren(scene,x,z,coverX,coverZ,coats,kind=0){
       const chase=!kind&&!den&&!flee&&quiet>4.5&&quiet<10.4;
       const runner=round%coats.length,lead=i===runner;
       const play=chase&&(lead||i===(runner+1)%coats.length);
-      const goal=den||kind&&flee?a.cover:play&&!lead?rabbits[runner]:a.home;
+      // Approach only a real fallen berry. No inventory or harvest writes.
+      const fruit=kind===1&&!flee&&!den&&world.traces.near.find(b=>b.root.fruit&&t-b.root.fruit.t>.7&&hypot(b.x-x,b.z-z)<5)?.root.fruit;
+      const food=fruit&&i===0;
+      const goal=food?fruit:den||kind&&flee?a.cover:play&&!lead?rabbits[runner]:a.home;
       const gap=hypot(a.x-goal.x,a.z-goal.z);
       const restNow=night&&hop<=0&&gap<.85&&!flee&&rain<=.42;
-      const stamp=(warning>0&&i===0||kind&&sin(t*(kind===1?2.4:1.25)+3*i)>.56&&hop<=0)&&!den&&!flee;
-      a.activity=shadow>0?'hide':stamp?kind===1?'feed':kind?'sentinel':'warn':restNow?'rest':play?lead?'lead':'chase':null;
+      const feeding=food&&gap<.52&&hop<=0;
+      const stamp=fruit?!food&&hop<=0:(warning>0&&i===0||kind&&sin(t*(kind===1?2.4:1.25)+3*i)>.56&&hop<=0)&&!den&&!flee;
+      a.activity=fruit?food?feeding?'nibble':'seek':'guard':shadow>0?'hide':stamp?kind===1?'feed':kind?'sentinel':'warn':restNow?'rest':play?lead?'lead':'chase':null;
       next-=dt;
       if(a.penned){hop=0;next=.58}
       if(play&&hop<=0)next=min(next,.09);
       if(stamp)next=.32;
-      if(shadow>0&&gap>.57)next=min(next,.09);
+      if((den||food)&&gap>.52)next=min(next,.08);
+      if(feeding){next=.25;a.face=steer(a.face,bearing(a,fruit),dt*6)}
       if(hop<=0&&(next<=0||flee)){
-        const seek=gap>(den?.57:play?(lead?2.38:1.04):1.22);
+        const seek=gap>(food?.52:den?.57:play?(lead?2.38:1.04):1.22);
         const az=kind&&flee&&gap>1?bearing(a,a.cover):flee?bearing(p,a):play&&lead?bearing(a,a.home)+1.51-.53*(gap-1.45):
           seek?bearing(a,goal):t*1.86+i*2.4;
-        const dist=kind&&flee?.76:flee?1.11:play?.86:seek?.78:.39;
+        const dist=food?min(.65,gap-.32):kind&&flee?.76:flee?1.11:play?.86:seek?.78:.39;
         if(flee||seek||!den&&(!play||lead))for(const offset of [0,.61,-.61,1.23,-1.23,1.95,-1.95]){
           const angle=az+offset,bx=a.x+dist*sin(angle),bz=a.z-dist*cos(angle);
           if(!free(bx,bz)||play&&hypot(bx-p.x,bz-p.z)<2.52)continue;
@@ -379,7 +385,7 @@ function warren(scene,x,z,coverX,coverZ,coats,kind=0){
       }
       a.mode=hop>0?(flee?'flee':'hop'):den?'shelter':d<3.24?'watch':'graze';
       const lift=a.lift/.34,phase=t*2.1+i*2.42;
-      const nibble=a.mode==='graze'?sstepGL(.12,.74,sin(phase*.63)):0;
+      const nibble=feeding?.65+.23*sin(9*t):a.mode==='graze'?sstepGL(.12,.74,sin(phase*.63)):0;
       const rest=restNow?.083:a.mode==='shelter'?.075:stamp?-.086:0;
       const tilt=hop>0?.36*sin(TAU*(1-hop/span)):0;
       const y=bed(a.x,a.z);
@@ -387,11 +393,11 @@ function warren(scene,x,z,coverX,coverZ,coats,kind=0){
       body.position.set(a.x-x,a.y-ground,a.z-z);
       body.rotation.set(tilt-.19*nibble+(stamp?kind===1?.92:.67:0),-a.face,0,'YXZ');
       head.rotation.set(.083*cos(phase)-.91*nibble+.044*sin(23*t)*nibble,
-        a.mode==='watch'?clamp(steer(a.face,bearing(a,p),PI)-a.face,-.89,.89)*-1:.23*sin(phase*.7),.08*sin(phase));
+        a.activity==='guard'?.6*sin(phase):a.mode==='watch'?clamp(steer(a.face,bearing(a,p),PI)-a.face,-.89,.89)*-1:.23*sin(phase*.7),.08*sin(phase));
       for(const {s,ear,leg,paw} of limbs){
         ear.rotation.x=(restNow?1.23:stamp?-.19:.22)+.12*cos(phase+s)+.87*lift+.57*rain;
         ear.rotation.z=-s*(.26+.31*max(0,cos(phase*2+s))**10);
-        leg.rotation.x=-.79*lift+(stamp?.58*max(0,sin(t*26)):0); paw.rotation.x=stamp&&kind===1?1.32+.14*sin(16*t):.87*lift+.32*nibble;
+        leg.rotation.x=-.79*lift+(stamp?.58*max(0,sin(t*26)):0); paw.rotation.x=stamp&&kind===1&&!fruit?1.32+.14*sin(16*t):.87*lift+.32*nibble;
       }
     };
     return a;

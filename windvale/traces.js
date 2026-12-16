@@ -141,8 +141,14 @@ function groundTraces(scene,roots,snow,blooms){
         const f=fruit?clamp((t-fruit.t)*1.6,0,1):0;
         const [X,H,Z]=pt(.76,0),Y=mix(H-.12,(fruit?.y??y)+.16,f*f)+.12*sin(PI*f);
         const U=mix(X,x+u,f),W=mix(Z,z+v,f);
-        for(let i=0;i<5;i++)leaf(U,Y,W,i*.63,.139*size,.13*size,i%2?0xd02618:0xff4e25);
-        leaf(U+.04,Y+.118,W,a,.084,.037,0x90c335);
+        const berry=(i,h)=>[U+.142*size*cos(i*PI/3),Y+h*size,W+.142*size*sin(i*PI/3)];
+        for(let i=0;i<6;i++){
+          const l=berry(i,-.05),r=berry(i+1,-.05),m=berry(i,.061),n=berry(i+1,.061);
+          quad(l,r,n,m,i<3?0xdc281c:0xee3923);
+          quad(m,n,[U,Y+.132*size,W],m,i===1?0xff9670:0xff5332);
+          quad(r,l,[U,Y-.136*size,W],r,0xb72314);
+        }
+        leaf(U+.04*size,Y+.137*size,W,a,.096*size,.037*size,0x90c335);
       }
       if(age>9||age<1.6){
         const f=age>9?0:age;

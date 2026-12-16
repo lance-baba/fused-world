@@ -1,13 +1,13 @@
 {
-  "version": "0.1.79",
+  "version": "0.1.80",
   "standard": 1,
   "reference": {
-    "version": "0.1.78",
-    "sha256": "124d00f19af85c2fbc60c207be04d9568521217d4fa216298ab23408e9960311",
+    "version": "0.1.79",
+    "sha256": "d3f27726f3f2d227c90f307fdd099b7480e6f1a181a20f57f74d12c57024fbee",
     "mae": 2,
     "rms": 8,
-    "source": "8988e276ff52230f2558953ac0e60523bb8b9aed920a94d907dc37be04a83565",
-    "commit": "e41a68496807cd4734807969cb98d7d76c87cebe"
+    "source": "9e5e392c0ec61b8b8094cb1f04dd8602a360875e4c42fa7fd50f301f5af7d793",
+    "commit": "bd76ade39223d7057b6fc97b7277b7b9ce1e0214"
   },
   "budget": {
     "vaultCalls": 18,
@@ -353,38 +353,33 @@
     ]
   ],
   "release": {
-    "title": "万物有灵",
-    "entry": "nature=1",
+    "title": "林泉潮声",
+    "entry": "wild=1",
     "cards": [
       {
-        "id": "orchard",
+        "id": "forage",
         "files": [
-          "traces.js",
-          "roam.js"
+          "wildlife.js",
+          "traces.js"
         ],
-        "source": "启程坡",
-        "site": "启程坡",
-        "contact": "树枝和花丛",
-        "response": "惊鸟、摇树和捡果",
+        "source": "赤陶岭与山泉",
+        "site": "赤陶岭与山泉",
+        "contact": "落果、雨和暮色",
+        "response": "觅食、放哨与饮水",
         "cost": "沿用现有批次",
-        "proof": "orchard-checks.py 双后端"
+        "proof": "forage-checks.py 双后端"
       },
       {
-        "id": "fish",
+        "id": "dive",
         "files": [
-          "angling.js",
-          "birds.js",
-          "pack.js",
-          "hearth.js",
-          "partners.js",
-          "search.js"
+          "birds.js"
         ],
-        "source": "海岸和溪流",
-        "site": "海岸和溪流",
-        "contact": "跃鱼钓点",
-        "response": "图鉴、料理和伙伴",
+        "source": "东西海岸",
+        "site": "东西海岸",
+        "contact": "跃鱼",
+        "response": "海鸥俯冲",
         "cost": "沿用现有批次",
-        "proof": "orchard-checks.py 双后端"
+        "proof": "forage-checks.py 双后端"
       }
     ],
     "views": [
@@ -624,26 +619,20 @@
       ]
     ],
     "economy": {
-      "flower": "蜂蝶访花",
-      "seed": "飞絮",
-      "branch": "惊鸟落果",
-      "brook": "溪流虹鳟",
-      "sea": "海岸飞鱼",
-      "book": "十二种鱼谱"
+      "feast": "树下拾果",
+      "rain": "雨中归巢",
+      "spring": "母子饮泉",
+      "rest": "薄暮小憩",
+      "dive": "逐浪追鱼"
     },
     "reviewed": {
-      "traces.js": "23115b2eb5739e9a4a17c1d87481e8814b844efa4c5d97a3b48d2bf55784e619",
-      "roam.js": "66e877ac758b76c65e18d07701dc317d3febae4833eec945f8ff1be93ff4db46",
-      "angling.js": "3353a839fad1003df8f6865b856c873ee51bece44c58d04857dd274ef4e5cfdc",
-      "birds.js": "bdd52cfb918a6b17b5baef6142678ebacbb4e2cbd1303fe91aae1315968b416c",
-      "pack.js": "40953a7138fabff171781de494a62ebd782475fa8a966533b2241c01ae867eef",
-      "hearth.js": "d648dbc6c4400c8ff54bdbccd015a6c53cc308efbefa91442a14431153cbdb86",
-      "partners.js": "1d2c2ccda0581389a9d2fe0dd7093fd378822060464bce4b7906b5f863e65b6b",
-      "search.js": "328f4157a916faea3c9c9a7dda98009671b1266a70067c369bec4ef3742fed84",
-      "build.py": "9cd16adbe6b1e73b28521ca06f04a179e9ebf52d0ce1e9b362149f2358ba3864",
+      "wildlife.js": "d56243cad021317fde94e60d56b5a8fd7895b89d30f8c8a6a119cd9cdc5cc808",
+      "traces.js": "694af05af3e0a9a97f9ec7ec1dbf08d18ebce1fb668f9e90504028f0f26c0e3c",
+      "birds.js": "e322eee0ffcdbbb85c871641cb31e6fc3dbf28d761a254265ec45dcaa41d7347",
+      "build.py": "437d385277c4ae541f5864ff935a400ee807d0eb44ee4701dcde28abe1e6a70a",
       "ui_checks.py": "46194a1b89c4c1b4c27cda35b8dcaac83235b91f9563263e65de139f290cfa1c"
     },
-    "economyCheck": "orchard-checks.py",
+    "economyCheck": "forage-checks.py",
     "strideClip": false
   }
 }

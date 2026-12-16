@@ -115,7 +115,7 @@ def plan():
         changed={k for k in files if a[k]!=b[k]}
         # Only the packaging, presentation and runner changed in the migration.
         tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
-        tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','ecology-checks.py','hands-checks.py','street-checks.py','nature-checks.py','tackle-checks.py','vista-checks.py','chord-checks.py','bloom-checks.py','habitat-checks.py','orchard-checks.py','ui_checks.py','reports.py'})
+        tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','ecology-checks.py','hands-checks.py','street-checks.py','nature-checks.py','tackle-checks.py','vista-checks.py','chord-checks.py','bloom-checks.py','habitat-checks.py','orchard-checks.py','forage-checks.py','ui_checks.py','reports.py'})
         unknown=dirty-set(history)-{'windvale/'+k for k in files|tools}
         if unknown:raise ValueError('shared or unknown '+str(sorted(unknown)))
         for path in ('windvale/r170.min','src/sound.js','windvale/bank.json'):
@@ -125,7 +125,7 @@ def plan():
             part=re.sub(r'^def archive\(files\):\n(?:[ \t][^\n]*\n)+','',part,flags=re.M)
             # The reviewed compression-only change is decoded byte for byte
             # in pack_words. Everything outside the dictionary stays pinned.
-            if economyCheck in ('street-checks.py','tackle-checks.py') and sha(here/'build.py')==q['release']['reviewed'].get('build.py'):
+            if economyCheck in ('street-checks.py','tackle-checks.py','forage-checks.py') and sha(here/'build.py')==q['release']['reviewed'].get('build.py'):
                 part=re.sub(r'^def pack_words\(text,[^\n]+\n(?:[ \t][^\n]*\n)+','',part,flags=re.M)
             if economyCheck=='orchard-checks.py' and sha(here/'build.py')==q['release']['reviewed'].get('build.py'):
                 part=part.replace("'--minify-syntax',","")
@@ -221,6 +221,12 @@ def plan():
             extras=dirty-{'windvale/'+k for k in changed|{'verify.py','pages.py','quality.json','README.md','HISTORY.md','build.py','ui_checks.py','STANDARD.md',economyCheck}}
             if not extras and changed==allowed and all(sha(here/k)==reviewed.get(k) for k in changed|{'build.py','ui_checks.py'}):
                 scope='orchard'
+        if economyCheck=='forage-checks.py':
+            scope='full'
+            allowed={'birds.js','wildlife.js','traces.js'}
+            extras=dirty-{'windvale/'+k for k in changed|{'verify.py','pages.py','quality.json','README.md','HISTORY.md','build.py','ui_checks.py','STANDARD.md',economyCheck}}
+            if not extras and changed==allowed and all(sha(here/k)==reviewed.get(k) for k in changed|{'build.py','ui_checks.py'}):
+                scope='forage'
         if oldPacks or not (views or coast or economy) or '--full' in sys.argv:scope='full'
         return scope,sorted(changed),oldPacks
     except (OSError,KeyError,IndexError,ValueError,subprocess.CalledProcessError,lzma.LZMAError,zipfile.BadZipFile) as e:

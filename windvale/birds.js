@@ -152,7 +152,7 @@ function seabirds(scene){
     body.scale.setScalar(swift?.46:kite?1.27:i>=7?1.42:1);
     birds.push({body,wings,i,j,k,side,swift,kite,title:swift?'家燕':kite?'赤鸢':'海鸥',size:body.scale.x,avoid:0,x:0,y:0,z:0});
   }
-  const {mesh,skin}=finish(112);
+  const {mesh,skin}=finish(157);
   mesh.position.set(0,0,-17);
   let last=-1;
   function update(p,t,dt,rain){
@@ -164,17 +164,28 @@ function seabirds(scene){
       const phase=swift?.85*t:kite?.22*t:low?.326*t+.83:.114*t+3.5;
       const theta=phase-k*(low?.147:.086)+.012*sin(t+i);
       const r=swift?9+k:kite?12+side*3:(low?13.4:51)+side*k*(low?1.75-1.09*rain:3.2-1.45*rain);
-      const x=(kite?53:1)+sin(theta)*r,z=(kite?-26:low?-18:-29)+cos(theta)*r*.79;
+      let x=(kite?53:1)+sin(theta)*r,z=(kite?-26:low?-18:-29)+cos(theta)*r*.79;
       const north=low?0:sstepGL(-21,-66,z);
-      const h=swift?.56+2.8*(1+sin(theta*2+i))*(1-.62*rain):kite?34+6*sin(theta)-4*rain:(low?5.2:32+13*north)+k*.36+(low?1.65:3.2)*sin(theta*2+i*.11)-(low?1.48:5)*rain;
+      let h=swift?.56+2.8*(1+sin(theta*2+i))*(1-.62*rain):kite?34+6*sin(theta)-4*rain:(low?5.2:32+13*north)+k*.36+(low?1.65:3.2)*sin(theta*2+i*.11)-(low?1.48:5)*rain;
 
+      // One gull patrols each shoal. Only break the glide for a visible breach.
+      let face=Math.atan2(cos(theta),.79*sin(theta));
+      if(i===10||i===11){
+        const fish=a.pool??=world.leaps.find(f=>f.zone===2&&f.u*side>0);
+        const turn=(t-1.27-fish.delay)*PI/3;
+        const dive=!fish.hidden&&rain<.6&&uniforms.evening.value<.62;
+        a.dip=mix(a.dip||0,dive?1:0,1-exp(-min(.12,elapsed)*(dive?3:1.7)));
+        x=fish.u+5.9*sin(turn);z=fish.v+side*(5.9*cos(turn)-5.3);
+        h=6+1.4*sin(turn)-4.77*a.dip;
+        face=PI/2-side*turn;
+      }
       const gap=hypot(x-p.x,z-p.z,h-p.y);
       a.avoid+=((1-sstepGL(1.3,7.9,gap))-a.avoid)*(1-exp(-elapsed*4.15));
-      a.x=x+side*1.64*a.avoid;a.y=max(h,bed(a.x,z)+(swift?1:5))+3.35*a.avoid;a.z=z;
-      a.face=Math.atan2(cos(theta),.79*sin(theta));
-      a.mode=a.avoid>.15?'veer':swift&&h<1.3?'skim':kite?'circle':rain>.46?'group':'soar';
+      a.x=x+side*1.64*a.avoid;a.y=max(h,bed(a.x,z)+(i===10||i===11||swift?1:5))+3.35*a.avoid;a.z=z;
+      a.face=face;
+      a.mode=a.avoid>.15?'veer':a.dip>.53?'dive':swift&&h<1.3?'skim':kite?'circle':rain>.46?'group':'soar';
       body.position.set(a.x,a.y,z+17);
-      body.rotation.set(.09*cos(theta*2)+.177*a.avoid,-a.face,.215+.127*cos(theta*2)-side*.58*a.avoid,'YXZ');
+      body.rotation.set(.09*cos(theta*2)+.177*a.avoid-(a.dip||0)*.24,-a.face,(i===10?-.215:.215)+.127*cos(theta*2)-side*.58*a.avoid,'YXZ');
       const beat=t*(swift?24:6.72+j*.049)-j*.84;
       const flap=clamp((kite?-.78:swift?.77:.17)+.95*sin(phase*3.1-i*.6)+rain*.48+a.avoid,0,1);
       for(const {arm,hand,s} of wings){
@@ -195,7 +206,7 @@ function breaches(scene){
     [2,137,0],[2,-138,7,.35],[2,136,-1.7,.37],[2,-139,5.2,.83]]){
     const river=!kind,sea=kind===2,ink=[0x40796a,0xdd4221,0x16689d][kind];
     const species=[10,3,11][kind];
-    const a={fish:species,zone:river?3:sea?2:0,u:x,v:z,title:catches[species][1],size:river?.7:1,hidden:true,face:river?0:PI/2};
+    const a={delay,fish:species,zone:river?3:sea?2:0,u:x,v:z,title:catches[species][1],size:river?.7:1,hidden:true,face:river?0:PI/2};
     fish.push(a);
     const level=river?channelBed(z)+.25:0;
     let rig,body,tail,splash,quiet=-1;

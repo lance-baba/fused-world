@@ -284,12 +284,12 @@ def release_gzip(raw):
 def pack_words(text,wide=False,source_order=False):
     # Deflate's 32 KiB history cannot span the engine, shaders and game.
     web=source_order and '\0' not in text
-    token=re.compile(r'[a-zA-Z_$]{3,}|[一-鿿，。、·？！]' if web else r'[a-zA-Z_$][\w$]{2,}',re.ASCII)
+    token=re.compile(r'[a-zA-Z_$]{3,}\(?|[一-鿿，。、·？！]' if web else r'[a-zA-Z_$][\w$]{2,}',re.ASCII)
     tags=[i for i in range(1,32) if i not in (9,10)] if wide else list(range(14,32))
     width=128 if source_order else 96 if wide else 64
     counts=Counter(token.findall(text))
     if web:
-        for w in counts:counts[w]*=len(w.encode())**.5
+        for w in counts:counts[w]*=len(w.encode())
     words=[w for w,n in counts.most_common(len(tags)*width)]
     if source_order:words.sort()
     table={w:chr(tags[i//width])+chr((0 if source_order else 32)+i%width) for i,w in enumerate(words)}
