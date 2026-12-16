@@ -116,14 +116,16 @@ function seabirds(scene){
   const birds=[];
   for(let i=0;i<14;i++){
     const j=i%7,k=Math.ceil(j/2),side=j%2?1:-1;
-    const white=0xfff8dc,slate=0x384057,grey=0xc2d5db;
+    const swift=i>=4&&i<7,kite=i>=12;
+    const white=swift?0x243654:kite?0xa45628:0xfff8dc,slate=0x303041,grey=swift?white:kite?0x693b24:0xc2d5db;
     const body=part(root,0,0,0,b=>{
       b.orb(0,0,0,.109,.114,.315,white,3,8);
+      if(swift)b.orb(0,-.043,-.065,.1,.086,.191,ivory,3,7);
       b.orb(0,.041,-.242,.095,.094,.118,white,3,8);
-      b.rod([0,.036,-.322],[0,.021,-.492],.034,0xff9d26,.003,6,3);
+      b.rod([0,.036,-.322],[0,.021,swift?-.383:-.492],.034,0xff9d26,.003,6,3);
       for(const s of [-1,1]){
         b.orb(.082*s,.057,-.295,.013,.013,.014,0x242639,3,5);
-        b.face([0,.034,.067],[s*.093,.01,.18],[s*.164,.046,.508],[0,.027,.393],white,3);
+        b.face([0,.034,.067],[s*.093,.01,.18],[s*.164,.046,swift?.82:kite?.61:.508],[0,.027,swift?.28:.393],white,3);
       }
     });
     const wings=[-1,1].map(s=>{
@@ -133,7 +135,7 @@ function seabirds(scene){
         for(let n=0;n<6;n++){
           const a=.089*n;
           b.face(p(a,.038+a*.084,.008),p(a+.103,.05+a*.08,-.018),p(a+.134,.029+a*.069,.227-a*.18),
-            p(a+.026,.02+a*.084,.241-a*.18),n%2?white:0xe8ece1,3);
+            p(a+.026,.02+a*.084,.241-a*.18),n%2?white:swift||kite?grey:0xe8ece1,3);
         }
       });
       const hand=part(arm,s*.515,.081,-.064,b=>{
@@ -147,8 +149,8 @@ function seabirds(scene){
       });
       return {arm,hand,s};
     });
-    if(i>=7)body.scale.setScalar(1.42);
-    birds.push({body,wings,i,j,k,side,title:'海鸥',size:1,avoid:0,x:0,y:0,z:0});
+    body.scale.setScalar(swift?.46:kite?1.27:i>=7?1.42:1);
+    birds.push({body,wings,i,j,k,side,swift,kite,title:swift?'家燕':kite?'赤鸢':'海鸥',size:body.scale.x,avoid:0,x:0,y:0,z:0});
   }
   const {mesh,skin}=finish(112);
   mesh.position.set(0,0,-17);
@@ -158,23 +160,23 @@ function seabirds(scene){
     if(high&&last>=0&&t-last<.057)return;
     const elapsed=last<0?dt:t-last;last=t;
     for(const a of birds){
-      const {i,j,k,side,body,wings}=a,low=i<7;
-      const phase=low?.326*t+.83:.114*t+3.5;
+      const {i,j,k,side,body,wings,swift,kite}=a,low=i<7;
+      const phase=swift?.85*t:kite?.22*t:low?.326*t+.83:.114*t+3.5;
       const theta=phase-k*(low?.147:.086)+.012*sin(t+i);
-      const r=(low?13.4:51)+side*k*(low?1.75-1.09*rain:3.2-1.45*rain);
-      const x=1+sin(theta)*r,z=(low?-18:-29)+cos(theta)*r*.79;
+      const r=swift?9+k:kite?12+side*3:(low?13.4:51)+side*k*(low?1.75-1.09*rain:3.2-1.45*rain);
+      const x=(kite?53:1)+sin(theta)*r,z=(kite?-26:low?-18:-29)+cos(theta)*r*.79;
       const north=low?0:sstepGL(-21,-66,z);
-      const h=(low?5.2:32+13*north)+k*.36+(low?1.65:3.2)*sin(theta*2+i*.11)-(low?1.48:5)*rain;
+      const h=swift?.56+2.8*(1+sin(theta*2+i))*(1-.62*rain):kite?34+6*sin(theta)-4*rain:(low?5.2:32+13*north)+k*.36+(low?1.65:3.2)*sin(theta*2+i*.11)-(low?1.48:5)*rain;
 
       const gap=hypot(x-p.x,z-p.z,h-p.y);
       a.avoid+=((1-sstepGL(1.3,7.9,gap))-a.avoid)*(1-exp(-elapsed*4.15));
-      a.x=x+side*1.64*a.avoid;a.y=max(h,bed(a.x,z)+5)+3.35*a.avoid;a.z=z;
+      a.x=x+side*1.64*a.avoid;a.y=max(h,bed(a.x,z)+(swift?1:5))+3.35*a.avoid;a.z=z;
       a.face=Math.atan2(cos(theta),.79*sin(theta));
-      a.mode=a.avoid>.15?'veer':rain>.46?'group':'soar';
+      a.mode=a.avoid>.15?'veer':swift&&h<1.3?'skim':kite?'circle':rain>.46?'group':'soar';
       body.position.set(a.x,a.y,z+17);
       body.rotation.set(.09*cos(theta*2)+.177*a.avoid,-a.face,.215+.127*cos(theta*2)-side*.58*a.avoid,'YXZ');
-      const beat=t*(6.72+j*.049)-j*.84;
-      const flap=clamp(.17+.95*sin(phase*3.1-i*.6)+rain*.48+a.avoid,0,1);
+      const beat=t*(swift?24:6.72+j*.049)-j*.84;
+      const flap=clamp((kite?-.78:swift?.77:.17)+.95*sin(phase*3.1-i*.6)+rain*.48+a.avoid,0,1);
       for(const {arm,hand,s} of wings){
         arm.rotation.z=s*(.059+flap*.65*sin(beat));
         hand.rotation.z=s*(.031+flap*.52*sin(beat-.97));
@@ -183,4 +185,74 @@ function seabirds(scene){
     skin();
   }
   return {birds,mesh,update};
+}
+
+// A short upstream leap, a rolling breach and a longer open-water glide.
+// Keep each pool asleep until the player can actually see the surface.
+function breaches(scene){
+  const fish=[];
+  for(const [kind,x,z,delay=0] of [[0,-12,-69],[0,-12,-60,.6],[1,4,-25],[1,1,-8,1.42],
+    [2,137,0],[2,-138,7,.35],[2,136,-1.7,.37],[2,-139,5.2,.83]]){
+    const river=!kind,sea=kind===2,ink=[0x40796a,0xdd4221,0x16689d][kind];
+    const a={title:['虹鳟','胭脂鲤','飞鱼'][kind],size:river?.7:1,hidden:true,face:river?0:PI/2};
+    fish.push(a);
+    const level=river?channelBed(z)+.25:0;
+    let rig,body,tail,splash,quiet=-1;
+    a.step=(p,t,rain)=>{
+      a.hidden=true;
+      const gap=hypot(x-p.x,z-p.z,level-p.y);
+      const clock=t+(sea?0:1)-delay,period=sea?6:4,cycle=floor(clock/period);
+      const span=sea?1.84:river?.83:1.07;
+      const u=(clock-cycle*period)/span;
+      // Finish any jump already in flight, then stay down for a full pass.
+      if(quiet!==cycle&&gap<3&&(p.running||p.swimming&&p.motion>.4))quiet=cycle+1;
+      if(u>1.44||quiet===cycle||gap>27||p.depth>.25){
+        if(rig)rig.mesh.visible=false;
+        return;
+      }
+      if(!rig){
+        const {root,part,finish}=animalRig(scene);
+        body=part(root,0,0,0,b=>{
+          const h=kind===1?.18:.106;
+          b.orb(0,0,0,.11,h,.406,ink,3,12);
+          b.orb(0,-h*.45,-.03,.101,h*.61,.335,ivory,3,10);
+          b.face([0,0,-.14],[0,h+.094,.05],[0,h,.21],[0,0,.24],ink,3);
+          for(const k of [-1,1]){
+            b.orb(.066*k,.021,-.296,.03,.03,.03,gold,3);
+            b.orb(.08*k,.023,-.3,.022,.023,.022,0x142034,3);
+            b.orb(.097*k,.031,-.31,.006,.007,.007,ivory,4,4);
+            for(let j=0;j<9;j++)b.orb(.093*k,h*(.35+.13*sin(j*2)),.043*j-.17,.009,.011,.011,river?0x342e34:ivory,3,4);
+            b.orb(.1*k,0,0,.014,.024,.224,river?0xea7884:gold,3);
+            b.face([.09*k,0,-.16],[(sea?.56:.19)*k,0,.26],[(sea?.52:.17)*k,-.04,.37],[.09*k,0,.03],sea?0x83e8ea:ink,3);
+          }
+        });
+        body.scale.setScalar(a.size);
+        tail=part(body,0,0,.29,b=>{
+          for(const k of [-1,1])b.face([0,.052*k,0],[0,.17*k,.28],[0,0,.18],[0,0,0],ink,3);
+        });
+        splash=part(root,0,0,0,b=>{
+          for(let j=0;j<12;j++)b.orb(.38*cos(j*2.4),.29*sin(j)**2,.38*sin(j*2.4),.037,.072,.037,ivory,4,4);
+        });
+        rig=finish(9);rig.mesh.position.set(x,level,z);
+      }
+      const f=min(1.22,u),d=(f-.5)*(sea?8:river?2.3:3.5);
+      const h=(sea?.87:river?.79:1.24)+rain*.12+.12*sin(cycle*2.4+z);
+      const offset=.47*sin(cycle*4.1+x);
+      a.x=river?streamPoint(0,z-d,offset):x+d;
+      a.z=river?z-d:z+offset;
+      a.y=level+4*h*f*(1-f)-.28;
+      a.hidden=a.y<level;
+      body.position.set(a.x-x,a.y-level,a.z-z);
+      body.rotation.set(Math.atan((1-2*f)*h*(sea?.5:river?1.74:1.14)),-a.face,.21*sin(TAU*f),'YXZ');
+      tail.rotation.y=.56*sin(t*27);
+      const q=u<.5?u:u-.92;
+      const edge=(u<.5?-1:1)*(sea?3.5:river?1:1.51);
+      splash.position.set(river?streamPoint(0,z-edge,offset)-x:edge,0,river?-edge:offset);
+      const spray=q>0&&q<.42?sin(q*7.48):0;
+      splash.scale.set(.01+2*max(0,q),.001+spray,.01+2*max(0,q));
+      if(!spray)splash.position.y=-1;
+      rig.mesh.visible=true;rig.skin();
+    };
+  }
+  return fish;
 }

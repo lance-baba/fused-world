@@ -459,8 +459,10 @@ window.addEventListener('unhandledrejection',e=>problem(e.reason));
     while(b>=8&&j<bytes.length){bytes[j++]=x&255;x>>>=8;b-=8}
   }
   const data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  const code=data.split('\0\0').map(data=>{
   const split=data.indexOf('\n'),words=data.slice(0,split).split(' ');
-  const code=data.slice(split+1).replace(/[\x01-\x08\x0b-\x1f][\x00-\x7f]/g,m=>words[(m.charCodeAt(0)-(m.charCodeAt(0)>10?3:1))*128+m.charCodeAt(1)]);
+  return data.slice(split+1).replace(/[\x01-\x08\x0b-\x1f][\x00-\x7f]/g,m=>words[(m.charCodeAt(0)-(m.charCodeAt(0)>10?3:1))*128+m.charCodeAt(1)]);
+  }).join('');
   const script=document.createElement('script');script.textContent=code;document.body.appendChild(script);
 })().catch(problem);
 </script></body></html>

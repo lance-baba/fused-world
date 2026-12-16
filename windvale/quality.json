@@ -1,13 +1,13 @@
 {
-  "version": "0.1.77",
+  "version": "0.1.78",
   "standard": 1,
   "reference": {
-    "version": "0.1.76",
-    "sha256": "a72b2e7bd523e4bd231013d33669cb55a1ee4f9552fd38e4442633e3a82a07bb",
+    "version": "0.1.77",
+    "sha256": "05fc99def03f5cd078ac125f60fae0e00c60a8f4017fa5fd389edb75a7c3e2c4",
     "mae": 2,
     "rms": 8,
-    "source": "1f204a368cf29022e046b3dbd09c5046884d25780b462301d686faaffdf50097",
-    "commit": "ae8b76a040734041d372544b6d01218f918c9529"
+    "source": "44da0522910ef0b82a7ca33891d48d43a281efdaa9b50ae78b9dc0f71fac5540",
+    "commit": "aeb8c22a9ba24d249a96bef7ea401ceda5241953"
   },
   "budget": {
     "vaultCalls": 18,
@@ -353,20 +353,35 @@
     ]
   ],
   "release": {
-    "title": "早市相逢",
-    "entry": "shop=bread",
+    "title": "山海生灵",
+    "entry": "lake=1",
     "cards": [
       {
-        "id": "street",
+        "id": "habitat",
         "files": [
-          "village.js"
+          "birds.js",
+          "wildlife.js",
+          "valley.js",
+          "adventure.js"
         ],
-        "source": "风车村",
-        "site": "风车村",
-        "contact": "早市与驿站",
-        "response": "提篮赶集、相遇与避雨",
+        "source": "山林、溪湖、海岸",
+        "site": "山林、溪湖、海岸",
+        "contact": "水面和山路",
+        "response": "观察、警戒与避让",
         "cost": "沿用现有批次",
-        "proof": "street-checks.py 双后端"
+        "proof": "habitat-checks.py 双后端"
+      },
+      {
+        "id": "loader",
+        "files": [
+          "shell.html"
+        ],
+        "source": "启动",
+        "site": "启动",
+        "contact": "词典",
+        "response": "无损解码",
+        "cost": "沿用现有批次",
+        "proof": "habitat-checks.py 双后端"
       }
     ],
     "views": [
@@ -606,20 +621,24 @@
       ]
     ],
     "economy": {
-      "play": "街头彩球",
-      "shop": "面包出炉",
-      "basket": "提篮赶集",
-      "market": "食摊碰面",
-      "porch": "屋檐避雨",
-      "home": "回家",
-      "talk": "晚归闲话"
+      "pika": "山麓鼠兔",
+      "chip": "赤陶岭花栗鼠",
+      "swallow": "青岚湖家燕",
+      "kite": "赤陶岭赤鸢",
+      "brook": "瀑上溪流",
+      "lake": "湖面",
+      "sea": "海岸"
     },
     "reviewed": {
-      "village.js": "875d873b47b9f6007fcb8bdeb130e9ebd613e58457e168ec614995e307372754",
-      "build.py": "2a46183f78faf5574c992564cf89c8028959efc71059f477b9d9492fb6a26a29",
+      "birds.js": "a298d86e058e1b12ecf51cab94c1e6d78b3f9c03c5c840085d9df1d3cb3b8831",
+      "wildlife.js": "214d0e6230b4f24d524aa54100e3e42234bb7cc6695d4f5dede3d71fb91f8448",
+      "valley.js": "547cfa614bc091bc48b2a028667f77ce26d9789ebda928c73ef93b42e990fc15",
+      "adventure.js": "78993b34aaf88f7a2bda9d4e77c3d7d2b4ed8d3dd83f49d1659412a5e21c36f8",
+      "shell.html": "e89474101f0a31bf305eaf06e0f978b6411e1d5fab8a46c332f847c79030f220",
+      "build.py": "42de183a12740f1c005a82cdf11dcf09bd409404dc5e43ec2eed250c02327695",
       "ui_checks.py": "46194a1b89c4c1b4c27cda35b8dcaac83235b91f9563263e65de139f290cfa1c"
     },
-    "economyCheck": "street-checks.py",
+    "economyCheck": "habitat-checks.py",
     "strideClip": false
   }
 }

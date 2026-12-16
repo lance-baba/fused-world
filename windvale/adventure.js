@@ -509,7 +509,7 @@ function nearbySubjects(){
   const near=new Map(),animals=[];
   function add(a,height,width,up,p){
     const y=a.y??bed(a.x,a.z),d=hypot(a.x-s.x,y-s.y,a.z-s.z);
-    if(d>16||!Number.isFinite(a.face))return;
+    if(d>16||a.hidden||!Number.isFinite(a.face))return;
     animals.push({a,y:y+up*a.size,r:width*a.size*.32});
     if(d>=(near.get(a.title)?.d??Infinity))return;
     near.set(a.title,{a,d,height,width,p,center:new V(a.x,y+up*a.size,a.z)});
@@ -524,6 +524,7 @@ function nearbySubjects(){
   for(const a of world.deer)if(a.mesh.visible)add(a,2.74,2.42,1.01,.071);
   if(world.ducks.mesh.visible)for(const a of world.ducks.family)add(a,.94,1.34,.21,.16);
   for(const a of world.gulls.birds)add(a,1.41,2.91,0,.044);
+  for(const a of world.leaps)add(a,.86,1.64,0,.15);
   if(world.grove.mesh.visible){
     for(const a of world.grove.subjects())add(a,1.54,1.92,.418,.14);
   }

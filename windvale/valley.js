@@ -585,14 +585,16 @@ function makeWorld(renderer,scene,save){
   const plane=new THREE.PlaneGeometry(960,960);plane.rotateX(-PI/2);
   object(scene,plane,material('water')).renderOrder=3;
   const grass=meadow(scene),deer=herd(scene,woods.roots),brush=footfalls();
-  const cascade=falls(scene,moving),gulls=seabirds(scene),ducks=dabblers(scene);
+  const cascade=falls(scene,moving),gulls=seabirds(scene),leaps=breaches(scene),ducks=dabblers(scene);
   cascade.material=material('rapids');
   const warrens=[
     warren(scene,-2.54,51.29,-6.73,52.31,[[0,0,1,0xe6a567],[-1.29,.69,.85,0xffefd0],[-1.13,-.63,.74,0x945537]]),
     warren(scene,-54.9,-30.36,-57.89,-31.07,[[0,0,1.07,0xc3afa2],[1,.45,.84,0xffedd8]]),
-    warren(scene,47.1,-25.3,45.82,-24.82,[[0,0,1.06,0xb85d32],[.08,-.91,.79,0xeaa750]])
+    warren(scene,47.1,-25.3,45.82,-24.82,[[0,0,1.06,0xb85d32],[.08,-.91,.79,0xeaa750]]),
+    warren(scene,49,-20,47,-21,[[0,0,.87,0xb85d32],[.08,-.91,.79,0xeaa750]],1),
+    warren(scene,-6,-96,-8,-96,[[0,0,.84,0xa38363],[.96,0,.73,0xc4ab89]],2)
   ];
-  const rabbits=warrens.flatMap(w=>w.rabbits);
+  const smallMammals=warrens.flatMap(w=>w.rabbits),rabbits=smallMammals.filter(a=>a.title==='棉尾兔');
   const air=forestLight(scene,woods.roots);
   windSeeds(scene);woodWhites(scene,moving,grove.perches);
   const chime=chimeWake(scene);moving.push(chime.update);
@@ -602,7 +604,7 @@ function makeWorld(renderer,scene,save){
   partition(scene,cascade,64);if(!renderer.isWebGPU||renderer.safe)passSet(scene).meadow=grassList(grass);
   partition(scene,ground,64,true);partition(scene,plants,72);partition(scene,houses,64);
   const snow=snowPass(scene),traces=groundTraces(scene,woods.roots,snow,woods.blooms);
-  return {snow,traces,delve,fair,hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
+  return {snow,traces,delve,fair,hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,leaps,ducks,update(t,p,dt,scale){
     snow.update(p,t);traces.update(p,t);delve.update(p,t);fair.update(p,t,dt);
     for(const h of hunts)h.update(p,t);
     for(const inn of inns)inn.update(p,t,dt);
@@ -611,8 +613,9 @@ function makeWorld(renderer,scene,save){
     air.update(p,rain);grotto.update(p,t);wind.update(p,t,dt);grove.update(p,t,dt,rain);ridge.update(p,t);
     for(const animal of deer)animal.update(p,dt,deer);
     for(const group of warrens)group.update(p,t,dt,rain);
+    for(const a of leaps)a.step(p,t,rain);
     ducks.update(p,t,dt,rain);gulls.update(p,t,dt,rain);
-    brush(p,deer,people,rabbits,grove.fox);woods.update(p);
+    brush(p,deer,people,smallMammals,grove.fox);woods.update(p);
     // Skip the local meadow once even the tallest ridge is out of range.
     grass.visible=p.y<46;
     const blades=grass.geometry;

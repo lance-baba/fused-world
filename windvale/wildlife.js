@@ -284,18 +284,22 @@ function bearing(a,b){return Math.atan2(b.x-a.x,a.z-b.z)}
 function steer(a,b,limit){
   return a+clamp(Math.atan2(sin(b-a),cos(b-a)),-limit,limit);
 }
-function warren(scene,x,z,coverX,coverZ,coats){
+function warren(scene,x,z,coverX,coverZ,coats,kind=0){
   const {root,part,finish}=animalRig(scene),ground=bed(x,z),cream=0xffebc8;
   // A singleton belongs to the rescue quest. Only wild families play tag.
-  let quiet=0,round=0,warning=0;
+  let quiet=0,round=0,warning=0,shadow=0;
   const rabbits=coats.map(([u,v,size,fur],i)=>{
-    const a={x:x+u,z:z+v,face:2.3+i*.68,size,title:'棉尾兔',mode:'graze',lift:0};
+    const a={x:x+u,z:z+v,face:2.3+i*.68,size,title:['棉尾兔','花栗鼠','高山鼠兔'][kind],mode:'graze',lift:0};
     a.home={x:a.x,z:a.z};a.cover={x:coverX+u*.74,z:coverZ+v*.72};
     const under=blend(fur,cream,.75),dark=tint(fur,.64);
     const body=part(root,0,0,0,b=>{
       b.orb(0,.005,.036,.157,.181,.237,fur,3,12);
       b.orb(0,-.05,-.066,.131,.145,.134,under,3,9);
-      b.orb(0,.017,.249,.072,.077,.071,cream,3,8);
+      if(kind===1){
+        for(let j=-2;j<=2;j++)b.orb(j*.044,.18-.009*j*j,.03,.019,.018,.155,j%2?cream:0x452517,3,6);
+        b.rod([0,0,.2],[0,.23,.46],.043,fur,.082);
+        b.rod([0,.23,.46],[0,.37,.29],.082,fur,.042);
+      }else if(!kind)b.orb(0,.017,.249,.072,.077,.071,cream,3,8);
     });
     body.scale.setScalar(size);
     const head=part(body,0,.133,-.145,b=>{
@@ -312,6 +316,7 @@ function warren(scene,x,z,coverX,coverZ,coats){
     });
     const limbs=[-1,1].map(s=>{
       const ear=part(head,.06*s,.087,.034,b=>{
+        if(kind)return b.orb(0,.04,0,.062,.071,.036,fur,3,8);
         b.lathe(0,0,0,[[0,.024,.021],[.115,.049,.032],[.209,.042,.027],[.25,.025,.017],[.267,.003,.002]],8,fur,3);
         b.lathe(0,0,-.019,[[.038,.003,.011],[.118,.029,.018],[.2,.026,.015],[.242,.003,.006]],7,0xf39a88,3);
       });
@@ -336,30 +341,31 @@ function warren(scene,x,z,coverX,coverZ,coats){
       const flee=!a.penned&&(alarm>0||d<(p.running?4.7:2.13));
       if(!oldPalette&&gardenSeason()===3)rain=max(rain,.5);
       const night=coats.length>1&&uniforms.evening.value>.62;
-      const den=rain>.42||night;
-      const chase=!den&&!flee&&quiet>4.5&&quiet<10.4;
+      const den=rain>.42||night||shadow>0;
+      const chase=!kind&&!den&&!flee&&quiet>4.5&&quiet<10.4;
       const runner=round%coats.length,lead=i===runner;
       const play=chase&&(lead||i===(runner+1)%coats.length);
-      const goal=den?a.cover:play&&!lead?rabbits[runner]:a.home;
+      const goal=den||kind&&flee?a.cover:play&&!lead?rabbits[runner]:a.home;
       const gap=hypot(a.x-goal.x,a.z-goal.z);
       const restNow=night&&hop<=0&&gap<.85&&!flee&&rain<=.42;
-      const stamp=warning>0&&!den&&!flee&&i===0;
-      a.activity=stamp?'warn':restNow?'rest':play?lead?'lead':'chase':null;
+      const stamp=(warning>0&&i===0||kind&&sin(t*(kind===1?2.4:1.25)+3*i)>.56&&hop<=0)&&!den&&!flee;
+      a.activity=shadow>0?'hide':stamp?kind===1?'feed':kind?'sentinel':'warn':restNow?'rest':play?lead?'lead':'chase':null;
       next-=dt;
       if(a.penned){hop=0;next=.58}
       if(play&&hop<=0)next=min(next,.09);
       if(stamp)next=.32;
+      if(shadow>0&&gap>.57)next=min(next,.09);
       if(hop<=0&&(next<=0||flee)){
         const seek=gap>(den?.57:play?(lead?2.38:1.04):1.22);
-        const az=flee?bearing(p,a):play&&lead?bearing(a,a.home)+1.51-.53*(gap-1.45):
+        const az=kind&&flee&&gap>1?bearing(a,a.cover):flee?bearing(p,a):play&&lead?bearing(a,a.home)+1.51-.53*(gap-1.45):
           seek?bearing(a,goal):t*1.86+i*2.4;
-        const dist=flee?1.11:play?.86:seek?.78:.39;
+        const dist=kind&&flee?.76:flee?1.11:play?.86:seek?.78:.39;
         if(flee||seek||!den&&(!play||lead))for(const offset of [0,.61,-.61,1.23,-1.23,1.95,-1.95]){
           const angle=az+offset,bx=a.x+dist*sin(angle),bz=a.z-dist*cos(angle);
           if(!free(bx,bz)||play&&hypot(bx-p.x,bz-p.z)<2.52)continue;
           if(play&&rabbits.some(b=>b!==a&&hypot((bx+a.x)*.5-b.x,(bz+a.z)*.5-b.z)<.5))continue;
           sx=a.x;sz=a.z;ex=bx;ez=bz;heading=angle;
-          flight=flee?.34:play?.31:seek?.245:.16;span=hop=flee?.38:play?.405:.455;
+          flight=kind?.085:flee?.34:play?.31:seek?.245:.16;span=hop=kind?.24:flee?.38:play?.405:.455;
           break;
         }
         next=flee?.51:play?.49:seek?.59:2.76+1.34*sin(t+i);
@@ -379,13 +385,13 @@ function warren(scene,x,z,coverX,coverZ,coats){
       const y=bed(a.x,a.z);
       a.y=y+size*(.215-rest)+a.lift;
       body.position.set(a.x-x,a.y-ground,a.z-z);
-      body.rotation.set(tilt-.19*nibble+(stamp?.67:0),-a.face,0,'YXZ');
+      body.rotation.set(tilt-.19*nibble+(stamp?kind===1?.92:.67:0),-a.face,0,'YXZ');
       head.rotation.set(.083*cos(phase)-.91*nibble+.044*sin(23*t)*nibble,
         a.mode==='watch'?clamp(steer(a.face,bearing(a,p),PI)-a.face,-.89,.89)*-1:.23*sin(phase*.7),.08*sin(phase));
       for(const {s,ear,leg,paw} of limbs){
         ear.rotation.x=(restNow?1.23:stamp?-.19:.22)+.12*cos(phase+s)+.87*lift+.57*rain;
         ear.rotation.z=-s*(.26+.31*max(0,cos(phase*2+s))**10);
-        leg.rotation.x=-.79*lift+(stamp?.58*max(0,sin(t*26)):0); paw.rotation.x=.87*lift+.32*nibble;
+        leg.rotation.x=-.79*lift+(stamp?.58*max(0,sin(t*26)):0); paw.rotation.x=stamp&&kind===1?1.32+.14*sin(16*t):.87*lift+.32*nibble;
       }
     };
     return a;
@@ -399,6 +405,11 @@ function warren(scene,x,z,coverX,coverZ,coats){
     if(!mesh.visible){last=-1;return}
     if(last>=0&&distance>12&&t-last<.075)return;
     const elapsed=min(.12,last<0?dt:t-last);last=t;
+    if(kind===1){
+      // Hold cover briefly after a circling kite passes overhead.
+      shadow=max(0,shadow-elapsed);
+      for(const bird of world.gulls.birds)if(bird.kite&&hypot(bird.x-x,bird.z-z)<7)shadow=2;
+    }
     alarm=max(0,alarm-elapsed);
     if(rabbits.some(a=>hypot(a.x-p.x,a.z-p.z,bed(a.x,a.z)-p.y)<(p.running?4.7:2.13)))alarm=.76;
     if(coats.length>1){
