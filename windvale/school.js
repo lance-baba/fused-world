@@ -206,6 +206,7 @@ function classroom(){
   label('balance','★ '+(marks(purse.studyStars)+marks(purse.studyMore))+' / '+lessonsBook.length+'　练习星');
   if(!item){
     label('bookTitle','小杏教我玩');
+    if(!trip)entry(tour?'继续初来群岛':'重走初来群岛',()=>{backToWorld();if(!tour)beginTour();hud()});
     const tabs=document.createElement('div');tabs.className='satTabs';list.append(tabs);
     ['先学这些','村里生活','去探险','进阶'].forEach((name,j)=>packButton(tabs,name,()=>{lessonGroup=j;again('')},j===lessonGroup));
     const row=grid();

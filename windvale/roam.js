@@ -68,6 +68,7 @@ function pickPatch(a){
     }
   }
   if(!exchange({[a.kind]:n},extra))return;
+  if(tour===3)tourSet(4);
   picked=a;
   s.pickUntil=s.time+.64;
   s.pickSide=cos(s.face)*(a.x-s.x)+sin(s.face)*(a.z-s.z)<0?-1:1;

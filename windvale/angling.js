@@ -217,6 +217,7 @@ function angleFish(site,lure,bank,practice=false){
       }
     }
     if(!exchange(delta,extra))return end('满包 · 已放流');
+    if(tour===5)tourSet(6);
     landed=true;ringBell(starred?3:2);end((golden?'金尾 · ':'')+(starred?'★ 精选 · ':first?'新鱼 · ':'')+fish[1]+' '+weight+' 克'+(delta.catchBox?' · 鱼干 +1':'')+closer(2,before));
   }
   function change(n){phase=n;t=0}

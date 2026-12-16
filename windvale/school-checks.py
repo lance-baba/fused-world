@@ -14,7 +14,7 @@ def test(gl):
         d.locator(sel).first.tap()
     def shot(k):
         assert not errors,errors
-        if not gl:Image.open(io.BytesIO(d.screenshot())).convert('RGB').save(root/'views'/('guild-'+k+'-'+q['version'].replace('.','')+'.webp'),quality=94)
+        if not gl and k in q['release']['economy']:Image.open(io.BytesIO(d.screenshot())).convert('RGB').save(root/'views'/('guild-'+k+'-'+q['version'].replace('.','')+'.webp'),quality=94)
     def state():
         return js('[wv.purse.coins,wv.purse.casts,wv.purse.dace,wv.purse.bait,wv.purse.trophies,wv.purse.maxdace,wv.purse.released]')
     before=state()

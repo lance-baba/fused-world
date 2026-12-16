@@ -94,7 +94,7 @@ def plan():
         modules=q['modules']
         addition='encounters.js' if coast else None
         if economy:
-            addition={'audio-checks.py':'soundscape.js','ecology-checks.py':'wildlife.js','trace-checks.py':'traces.js','stride-checks.py':'traveller.js','motion-checks.py':'snow.js','school-checks.py':'school.js','snow-checks.py':'snow.js','supper-checks.py':'supper.js','route-checks.py':'caravan.js','partner-checks.py':'partners.js','mist-checks.py':'outpost.js','catch-checks.py':'angling.js','home-checks.py':'cottage.js'}.get(economyCheck,'guild.js')
+            addition={'guide-checks.py':'wayfinder.js','audio-checks.py':'soundscape.js','ecology-checks.py':'wildlife.js','trace-checks.py':'traces.js','stride-checks.py':'traveller.js','motion-checks.py':'snow.js','school-checks.py':'school.js','snow-checks.py':'snow.js','supper-checks.py':'supper.js','route-checks.py':'caravan.js','partner-checks.py':'partners.js','mist-checks.py':'outpost.js','catch-checks.py':'angling.js','home-checks.py':'cottage.js'}.get(economyCheck,'guild.js')
         if addition and all(m[0]!=addition for m in base['modules']):
             modules=[m for m in modules if m[0]!=addition]
         if modules!=base['modules']:raise ValueError('module order')
@@ -114,7 +114,7 @@ def plan():
         b={k:(here/k).read_text() for k in files}
         changed={k for k in files if a[k]!=b[k]}
         # Only the packaging, presentation and runner changed in the migration.
-        tools={'score-checks.py','falls-checks.py','delivery.py','life-checks.py','ENGINE.md','bank.json','guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
+        tools={'guide-checks.py','score-checks.py','falls-checks.py','delivery.py','life-checks.py','ENGINE.md','bank.json','guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
         tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','ecology-checks.py','hands-checks.py','street-checks.py','nature-checks.py','tackle-checks.py','vista-checks.py','chord-checks.py','bloom-checks.py','habitat-checks.py','orchard-checks.py','forage-checks.py','audio-checks.py','studio.py','reference.py','ui_checks.py','reports.py'})
         if economyCheck=='score-checks.py':
             tools.update({'score-checks.py','score/regions.py','score/moments.py','score/album.py','score/render.py','score/pack.py','score/fetch.py','score/Credits.md'})
@@ -141,6 +141,14 @@ def plan():
                 part=re.sub(r'^digits=bytes.*?(?=^html=)', '',part,flags=re.M|re.S)
             # guard.materials checks the decoded WGSL byte for byte.
             return re.sub(r'^def pack\(bank\):\n(?:[ \t][^\n]*\n)+','',part,flags=re.M)
+        if economyCheck=='guide-checks.py':
+            # Common runtime and vendor are compared above. Only reviewed journey hooks may enter this path.
+            pins=q['release']['reviewed']
+            allowed={'wayfinder.js','adventure.js','school.js','shell.html','companion.js','voyage.js','roam.js','angling.js','hearth.js'}
+            pinned=changed|{'guard.py','build.py','guide-checks.py','school-checks.py'}
+            if changed<=allowed and not oldPacks and '--full' not in sys.argv and not dirty-{'windvale/'+k for k in pinned|{'verify.py','README.md','STANDARD.md','quality.json','pages.py'}} and all(sha(here/k)==pins.get(k) for k in pinned):
+                return 'onboard',sorted(changed),oldPacks
+            return 'full',sorted(changed),oldPacks
         if emitter(old['windvale/build.py'])!=emitter((here/'build.py').read_text()):raise ValueError('emitter')
         scope=select(changed,a,b)
         reviewed=q['release'].get('reviewed',{})
@@ -264,10 +272,10 @@ def signature():
     files+=[f'views/guild-{key}-{tag}.webp' for key in economy]
     if q['release'].get('strideClip'):files.append(f'views/stride-{tag}.mp4')
     if q['release'].get('audioClip'):files.append(f'views/listen-{tag}.m4a')
-    if economyCheck=='score-checks.py' or economyCheck in ('street-checks.py','falls-checks.py'):files+=soundtrack()
+    if economyCheck=='score-checks.py' or economyCheck in ('street-checks.py','falls-checks.py','guide-checks.py'):files+=soundtrack()
     sig={f:sha(out/f) for f in files}
     if economyCheck=='falls-checks.py':sig['test/score-checks.py']=sha(here/'score-checks.py')
-    for path in ('verify.py','delivery.py','life-checks.py','score/regions.py','studio.py','ui_checks.py','reference.py','guard.py','build.py','quality.json',economyCheck,'journeys.py','check.py'):
+    for path in ('school-checks.py','verify.py','delivery.py','life-checks.py','score/regions.py','studio.py','ui_checks.py','reference.py','guard.py','build.py','quality.json',economyCheck,'journeys.py','check.py'):
         if (here/path).is_file():sig['test/'+path]=sha(here/path)
     return sig
 def require_pass():
@@ -282,6 +290,7 @@ def main(dry=False):
     print('Scope',scope,changed,'| history',history or 'unchanged',flush=True)
     tasks=['encounter-checks.py'] if coast else [economyCheck] if economy else []
     if scope=='full' or set(changed)&{'shaders.js','traveller.js','traces.js','wildlife.js','companion.js','village-life.js','village.js','snow.js','valley.js','details.js','adventure.js'} or 'stretch' in economy:tasks.insert(0,'life-checks.py')
+    if economyCheck=='guide-checks.py':tasks.append('school-checks.py')
     if scope=='falls':tasks.append('score-checks.py')
     if scope=='economy':
         if economyCheck in ('route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py'):tasks+=['check.py','journeys.py --touch']

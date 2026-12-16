@@ -683,7 +683,7 @@ function hud(){
   journeyHud();fieldHud();
   el('goal').hidden=!(trip||s.depth||cave||lane||hunt||inn||course||onPeak||s.draft||s.glide&&s.windBank>0||guide>=0);
   actionLabel('run','疾跑');actionLabel('jump','跳跃');
-  lessonHud();
+  if(!trailheadHud())lessonHud();
 }
 let wetLens=0;
 function frame(dt){
@@ -854,11 +854,11 @@ async function start(){
   else if(['bread','tea'].includes(args.get('shop')))visitShop(args.get('shop')==='tea'?1:0);
   else if(args.get('ridge')==='1')enterRidge();else if(args.get('wind')==='1'&&save.echo===7)toCourt();else if(args.get('trail')==='1'||args.get('wind')==='1')enterTrail();else place(spawn);
   await prepared;
-  controls(args);traveller.pose(s,1);frame(1/60);
+  controls(args);initTrailhead(args);traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
   const page=Number(args.get('play'))-27;
   if(args.has('learn'))openClass();else if(chapters[page])showBook(page);
-  if(args.has('inspect'))window.wv={sound,journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  if(args.has('inspect'))window.wv={get tour(){return tour},sound,journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){notice-=seconds;for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();clock.wake(last);clock.submitted(renderer.device?.queue);requestAnimationFrame(loop)}
@@ -1089,7 +1089,7 @@ function controls(args){
   el('map').onclick=e=>{markPath(e);updateTracking()};
   backToWorld=close;
   el('repeatHint').onclick=()=>speakHint(el('sayHint').textContent);
-  el('skipHint').onclick=()=>{if(trip?.practice)stopTrip();endCoach();hud()};
+  el('skipHint').onclick=()=>{dismissTrailhead();if(trip?.practice)stopTrip();endCoach();hud()};
   el('teachFish').onclick=()=>openClass(fishing);
   showBook=(id=-1,text='')=>{
     const repeat=!panel.hidden&&!el('bookPage').hidden&&bookPage===id&&text;
@@ -1105,7 +1105,7 @@ function controls(args){
         el('entries').querySelector('.partitions [aria-pressed=true]')||el('close')).focus({preventScroll:true});
     }
   };
-  el('bag').onclick=()=>showBook(-2);
+  el('bag').onclick=()=>{if(tour===4)tourSet(5);showBook(-2)};
   el('extra').onclick=()=>useField(true);
   function open(tab){
     hush();
@@ -1211,7 +1211,7 @@ function controls(args){
     };
   };
   el('later').onclick=close;
-  el('quest').onclick=el('chart').onclick=()=>open('atlas');
+  el('quest').onclick=el('chart').onclick=()=>{if(tour===8)tourSet(9);open('atlas')};
   el('settings').onclick=()=>open('config');el('close').onclick=close;
   panel.onclick=e=>{if(e.target===panel)close()};
   el('pool').onclick=()=>{lakeTrip(false);close()};
@@ -1281,7 +1281,7 @@ function controls(args){
   el('reset').onclick=e=>{
     if(e.currentTarget.textContent==='重新启程'){e.currentTarget.textContent='确认清除进度';return}
     if(purse.sunClock){dusk=false;label('dusk','切换黄昏')}
-    endCoach();resetJourney();save.roots=0;save.spark=false;world.delve.reset();
+    dismissTrailhead();endCoach();resetJourney();save.roots=0;save.spark=false;world.delve.reset();
     save.gifts=0;world.fair.reset();world.climate.cancelShower();
     Object.assign(save,readPages({}));
     save.tastes=0;for(const inn of world.inns)inn.started=null;

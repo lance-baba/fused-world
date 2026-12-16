@@ -309,7 +309,10 @@ chunks=[prefix[:cut],prefix[cut:]+'\n;',game]
 short=[' = ','this','const ']
 packedCode='\0\0'.join(pack_words(p.replace(w,chr(127)),True,True) for p,w in zip(chunks,short,strict=True))
 guard.require([guard.expand_words(p,True,True).replace(chr(127),w) for p,w in zip(packedCode.split('\0\0'),short,strict=True)]==chunks,'dictionary separator')
-raw=release_gzip(packedCode.encode())
+# LZMA-JS returns byte arrays for binary payloads. Pin size to terminate at the last byte.
+plain=b'\0'+packedCode.encode()
+raw=lzma.compress(plain,format=lzma.FORMAT_ALONE,filters=[dict(id=lzma.FILTER_LZMA1,dict_size=1<<21,lc=4,pb=0)])
+raw=raw[:5]+len(plain).to_bytes(8,'little')+raw[13:]
 digits=bytes(i for i in range(33,127) if i not in (39,60,92))
 def encode91(data):
     # 13 bits per pair, no HTML or JS delimiters.
@@ -332,11 +335,14 @@ html=(here/'shell.html').read_bytes().replace(b'@@VERSION@@',version.encode()).r
 readme=(here/'README.md').read_bytes()
 if checking:
     # Execute the actual JS unpacker separately, without starting the game.
+    body=html.split(b'  const data=new TextDecoder')[1].split(b'  const code=')[0]
+    reader=b"const bytes=require('fs').readFileSync(0);const data=new TextDecoder"+body+b'process.stdout.write(data)'
+    guard.require(subprocess.check_output(['node','-e',reader],input=raw)==packedCode.encode(),'LZMA byte recovery')
     decode=html.split(b'  const code=data.split(')[1].split(b'  const script=')[0]
     decoder=b"const data=require('fs').readFileSync(0,'utf8');const code=data.split("+decode+b'process.stdout.write(code)'
     guard.require(subprocess.check_output(['node','-e',decoder],input=packedCode.encode())==''.join(chunks).encode(),'browser decoder')
     start=html.index(b"const encoded=")
-    stop=html.index(b"const data=await",start)
+    stop=html.index(b"const data=new TextDecoder",start)
     guard.require(subprocess.check_output(['node','-'],input=html[start:stop]+b'process.stdout.write(bytes)')==raw,'payload round trip')
 guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
 files=engine+local+([] if economy else [base/'AGENTS.md'])+[here/p for p in ('build.py','vendor.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
@@ -348,6 +354,8 @@ guide=readme.splitlines(keepends=True)[0]+'''轻量版另需 audio 目录。
 offline=archive([(f'windvale-{version}.html',html),('README.md',guide)])
 def source_part(p):
     text=p.read_text()
+    if p.name=='STANDARD.md' and '<!-- archive -->' in text:
+        text=text.split('## 完整历史工序')[0]+text[text.index('## 完整历史工序'):].split('<!-- archive -->')[0]+text.split('<!-- archive -->')[-1]
     if p==bank:
         delta=guard.shader_numbers(text)
         guard.require(guard.shader_numbers(delta,True)==text,'shader archive round trip')
@@ -374,7 +382,7 @@ runpy.run_path(str(here/'build.py'),run_name='__main__')
 """
 source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed and (not economy or p.name not in ('measure.py','capture.py'))]+[
     ('windvale/build.py',bootstrap),
-    ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 、libdeflate 1.23 和 esbuild 0.25.12。仓库验收 delivery.py、studio.py 与测试脚本 见 Git 仓库。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。\n').encode()),
+    ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 、libdeflate 1.23 和 esbuild 0.25.12。仓库验收 delivery.py、studio.py 与测试脚本 见 Git 仓库。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。历史制作卡全文见仓库或在线制作标准。\n').encode()),
     ('windvale/sources.xz',lzma.compress(encoded,filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':128,'depth':190}]))])
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')
@@ -425,6 +433,6 @@ if '--media' in sys.argv or '--public' in sys.argv:
         if panels or coast or economy:
             import verify
             verify.require_pass()
-            if economyCheck=='score-checks.py' or economyCheck in ('street-checks.py','falls-checks.py'):names+=verify.soundtrack()
+            if economyCheck=='score-checks.py' or economyCheck in ('street-checks.py','falls-checks.py','guide-checks.py'):names+=verify.soundtrack()
         if motion:names.extend(f"{kind}-{version.replace('.','')}.json" for kind in ('measure','passes'))
         delivery.public(q,out,list(products)+names)

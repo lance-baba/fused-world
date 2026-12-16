@@ -84,6 +84,12 @@ events.push({
     }
   },
   draw(dt){
+    if(tour===3&&tourFruit&&purse.bond<3&&!trip){
+      if(!pal)recallPet(s.x-1,s.z-2);
+      const gap=distanceTo(tourFruit),lead=min(1,3/max(.1,gap));
+      pal.home.x=mix(s.x,tourFruit.x,lead)-1;pal.home.z=mix(s.z,tourFruit.z,lead);
+      pal.dam=pal.home;pal.shy=false;pal.update(s,dt);return;
+    }
     const taming=trip?.id===friendship||purse.bond<3&&distanceTo(petMeadow)<13,walking=purse.bond>=3&&purse.along;
     const home=taming?petMeadow:petHome;
     if(s.swimming||s.glide||abs(s.y-pawGround(s.x,s.z))>4||!taming&&!walking&&(purse.bond<3||distanceTo(home)>28)){

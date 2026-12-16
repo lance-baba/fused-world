@@ -37,10 +37,10 @@ def publish(q, md, phone, stats):
     head=body
     if r.get('economy'):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
-        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　水帘秘径</small>
+        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　行旅指南</small>
         <nav><a href="{start}">进入群岛</a><a href="windvale-music-{ver}.zip">含音乐离线包</a><a href="source-{ver}.zip">源码包</a></nav>
         <p><a href="album-{tag}.html">听完整专辑　·　十三首　15 分 50 秒</a></p>
-        <p>从北岸栈桥走进萤石回廊。听水声，留意石壁间的天光。新路能往返，原来的三音路线仍通向星环遗迹。<a href="https://github.com/lance-baba/fused-world/tree/main/windvale/score">总谱与录音来源</a></p>
+        <p>{e(r['intro'])}<a href="https://github.com/lance-baba/fused-world/tree/main/windvale/score">总谱与录音来源</a></p>
         <section class="roam">{pictures}</section>
         <p>截图取自桌面 Chromium 软件 WebGPU。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     else:

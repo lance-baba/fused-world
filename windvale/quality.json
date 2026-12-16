@@ -1,13 +1,13 @@
 {
-  "version": "0.1.88",
+  "version": "0.1.89",
   "standard": 1,
   "reference": {
-    "version": "0.1.87",
-    "sha256": "0976bacaa2ed22783b8a1b7ce878cf59d64629ec66b782cd7826648b7438986f",
+    "version": "0.1.88",
+    "sha256": "1d7b4e6845f3d4459b1cc78cbd2b63a3e02e6b76c1954d3b33086c4e8951fdc8",
     "mae": 2,
     "rms": 8,
-    "source": "c1437ab0669264fd44d4f9862fa848893b0600179939602f2388227c192e496a",
-    "commit": "2b9f38fccc265f72783c502cdd5b45a16f1552ba"
+    "source": "8638b564c01e1924293cf7739d01a3f67fc494c17a0ff62fd016bb4c717656c8",
+    "commit": "72c58006ab601d7ea6d0ee1cd1ba9a1eba283c69"
   },
   "budget": {
     "vaultCalls": 18,
@@ -352,6 +352,12 @@
       "双声道与静音"
     ],
     [
+      "wayfinder.js",
+      "行旅向导",
+      "现场教学与探索目标",
+      "旧档、重播、触控、导航接管"
+    ],
+    [
       "adventure.js",
       "交互与相机",
       "输入、目标、存档、旅拍和渲染调度",
@@ -359,24 +365,26 @@
     ]
   ],
   "release": {
-    "title": "瀑布之后",
-    "entry": "trail=1",
+    "title": "初来群岛",
+    "entry": "first=1",
     "cards": [
       {
-        "id": "waterfall",
+        "id": "journey",
         "files": [
-          "valley.js",
-          "cascades.js",
-          "hollow.js",
-          "soundscape.js",
+          "angling.js",
+          "companion.js",
+          "roam.js",
+          "school.js",
+          "wayfinder.js",
+          "adventure.js",
           "shell.html"
         ],
-        "source": "水帘秘径、第二级瀑布",
-        "site": "萤石回廊东壁",
-        "contact": "见光转弯",
-        "response": "攀上水帘背后的悬廊，沿原路返回",
-        "cost": "沿用原有批次与音效总线",
-        "proof": "falls-checks.py 双向实走、双后端"
+        "source": "初来群岛",
+        "site": "启程坡、湖岸与旅行界面",
+        "contact": "触摸、移动、重开",
+        "response": "跟小杏学会走路、环视、采果、查看背包、钓鱼、下厨和滑翔。轻点提示旁的叉可以自由探索。",
+        "cost": "复用场景与画布，按需计算",
+        "proof": "guide-checks.py 与九机位"
       }
     ],
     "views": [
@@ -616,23 +624,28 @@
       ]
     ],
     "economy": {
-      "door": "漏光的石壁",
-      "arch": "听泉廊",
-      "veil": "水幕背后",
-      "crest": "上游回望"
+      "first": "初见",
+      "second": "沿坡采果",
+      "third": "小杏的课堂",
+      "fourth": "湖畔第一竿"
     },
     "reviewed": {
-      "valley.js": "6d81a0fdd77cc005ba369100c8f00a784f489abddef874b45bdfdb5ab6415181",
-      "cascades.js": "7d9793c0be8b6e72059d270b8b37b68afe2c7c4828d9fffa9d532995320811d9",
-      "hollow.js": "813cb89ccd8fc3eb1b91391b713e2190a2a2bca7e927128b1928db0d870f82db",
-      "build.py": "44ac3cc6984a4f502cd0112f6f97622a6fd0c4b5759ca4c222dda47c75d4334d",
-      "shell.html": "9fdc6bb9d2a0bec50caff9060ff4a099e7f5ad69844e39a2d1bd81b60de22d4e",
+      "angling.js": "a17dcfc68137dd1956c6cf05a290d793591528e17c8aace4d455df9b7e073184",
+      "companion.js": "626d8a8c41d87916fa6db06539dbebda31220f37f245bf619d7bb2b5d5f6b3b6",
+      "roam.js": "2eb03c4e5aaa901de318697aab165b5e48d7707e0a08f97123aecc22e9da1230",
+      "school.js": "76343e1b9219f434e338e681a9e467dd7f9356664c35ea56997375e23135f9fe",
+      "wayfinder.js": "32d06cd9578b8fa52a589ff381210d3234225997b67f11a5e819546176c15f14",
+      "adventure.js": "48748cc6b206b05e001ddaa29b749e767c15aa6525221e4bdbee98e775518a56",
+      "shell.html": "eecadfba486473abf8c1f019c45803578455acccba2094fcca5623c5f07db615",
+      "build.py": "9a0691aaac5becdb4caf471f65b4b0fcec2444edbf1c4ecd612d82dd6a087387",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "soundscape.js": "2b05c95a6bac116198af1b57fd1e1b8c64d9ef273672ba101beafcbb17acf413"
+      "guide-checks.py": "b72ae893f92f0aa121b253fc2e6c6118b0ae4620d32c9a7691b7af6b2e853205",
+      "school-checks.py": "02fd568a6d84cb72d8d7c605c4cdea554d80a1815bfdb0be07114467cb42ef87"
     },
-    "economyCheck": "falls-checks.py",
+    "economyCheck": "guide-checks.py",
     "strideClip": false,
-    "audioClip": false
+    "audioClip": false,
+    "intro": "跟小杏学会走路、环视、采果、查看背包、钓鱼、下厨和滑翔。轻点提示旁的叉可以自由探索。"
   },
   "life": {
     "village": {
