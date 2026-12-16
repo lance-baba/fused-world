@@ -21,7 +21,7 @@ def check(gl):
         if not gl:
             im=Image.open(io.BytesIO(d.screenshot())).convert('RGB')
             assert min(ImageStat.Stat(im).stddev)>12
-            im.save(root/'views'/f"guild-{n}-01{version}.webp",quality=94)
+            assert im.size==(393,852)
     d.add_init_script("""window.edges=[];
       const connect=AudioNode.prototype.connect;
       AudioNode.prototype.connect=function(node,...args){
@@ -30,9 +30,43 @@ def check(gl):
     start()
     js('wv.frame(.05)')
     print(js('[wv.renderer.info.render,document.querySelector("#dest").textContent,wv.s.depth]'),flush=True)
-    assert js("wv.renderer.info.render.triangles===64796 && wv.renderer.info.render.calls===5")
+    assert js("wv.renderer.info.render.triangles===64816 && wv.renderer.info.render.calls===5")
     assert "点下潜" not in d.locator("#sayHint").text_content()
     shot('first')
+    def portrait(n,id):
+        uri=js("""id=>{
+          const {camera:c,traveller,school,scene,uniforms:u,renderer}=wv;
+          let [x,y,z]=[6,-3.14,-21.25],dx=0,dy=0,dz=5;
+          if(id===0||id===3){
+            const i=(id===0?17:24)*16,p=school.poses;
+            x=p[i];y=p[i+1];z=p[i+2];
+            dx=p[i+5]*p[i+3];dz=-p[i+4]*p[i+3];
+            if(dz<0){dx=-dx;dz=-dz}
+            dx+=.22*p[i+4];dz+=.22*p[i+5];dy=.05;
+          }else if(id===1){
+            const g=scene.children.find(m=>m.layers.mask===16&&m.geometry.attributes.paint?.array.some((v,i)=>i%4===3&&v===10)).geometry;
+            const k=g.attributes.paint.array.findIndex((v,i)=>i%4===3&&v===10)>>2;
+            [x,y,z]=Array.from(g.attributes.normal.array.slice(k*3,k*3+3));
+            const a=u.uTime.value*1.88+x*1.9+z*.35;
+            x+=.54*Math.cos(.23*a);y+=.46*Math.sin(.31*a)-.09*Math.sin(a)-.27;z+=.48*Math.sin(.23*a);
+            dz=2.25;dy=.26;
+          }else{
+            x=8;y=-3.06;z=-20.8;dx=1.65;dy=.45;dz=4.95;
+          }
+          c.position.set(x+dx,y+dy,z+dz);c.lookAt(x,y,z);c.fov=id===2?35:42;
+          c.updateProjectionMatrix();c.updateMatrixWorld();
+          traveller.mesh.visible=false;wv.draw();
+          const uri=renderer.domElement.toDataURL();
+          c.fov=61;c.updateProjectionMatrix();traveller.mesh.visible=true;
+          return uri
+        }""",id)
+        im=Image.open(io.BytesIO(base64.b64decode(uri.split(',')[1]))).convert('RGB')
+        assert min(ImageStat.Stat(im).stddev)>9
+        if not gl:im.save(root/'views'/f'guild-{n}-01{version}.webp',quality=95)
+    js("wv.renderer.setSize(852,393);wv.camera.aspect=852/393")
+    for i,n in enumerate(['first','second','third','fourth']):portrait(n,i)
+    js("wv.renderer.setSize(393,852);wv.camera.aspect=393/852;wv.camera.updateProjectionMatrix();wv.frame(.01)")
+
     # Tap to unlock audio, sample the real direct and reflected paths.
     assert not js('!!wv.sound.context')
     d.touchscreen.tap(180,425)

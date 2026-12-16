@@ -1359,7 +1359,7 @@ def check_lake(browser,url):
           return wv.renderer.info.render;
         }""")
         d.keyboard.up('Shift')
-        assert info['calls']==(6 if 'taa' in mode else 5) and info['triangles']==64796+('taa' in mode)<65000,info
+        assert info['calls']==(6 if 'taa' in mode else 5) and info['triangles']==64816+('taa' in mode)<65000,info
         assert not info.get('grassGroups')
         assert js("""()=>{
           const {s,camera:c,bed}=wv;

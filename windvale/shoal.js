@@ -88,14 +88,14 @@ function fishBody(g,id,type){
     for(let i=0;i<=6;i++){
       const t=i/6;
       const j=point(0,side*t*h*.2,-.324,1,t);
-      point(.004*side,side*t*span,-.547+fork*(1-t*t),1,t);
+      point(.004*side,side*t*span,-.547+fork*(1-t*t)+.018*sin(PI*t),1,t);
       if(i)g.quad(a,a+1,j+1,j);
       a=j;
     }
     const p=point(side*w*.94,0,.188,2);
-    point(side*w*1.64,-h*.28,.07,2,.46);
-    point(side*(w+.089),-h*.66,-.024,2,1);
-    point(side*w*.88,-.041,.106,2,.32);
+    point(side*w*1.8,-h*.15,.062,2,.46);
+    point(side*(w+.109),-h*.54,-.048,2,1);
+    point(side*w*1.14,-h*.41,.057,2,.32);
     g.quad(p,p+1,p+2,p+3);
     const v=point(side*w*.46,-h*.81,.03,1);
     point(side*w*.98,-h*1.29,-.089,1,1);

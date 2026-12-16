@@ -1,13 +1,13 @@
 {
-  "version": "0.1.97",
+  "version": "0.1.98",
   "standard": 1,
   "reference": {
-    "version": "0.1.96",
-    "sha256": "9e991949449afecdd239459df1d1b948cd1b9d2c5b45a9c9f9ded9f4aec91a23",
+    "version": "0.1.97",
+    "sha256": "36293f7db4d80b6d5d6dbd299011107223f34f9ef1aa3d3694afb3865dee0249",
     "mae": 2,
     "rms": 8,
-    "source": "d3cd7f886178b4ee87f8d7c56c3e19aaa95d531b437cb4d15bb220a7d0e53025",
-    "commit": "4b079cf2c1f16f6ca67ebd856ee46f270504a2b9"
+    "source": "ea3496cf3611c39793ea58958d2ebefa0fb9b52ef0ff86f9ea55f5ddc3d95804",
+    "commit": "b565a832271b19f8976409f70bf215e94555a81b"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,7 +365,7 @@
     ]
   ],
   "release": {
-    "title": "潮生百色",
+    "title": "鳞光与琉璃",
     "entry": "whale=1",
     "cards": [
       {
@@ -373,12 +373,12 @@
         "files": [
           "shaders.js",
           "shoal.js",
-          "soundscape.js"
+          "diving.js"
         ],
-        "source": "潮生百色",
+        "source": "鳞光与琉璃",
         "site": "青岚湖石窟与开阔水域",
-        "contact": "鲸巡游、追逐与回群、回程",
-        "response": "在鲸歌峡停留片刻看鲸靠近，再到石窟南口看鳟鱼追逐银线鲦。西岸有紫色海草，东岸有珊瑚红和琥珀色的叶尖。",
+        "contact": "近景、游动、水母透光与旅拍",
+        "response": "从鲸歌峡看星背鲸的眼睛与星斑，在两侧珠庭寻找半透明水母，到石窟南口用旅拍观察鳟鱼和金纹鲈。",
         "cost": "复用湖底批次，顶点着色器驱动",
         "proof": "reef-checks.py 实测声道和水流响应、九机位"
       }
@@ -620,25 +620,25 @@
       ]
     ],
     "economy": {
-      "first": "星鲸巡游",
-      "second": "紫藤礁",
-      "third": "琥珀庭",
-      "fourth": "石窟鱼群"
+      "first": "霞鳍鳟",
+      "second": "琉璃水母",
+      "third": "星背鲸",
+      "fourth": "金纹鲈"
     },
     "reviewed": {
-      "shaders.js": "71c3f549ec046e1559fc0110ce95c6cabfd9c9857b79f2752581f70f3acc6ca3",
-      "shoal.js": "799199207d413aa507e3776c5897159163e3160bda0869f7c872134731db5f1b",
-      "soundscape.js": "9572d00932ffad78122bfabc44bddabbd7d4b707b58bfe673eda5dd54b45f5a5",
+      "shaders.js": "8ba0fd92f0e20c6e677df65b7fd8047ea84f04b4265a6602779e2ac10a5b978a",
+      "shoal.js": "4a9b1bc9b5263cb4011b7feb04bccdbc320d02ce43dc670eb0e28d79bf5d3182",
+      "diving.js": "38c0523d4f5de93a5676d0a07b060eb04cd22d6ee77e8bf700f2c6a2416c2b1f",
       "build.py": "8c2976f275e48e65e941a7bb4eb9166b9be192f03473afb3af3c8f885b2b0486",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "reef-checks.py": "3d62ff819cdfd60fe4c499fc866ec594b7267dd6ccab61a8a3031d91a9dca72e",
-      "check.py": "28c66ceb8bf4682188c0e03506d73015a0bfe2073c2cc569538a5bc9e0455749",
-      "bank.json": "1609506e67f9de9274eca8915eba6a27225fdee7c951c5e49f824ce265e891eb"
+      "reef-checks.py": "7a7bfd4cea451965dbb30e912b22ce422d1cbd563a397fc1a50cbcf03d6a4a23",
+      "check.py": "79fa5fd356d9dd72904f8604c0ea9451de35d637184b7473d1a805caa65afd77",
+      "bank.json": "3eeff4280d88ea68f502a3c5641d855a97f9f003023c5c141483473d32b35c72"
     },
     "economyCheck": "reef-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "在鲸歌峡停留片刻看鲸靠近，再到石窟南口看鳟鱼追逐银线鲦。西岸有紫色海草，东岸有珊瑚红和琥珀色的叶尖。"
+    "intro": "从鲸歌峡看星背鲸的眼睛与星斑，在两侧珠庭寻找半透明水母，到石窟南口用旅拍观察鳟鱼和金纹鲈。"
   },
   "life": {
     "village": {

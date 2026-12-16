@@ -76,13 +76,13 @@ function prepareLake(){
       const x=u+(r()-.5)*3,z=v+(r()-.5)*3,w=.064+.41*r()**2;
       if(j<3){
         g.lathe(x,0,z,[[-w*.62,0,0,0,0,.35],[0,w,w*.84,0,0,.66],
-          ...(j?[]:[[w*.51,w*.71,w*.56,-w*.27,0,.91]]),[w*.63,0]],5,r()<.4?0x679489:0x658194,1,r());
+          ...(j||w<.32?[]:[[w*.51,w*.71,w*.56,-w*.27,0,.91]]),[w*.63,0]],5,r()<.4?0x679489:0x658194,1,r());
       }else{
         const c=r()<.45?0xe1d646:r()<.87?0x3dd792:0xff8955;
         for(let blade=0;blade<6;blade++){
           const a=r()*TAU,h=.24+r()*1.11,bend=.24+.29*r();
           let prev;
-          const steps=blade%2?2:3;
+          const steps=blade%2||h<.46?2:3;
           for(let j=0;j<=steps;j++){
             const t=j/steps,b=bend*t*t,l=.074*(1-t*t);
             for(const sign of [-1,1])g.point(x+b*cos(a)+sign*l*sin(a),h*t-.07,z+b*sin(a)-sign*l*cos(a),tint(c,.24+1.45*t),2+t);
@@ -97,7 +97,8 @@ function prepareLake(){
   }
   reefRock(g);
   while(anchors.length<g.count()*3)anchors.push(0,0,0);
-  tideGarden(g,anchors);
+  const bells=[];
+  tideGarden(g,anchors,bells);
   whaleSound(g,anchors);
   const floorGeo=g.geometry(false);
   // Drop degenerate triangles at both poles of shells and stones.
@@ -122,7 +123,32 @@ function prepareLake(){
     for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]])dots.point(x,y,z,[u,v,w],+bubble);
     dots.quad(a,a+1,a+2,a+3);
   }
-  add(dots.geometry(false),'motes',{transparent:true,depthWrite:false}).renderOrder=3;
+  // The glass bells share the transparent particle pass. Draw inner threads before the bell.
+  const centres=Array(3*dots.count()).fill(0);
+  for(const {x,y,z,c,lengths} of bells){
+    for(let i=0;i<7;i++){
+      const a=i*TAU/7,h=lengths[i%5]*(i<5?1:.67);
+      for(let k=0;k<=5;k++){
+        const t=k/5,w=(i<5?.012:.064)*(1-.88*t),d=(i<5?.17:.055)+.04*sin(t*6+a);
+        const j=dots.count();
+        for(const side of [-1,1])dots.point(d*cos(a)+side*w*cos(a+t*3),.062-h*t,d*sin(a)+side*w*sin(a+t*3),c,11);
+        if(k)dots.quad(j-2,j-1,j+1,j);
+      }
+    }
+    const top=dots.point(0,.31,0,c,10);
+    for(const [w,h] of [[.158,.278],[.266,.197],[.327,.073],[.307,-.036]]){
+      const start=dots.count();
+      for(let j=0;j<16;j++){
+        const a=j*TAU/16,k=start+j,l=start+(j+1)%16;
+        dots.point(w*cos(a),h+(h<0?.021*cos(a*8):0),w*sin(a),c,10);
+        if(start===top+1)dots.tri(top,k,l);else dots.quad(k-16,k,l,l-16);
+      }
+    }
+    while(centres.length<dots.count()*3)centres.push(x,y,z);
+  }
+  const glass=dots.geometry(false);
+  glass.setAttribute('normal',new THREE.Float32BufferAttribute(centres,3));
+  add(glass,'motes',{transparent:true,depthWrite:false}).renderOrder=3;
 }
 function lakeView(dt=0){
   prepareLake();
@@ -160,7 +186,7 @@ function diveCompass(){
 }
 
 // A pair of shell courts. The central channel is reserved for swimmers.
-function tideGarden(g,anchors){
+function tideGarden(g,anchors,bells){
   const r=sequence(942),gold=0xffb03d,ice=0x3fffee;
   function spire(x,z,h,c){
     const y=bed(x,z)-.45;
@@ -221,21 +247,16 @@ function tideGarden(g,anchors){
   }
   for(let i=0;i<14;i++){
     const c=i%2?0xf888cf:0x6ffff5;
-    g.lathe(0,0,0,[[-.07,.22],[0,.34],[.19,.27],[.29,0]],8,c,10);
-    for(let j=0;j<5;j++){
-      const x=.17*cos(j*1.257),z=.17*sin(j*1.257);
-      const mid=[x,-.36,z];
-      g.rod([x,0,z],mid,.024,c,.019,3,10);
-      g.rod(mid,[x,-.54-r()*.6,z],.019,c,.006,3,10);
-    }
-    pin(grottoX+(i%2?1:-1)*(4+r()*3),-3-r()*5,-40+r()*20);
+    const lengths=Array.from({length:5},()=>.54+r()*.6);
+    bells.push({c,lengths,x:grottoX+(i%2?1:-1)*(4+r()*3),y:-3-r()*5,z:-40+r()*20});
   }
   for(let i=0;i<84;i++){
     const tag=11+floor(i/7),a=floor(i/7)*2.4,d=7+floor(i/7)%4*4,c=i%3?0x60dcff:0xfbb549;
     for(const j of [-1,1]){
       const p=[0,0,.32],b=[j*.087,0,.04],t=[0,.145,.02],u=[0,-.105,.02],v=[0,0,-.27];
       g.face(p,b,v,t,c,tag);g.face(p,u,v,b,0xc9f2ed,tag);
-      g.face(v,[j*.025,.13,-.41],[j*.025,-.12,-.41],null,c,tag);
+      g.face(v,[0,.125*j,-.44],[0,0,-.359],null,c,tag);
+      g.face(b,[j*.162,-.071,-.115],[j*.071,-.038,-.074],null,c,tag);
     }
     pin(5+d*cos(a)+r()*2,-2.3-i%6*.61,-30+d*sin(a)+r()*3);
   }
@@ -304,10 +325,10 @@ function whaleSound(g,anchors){
   let last;
   for(const [z,w,h,y] of [[-5,.09,.09,.05],[-4.4,.21,.17,0],[-3,.41,.37,0],[-1.7,.67,.64,.09],[0,.99,.92,.14],[1.55,1.06,.96,.1],[2.65,.91,.75,.04],[3.54,.67,.47,.03],[3.95,.35,.23,0],[4,.01,.01,0]]){
     const k=g.count();
-    for(let j=0;j<16;j++){
-      const a=j*TAU/16;
+    for(let j=0;j<24;j++){
+      const a=j*TAU/24;
       g.point(w*cos(a),y+h*sin(a),z,sin(a)<-.35?0x679ea4:sin(a)<0?0x438baf:0x204a86,24);
-      if(last!==undefined)g.quad(last+j,last+(j+1)%16,k+(j+1)%16,k+j);
+      if(last!==undefined)g.quad(last+j,last+(j+1)%24,k+(j+1)%24,k+j);
     }
     last=k;
   }
@@ -324,8 +345,6 @@ function whaleSound(g,anchors){
         prev=k;
       }
     }
-    g.orb(side*.92,0,2.54,.085,.12,.19,0xffce57,25,7);
-    g.orb(side*.991,.01,2.56,.032,.074,.095,0x071325,24,6);
   }
   g.face([0,.61,-1.9],[0,1.55,-1.44],[0,1.08,-.58],[0,.82,-.17],0x397393,24);
   pin();
@@ -336,7 +355,10 @@ function whaleSound(g,anchors){
       g.face([0,0,.24],[0,.088,0],[0,0,-.21],p,c,26);
       g.face([0,0,.24],p,[0,0,-.21],[0,-.068,0],0xceffff,26);
     }
-    g.face([0,0,-.19],[0,.09,-.33],[0,-.09,-.33],null,c,26);
+    for(const side of [-1,1]){
+      g.face([0,0,-.19],[0,side*.099,-.335],[0,0,-.278],null,c,26);
+      g.face([side*.043,0,.02],[side*.101,-.064,-.079],[side*.033,-.018,-.057],null,c,26);
+    }
     pin((r()-.5)*2.7,(r()-.5)*1.85,r()*1.31+floor(i/56)*2.094);
   }
 }

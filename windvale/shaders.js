@@ -1531,11 +1531,6 @@ void main(){
       p.x+=.15*max(0.,-p.z-.45)*sin(t*3.+p.z+phase);
       p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;
       origin+=vec3(3.2*cos(a),.48*sin(2.*a),3.2*sin(a));
-    }else if(kind<10.5){
-      float a=t*1.88+phase;
-      p.xz*=1.+.18*sin(a);
-      p.x+=.13*min(0.,p.y)*sin(a+p.y*3.);
-      origin+=vec3(.54*cos(.23*a),.46*sin(.31*a)-.09*sin(a),.48*sin(.23*a));
     }else{
       origin.xz+=48.*floor((cameraPosition.xz-origin.xz)/48.+.5);
       float a=t*.54+kind*9.;
@@ -1618,12 +1613,34 @@ void main(){
     }else if(kind>23.5&&kind<25.5){
       vec3 q=shellPos;
       float pulse=sin(3.*q.z-1.9*uTime);
-      float fleck=cos(q.x*23.+6.*q.z)*sin(q.z*16.+q.y*9.);
-      c=ink*(.63+.39*abs(n.y)+.18*sunK+.5*caustic*sunK);
-      c+=vec3(.38,.075,.25)*smoothstep(.1,.68,q.y)*(.6+.4*pulse);
-      if(q.y>.12)c+=vec3(.24,1.,.95)*smoothstep(.67,.96,fleck)*(.73+.37*pulse)*(1.+1.85*evening);
-      if(q.y<-.17&&q.z>-.9)c*=.89+.11*cos(40.*q.x+q.z*1.6);
-      if(kind>24.5)c=ink*2.4;
+      vec2 uv=vec2(q.z,q.y+.18*abs(q.x));
+      vec2 marbling=texture2D(grain,uv*vec2(.19,.38)).rg;
+      float dorsal=smoothstep(-.35,.37,q.y+.13*(marbling.x-.5));
+      float sheen=1.-abs(dot(n,normalize(cameraPosition-p)));
+      c=mix(vec3(.48,.71,.72),ink,dorsal)*(.71+.34*marbling.y+.25*sunK+.46*caustic*sunK);
+      c+=vec3(.18,.055,.23)*dorsal*(.45+.48*pulse);
+      c+=vec3(.12,.31,.46)*sheen*sheen;
+      if(q.y>.08){
+        vec2 cell=vec2(q.z*4.7+.34*q.y,(q.x*.71+q.y)*4.6);
+        vec2 rnd=texture2D(grain,floor(cell)*.243).rg;
+        float speck=length(fract(cell)-.17-rnd*.66);
+        c+=vec3(.32,.89,1.)*(1.-smoothstep(.03,.08+.24*rnd.y,speck))*dorsal*(.62+.34*pulse)*(1.+1.85*evening);
+      }
+      if(q.y<-.14&&q.z>-.9)c*=.87+.13*cos(41.*q.x+q.z*1.6+marbling.x);
+      if(q.z>2.1){
+        float lip=abs(q.y+.194-.061*(q.z-2.55)-.047*cos(3.7*q.z));
+        c*=1.-.85*smoothstep(2.49,2.84,q.z)*(1.-smoothstep(.003,.033,lip));
+        vec2 e=vec2(q.z-2.54,q.y-.014);
+        float lid=length(e*vec2(5.2,8.9));
+        c*=.24+.76*smoothstep(.95,1.54,lid);
+        c+=vec3(.11,.24,.28)*(1.-smoothstep(.02,.21,abs(lid-1.15)));
+        if(lid<1.){
+          float iris=length(e);
+          c=mix(vec3(.01,.017,.042),mix(vec3(.37,.13,.035),vec3(1.08,.73,.27),smoothstep(-.07,.07,-e.y)),smoothstep(.055,.084,iris)*(1.-smoothstep(.096,.123,iris)));
+          c+=vec3(.09,.21,.34)*(1.-smoothstep(.012,.069,length(e+vec2(.014,.043))));
+          c+=vec3(1.54)*(1.-smoothstep(.009,.033,length(e-vec2(.025,.04))));
+        }
+      }
     }else if(kind>6.5&&kind<8.5){
       float edge=abs(shellPos.x);
       c=ink*(.64+.86*smoothstep(7.62,8.,kind)+.23*sin(uTime*1.65+p.y*3.+p.z));
@@ -1634,13 +1651,9 @@ void main(){
       float dots=cos(31.*edge)*cos(24.*shellPos.z+5.*edge);
       c+=vec3(.44,1.,.91)*smoothstep(.73,.98,dots)*smoothstep(.12,.44,edge);
       c+=vec3(.28,.55,.61)*max(0.,-n.y);
-    }else if(kind>9.5&&kind<10.5){
-      float ribs=cos(10.*atan(shellPos.x+.0001,shellPos.z)+shellPos.y*3.);
-      float rim=1.-abs(dot(n,normalize(cameraPosition-p)));
-      c=ink*(.78+.26*ribs+1.72*rim*rim+.38*sin(1.88*uTime+12.*shellPos.y));
-      c+=vec3(.64,.57,.42)*smoothstep(.1,.29,shellPos.y);
     }else if(kind>10.5){
-      float eye=distance(shellPos.yz,vec2(.038,.147));
+      float eye=distance(shellPos.yz,kind>25.5?vec2(.024,.118):vec2(.038,.147));
+      c*=.88+.25*smoothstep(-.03,.075,shellPos.y);
       c*=.25+.75*smoothstep(.017,.026,eye);
       c+=vec3(.4,.79,.95)*(1.-smoothstep(.002,.022,abs(shellPos.y)))*(1.-smoothstep(.17,.28,abs(shellPos.z)));
     }
@@ -1677,12 +1690,28 @@ void main(){
 shader('motes',`attribute vec4 paint;
 uniform float uTime;
 uniform vec3 heroPos,wakeDir;
+varying vec3 bell,colour;
 varying vec2 speck;
 varying float fade;
 void main(){
   speck=paint.xy;
   vec3 p=position;
   float ring=paint.w;
+  bell=vec3(0.);colour=vec3(0.);
+  if(ring>9.5){
+    float a=uTime*1.88+normal.x*1.9+normal.z*.35;
+    float phase=sin(a+position.y*2.);
+    vec3 origin=normal+vec3(.54*cos(.23*a),.46*sin(.31*a)-.09*sin(a),.48*sin(.23*a));
+    p.xz*=1.+.17*phase;
+    p.y*=1.-.16*phase;
+    float t=max(0.,-position.y);
+    p.xz+=t*vec2(.18*sin(a-t*5.+position.z*7.),.14*sin(.75*a-t*3.+position.x*6.));
+    float d=distance(origin,cameraPosition);
+    colour=paint.rgb;bell=position;fade=ring;
+    speck=vec2(a,1.-smoothstep(8.,23.,d));
+    gl_Position=projectionMatrix*viewMatrix*vec4(origin+p,1.);
+    return;
+  }
   if(ring>.5){
     float t=fract(uTime*.36+position.y);
     p=heroPos+vec3(position.x+.17*sin(t*9.+position.y*11.),.24+3.5*t,position.z+.14*cos(t*7.));
@@ -1699,9 +1728,33 @@ void main(){
   eye.xy+=speck*paint.z;
   gl_Position=projectionMatrix*eye;
   fade*=ring>.5?1.:-1.;
-}`,`varying vec2 speck;
+}`,`varying vec3 bell,colour;
+varying vec2 speck;
 varying float fade;
 void main(){
+  if(fade>9.5){
+    vec3 q=bell;
+    float r=length(q.xz);
+    float flow=.5+.5*sin(speck.x*1.7+q.y*21.);
+    float alpha=.71;
+    vec3 c=colour;
+    if(fade<10.5){
+      float a=atan(q.x+.00001,q.z);
+      float ribs=pow(.5+.5*cos(12.*a+q.y*2.),10.)*smoothstep(.035,.25,r);
+      float edge=1.-smoothstep(.006,.061,abs(q.y+.017*cos(8.*a)+.023));
+      float petal=1.-smoothstep(.014,.065,abs(r-.15-.083*cos(4.*a)));
+      float core=petal*smoothstep(.15,.28,q.y);
+      c=mix(colour,vec3(1.,.56,.83),.45*ribs+.91*core);
+      c+=vec3(.29,.19,.12)*pow(max(0.,cos(24.*a+q.y*5.)),8.)*r;
+      c+=vec3(.41,.36,.34)*(edge+.55*flow*ribs+.4*core);
+      alpha=.23+.42*edge+.31*ribs+.53*core;
+    }else{
+      c+=vec3(.39,.29,.18)*flow;
+      alpha*=smoothstep(-1.05,-.32,q.y);
+    }
+    gl_FragColor=vec4(c,min(.91,alpha)*speck.y);
+    return;
+  }
   float d=dot(speck,speck);
   float rim=.82*smoothstep(.25,.71,d)+.77*exp(-21.*dot(speck+vec2(.34,-.47),speck+vec2(.34,-.47)));
   gl_FragColor=vec4(.71,1.,.92,abs(fade)*(1.-smoothstep(.58,1.,d))*(fade>0.?rim:.8));
@@ -1760,6 +1813,13 @@ void main(){
   float curve=.027*m[1].w+amp*sin(phase);
   p.x+=t*t*curve;
   p.z+=t*t*.019*abs(cos(phase));
+  if(paint.z>.5){
+    float fan=sin(phase+.78*paint.w);
+    if(p.z<-.31){
+      p.x+=.043*fan*smoothstep(.32,.54,-p.z);
+      p.y*=1.+.065*fan;
+    }else if(paint.z<1.5)p.x+=.014*fan*paint.w;
+  }
   if(paint.z>1.5){
     p.y+=.048*paint.w*sin(.64*m[2].x);
     p.x+=.033*sign(p.x)*paint.w*cos(.64*m[2].x);
@@ -1800,22 +1860,34 @@ void main(){
       float stripe=sin(z*49.+1.43*y*y+.33*sin(12.*y+marks.w));
       c*=1.-.72*smoothstep(-.29,.64,stripe)*smoothstep(-.67,.39,y);
     }
-    float gill=z-.208-.048*y*y;
+    float gill=z-.214-.063*y*y+.018*y;
     float mask=1.-smoothstep(.18,.24,z);
-    float scale=cos(247.*z+1.57*floor(y*8.))*cos(y*26.);
-    c*=1.+.128*mask*detail*scale;
-    c*=1.-.54*(1.-smoothstep(.002,.013,abs(gill)));
+    vec2 tile=vec2(z*47.+1.1*y*y,localP.y*61.+.48*sin(z*8.));
+    float footprint=max(fwidth(tile.x),fwidth(tile.y));
+    tile.x+=.5*mod(floor(tile.y),2.);
+    vec2 arc=fract(tile)-.5;
+    float scale=arc.x-.69*arc.y*arc.y;
+    float lip=1.-smoothstep(.04,.19,abs(scale-.11));
+    float gleam=pow(max(0.,dot(n,normalize(eye+wetLight()))),7.);
+    mask*=1.-smoothstep(.16,.65,footprint);
+    c*=1.+mask*detail*(.13*scale-.105*lip);
+    c+=vec3(.21,.32,.45)*mask*detail*(1.-smoothstep(.025,.16,abs(scale-.27)))*(.21+.89*gleam);
+    c+=vec3(.25,.18,.09)*smoothstep(.16,.29,z)*(1.-smoothstep(.015,.08,abs(y+.26)));
+    c*=1.-.48*(1.-smoothstep(.001,.009,abs(gill)))*(1.-smoothstep(.29,.9,abs(y)));
     c+=.17*(1.-smoothstep(.003,.013,abs(gill-.018)));
     c*=1.-.89*smoothstep(.384,.424,z)*(1.-smoothstep(.018,.071,abs(y+.129-(z-.41)*1.26)));
     vec2 iris=vec2(z-.336,localP.y-h*.167);
     float rad=length(iris)/(.021+.047*h);
-    c=mix(c,vec3(.037,.064,.084),1.-smoothstep(1.,1.21,rad));
-    c=mix(c,vec3(1.,.78,.29),1.-smoothstep(.79,.92,rad));
+    c=mix(c,vec3(.061,.081,.094),1.-smoothstep(.87,1.23,rad));
+    c=mix(c,mix(vec3(.34,.15,.06),vec3(1.,.8,.28),smoothstep(-.019,.016,-iris.y)),1.-smoothstep(.79,.92,rad));
     c=mix(c,vec3(.013,.028,.043),1.-smoothstep(.48,.69,rad));
-    c+=.87*(1.-smoothstep(.001,.006,length(iris-vec2(.006,.008))));
+    c+=1.36*(1.-smoothstep(.001,.007,length(iris-vec2(.006,.008))));
+    c+=vec3(.09,.23,.31)*(1.-smoothstep(.001,.011,length(iris+vec2(.004,.009))));
   }else{
     c=species<.5?vec3(.69,.85,.81):species<1.5?vec3(.92,.44,.22):vec3(1.,.55,.076);
-    c*=.81+.17*cos(marks.z*39.)+.18*marks.z;
+    float rib=cos(57.*marks.z+localP.z*16.);
+    c*=.68+.22*rib*detail+.18*marks.z;
+    c+=vec3(.26,.31,.28)*pow(abs(dot(n,eye)),3.);
     c+=.26*smoothstep(.89,1.,marks.z);
   }
   vec3 sunK=wetLight();
