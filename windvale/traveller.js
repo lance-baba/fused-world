@@ -761,10 +761,15 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     const flex=lift*(mix(-.61,-1.28,run)+(.76+.58*run)*sstepGL(.32,.84,u));
     return [sweep,lift*(.156+.273*run)*(.94+.42*cos(PI*u)),flex];
   }
-  function stepLeg(limb,s,cycle,run,weight){
+  function stepLeg(limb,s,cycle,run,weight,brace,wet,grade,pivot){
     const {side,hip,knee,foot}=limb;
     let [z,lift,pitch]=stride(cycle,run);
     z*=weight;lift*=weight;pitch*=weight;
+    // Keep the leading boot forward through braking, unweight the inside foot.
+    z+=clamp(sin(cycle)*2,-1,1)*brace*.24;
+    const swing=sstepGL(0,.125,lift);
+    lift+=swing*(.154*wet+.19*max(0,grade))+.083*max(0,side*pivot);
+    pitch+=swing*(.31*wet+.26*grade);
     const dx=cos(s.face)*side*.106-sin(s.face)*z,dz=sin(s.face)*side*.106+cos(s.face)*z;
     const base=floor(s.x+dx,s.z+dz);
     // During recovery only, clear a low lip before the toe reaches it.
@@ -781,7 +786,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     const angle=Math.atan2(-z,target)+Math.atan2(.406*sin(bend),.418+.406*cos(bend));
     hip.position.y=-.021+clamp(rise*.19,-.027,.027);
     hip.rotation.set(angle,0,0);knee.rotation.set(-bend,0,0);
-    foot.rotation.set(bend-angle+pitch,-.074*side,0);
+    foot.rotation.set(bend-angle+pitch,-.074*side-.36*pivot,0);
   }
   // Solve both elbows in the chest frame, shared with the kite's grips.
   const down=new V(0,-1,0),target=new V(),upper=new V(),pole=new V();
@@ -917,9 +922,15 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     run+=(Number(!!s.running)-run)*(1-exp(-dt*12));
     const brake=walk?(s.braking||0):0,step=m*cos(phase*2),turn=s.bank;
     const pivot=walk&&!role?s.pivot||0:0;
-    const start=walk&&!role?m*(1-m)*(1-brake):0;
+    const hiking=walk&&!role&&s.gait!=null&&!s.tumble&&!motion&&!pick&&!s.fishing;
+    const start=walk&&!role?m*(1-m)*(1-sstepGL(.02,.23,brake)):0;
+    const age=t-s.landingAt;
+    const load=hiking&&age>=0?min(1,s.land*(.38+1.29*sstepGL(0,.078,age))):s.land;
+    const wet=hiking?m*max(sstepGL(.04,-.42,s.y),world.traces.sprays.some(a=>t-a.t<.37&&hypot(a.x-s.x,a.z-s.z)<1.3)?.58:0):0;
+    const grass=hiking&&bootMark.time>=0?m*(1-sstepGL(.09,.37,t-bootMark.time))*(1-wet):0;
+    const brace=hiking?brake*(1-m)+.42*load:0;
     const height=climb?.102+.91*cos(tilt)+.031*cos(phase*2):swim?-.19+.043*sin(t*3):walk?
-      .936-.207*s.land-.108*brake-.092*abs(pivot)-.09*start-m*(.044+.018*run)-step*(.019+.031*run):.936-.058*swing*swing-.125*s.land;
+      .936-.207*load-.108*brake-.092*abs(pivot)-.09*start-m*(.044+.018*run)-step*(.019+.031*run):.936-.058*swing*swing-.125*s.land;
     rig.position.y+=(height-.32*pick-.066*cast-rig.position.y)*(walk&&m>.2?1:follow);
     rig.position.z+=((climb?.52-.9*sin(tilt):0)-rig.position.z)*follow;
     rot(rig,swim?mix(-.69-.4*m,-1.34-.16*m+(s.tilt||0),sstepGL(0,1.4,s.depth||0)):s.glide?-.072-.21*(s.dip||0)+.12*(s.flare||0)+(s.draft?.078*sin(t*2.3):0):climb?-tilt:0,0,-turn*(s.glide?.31:.104));
@@ -929,10 +940,10 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     const weight=ease*(.022*sin(.77*t+.78)+.008*sin(1.57*t));
     const balance=walk?(s.edge||0):0,grade=walk?m*(s.gradeWalk||0):0;
     const checkStrap=walk?ease*sstepGL(.72,1,cos(.54*t+.97))*(1-balance):0;
-    const drive=walk?m*(.119+.186*run)+.27*grade-.13*balance+.24*(s.crest||0)-.32*brake+.46*start:0;
-    body.position.x=.091*pivot+weight+(s.glide?0:.018*swing);
+    const drive=walk?m*(.119+.186*run)+.39*grade-.13*balance+.24*(s.crest||0)-.32*brake+.46*start:0;
+    body.position.x=.091*pivot+(hiking?.033*m*cos(phase):0)+weight+(s.glide?0:.018*swing);
     body.position.z=.004*ease*sin(t*1.45);
-    rot(body,swim||s.glide?0:climb?-.054:air?-.08-.26*recoil:-.89*pick+.23*cast-.146*work-(role?.145*m:drive)-.31*s.land+.018*sin(t*2),
+    rot(body,swim||s.glide?0:climb?-.054:air?-.08-.26*recoil:-.89*pick+.23*cast-.146*work-(role?.145*m:drive)-(hiking?.44:.31)*load+.018*sin(t*2),
       s.glide?0:climb?-.086*sin(phase):-.41*pivot-.31*cast+.22*pick*(s.pickSide||1)+swing*.17+ease*.067*sin(.76*t+.74),-weight);
     rot(head,swim?.68+.31*sstepGL(0,1.4,s.depth||0):climb?.38+tilt*.6:s.glide?.08:.05+.71*drive-.31*work-.31*pick-.19*cast+.043*sin(t*2.7)*ease-.41*balance-.17*checkStrap,
       .058*sin(t)+ease*.121*sin(.88*t+1.1)-(s.glance||0)-.42*pivot-turn*.31-.093*swing,weight+.078*turn);
@@ -1017,7 +1028,12 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
           spread=mix(spread,near?.12:.63,pick);
           curl=mix(curl,near?.085:.51,pick);
         }
-        const crouch=s.land*.83;
+        if(hiking){
+          spread+=.41*wet+.19*grass+.34*max(0,-grade);
+          curl+=.36*grade-.29*grass;
+          shoulder-=.37*load+.24*wet;
+        }
+        const crouch=load*.83;
         bend+=crouch;leg+=.22*crouch;spread+=.47*crouch;
         if(side===1){
           const reach=sin(PI*s.ring);
@@ -1042,7 +1058,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
         rig.position.y=.76;
         rot(hip,1.56,0,0);rot(knee,-1.56);rot(foot,0,0,0);
         shoulder=.34;curl=1;
-      }else if(walk)stepLeg(limb,s,cycle,run,m);
+      }else if(walk)stepLeg(limb,s,cycle,hiking?s.gait:run,m,brace,wet,hiking?grade:0,pivot);
       else{
         const angle=climb?leg:leg+.4*bend;
         hip.position.y=-.021;

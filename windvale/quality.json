@@ -1,13 +1,13 @@
 {
-  "version": "0.1.71",
+  "version": "0.1.72",
   "standard": 1,
   "reference": {
-    "version": "0.1.70",
-    "sha256": "c413286ed3ce9024f32e1b92316a6a04ffb087e294384057ffdae71eba585be4",
+    "version": "0.1.71",
+    "sha256": "e10f8b1eb0dd3236833c79499d6c80d5e24708a8ea7a43bfd38b27b2f856a3bc",
     "mae": 2,
     "rms": 8,
-    "source": "aef0e36596d3975cb74995e4502eae0a393ba12efc25087257ed737afe121b5a",
-    "commit": "ef14c74d39ea300254029a62598138a5579e136a"
+    "source": "376ac887671f720104eabbcca25864844f43e6e044a8e4392798ddef18a63869",
+    "commit": "607be0924b248383da09a10a33075bdbbc292584"
   },
   "budget": {
     "vaultCalls": 18,
@@ -353,34 +353,20 @@
     ]
   ],
   "release": {
-    "title": "风起花间",
-    "entry": "nature=1",
+    "title": "一步一息",
+    "entry": "stride=1",
     "cards": [
       {
-        "id": "flowers",
+        "id": "stride",
         "files": [
-          "traces.js",
-          "valley.js"
+          "traveller.js"
         ],
-        "source": "起点花丛与林缘",
-        "site": "起点花丛与林缘",
-        "contact": "花心和枝梢",
-        "response": "蜂蝶取蜜、飞絮、落叶、雨滴",
-        "cost": "近处启用、远处停更",
-        "proof": "nature-checks.py 双后端"
-      },
-      {
-        "id": "birds",
-        "files": [
-          "grove.js",
-          "details.js"
-        ],
-        "source": "雾松林",
-        "site": "雾松林",
-        "contact": "狐足和草地",
-        "response": "草叶弯折、鸟群惊飞盘旋归巢",
-        "cost": "近处启用、远处停更",
-        "proof": "nature-checks.py 双后端"
+        "source": "草坡与浅水",
+        "site": "草坡与浅水",
+        "contact": "髋、膝、脚底和肩肘",
+        "response": "起步、急停、转向、上下坡、落地和涉水",
+        "cost": "沿用骨架和脚步信号",
+        "proof": "stride-checks.py 双后端"
       }
     ],
     "views": [
@@ -620,18 +606,20 @@
       ]
     ],
     "economy": {
-      "bloom": "花间停翅",
-      "seed": "白絮随风",
-      "rain": "雨打枝头",
-      "birds": "惊鸟盘旋"
+      "dash": "起跑倾身",
+      "pivot": "转身换步",
+      "plant": "急停支撑",
+      "sink": "落地卸力",
+      "bound": "连跳蹬地",
+      "ford": "踏水而行",
+      "tuck": "翻滚",
+      "grasp": "攀爬"
     },
     "reviewed": {
-      "traces.js": "586a4354a801825a77f6d99f58aa45dbe1783f5254999f16585b095469799d66",
-      "valley.js": "3063a70287fb3bffecb002c40b3bff92a63b6262f818236b2d08e0f09f96bfb0",
-      "grove.js": "c893accc9b2f005dc6ef304ea64f57daf73365991c5c2cad8dcd478e085c3845",
-      "details.js": "62f0e75ea67a049ea28577121048478cb98f716a3ccc8d0bdf99feb6ea1d76bb",
+      "traveller.js": "6b2a198163b6b66be5cf4f811abadf6c21f20afd953244f17f5634346c93abb1",
       "build.py": "fe938a5dcdd57662b0d26b6250025b8af1f4668ac3d748f4c8071d04252d43a6"
     },
-    "economyCheck": "nature-checks.py"
+    "economyCheck": "stride-checks.py",
+    "strideClip": true
   }
 }

@@ -173,6 +173,12 @@ def plan():
             extras=dirty-{'windvale/'+k for k in changed|{'verify.py','pages.py','quality.json','README.md','HISTORY.md','STANDARD.md','build.py',economyCheck}}
             if not extras and changed==allowed and all(sha(here/k)==reviewed.get(k) for k in changed|{'build.py'}):
                 scope='nature'
+        if economyCheck=='stride-checks.py':
+            scope='full'
+            allowed={'traveller.js'}
+            extras=dirty-{'windvale/'+k for k in changed|{'verify.py','pages.py','quality.json','README.md','STANDARD.md',economyCheck}}
+            if not extras and changed==allowed and all(sha(here/k)==reviewed.get(k) for k in changed|{'build.py'}):
+                scope='stride'
         if oldPacks or not (views or coast or economy) or '--full' in sys.argv:scope='full'
         return scope,sorted(changed),oldPacks
     except (OSError,KeyError,IndexError,ValueError,subprocess.CalledProcessError,lzma.LZMAError,zipfile.BadZipFile) as e:

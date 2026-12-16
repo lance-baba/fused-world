@@ -12,27 +12,21 @@ def clip(d):
         def record(count):
             nonlocal n
             for i in range(count):
-                data=js('wv.frame(1/24);wv.renderer.domElement.toDataURL()')
+                data=js('wv.frame(1/18);wv.renderer.domElement.toDataURL()')
                 (Path(tmp)/f'{n:03}.png').write_bytes(base64.b64decode(data.split(',')[1]))
                 n+=1
-        js('wv.steer(0);wv.place({x:-16,z:-119.6});wv.orbit(1.57,.052);wv.frame(.05)')
-        record(6)
-        key.down('a');key.down('Shift');record(14)
-        key.up('Shift');key.up('a');record(9)
-        key.down('d');record(12)
-        key.up('d');record(8)
-        key.press('r');record(9)
-        key.press('Space');record(22)
         js('wv.place({x:0,z:50.4});wv.orbit(1.43,.035);wv.frame(.045)')
-        key.down('a');record(8)
-        key.down('Space');record(34)
-        key.up('Space');record(12)
-        key.up('a');record(8)
-        js('wv.place({x:-20,z:-170.6});wv.orbit(-Math.PI/2,.12);wv.frame(.04);wv.steer(0,1);wv.advance(2.46);wv.orbit(-.98,.15);wv.steer(-.557,.83)')
-        record(48)
+        record(3)
+        key.down('a');key.down('Shift');record(12)
+        key.up('Shift');key.up('a');record(7)
+        key.down('d');record(7)
+        key.press('Space');record(19)
+        key.up('d');record(6)
+        js('wv.place({x:4,z:-1.35});wv.orbit(-1.57,.31);wv.frame(.04);wv.steer(0,1)')
+        record(10)
         js('wv.steer(0)')
-        record(6)
-        subprocess.run(['ffmpeg','-v','error','-y','-framerate','24','-i',tmp+'/%03d.png',
+        record(7)
+        subprocess.run(['ffmpeg','-v','error','-y','-framerate','18','-i',tmp+'/%03d.png',
           '-vf','pad=ceil(iw/2)*2:ceil(ih/2)*2','-threads','2','-pix_fmt','yuv420p','-c:v','libx264','-crf','18','-movflags','+faststart',
           str(root/'views'/f'stride-{tag}.mp4')],check=True)
 
@@ -138,7 +132,32 @@ def test(gl):
     assert js('wv.s.tumble<.22&&wv.s.tumble>0')
     spawn()
     assert js('!wv.s.tumble&&!wv.s.queueLeap&&!wv.s.air')
-    if not gl and '--clip' in sys.argv:clip(d)
+    js("""()=>{
+      let z=9;
+      while(z>-15&&wv.bed(4,z)>-.47)z-=.05;
+      wv.place({x:4,z:z-3.6});wv.orbit(-1.57,.15);wv.frame(.04);wv.steer(0,1);wv.advance(.23)
+    }""")
+    shot('ford',-1.57,.21)
+    assert js('wv.world.traces.sprays.length&&!wv.s.swimming')
+    spawn()
+    assert js("""()=>{
+      const hero=wv.traveller,l=hero.limbs[0],sample=patch=>{
+        const p={...wv.s,motion:1,phase:Math.PI/2,gradeWalk:0,...patch};
+        hero.pose(p,.4);
+        return [Math.abs(l.arm.rotation.z),l.knee.rotation.x,l.foot.matrixWorld.elements[14],hero.body.rotation.x]
+      };
+      const flat=sample({}),wet=sample({y:-.46}),up=sample({gradeWalk:.6}),down=sample({gradeWalk:-.6});
+      const coast=sample({motion:0}),stop=sample({motion:0,braking:.6});
+      const hit=delay=>sample({landingAt:wv.s.time-delay,land:.8-3.84*delay})[3];
+      return wet[1]<flat[1]-.4&&wet[0]>flat[0]+.3&&up[3]<flat[3]&&down[3]>flat[3]&&
+        (stop[2]-coast[2])*l.side>.1&&hit(.078)<hit(0)-.1
+    }""")
+    if gl and '--clip' in sys.argv:
+        movie=browser.new_page(viewport={'width':288,'height':544},has_touch=True)
+        movie.goto(d.url)
+        movie.wait_for_function('window.wv',timeout=90000)
+        clip(movie)
+        movie.close()
     assert not errors,errors
     d.close()
 
