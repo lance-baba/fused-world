@@ -56,7 +56,7 @@ def test(gl):
             url=js("wv.renderer.domElement.toDataURL()")
             im=Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGB')
             assert min(ImageStat.Stat(im).stddev)>6
-            im.save(root/'views'/f'guild-{key}-0184.webp',quality=94)
+            im.save(root/'views'/f'guild-{key}-0185.webp',quality=94)
     place('stream',-15.5,-69,1.57)
     span=1550
     l,r,_=listen('right','wv.orbit(0,.21);wv.frame(.04)',span)

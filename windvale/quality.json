@@ -1,13 +1,13 @@
 {
-  "version": "0.1.84",
+  "version": "0.1.85",
   "standard": 1,
   "reference": {
-    "version": "0.1.83",
-    "sha256": "514e27381ca9da9d726a672e9d5c147ba26cea669f67f9c9597ef535f9f05bf1",
+    "version": "0.1.84",
+    "sha256": "8324f390d7e9e47afee58a28aab5f04a57c922b93a10cb2c88264529c151363f",
     "mae": 2,
     "rms": 8,
-    "source": "ed94e8077eb33ed2c94ba8f551fdf4c48b2f28ccab1980dad3f139b1b8ddf9af",
-    "commit": "dd93027005a5bb3a091e38afb3dc6098e3ac21a3"
+    "source": "963258f806d9bbecde1c23f0cad4020353211da0fae40d9aed66d29beb745935",
+    "commit": "ac508af93eb81ef1640a522aea47191569210de3"
   },
   "budget": {
     "vaultCalls": 18,
@@ -359,20 +359,30 @@
     ]
   ],
   "release": {
-    "title": "风有回音",
-    "entry": "moments=1",
+    "title": "风过屋檐",
+    "entry": "life=1",
     "cards": [
       {
-        "id": "score",
+        "id": "life",
         "files": [
-          "soundscape.js"
+          "shaders.js",
+          "traveller.js",
+          "traces.js",
+          "wildlife.js",
+          "village-life.js",
+          "adventure.js",
+          "details.js",
+          "snow.js",
+          "valley.js",
+          "companion.js",
+          "passage.js"
         ],
         "source": "群岛",
         "site": "群岛",
         "contact": "首次操作",
-        "response": "七段情境配乐、留白与混音",
+        "response": "风雨、停留、同行与印记册",
         "cost": "沿用现有批次",
-        "proof": "score-checks.py 双后端"
+        "proof": "life-checks.py 双后端"
       }
     ],
     "views": [
@@ -612,20 +622,91 @@
       ]
     ],
     "economy": {
+      "stretch": "山坡舒展",
+      "sit": "小杏相伴",
+      "roof": "风车村雨后",
+      "post": "松雪驿",
       "stream": "瀑上溪流",
       "coast": "东海岸",
       "woods": "树下听风"
     },
     "reviewed": {
-      "soundscape.js": "c3d7985036eb15f6420375e31dc0605d798925089d008c6550539bc814f6f4a7",
-      "build.py": "25b5f9f167ae083810723920fa1c9ad611f795000a73c331073ee13d7a464678",
+      "shaders.js": "e7c3342a8c25728c3e1e7b7694028e78810eed9d4c22e31e25661009e037ed56",
+      "traveller.js": "39c951f32422b87d2abf09a9679c791e0900b2505f03cc32677ec4eca6d47dcb",
+      "traces.js": "0441fe92bcef7b4df9c475c637b502ca7e3862d54dfa730d2d811c1ee03c9818",
+      "wildlife.js": "83cff68d571a03dc8967eecd85b8c9ac687170004ba0f6baa92ab710d9ed2aaa",
+      "village-life.js": "f838176010bdee45073ab3a66abbdc1ea311526f1bebe3ad4c791489f95a8882",
+      "adventure.js": "60319f30a5a93d8ea6e8b9e31ebcade54834805fda4165cfee4a16633b6e9eec",
+      "details.js": "306ca87de78287a4f0c32ee7f3dd3755608c73d74c34b4173a4a05acdae4ea49",
+      "snow.js": "cf2eb0913c4db59db8868b71ccc4a6f1054e1a2c8b08c824af922354ad4927bc",
+      "valley.js": "a40631b4a0450dcca559fbc90bd40d4ade6abc12e2df69c049257da00dc3cfd2",
+      "companion.js": "39d590d262535e41761b37347a7571f0104e5c95ff5a61ebae11bbbf2bb7dded",
+      "passage.js": "c443cb6c146f286818014f8332e42a915a1e5e53016f2b81e831fc0a5f219227",
+      "build.py": "1483a336b9bca2cc71ef603622e9c6471ae9bdcec44241fa48fab88f1f8427e0",
       "ui_checks.py": "46194a1b89c4c1b4c27cda35b8dcaac83235b91f9563263e65de139f290cfa1c",
-      "guard.py": "212b18d1e6b185084d750ba4a63721b6e8e6b32f02c2ac047f72d5d1fc7d9a00",
+      "guard.py": "96ccb5c06bd258157b362da94355cc954d87ed695f8bd66b0045c3016a2f0e44",
       "studio.py": "49f5d4d759bf5d0ae5b5a1fc2dd1e311977988edef319ae51b7b07cbdec0e321",
       "reference.py": "ebf34778b8bbea1b1bfc9967fe591df9f16bb0773d01c2d1c37fa00d73912232"
     },
     "economyCheck": "score-checks.py",
     "strideClip": false,
     "audioClip": false
+  },
+  "life": {
+    "village": {
+      "风车村": [
+        -28,
+        14,
+        22,
+        "rabbits",
+        1
+      ],
+      "赤陶岭": [
+        54,
+        -16,
+        18,
+        "rabbits",
+        1
+      ]
+    },
+    "wild": {
+      "启程坡": [
+        0,
+        51,
+        11,
+        "rabbits",
+        0
+      ],
+      "雾松林": [
+        -53,
+        -29,
+        16,
+        "deer",
+        0
+      ],
+      "星环泉": [
+        -42,
+        -68,
+        8,
+        "deer",
+        0
+      ],
+      "北林": [
+        -5,
+        -94,
+        12,
+        "rabbits",
+        0
+      ]
+    },
+    "camp": {
+      "松雪驿": [
+        -16,
+        -136,
+        12,
+        "pikas",
+        0
+      ]
+    }
   }
 }

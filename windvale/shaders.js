@@ -831,7 +831,7 @@ void main(){
   vec2 q=vec2(.86*p.x+.5*p.y,-.5*p.x+.86*p.y);
   vec2 ripple=texture2D(grain,q*vec2(.041,.164)+vec2(.012,-.048)*uTime).rg;
   vec2 wave=texture2D(grain,p*vec2(.069,.153)+vec2(-.015,.025)*uTime).gr;
-  vec2 chop=(ripple+wave-1.)*.63;
+  vec2 chop=(ripple+wave-1.)*(.63+.14*front(p).x);
   // Two rain fronts, with independent centres on each impact. Fade a
   // ripple out before it reaches the edge of its cell or becomes subpixel.
   float footprint=length(fwidth(p));

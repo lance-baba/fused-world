@@ -67,7 +67,7 @@ function recordPage(){
 function stampsPage(){
   const list=el('entries');
   note('每枚印记点亮村南一盏灯。四盏可跑山海接力，七盏后起跑可直接乘风，十盏齐明可在灯门随时起飞。');
-  const grid=document.createElement('div');grid.className='starPads';list.append(grid);
+  const grid=document.createElement('div');grid.className='seals';list.append(grid);
   ink.forEach(([name,task,id],i)=>{
     const b=packButton(grid,'',()=>showBook(i),!!(purse.stamps&1<<i));
     b.innerHTML=miniature(id)+'<span>'+name+'<small>'+task+'</small></span>';

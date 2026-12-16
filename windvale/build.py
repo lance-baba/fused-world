@@ -20,7 +20,7 @@ metrics=[] if panels or motion or coast or economy else ['performance.json','pas
 bank=here/'bank.json'
 moduleNames=[row[0] for row in q['modules']]
 guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module names')
-compressed=engine+[here/f for f in moduleNames+['bank.json','studio.py',
+compressed=engine+[here/f for f in moduleNames+['bank.json',
     'phone.html','STANDARD.md','shell.html','vendor.py','pages.py','README.md',
     'build.py','guard.py','quality.json']+metrics+(['capture.py','measure.py','timing.py','reports.py'] if not economy else [])+
     (['encounter-checks.py'] if coast else [economyCheck] if economy and economyCheck!="score-checks.py" else [])]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
@@ -179,7 +179,7 @@ def compile_gpu():
         work=Path(temp)
         for f in ['convert.py','spv.cjs']:shutil.copy(tools/f,work/f)
         (work/'node_modules').symlink_to(modules,target_is_directory=True)
-        code=local[0].read_text()+'\nconsole.log(JSON.stringify(programs))'
+        code=guard.shader_text(here)+'\nconsole.log(JSON.stringify(programs))'
         programs=json.loads(subprocess.check_output(['node','-'],input=code.encode()))
         programs={k:v for k,v in programs.items() if not v.get('glOnly')}
         (work/'shaders.json').write_text(json.dumps(list(programs.values())))
@@ -231,7 +231,8 @@ def pack(bank):
     return decode+'('+','.join(json.dumps(x,separators=(',',':')) for x in (dictionary,packed,data))+')'
 code='const FW_WGSL='+pack(bank)+';\n'
 if '--metal' in sys.argv:
-    guard.metal(here,code,Path(os.environ.get('WIND_MODULES',here/'node_modules')).resolve())
+    import delivery
+    delivery.metal(here,code,Path(os.environ.get('WIND_MODULES',here/'node_modules')).resolve())
 # Remove leading tabs from the bundled, pinned Three distribution.
 # Preserve its licence and multiline literals. Source ZIP stays untouched.
 def bundle(p):
@@ -252,7 +253,7 @@ def bundle(p):
 code+='\n'.join(bundle(p) for p in engine)
 def runtime(p):
     text=p.read_text()
-    if p.name=='shaders.js':return text
+    if p.name=='shaders.js':return guard.shader_text(here)
     if chr(96) not in text:text=re.sub(r'(?m)^ +','',text)
     return re.sub(r'^[ \t]*//[^\n]*','',text,flags=re.M)
 code+='\n;(()=>{\n'+'\n'.join(runtime(p) for p in local)+'\n})();'
@@ -334,7 +335,7 @@ if checking:
     guard.require(subprocess.check_output(['node','-'],input=html[start:stop]+b'process.stdout.write(bytes)')==raw,'payload round trip')
 guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
 files=engine+local+([] if economy else [base/'AGENTS.md'])+[here/p for p in ('build.py','vendor.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
-                                   'shell.html','README.md','capture.py','studio.py','measure.py','phone.html')+tuple(metrics)]
+                                   'shell.html','README.md','capture.py','measure.py','phone.html')+tuple(metrics)]
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 guide=readme.splitlines(keepends=True)[0]+'''轻量版另需 audio 目录。
 摇杆或 WASD 行走，拖动环视。空格跳跃，再按滑翔。E 互动，M 地图，P 旅拍。设置里可单独关音乐和音效。进度保存在本机。
@@ -368,7 +369,7 @@ runpy.run_path(str(here/'build.py'),run_name='__main__')
 """
 source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed and (not economy or p.name not in ('measure.py','capture.py'))]+[
     ('windvale/build.py',bootstrap),
-    ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 、libdeflate 1.23 和 esbuild 0.25.12。仓库验收 verify.py、check.py、score-checks.py、journeys.py 见 Git 仓库。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。\n').encode()),
+    ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 、libdeflate 1.23 和 esbuild 0.25.12。仓库验收 delivery.py、studio.py 与测试脚本 见 Git 仓库。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。\n').encode()),
     ('windvale/sources.xz',lzma.compress(encoded,filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':240,'depth':190}]))])
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')
@@ -413,11 +414,12 @@ if '--reference' in sys.argv:
 if '--play' in sys.argv:
     subprocess.run([sys.executable,str(here/'check.py')],check=True)
 if '--media' in sys.argv or '--public' in sys.argv:
-    names=guard.media(q,out)
+    import delivery
+    names=delivery.media(q,out)
     if '--public' in sys.argv:
         if panels or coast or economy:
             import verify
             verify.require_pass()
             if economyCheck=='score-checks.py':names+=verify.soundtrack()
         if motion:names.extend(f"{kind}-{version.replace('.','')}.json" for kind in ('measure','passes'))
-        guard.public(q,out,list(products)+names)
+        delivery.public(q,out,list(products)+names)

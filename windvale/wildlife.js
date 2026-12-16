@@ -48,6 +48,9 @@ function animalRig(scene){
 
 // A small articulated herd. Skinning into a single mesh per animal avoids
 // drawing the knees, ears, antlers and each hoof separately on mobile.
+function pawGround(x,z){
+  return z< -113&&x>=-54&&x<22?max(bed(x,z),snowFloor(x,z)):bed(x,z);
+}
 function makeDeer(scene,x,z,size,face,stag,seed){
   const {root,part,finish}=animalRig(scene),r=sequence(seed),young=size<.65;
   const hide=stag?0xb36432:0xd48647,umber=0x793f27,buff=0xffe1a2,tip=0x322324;
@@ -119,8 +122,8 @@ function makeDeer(scene,x,z,size,face,stag,seed){
   const home={x,z},deer={x,z,mesh,mode:'graze',size,face,title:young?'斑鹿幼崽':stag?'雄鹿':'母鹿',home,alert:0},offset=r()*TAU;
   let speed=0,cycle=0,alarm=0,grazing=0,lastPose=-1,lastTurn=0,escape=face;
   function clear(u,v){
-    const y=bed(u,v);
-    if(y<.5||abs(y-bed(x,z))>1.05||deer.partner&&cabinWall(u,v))return false;
+    const y=pawGround(u,v);
+    if(y<.5||abs(y-pawGround(x,z))>1.05||deer.partner&&cabinWall(u,v))return false;
     for(const p of barriers){
       if(abs(p.x-u)<p.r+.53&&abs(p.z-v)<p.r+.53&&hypot(p.x-u,p.z-v)<p.r+.53)return false;
     }
@@ -130,7 +133,7 @@ function makeDeer(scene,x,z,size,face,stag,seed){
   deer.hide=()=>{shadow.visible=mesh.visible=false};
   deer.recall=(u,v)=>{deer.x=x=u;deer.z=z=v;alarm=speed=0};
   deer.update=(s,dt,herd)=>{
-    const distance=hypot(s.x-x,s.z-z,s.y-bed(x,z)),t=s.time;
+    const distance=hypot(s.x-x,s.z-z,s.y-pawGround(x,z)),t=s.time;
     shadow.visible=mesh.visible=distance<42;
     if(!mesh.visible){deer.alert=calm=0;return}
     const away=Math.atan2(x-s.x,s.z-z);
@@ -189,6 +192,18 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     const escort=deer.partner&&dam===s&&follow&&!alarm;
     if(escort)target=min(10.6,(gap-1.1)*3.2+2.3*s.gait);
     const rub=s.gesture?.kind==='pet'&&s.gesture.focus===deer&&!alarm;
+    // Explore the verge then come back to the seated traveller. Existing
+    // obstacle tests apply to every step. Training and feeding take priority.
+    if(deer.partner&&dam===s&&!trip&&!rub&&!deer.shy&&!alarm&&s.idle>10&&distance<4&&!s.gesture){
+      const u=s.idle%51,visit=u>24&&u<44;
+      const bush=!visit&&world.traces.near.find(a=>hypot(a.x+a.u-s.x,a.z+a.v-s.z)<2.8);
+      const dx=bush?bush.x+bush.u-x:s.x-x+(visit?1:2.35)*sin(s.face+1.12);
+      const dz=bush?bush.z+bush.v-z:s.z-z-(visit?1:2.35)*cos(s.face+1.12);
+      const gap=hypot(dx,dz);
+      target=clamp(gap-.12,0,1.26);
+      wish=gap>.28?Math.atan2(dx,-dz):visit?away+PI:s.face;
+      deer.mode=visit?'watch':'graze';
+    }
     if(rub){wish=away+PI;target=clamp((distance-1.07)*3,0,1.9)}
     deer.escape=escape;
     const turn=angle=>Math.atan2(sin(angle-face),cos(angle-face));
@@ -209,8 +224,8 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     deer.x=x;deer.z=z;deer.face=face;
     if(distance>17&&t-lastPose<.083)return;
     const elapsed=t-lastPose;lastPose=t;
-    const y=bed(x,z),c=cos(face),a=sin(face),moving=min(1,speed/1.13);
-    const terrain=(u,v)=>(bed(x+size*(u*c-v*a),z+size*(u*a+v*c))-y)/size;
+    const y=pawGround(x,z),c=cos(face),a=sin(face),moving=min(1,speed/1.13);
+    const terrain=(u,v)=>(pawGround(x+size*(u*c-v*a),z+size*(u*a+v*c))-y)/size;
     const slope=clamp((terrain(0,-.39)-terrain(0,.39))/.78,-.32,.32);
     const bounce=moving*(.021*sin(cycle*TAU*2)+.051*max(0,sin(cycle*TAU))*min(1,speed*.27));
     const beat=min(.14,elapsed);
@@ -285,8 +300,8 @@ function bearing(a,b){return Math.atan2(b.x-a.x,a.z-b.z)}
 function steer(a,b,limit){
   return a+clamp(Math.atan2(sin(b-a),cos(b-a)),-limit,limit);
 }
-function warren(scene,x,z,coverX,coverZ,coats,kind=0){
-  const {root,part,finish}=animalRig(scene),ground=bed(x,z),cream=0xffebc8;
+function warren(scene,x,z,coverX,coverZ,coats,kind=0,land=bed){
+  const {root,part,finish}=animalRig(scene),ground=land(x,z),cream=0xffebc8;
   // A singleton belongs to the rescue quest. Only wild families play tag.
   let quiet=0,round=0,warning=0,shadow=0;
   const rabbits=coats.map(([u,v,size,fur],i)=>{
@@ -333,12 +348,12 @@ function warren(scene,x,z,coverX,coverZ,coats,kind=0){
     });
     let next=1.6+i*.93,hop=0,span=0,sx,sz,ex,ez,flight,heading;
     function free(px,pz){
-      if(hypot(px-x,pz-z)>6.1||bed(px,pz)<.71||abs(bed(px,pz)-bed(a.x,a.z))>.48)return false;
+      if(hypot(px-x,pz-z)>6.1||land(px,pz)<.71||abs(land(px,pz)-land(a.x,a.z))>.48)return false;
       for(const p of barriers)if(p.bottom!==Infinity&&abs(px-p.x)<p.r+.24&&hypot(px-p.x,pz-p.z)<p.r+.24)return false;
       return !rabbits.some(b=>b!==a&&hypot(px-b.x,pz-b.z)<.58);
     }
     a.update=(p,t,dt,rain,alarm)=>{
-      const d=hypot(a.x-p.x,a.z-p.z,bed(a.x,a.z)-p.y);
+      const d=hypot(a.x-p.x,a.z-p.z,land(a.x,a.z)-p.y);
       const flee=!a.penned&&(alarm>0||d<(p.running?4.7:2.13));
       if(!oldPalette&&gardenSeason()===3)rain=max(rain,.5);
       const night=coats.length>1&&uniforms.evening.value>.62;
@@ -388,7 +403,7 @@ function warren(scene,x,z,coverX,coverZ,coats,kind=0){
       const nibble=feeding?.65+.23*sin(9*t):a.mode==='graze'?sstepGL(.12,.74,sin(phase*.63)):0;
       const rest=restNow?.083:a.mode==='shelter'?.075:stamp?-.086:0;
       const tilt=hop>0?.36*sin(TAU*(1-hop/span)):0;
-      const y=bed(a.x,a.z);
+      const y=land(a.x,a.z);
       a.y=y+size*(.215-rest)+a.lift;
       body.position.set(a.x-x,a.y-ground,a.z-z);
       body.rotation.set(tilt-.19*nibble+(stamp?kind===1?.92:.67:0),-a.face,0,'YXZ');
@@ -417,7 +432,7 @@ function warren(scene,x,z,coverX,coverZ,coats,kind=0){
       for(const bird of world.gulls.birds)if(bird.kite&&hypot(bird.x-x,bird.z-z)<7)shadow=2;
     }
     alarm=max(0,alarm-elapsed);
-    if(rabbits.some(a=>hypot(a.x-p.x,a.z-p.z,bed(a.x,a.z)-p.y)<(p.running?4.7:2.13)))alarm=.76;
+    if(rabbits.some(a=>hypot(a.x-p.x,a.z-p.z,land(a.x,a.z)-p.y)<(p.running?4.7:2.13)))alarm=.76;
     if(coats.length>1){
       const busy=alarm||rain>.42||uniforms.evening.value>.62||p.running&&distance<7;
       warning=max(0,warning-elapsed);

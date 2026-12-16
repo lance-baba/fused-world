@@ -1,7 +1,7 @@
 """Select checks by comparing actual inputs to the pinned release, never HEAD."""
 import hashlib,json,lzma,re,sys,os,zipfile,subprocess,time
 from pathlib import Path
-import guard
+import guard,delivery
 here=Path(__file__).resolve().parent
 root=here.parent
 out=root/'docs/windvale'
@@ -114,7 +114,7 @@ def plan():
         b={k:(here/k).read_text() for k in files}
         changed={k for k in files if a[k]!=b[k]}
         # Only the packaging, presentation and runner changed in the migration.
-        tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
+        tools={'delivery.py','life-checks.py','ENGINE.md','bank.json','guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
         tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','ecology-checks.py','hands-checks.py','street-checks.py','nature-checks.py','tackle-checks.py','vista-checks.py','chord-checks.py','bloom-checks.py','habitat-checks.py','orchard-checks.py','forage-checks.py','audio-checks.py','studio.py','reference.py','ui_checks.py','reports.py'})
         if economyCheck=='score-checks.py':
             tools.update({'score-checks.py','score/regions.py','score/moments.py','score/album.py','score/render.py','score/pack.py','score/fetch.py','score/Credits.md'})
@@ -259,7 +259,7 @@ def signature():
     if q['release'].get('audioClip'):files.append(f'views/listen-{tag}.m4a')
     if economyCheck=='score-checks.py':files+=soundtrack()
     sig={f:sha(out/f) for f in files}
-    for path in ('verify.py','score/regions.py','studio.py','ui_checks.py','reference.py','guard.py','build.py','quality.json',economyCheck,'journeys.py','check.py'):
+    for path in ('verify.py','delivery.py','life-checks.py','score/regions.py','studio.py','ui_checks.py','reference.py','guard.py','build.py','quality.json',economyCheck,'journeys.py','check.py'):
         if (here/path).is_file():sig['test/'+path]=sha(here/path)
     return sig
 def require_pass():
@@ -273,12 +273,13 @@ def main(dry=False):
     scope,changed,history=plan()
     print('Scope',scope,changed,'| history',history or 'unchanged',flush=True)
     tasks=['encounter-checks.py'] if coast else [economyCheck] if economy else []
+    if scope=='full' or set(changed)&{'shaders.js','traveller.js','traces.js','wildlife.js','companion.js','village-life.js','village.js','snow.js','valley.js','details.js','adventure.js'} or 'stretch' in economy:tasks.insert(0,'life-checks.py')
     if scope=='economy':
         if economyCheck in ('route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py'):tasks+=['check.py','journeys.py --touch']
         else:tasks.insert(0,'journeys.py --supper')
     if economyCheck=='score-checks.py':tasks+=['-m score.regions']
     if history or '--full' in sys.argv:tasks.append('journeys.py --archive')
-    if scope=='full':tasks+=['check.py','reference.py --edges --motion']
+    if scope=='full':tasks=['check.py','reference.py --edges --motion']+tasks
     else:tasks+=['reference.py']
     if scope in ('full','journeys'):tasks+=['journeys.py --touch']
     print('Dual backend smoke + panel interactions + media +' if views else 'Media +',tasks,flush=True)
@@ -300,9 +301,36 @@ def main(dry=False):
         run('offline archive',lambda:subprocess.run([sys.executable,'score/pack.py','--check'],cwd=here,check=True))
         for path in soundtrack()[:-2]:
             subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(out/path),'-f','null','-'],check=True)
+    # A failed touch journey should not discard successful engine checks.
+    # Only a retry of this release can reuse them. Recheck every byte they
+    # consumed, including the previous game, release pages and browser.
+    partial=stamp.with_name('before-touch.json')
+    def inputs():
+        sig=signature()
+        sig.pop('test/journeys.py',None)
+        sig['previous']=sha(out/f'windvale-{prev}.zip')
+        sig['browser']=sha(Path(os.environ.get('CHROMIUM','/usr/bin/chromium')))
+        if Path('/usr/lib/chromium/chromium').exists():sig['engine']=sha(Path('/usr/lib/chromium/chromium'))
+        return sig
+    allow=scope=='full' and tasks[-1:] == ['journeys.py --touch'] and not history and '--full' not in sys.argv
+    retry=allow and '--resume' in sys.argv and partial.exists()
+    if retry:
+        previous=json.loads(partial.read_text())
+        retry=(previous['commands']==tasks[:-1] and previous['inputs']==inputs() and
+               0<=time.time()-previous['finished']<3600)
+    if not retry:partial.unlink(missing_ok=True)
     for cmd in tasks:
+        if allow and cmd=='journeys.py --touch':
+            if not retry:
+                partial.parent.mkdir(exist_ok=True)
+                partial.write_text(json.dumps(dict(commands=tasks[:-1],inputs=inputs(),seconds=times,finished=time.time())))
+        elif retry:
+            print('Reusing unchanged check',cmd,previous['seconds'][cmd],flush=True)
+            times[cmd]=previous['seconds'][cmd]
+            continue
         run(cmd,lambda:subprocess.run([sys.executable,*cmd.split()],cwd=here,check=True))
-    run('media',lambda:guard.media(q,out))
+    partial.unlink(missing_ok=True)
+    run('media',lambda:delivery.media(q,out))
     result={'plan':[scope,changed,history],'files':signature(),'seconds':times,'elapsed':round(time.monotonic()-start,2)}
     stamp.parent.mkdir(exist_ok=True)
     stamp.write_text(json.dumps(result,ensure_ascii=False,indent=2))

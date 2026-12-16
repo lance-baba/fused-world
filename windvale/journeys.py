@@ -1077,6 +1077,8 @@ def verify(d,base,n,gl,record):
     print('PASS',n,'WebGL2' if gl else 'WebGPU',flush=True)
 
 with tempfile.TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=tmp)) as server, sync_playwright() as pw:
+    # The lightweight build streams its sibling audio directory, as on Pages.
+    Path(tmp,'audio').symlink_to(root/'audio',target_is_directory=True)
     Thread(target=server.serve_forever,daemon=True).start()
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=flags)
     history='--archive' in sys.argv

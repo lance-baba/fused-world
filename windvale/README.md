@@ -1,8 +1,8 @@
-# 风铃群岛 Windvale · v0.1.84
+# 风铃群岛 Windvale · v0.1.85
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0184) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0184.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.84.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.84.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0185) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0185.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.85.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.85.zip)
 
-## 风有回音
+## 风过屋檐
 
 首次移动开启音乐与音效，可在设置中分别关闭。离线包内含完整声轨。轻量版和源码另取网站 audio 目录。
 
@@ -43,7 +43,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.84.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.85.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -52,25 +52,7 @@ npm install --prefix windvale --no-save --no-package-lock @webgpu/glslang@0.0.15
 python3 windvale/build.py --gpu
 ```
 
-风场根据世界坐标和时间计算，花穗、草叶、树枝、树冠和草籽共享相位。枝条按生长高度编码弯曲幅度，树根锚定在地面。树冠投影仍然复用两张静态阴影贴图，着色器模拟光斑变化。林间光束使用沿日照方向延伸的透明面片，亮度随云量、雨势与观察角度变化。光束、花粉与种子共用一次绘制，玩家每移动五米重新筛选一次附近的索引。
-
-近岸水深使用与 bed() 一致的三角形插值。水面按屏幕像素覆盖范围衰减高光和泡沫。回流、浪花与湿沙均为视觉模拟，水位和游泳碰撞没有改变。岸边的芦草和睡莲使用林下植被的分块管理。
-
-每窝兔子共用一个动态网格，两群海鸥共用一个网格。水鸭和尾波各用一次绘制。兔群和水鸭在远处会降低更新频率，超过活动距离会暂停更新。海鸥沿两条航线飞行，鸭群在固定湖湾活动。水纹跟随每只鸭的朝向和游速变化。
-
-traveller.js 按同一组脸部截面生成下颌、眼睑和鼻梁，服装、发束与身体共用一个动态网格。跑步时按移动距离计算足踝位置，再反求髋关节和膝关节的角度。滑翔时双手与握把使用相同的躯干坐标。攀爬按坡度和距离估计落手点，岩壁装饰与手指之间仍可能有小缝隙或穿插。旅拍复用当前场景和相机，定格后只在调整取景、旋转屏幕或保存时重新渲染。
-
-atmosphere.js 在启动时生成一张 512 × 512 的周期云图，记录云顶、云底、覆盖和扰动。天空沿视线按距离采样云层，地面云影与湖面倒影使用同一张图估算遮挡。渲染比例低于 0.79 时加大采样间距。雨丝只在降雨时绘制，近处的水圈由水面着色器计算，与雨丝分别模拟。天气与积云是视觉近似。
-
-cascades.js 定义河床、落差、两条水流和岸边植物，ranges.js 生成远山、裂纹、岩台与近景岩壁，wildlife.js 负责共用骨架工具、鹿群与棉尾兔，birds.js 负责水鸭与海鸥，village-life.js 负责居民、摊位及上升气流。details.js 负责建筑细节、枝叶、近地植被、投影与反射。倒影使用独立低分辨率相机，随视点变化更新，水面波纹逐帧计算。水中不会映出所有动态物件。验收页、MP4 短片及 WebP 截图为独立验收资料，游戏不加载它们。
-
-hamlet.js 负责屋顶、磨坊、菜圃、旗饰和炊烟。铺路和窗灯共用一张 512 × 512 纹理，分别读取红色与绿色通道。窗灯的照明范围预先计算，炊烟合并绘制。工作台、工具与任务目标共享位置，村民靠近玩家时暂停工作，远处降低骨架更新频率。
-
-woodland.js 根据 375 棵树的位置生成根系、蕨类、阔叶丛、落叶和花穗。树冠覆盖写入 fieldMap 的透明度通道，用于调整地表与草色。林下细节按 22 米见方分块，距主角 12 至 18 米逐渐淡出。落叶采用程序动画，按地表高度估算落点。树影轮廓沿用日间和黄昏的预烘焙投影，光斑随时间变化。
-
-每丛草用五个三角形生成三片草叶。高清模式最多绘制 19,200 丛，渲染比例低于 0.79 时降至 14,400 丛。四分之一的草丛集中于近景，其余铺开到更大的区域。花草在旅人周围 20 米见方的区域内读取 128 × 128 的足迹纹理，按世界坐标记录约 2.26 秒。白昼和黄昏各有一张静态阴影贴图，黄昏贴图首次切换时生成，此后复用。移动物体的阴影贴图每帧更新，范围为旅人附近 18 米见方的光源投影平面。
-
-北岸地形与攀爬共用高度网格。瀑布采用沿水流方向展开的曲面，六个落点共用一批飞沫粒子。水流是视觉模拟，旅人可以涉水，没有冲力或冲走物体的物理效果。远山用于构成天际线。
+引擎笔记见仓库 windvale/ENGINE.md。
 
 自动测试需要 Python Playwright 和 Chromium。可设置 CHROMIUM 环境变量指定浏览器路径。测试通过回环地址启动临时服务，在软件渲染器上走完两条渲染路径，验证树木数量、林下覆盖、林光索引更新、水岸高度采样、湿地载入、草丛数量和地块剔除、天气切换与保存、雨后湿度、自动天气、北岸游泳与连续攀爬、草地恢复、黄昏投影复用、交互、攀爬、游泳、滑翔、气流、鹿群反应、棉尾兔避雨、水鸭间距、海鸥避让、动物对焦、送信、存档、传送与重置。帧率请以设备实测为准。
 
@@ -81,6 +63,6 @@ python3 windvale/street-checks.py
 
 Three.js 的版权归 Three.js Authors 所有，使用 MIT 许可。代码来源及许可声明保留在 src/three.js。
 
-[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.83.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
+[上一版下载](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.84.zip) · [历版攻略](https://github.com/lance-baba/fused-world/blob/main/windvale/HISTORY.md)
 
 背包可扩容至 112 件，木屋旁可用仓箱。小杏可从图册打开，也能靠近后轻点。

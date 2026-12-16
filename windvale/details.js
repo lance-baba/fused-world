@@ -85,7 +85,9 @@ function lakeMirror(renderer,meshes){
 }
 
 // Each cottage has its own half-timber frame, planted sills and gable vents.
+const roofEdges=new Map();
 function carpentry(b,x,y,z,k,roof,index){
+  roofEdges.set(x+','+z,{x,y,z,k});
   const r=sequence(93731+index),wood=0x77452a,oak=0xa16639,iron=0x344249;
   const trim=[0x306361,0x8a3a27,0x326174,0x475944][index%4];
   const pt=(u,v,w)=>[x+k*u,y+k*v,z+k*w];

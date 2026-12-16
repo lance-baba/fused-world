@@ -32,7 +32,7 @@ function snowFloor(x,z){
 function snowPass(scene){
   const soil=material('soil'),water=material('rapids'),snow=0x95b7d5,cedar=0x643b28;
   const group=[],blocks=[],roots=[];
-  let flame,job;
+  let flame,job,pikas;
   function block(x,z,r,h,hz){
     const p={x,z,r,top:snowFloor(x,z)+h};
     if(hz){p.hx=r;p.hz=hz}
@@ -180,15 +180,17 @@ function snowPass(scene){
     yield;
     snowCaps=caps;barriers.push(...blocks);
     flame=f.mesh(scene);flame.position.set(cx,cy,cz);
-    group.push(flame,object(scene,land,soil),b.mesh(scene),object(scene,creek.geometry(),water));
+    pikas=warren(scene,-12,-137,-14,-136,[[0,0,.88,0xaa8464],[.86,.5,.78,0xdac5b2]],2,snowFloor);
+    group.push(pikas.mesh,flame,object(scene,land,soil),b.mesh(scene),object(scene,creek.geometry(),water));
   }
-  return {group,roots,update(p,t){
+  return {group,roots,get pikas(){return pikas},update(p,t,dt){
     const range=hypot(p.x+16,max(0,p.z+116));
     if(range>79){
       if(!job&&!group.length)return;
       job=null;roots.length=0;
       for(const m of group){scene.remove(m);renderer.releaseLocal?.(m.geometry);m.geometry.dispose()}
       if(group.length)for(const a of blocks)barriers.splice(barriers.indexOf(a),1);
+      roofEdges.delete(snowPost.x+","+snowPost.z);pikas=null;
       snowCaps.clear();blocks.length=group.length=0;flame=alpineGrid=null;return;
     }
     if(!group.length){
@@ -197,6 +199,7 @@ function snowPass(scene){
       while(!job.next().done)if(range>39)return;
       job=null;
     }
+    pikas.update(p,t,dt,uniforms.weather.value.x);
     flame.visible=purse.snowFire===2;flame.scale.y=.89+.16*sin(t*12)+.11*sin(t*7);
   }};
 }

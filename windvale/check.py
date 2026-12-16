@@ -619,12 +619,17 @@ def play(browser, base, gl):
         motion:1,running:true,climb:false,swimming:false,face:0,air:false,glide:false,bank:0};
       const point=r.mesh.position.clone(),anchor=point.clone();
       let slip=0,gap=0;
-      for(let n=0;n<=32;n++){
-        st.phase=2*Math.PI*n/32;
-        r.pose(st,1);
-        for(const {side,foot} of r.limbs){
-          const a=st.phase+(side<0?Math.PI:0),c=Math.atan2(Math.sin(a),Math.cos(a));
-          if(Math.abs(c)<.65)slip=Math.max(slip,Math.abs(foot.matrixWorld.elements[14]-c/1.97));
+      // Sampling a cloned airborne state leaves gait at its previous value.
+      // Match the three rates used by move() and measure every contact.
+      for(const [gait,rate] of [[0,2.88],[.5,2.425],[1,1.97]]){
+        st.gait=gait;st.running=gait>0;
+        for(let n=0;n<=32;n++){
+          st.phase=2*Math.PI*n/32;
+          r.pose(st,1);
+          for(const {side,foot} of r.limbs){
+            const a=st.phase+(side<0?Math.PI:0),c=Math.atan2(Math.sin(a),Math.cos(a));
+            if(Math.abs(c)<.65)slip=Math.max(slip,Math.abs(foot.matrixWorld.elements[14]-c/rate));
+          }
         }
       }
       for(let i=-5;i<=5;i++){

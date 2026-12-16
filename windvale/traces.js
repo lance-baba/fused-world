@@ -234,6 +234,31 @@ function groundTraces(scene,roots,snow,blooms){
       }
     }
   }
+  let drips=0;
+  function runoff(p,t,wet){
+    if(wet<.14||p.depth)return;
+    for(const {x,y,z,k} of roofEdges.values()){
+      if(hypot(p.x-x,p.y-y,p.z-z)>14)continue;
+      const ground=z< -113?snowFloor:bed;
+      for(const side of [-1,1])for(let i=-2;i<=2;i++){
+        const u=x+i*k*1.43,v=z+side*3.17*k,h=ground(u,v)+.025;
+        const d=y+3.71*k-h;
+        if(d<.3||d>6)continue;
+        const f=(t*(.64+.041*i)+x*.83+v*.42+i*.73+99)%1;
+        const a=f/.63,l=h+d*(1-a*a),r=.015*wet;
+        if(a<1)quad([u-r,l,v],[u,l+.14*a,v-r],[u+r,l,v],[u,l-.04,v+r],0xc3eff3);
+        drips++;
+        const w=wet*.19;
+        if(abs(ground(u+w,v)-h)<.06&&abs(ground(u-w,v)-h)<.06){
+          quad([u-w,h,v],[u-.42*w,h,v-w*.42],[u+w,h,v],[u+.56*w,h,v+w*.48],0x72999e);
+          if(a>1){
+            const b=w*(a-1);
+            quad([u-b,h+.009,v],[u,h+.009,v-b],[u+b,h+.009,v],[u,h+.009,v+b],0xb3d3d7);
+          }
+        }
+      }
+    }
+  }
   function update(p,t){
     count=0;gather(p);
     const rain=uniforms.weather.value.x;
@@ -251,6 +276,7 @@ function groundTraces(scene,roots,snow,blooms){
       else if(hypot(p.x-m.x,p.z-m.z)<15)(ice?print:splash)(m,a);
     }
     if(!p.depth)meadow(p,t,rain);
+    drips=0;runoff(p,t,uniforms.weather.value.z);
     if(!mesh)return;
     mesh.visible=count>0&&!p.depth;
     if(!mesh.visible)return;
@@ -260,5 +286,5 @@ function groundTraces(scene,roots,snow,blooms){
       attr.liveBytes=n*4;attr.clearUpdateRanges();attr.addUpdateRange(0,n);attr.needsUpdate=true;
     }
   }
-  return {step,update,clear,marks,sprays,leaves,near,get mesh(){return mesh}};
+  return {step,update,clear,roofEdges,get drips(){return drips},marks,sprays,leaves,near,get mesh(){return mesh}};
 }

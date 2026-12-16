@@ -592,7 +592,8 @@ function makeWorld(renderer,scene,save){
     warren(scene,-54.9,-30.36,-57.89,-31.07,[[0,0,1.07,0xc3afa2],[1,.45,.84,0xffedd8]]),
     warren(scene,47.1,-25.3,45.82,-24.82,[[0,0,1.06,0xb85d32],[.08,-.91,.79,0xeaa750]]),
     warren(scene,49,-20,47,-21,[[0,0,.87,0xb85d32],[.08,-.91,.79,0xeaa750]],1),
-    warren(scene,-6,-96,-8,-96,[[0,0,.84,0xa38363],[.96,0,.73,0xc4ab89]],2)
+    warren(scene,-6,-96,-8,-96,[[0,0,.84,0xa38363],[.96,0,.73,0xc4ab89]],2),
+    warren(scene,-31,18,-34,18,[[0,0,.84,0xbb6c35],[1,0,.78,0xe59e51]],1)
   ];
   const smallMammals=warrens.flatMap(w=>w.rabbits),rabbits=smallMammals.filter(a=>a.title==='棉尾兔');
   const air=forestLight(scene,woods.roots);
@@ -605,7 +606,7 @@ function makeWorld(renderer,scene,save){
   partition(scene,ground,64,true);partition(scene,plants,72);partition(scene,houses,64);
   const snow=snowPass(scene),traces=groundTraces(scene,woods.roots,snow,woods.blooms);
   return {snow,traces,delve,fair,hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,leaps,ducks,update(t,p,dt,scale){
-    snow.update(p,t);traces.update(p,t);delve.update(p,t);fair.update(p,t,dt);
+    snow.update(p,t,dt);traces.update(p,t);delve.update(p,t);fair.update(p,t,dt);
     for(const h of hunts)h.update(p,t);
     for(const inn of inns)inn.update(p,t,dt);
     for(const person of people)person.update(p,dt,save);

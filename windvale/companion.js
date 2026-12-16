@@ -86,13 +86,13 @@ events.push({
   draw(dt){
     const taming=trip?.id===friendship||purse.bond<3&&distanceTo(petMeadow)<13,walking=purse.bond>=3&&purse.along;
     const home=taming?petMeadow:petHome;
-    if(s.swimming||s.glide||abs(s.y-bed(s.x,s.z))>4||!taming&&!walking&&(purse.bond<3||distanceTo(home)>28)){
+    if(s.swimming||s.glide||abs(s.y-pawGround(s.x,s.z))>4||!taming&&!walking&&(purse.bond<3||distanceTo(home)>28)){
       pal?.hide();return;
     }
     if(!pal||!walking&&hypot(pal.home.x-home.x,pal.home.z-home.z)>1)recallPet(home.x,home.z);
     if(walking&&!trip?.scent&&distanceTo(pal)>13){
       const x=s.x-1.8*sin(s.face),z=s.z+1.8*cos(s.face);
-      if(bed(x,z)>.5&&!cabinWall(x,z))recallPet(x,z);
+      if(pawGround(x,z)>.5&&!cabinWall(x,z))recallPet(x,z);
       else{pal.hide();return}
     }
     if(walking){pal.home.x=s.x;pal.home.z=s.z}

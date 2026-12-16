@@ -51,7 +51,7 @@ function resize(){
 }
 function place(p){
   endGesture();
-  stopTrip();clearSoar();bootMark.time=-1;world?.traces.clear();s.gait=s.braking=0;fieldTarget=null;fieldPrimary=fieldSecondary=false;
+  stopTrip();clearSoar();bootMark.time=-1;world?.traces.clear();s.idle=s.sit=s.gait=s.braking=0;fieldTarget=null;fieldPrimary=fieldSecondary=false;
   renderer?.clearWake?.();renderer?.resetHistory?.();
   walkingTo=null;
   boom=Infinity;focusLift=track=0;

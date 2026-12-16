@@ -52,6 +52,10 @@ function residents(scene){
       person.face+=Math.atan2(sin(facing-person.face),cos(facing-person.face))*(1-exp(-dt*6.2));
       person.motion+=(min(1,abs(delta)/max(.001,dt)) -person.motion)*(1-exp(-dt*9));
       person.work+=((person.task==='work'?1:0)-person.work)*(1-exp(-dt*7));
+      const pause=(t+7*i)%28;
+      person.stretch=person.task==='inspect'||person.task==='work'&&uniforms.evening.value>.6?
+        sstepGL(11,12,pause)*sstepGL(15,13,pause):0;
+      person.work*=1-person.stretch;
       person.glance=person.task==='inspect'?.46*sin(t*1.48):0;
       person.wave=sstepGL(0,.32,greeting)*sstepGL(1.87,1.42,greeting);
       const gift=player.gesture;

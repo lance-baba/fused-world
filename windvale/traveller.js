@@ -766,7 +766,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     const {side,hip,knee,foot}=limb;
     let [z,lift,pitch]=stride(cycle,run);
     if(s.fishing)z=0;
-    z*=weight;lift*=weight;pitch*=weight;
+    z=z*weight-(s.sit||0)*(.54+.06*side);lift*=weight;pitch*=weight;
     // Keep the leading boot forward through braking, unweight the inside foot.
     z+=clamp(sin(cycle)*2,-1,1)*brace*.24;
     if(s.fishing)z+=side*(.076+.18*s.strain);
@@ -871,6 +871,11 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     }
   }
   let run=0,releaseArms=0;
+  // Match the grass front in world space. Rotate wind into the rig frame.
+  function sweep(x,z,t){
+    const c=x*.13+z*.29,b=sin(c+.36*t),a=x*.397-z*.154-1.74*t+1.18*b;
+    return (.086+.095*sin(a)+.429*sstepGL(-.09,.99,sin(a))*(.71+.29*sin(.61*c-.29*t+.27*a))+.061*sin(a*2.36+.71*b-.43*t)+.033*b)*(1+.53*uniforms.weather.value.x);
+  }
   const next=new THREE.Group();
   function relax(node,x,z,f){
     next.rotation.set(x,0,z);
@@ -936,7 +941,18 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     const brace=hiking?brake*(1-m)+.42*load:0;
     const height=climb?.102+.91*cos(tilt)+.031*cos(phase*2):swim?-.19+.043*sin(t*3):walk?
       .936-.207*load-.108*brake-.092*abs(pivot)-.09*start-m*(.044+.018*run)-step*(.019+.031*run):.936-.058*swing*swing-.125*s.land;
-    rig.position.y+=(height-.32*pick-.066*cast-.085*loadLine-.062*offer-rig.position.y)*(walk&&m>.2?1:follow);
+    const free=hiking&&!trip&&!s.vault&&!s.ring&&m<.025&&!s.edge&&!s.draft&&!s.running;
+    if(!role){
+      s.idle=free?(s.idle||0)+min(.15,dt):0;
+      const age=s.idle%51;
+      s.sit=age>25&&age<44&&s.y>.4&&uniforms.weather.value.x<.24&&
+        abs(surface(s.x+.68*sin(s.face),s.z-.68*cos(s.face),s.y)-s.y)<.13?
+        sstepGL(25,27,age)*sstepGL(44,42,age):0;
+    }
+    const idle=free?s.idle%51:0,sit=s.sit||0;
+    const reach=sstepGL(7,8.6,idle)*sstepGL(11,9.6,idle)+(s.stretch||0);
+    const far=sstepGL(14,15,idle)*sstepGL(20,19,idle);
+    rig.position.y+=(height-.77*sit-.32*pick-.066*cast-.085*loadLine-.062*offer-rig.position.y)*(walk&&m>.2?1:follow);
     rig.position.z+=((climb?.52-.9*sin(tilt):0)-rig.position.z)*follow;
     rot(rig,swim?mix(-.69-.4*m,-1.34-.16*m+(s.tilt||0),sstepGL(0,1.4,s.depth||0)):s.glide?-.072-.21*(s.dip||0)+.12*(s.flare||0)+(s.draft?.078*sin(t*2.3):0):climb?-tilt:0,0,-turn*(s.glide?.31:.104));
     body.position.y=.004*sin(t*2);
@@ -952,11 +968,16 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
       s.glide?0:climb?-.086*sin(phase):-.41*pivot-.31*cast+.22*pick*(s.pickSide||1)+swing*.17+ease*.067*sin(.76*t+.74),-weight);
     rot(head,swim?.68+.31*sstepGL(0,1.4,s.depth||0):climb?.38+tilt*.6:s.glide?.08:.05+.71*drive-.31*work-.31*pick-.19*cast-.17*loadLine-.29*admire-.21*offer-.33*stow+.043*sin(t*2.7)*ease-.41*balance-.17*checkStrap,
       .058*sin(t)+ease*.121*sin(.88*t+1.1)-(s.glance||0)-.42*pivot-turn*.31-.093*swing,weight+.078*turn);
+    if(reach||far||sit){
+      head.rotation.y+=.38*far*sin(idle*1.65)*follow;
+      head.rotation.x+=.27*(reach+far)*follow;
+      body.rotation.x+=(.19*reach-.18*sit)*follow;
+    }
     needle.rotation.z=-s.face;
     rot(charm,.074+.18*swing,0,.21+.27*sin(phase+.85)*m+.36*turn+.33*s.land);
     rot(plume,.14*sin(t*3.7)+m*.38,0,.06*cos(t*4.43)-.2*m);
     rot(satchel,-.024+.054*swing,.032*sin(phase)*m,-.041*swing);
-    const wind=uniforms.weather.value.x,flow=max(m,s.glide?1:0);
+    const gust=sweep(s.x,s.z,t),wind=uniforms.weather.value.x,flow=max(m,s.glide?1:0);
     for(const [index,tress] of locks.entries()){
       rot(tress,-.03-.09*flow-.046*sin(t*4.7+index),0,.038*sin(3.7*t+index)+.061*s.bank);
     }
@@ -965,8 +986,8 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
       let x=0,y=0,z=0;
       for(let j=0;j<=count;j++){
         const u=j/count,w=5.6*t-u*7+r*1.21;
-        const drop=.89-.92*flow-.23*wind+.32*sin(w)+.17*s.land;
-        const out=(r?.38:.68)+.16*cos(w*.72)+.27*s.bank;
+        const drop=.89-.36*gust-.92*flow-.23*wind+.32*sin(w)+.17*s.land;
+        const out=-gust*(cos(s.face)-.39*sin(s.face))+(r?.38:.68)+.16*cos(w*.72)+.27*s.bank;
         const dx=-sin(out)*cos(drop),dy=-sin(drop),dz=cos(out)*cos(drop);
         if(j){x+=.044*dx;y+=.044*dy;z+=.044*dz}
         const a=.58+.53*sin(w*.74)+.23*s.bank;
@@ -1060,6 +1081,9 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
         spread=mix(spread,grain?.037-side*.114*sin(7*t):-.076,work);
         hand=mix(hand,grain?-side*.118*sin(7*t):-.133,work);
       }
+      shoulder+=.52*sit+2.53*reach+(side>0?1.27*far:0);
+      spread+=.38*reach+.2*sit;
+      curl+=.57*sit+(side>0?1.13*far:0);
       if(s.seated){
         rig.position.y=.76;
         rot(hip,1.56,0,0);rot(knee,-1.56);rot(foot,0,0,0);
