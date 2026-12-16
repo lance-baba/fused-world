@@ -509,7 +509,7 @@ function footfalls(){
   function stamp(mark,t){
     const {x,z,dx,dz,weight}=mark;
     const a=(x-origin.x)*scale+63.5,b=(z-origin.y)*scale+63.5;
-    const radius=scale*(.39+.34*weight),strength=weight*(1-sstepGL(.09,2.26,t-mark.t));
+    const radius=scale*(.39+.34*weight),strength=min(1,weight)*(1-sstepGL(.09,2.26,t-mark.t));
     if(a<-radius||b<-radius||a>n+radius||b>n+radius)return;
     for(let j=max(0,floor(b-radius));j<=min(n-1,b+radius);j++){
       for(let i=max(0,floor(a-radius));i<=min(n-1,a+radius);i++){
@@ -529,7 +529,7 @@ function footfalls(){
     last=t;
     origin.set(Math.round(s.x*scale)/scale,Math.round(s.z*scale)/scale);
     data.fill(0);
-    if(!s.air&&!s.swimming&&s.y>.21)step(s,t,mix(.79,.62,sstepGL(.17,.66,s.motion)));
+    if(!s.air&&!s.swimming&&s.y>.21)step(s,t,s.tumble?1.43:s.running?1.08:mix(.79,.62,sstepGL(.17,.66,s.motion)));
     if(bootMark.time!==bootTime){
       bootTime=bootMark.time;
       if(t-bootTime<.16&&bootTime>=0)step(bootMark,bootTime,s.running||s.land>.3?1:.88);

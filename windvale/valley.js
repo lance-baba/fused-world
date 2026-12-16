@@ -578,9 +578,9 @@ function makeWorld(renderer,scene,save){
   partition(scene,shops,64);partition(scene,gates,64);partition(scene,grotto.shell,64);
   partition(scene,cascade,64);if(!renderer.isWebGPU||renderer.safe)passSet(scene).meadow=grassList(grass);
   partition(scene,ground,64,true);partition(scene,plants,72);partition(scene,houses,64);
-  const snow=snowPass(scene);
-  return {snow,delve,fair,hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
-    snow.update(p,t);delve.update(p,t);fair.update(p,t,dt);
+  const snow=snowPass(scene),traces=groundTraces(scene,woods.roots,snow);
+  return {snow,traces,delve,fair,hunts,inns,grass,woods,air,wind,grove,ridge,grotto,climate,chime,reflect,deer,people,mills,sunlight,warrens,rabbits,gulls,ducks,update(t,p,dt,scale){
+    snow.update(p,t);traces.update(p,t);delve.update(p,t);fair.update(p,t,dt);
     for(const h of hunts)h.update(p,t);
     for(const inn of inns)inn.update(p,t,dt);
     for(const person of people)person.update(p,dt,save);

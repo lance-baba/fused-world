@@ -1,13 +1,13 @@
 {
-  "version": "0.1.66",
+  "version": "0.1.67",
   "standard": 1,
   "reference": {
-    "version": "0.1.65",
-    "sha256": "71041d556b4e913bd84c2f0bed2cbb162b2e95b3d80e5c2ef79c9a2e82566ba5",
+    "version": "0.1.66",
+    "sha256": "f3d33d00c4579d474294922b7b9ab6915babd18de9de7f127da6ccbf1eef9cf5",
     "mae": 2,
     "rms": 8,
-    "source": "a6bcdb8f7d819eecb0a81d4c91cfc3e101d668d36eeded5a2536b2ecd61865fe",
-    "commit": "37cd3b0869f772294ae12af8b506fd1ff612aea9"
+    "source": "277bbdd2fc8ba0ef991fff80118abe3f4cd49ae3987c8d49531bf2c7ce36d555",
+    "commit": "9468fb07cd4cbe982507d01a959722d0f31b8da0"
   },
   "budget": {
     "vaultCalls": 18,
@@ -340,6 +340,12 @@
       "进退、重听、暂停与存档"
     ],
     [
+      "traces.js",
+      "脚步与枝叶",
+      "只读脚步、雪线地形和近树",
+      "踏雪、涉水、擦枝、传送清理"
+    ],
+    [
       "adventure.js",
       "交互与相机",
       "输入、目标、存档、旅拍和渲染调度",
@@ -347,33 +353,36 @@
     ]
   ],
   "release": {
-    "title": "踏风而行",
+    "title": "踏雪闻枝",
     "entry": "snow=1",
     "cards": [
       {
-        "id": "stride",
+        "id": "footprint",
         "files": [
           "adventure.js",
-          "shell.html"
+          "traces.js",
+          "valley.js"
         ],
-        "source": "山口与启程坡",
-        "site": "山口与启程坡",
-        "contact": "轻点、长按、取消、落地再起跳",
-        "response": "冲刺翻滚与连跳",
-        "cost": "复用移动碰撞",
-        "proof": "stride-checks.py · 双后端与实景"
+        "source": "雪山与浅岸",
+        "site": "雪山与浅岸",
+        "contact": "足印贴坡、浅水波纹",
+        "response": "交替鞋印、涟漪与水珠",
+        "cost": "合批、过期隐藏",
+        "proof": "trace-checks.py · 双后端与实景"
       },
       {
-        "id": "tuck",
+        "id": "twig",
         "files": [
-          "traveller.js"
+          "snow.js",
+          "details.js",
+          "traces.js"
         ],
-        "source": "松林步道与雪线",
-        "site": "松林步道与雪线",
-        "contact": "脚底、肩背与交替抓握",
-        "response": "急停、转体、落地缓冲",
-        "cost": "复用骨架与材质",
-        "proof": "stride-checks.py · 双后端与实景"
+        "source": "松林与草坡",
+        "site": "松林与草坡",
+        "contact": "低枝接触与草地压痕",
+        "response": "抖落叶片、弹回与压草",
+        "cost": "近树索引、限量更新",
+        "proof": "trace-checks.py · 双后端与实景"
       }
     ],
     "views": [
@@ -613,16 +622,16 @@
       ]
     ],
     "economy": {
-      "dash": "起步加速",
-      "plant": "沉肩急停",
-      "pivot": "转身换步",
-      "tuck": "贴地翻滚",
-      "bound": "连续起跳",
-      "sink": "屈膝落地",
-      "grasp": "交替抓岩"
+      "soles": "雪路足印",
+      "ford": "融雪涟漪",
+      "shore": "湖岸水花",
+      "sprig": "林间低枝",
+      "drift": "擦落叶片",
+      "rush": "草浪回弹"
     },
-    "reviewed": {},
-    "strideClip": true,
-    "economyCheck": "stride-checks.py"
+    "reviewed": {
+      "traces.js": "69477a401d2b777f51098a8e3070c56ce5eee843921b226faa33f4c319df9e02"
+    },
+    "economyCheck": "trace-checks.py"
   }
 }

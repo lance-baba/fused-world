@@ -31,7 +31,7 @@ function snowFloor(x,z){
 }
 function snowPass(scene){
   const soil=material('soil'),water=material('rapids'),snow=0x95b7d5,cedar=0x643b28;
-  const group=[],blocks=[];
+  const group=[],blocks=[],roots=[];
   let flame,job;
   function block(x,z,r,h,hz){
     const p={x,z,r,top:snowFloor(x,z)+h};
@@ -70,6 +70,7 @@ function snowPass(scene){
       const h=3.1+r()*6.3,c=blend(0x134444,0x326656,r());
       const near=abs(u)<10,spokes=near?16:10,levels=near?6:4;
       const start=b.count(),birch=y<35&&leaf()<.31,larch=!birch&&leaf()<.38;
+      roots.push([x,z,h,!birch,y]);
       const bark=birch?0xccb998:cedar;
       b.rod([x,y-1.3,z],[x,y+.86*h,z],h*.036,bark,.045,6,16);
       const cap=sstepGL(34,48,y+3*leaf());
@@ -181,11 +182,11 @@ function snowPass(scene){
     flame=f.mesh(scene);flame.position.set(cx,cy,cz);
     group.push(flame,object(scene,land,soil),b.mesh(scene),object(scene,creek.geometry(),water));
   }
-  return {group,update(p,t){
+  return {group,roots,update(p,t){
     const range=hypot(p.x+16,max(0,p.z+116));
     if(range>79){
       if(!job&&!group.length)return;
-      job=null;
+      job=null;roots.length=0;
       for(const m of group){scene.remove(m);renderer.releaseLocal?.(m.geometry);m.geometry.dispose()}
       if(group.length)for(const a of blocks)barriers.splice(barriers.indexOf(a),1);
       snowCaps.clear();blocks.length=group.length=0;flame=alpineGrid=null;return;

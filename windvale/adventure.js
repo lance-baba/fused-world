@@ -50,7 +50,7 @@ function resize(){
   if(photo){if(!photo.manual)preset(photo.lens);else reframe()}
 }
 function place(p){
-  stopTrip();clearSoar();bootMark.time=-1;s.gait=s.braking=0;fieldTarget=null;fieldPrimary=fieldSecondary=false;
+  stopTrip();clearSoar();bootMark.time=-1;world?.traces.clear();s.gait=s.braking=0;fieldTarget=null;fieldPrimary=fieldSecondary=false;
   renderer?.clearWake?.();renderer?.resetHistory?.();
   walkingTo=null;
   boom=Infinity;focusLift=track=0;
@@ -430,6 +430,7 @@ function move(dt){
       const inn=atShop();
       const stepKind=underHill(nx,s.y,nz)?(abs(nz-stream(nx))<.92?'water':'stone'):inn&&s.z<inn.z+2.6?'wood':onRidge()?(s.z<65.72&&s.z>61.31?'wood':'stone'):s.swimming||s.y<.09||(s.y<2.23&&hypot((nx+41.5)/1.49,(nz+68.7)/2.18)<1)?'water':underVault(nx,nz)||s.y>50?'stone':
         Number.isFinite(trailFloor(nx,nz))?'wood':road(nx,nz)<.91?'sand':'grass';
+      world.traces.step(s,stepKind,step,impact);
       if(!s.depth&&!(was!==s.swimming&&s.swimming)){
         sound.cue(stepKind);
         world.wind.step(s,stepKind);

@@ -1,0 +1,167 @@
+// Local visual responses only. No collision, inventory, weather or save writes.
+function groundTraces(scene,roots,snow){
+  const cells=new Map(),marks=[],sprays=[],near=[],leaves=[];
+  const cell=(x,z)=>floor(x/5)+128*floor(z/5);
+  for(const a of roots){
+    const key=cell(a[0],a[1]);
+    if(!cells.has(key))cells.set(key,[]);
+    cells.get(key).push(a);
+  }
+  let mesh,pos,dye,count=0,lastX=Infinity,lastZ=0,loaded=false;
+  const cap=512;
+  function create(){
+    const g=new THREE.BufferGeometry(),idx=[],n=new Float32Array(cap*12);
+    for(let i=0;i<cap*4;i+=4)idx.push(i,i+1,i+2,i,i+2,i+3);
+    for(let i=1;i<n.length;i+=3)n[i]=1;
+    pos=new THREE.BufferAttribute(new Float32Array(n.length),3);
+    dye=new THREE.BufferAttribute(new Float32Array(cap*16),4);
+    g.setAttribute('normal',new THREE.BufferAttribute(n,3));
+    g.setAttribute('position',pos);g.setAttribute('paint',dye);g.setIndex(idx);
+    mesh=object(scene,g);mesh.frustumCulled=false;
+  }
+  function quad(a,b,c,d,ink){
+    if(count>=cap*4)return;
+    if(!mesh)create();
+    const r=(ink>>16)/255,g=(ink>>8&255)/255,f=(ink&255)/255;
+    for(const v of [a,b,c,d]){
+      pos.setXYZ(count,...v);dye.setXYZW(count++,r,g,f,17);
+    }
+  }
+  function clear(){
+    near.length=marks.length=sprays.length=leaves.length=0;
+    if(mesh)mesh.visible=false;
+    lastX=Infinity;
+  }
+  function step(p,kind,i,impact){
+    if(p.depth||p.climb||p.vault||p.air)return;
+    const side=(i%2?-.124:.124),a=p.face,u=cos(a),v=sin(a);
+    const x=p.x+side*u+.25*v,z=p.z+side*v-.25*u,t=p.time,h=-119-z;
+    const creek=h>21&&h<73&&abs(x-snowRun(h))<1.82;
+    const pool=hypot((x+41.5)/1.49,(z+68.7)/2.18)<1;
+    const y=creek?snowRise(h)-.22:pool?2.23:0;
+    if((creek||pool||kind==='water')&&p.y<y+.045&&p.y>y-1&&(!p.swimming||impact>0)){
+      if(sprays.length>=5)sprays.shift();
+      sprays.push({x,z,y,t,creek,k:.68+.39*p.running+.53*impact});
+    }else if(h>0&&p.y>39&&abs(p.y-snowFloor(x,z))<.28){
+      if(marks.length>=16)marks.shift();
+      marks.push({x,z,t,a:a+side*.7});
+    }
+  }
+  // A split sole and a lip of kicked-up powder. Sample the actual slope.
+  function print(m,age){
+    const u=cos(m.a),v=sin(m.a),k=1-sstepGL(6,10,age);
+    function at(w,d,l=0){
+      const x=m.x+(u*w+v*d)*k,z=m.z+(v*w-u*d)*k;
+      return [x,snowFloor(x,z)+.019+l,z];
+    }
+    quad(at(-.044,-.17),at(.044,-.17),at(.072,-.132),at(-.072,-.132),0x8298b1);
+    quad(at(-.072,-.132),at(.072,-.132),at(.064,-.036),at(-.064,-.036),0x536983);
+    quad(at(-.068,-.011),at(.068,-.011),at(.094,.13),at(-.094,.13),0x456289);
+    quad(at(-.094,.13),at(.094,.13),at(.054,.19),at(-.052,.19),0x526e92);
+    quad(at(-.09,.132),at(-.054,.19),at(.062,.19),at(-.04,.216,.021),0xbfd9ec);
+    if(age<.34)for(let i=0;i<6;i++){
+      const f=age/.34,w=sin(i*5)*(.11+f*.17),d=cos(i*4)*(.13+f*.19),r=.029*(1-f);
+      const l=snowFloor(m.x,m.z)+(.4+i*.064)*f*(1-f)+.025;
+      const x=m.x+w,z=m.z+d;
+      quad([x-r,l,z],[x,l+r,z+r],[x+r,l,z],[x,l-r,z-r],0xe7f7ff);
+    }
+  }
+  function splash(m,age){
+    const f=age/.98;
+    for(let j=0;j<2;j++){
+      const a=f-.19*j;
+      if(a<0)continue;
+      const r=.085+m.k*(1.16*a-.39*a*a),w=(1-f)*(.043-.014*j);
+      const at=(b,d)=>{
+        const x=m.x+cos(b)*d,z=m.z+sin(b)*d+.27*a*m.creek;
+        return [x,(m.creek?snowRise(-119-z)-.22:m.y)+.026,z];
+      };
+      for(let i=0;i<22;i++){
+        const b=i*TAU/22+m.t;
+        if(sin(i*7+m.x+j)<f-.91)continue;
+        if(m.creek){
+          const h=-119-m.z-sin(b)*r-.27*a;
+          if(h<21||h>73||abs(m.x+cos(b)*r-snowRun(h))>1.79)continue;
+        }
+        quad(at(b,r),at(b+.275,r),at(b+.275,r+w),at(b,r+w),j?0x86cecb:0xc2f4ee);
+      }
+    }
+    for(let i=0;i<9;i++){
+      const b=2.4*i+m.t,l=age*(2.6+i*.13);
+      if(l>=1)continue;
+      const x=m.x+.46*l*cos(b),z=m.z+.46*l*sin(b),y=m.y+1.23*m.k*l*(1-l),w=.032*(1-l*l);
+      quad([x-w,y,z],[x,y+2*w,z+w],[x+w,y,z],[x,y-w,z-w],0xe2fff6);
+    }
+  }
+  // A flexible low shoot on the near side of each tree. Its root stays fixed.
+  function leaf(x,y,z,a,k,tilt,c){
+    const u=cos(a)*k,v=sin(a)*k;
+    quad([x-u,y-tilt,z-v],[x-v*.47,y+.29*k,z+u*.47],[x+u,y+tilt,z+v],[x+v*.47,y-.12*k,z-u*.47],c);
+  }
+  function gather(p){
+    if(hypot(lastX-p.x,lastZ-p.z)<1&&loaded===!!snow.group.length)return;
+    loaded=!!snow.group.length;lastX=p.x;lastZ=p.z;
+    const old=near.splice(0);
+    function add(root){
+      const [x,z,h,pine,y]=root;
+      if(abs(p.x-x)>5||abs(p.z-z)>5)return;
+      const prev=old.find(b=>b.root===root);
+      if(prev){near.push(prev);return}
+      const a=x*7+z;
+      near.push({root,x,z,y:y??bed(x,z),pine,a,u:cos(a),v:sin(a),hit:-10});
+    }
+    if(loaded)for(const a of snow.roots)add(a);
+    const id=cell(p.x,p.z);
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)cells.get(id+i+128*j)?.forEach(add);
+  }
+  function brush(p,t,b){
+    const {x,z,y,u,v,pine,a}=b,d=hypot(x-p.x,z-p.z,y-p.y);
+    const size=1-sstepGL(2.4,4,d);
+    if(!size)return;
+    const ink=pine?0x558756:x>25?0xdd812b:0x95b843;
+    const touch=hypot(x+u-p.x,z+v-p.z,y+.38-p.y);
+    if(touch<.97&&p.motion>.22&&!p.air&&t-b.hit>1.45){
+      b.hit=t;b.sign=(p.x-x)*v-(p.z-z)*u>0?1:-1;
+      for(let i=0;i<7&&leaves.length<28;i++){
+        const q=a+i*2.4;
+        leaves.push({x:x+u+.34*cos(q),z:z+v+.34*sin(q),y:y+1.48+i*.049,t,q,ink:i%3?ink:0xe5ac47});
+      }
+    }
+    const age=t-b.hit;
+    const sway=.063*sin(a+t*2.6)+(age<1.45?b.sign*.86*sin(age*12)*exp(-3.7*age):0);
+    const dx=size*(1.49*u-sway*v),dz=size*(1.49*v+sway*u),h=y+1.12;
+    const pt=(f,w)=>[x+f*dx-w*v,h+(.74-.41*f)*f+.15*sway*f+w*.42,z+f*dz+w*u];
+    quad(pt(0,.043),pt(0,-.043),pt(.51,-.028),pt(.51,.028),0x67442b);
+    quad(pt(.51,.028),pt(.51,-.028),pt(1,-.011),pt(1,.011),0x986538);
+    for(let i=0;i<12;i++){
+      const r=i%2?1:-1,l=.24+.056*i;
+      const [X,Y,Z]=pt(l,.108*r*size);
+      leaf(X,Y,Z,a+r*.85+sway,(pine?.225:.186)*size,.054*sin(i+t*3)*size,i%3?ink:0xb1c759);
+    }
+  }
+  function update(p,t){
+    count=0;gather(p);
+    for(const b of near)brush(p,t,b);
+    for(let i=leaves.length-1;i>=0;i--){
+      const l=leaves[i],a=t-l.t;
+      if(a>=1.8){leaves.splice(i,1);continue}
+      const x=l.x+.43*a+.24*sin(l.q+4*a),z=l.z+.33*cos(l.q+3*a);
+      const y=max(l.y+.25*sin(a*4)-1.26*a,surface(x,z,l.y)+.068);
+      leaf(x,y,z,l.q+5*a,.134*(1-sstepGL(1.35,1.8,a)),.068*sin(l.q+7*a),l.ink);
+    }
+    for(const list of [marks,sprays])for(let i=list.length-1;i>=0;i--){
+      const m=list[i],a=t-m.t,ice=list===marks;
+      if(a>=(ice?10:.98))list.splice(i,1);
+      else if(hypot(p.x-m.x,p.z-m.z)<15)(ice?print:splash)(m,a);
+    }
+    if(!mesh)return;
+    mesh.visible=count>0&&!p.depth;
+    if(!mesh.visible)return;
+    mesh.geometry.setDrawRange(0,1.5*count);
+    for(const attr of [pos,dye]){
+      const n=count*attr.itemSize;
+      attr.liveBytes=n*4;attr.clearUpdateRanges();attr.addUpdateRange(0,n);attr.needsUpdate=true;
+    }
+  }
+  return {step,update,clear,marks,sprays,leaves,near,get mesh(){return mesh}};
+}

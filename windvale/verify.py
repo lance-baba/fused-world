@@ -51,6 +51,36 @@ def select(changed,old,new):
     if changed<={'angling.js','garden.js','hearth.js','race.js','cache.js','companion.js','parcel.js','outpost.js','sunken.js'}:return 'journeys'
     return 'full'
 
+# Cross-module contact points must be byte-identical to the prior version
+# plus these exact insertions. No movement, quest or save code is in scope.
+trace_hooks={
+ 'adventure.js':[
+ ('bootMark.time=-1;', 'bootMark.time=-1;world?.traces.clear();'),
+ ('      if(!s.depth&&!(was!==s.swimming&&s.swimming)){','      world.traces.step(s,stepKind,step,impact);\n      if(!s.depth&&!(was!==s.swimming&&s.swimming)){')],
+ 'snow.js':[
+ ('const group=[],blocks=[];', 'const group=[],blocks=[],roots=[];'),
+ ('      const bark=birch?', '      roots.push([x,z,h,!birch,y]);\n      const bark=birch?'),
+ ('return {group,update(p,t){','return {group,roots,update(p,t){'),
+ ('job=null;\n      for(const m of group)', 'job=null;roots.length=0;\n      for(const m of group)')],
+ 'valley.js':[
+ ('const snow=snowPass(scene);\n  return {snow,', 'const snow=snowPass(scene),traces=groundTraces(scene,woods.roots,snow);\n  return {snow,traces,'),
+ ('snow.update(p,t);delve.update', 'snow.update(p,t);traces.update(p,t);delve.update')],
+ 'details.js':[
+ ('step(s,t,mix(.79,.62,sstepGL(.17,.66,s.motion)))','step(s,t,s.tumble?1.43:s.running?1.08:mix(.79,.62,sstepGL(.17,.66,s.motion)))'),
+ ('const radius=scale*(.39+.34*weight),strength=weight*','const radius=scale*(.39+.34*weight),strength=min(1,weight)*')]
+}
+
+def isolated_traces(changed,old,new,reviewed):
+    if not changed or changed-set(trace_hooks)-{'traces.js'}:return False
+    if hashlib.sha256(new['traces.js'].encode()).hexdigest()!=reviewed.get('traces.js'):return False
+    for path in changed-{'traces.js'}:
+        text=old[path]
+        for a,b in trace_hooks[path]:
+            if text.count(a)!=1:return False
+            text=text.replace(a,b)
+        if new[path]!=text:return False
+    return True
+
 def plan():
     archive=out/f'source-{prev}.zip'
     oldPacks=['unverified history']
@@ -64,7 +94,7 @@ def plan():
         modules=q['modules']
         addition='encounters.js' if coast else None
         if economy:
-            addition={'stride-checks.py':'traveller.js','motion-checks.py':'snow.js','school-checks.py':'school.js','snow-checks.py':'snow.js','supper-checks.py':'supper.js','route-checks.py':'caravan.js','partner-checks.py':'partners.js','mist-checks.py':'outpost.js','catch-checks.py':'angling.js','home-checks.py':'cottage.js'}.get(economyCheck,'guild.js')
+            addition={'trace-checks.py':'traces.js','stride-checks.py':'traveller.js','motion-checks.py':'snow.js','school-checks.py':'school.js','snow-checks.py':'snow.js','supper-checks.py':'supper.js','route-checks.py':'caravan.js','partner-checks.py':'partners.js','mist-checks.py':'outpost.js','catch-checks.py':'angling.js','home-checks.py':'cottage.js'}.get(economyCheck,'guild.js')
         if addition and all(m[0]!=addition for m in base['modules']):
             modules=[m for m in modules if m[0]!=addition]
         if modules!=base['modules']:raise ValueError('module order')
@@ -85,7 +115,7 @@ def plan():
         changed={k for k in files if a[k]!=b[k]}
         # Only the packaging, presentation and runner changed in the migration.
         tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
-        tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','reports.py'})
+        tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','reports.py'})
         unknown=dirty-set(history)-{'windvale/'+k for k in files|tools}
         if unknown:raise ValueError('shared or unknown '+str(sorted(unknown)))
         for path in ('windvale/r170.min','src/sound.js','windvale/bank.json'):
@@ -110,7 +140,13 @@ def plan():
             if economyCheck=='mist-checks.py':allowed={'outpost.js','adventure.js'}
             if economyCheck=='partner-checks.py':allowed={'partners.js','companion.js','voyage.js','roam.js','angling.js','routes.js','adventure.js'}
             scope='economy' if changed<=allowed and all(sha(here/k)==reviewed.get(k) for k in changed) else 'full'
-        if not (views or coast or economy) or '--full' in sys.argv:scope='full'
+        if economyCheck=='trace-checks.py':
+            scope='full'
+            # Only the camera gallery, release metadata, selector and new
+            # contact checks may accompany this isolated presentation layer.
+            extras=dirty-{'windvale/'+k for k in changed|{'verify.py','pages.py','quality.json','README.md','STANDARD.md',economyCheck}}
+            if not extras and isolated_traces(changed,a,b,reviewed):scope='traces'
+        if oldPacks or not (views or coast or economy) or '--full' in sys.argv:scope='full'
         return scope,sorted(changed),oldPacks
     except (OSError,KeyError,IndexError,ValueError,subprocess.CalledProcessError,lzma.LZMAError,zipfile.BadZipFile) as e:
         return 'full',[str(e)],oldPacks
@@ -120,7 +156,11 @@ def signature():
     files+=[f'views/ui-{key}-{tag}.webp' for key in views]
     files+=[f'views/coast-{key}-{tag}.webp' for key in coast]
     files+=[f'views/guild-{key}-{tag}.webp' for key in economy]
-    return {f:sha(out/f) for f in files}
+    if q['release'].get('strideClip'):files.append(f'views/stride-{tag}.mp4')
+    sig={f:sha(out/f) for f in files}
+    for path in ('verify.py','reference.py','guard.py','build.py','quality.json',economyCheck,'journeys.py','check.py'):
+        if (here/path).is_file():sig['test/'+path]=sha(here/path)
+    return sig
 def require_pass():
     result=json.loads(stamp.read_text())
     expected=list(plan())
@@ -140,6 +180,9 @@ def main(dry=False):
     else:tasks+=['reference.py']
     if scope in ('full','journeys'):tasks+=['journeys.py --touch']
     print('Dual backend smoke + panel interactions + media +' if views else 'Media +',tasks,flush=True)
+    if scope=='traces':
+        print('Included: contacts, grass, trees, snow, shallow water, GPU/GL startup, touch, budgets, save integrity, nine views, media')
+        print('Unchanged outside contact hooks: skipping check.py and journeys.py --touch. Use --full for all suites.')
     if dry:return
     stamp.unlink(missing_ok=True)
     times={}
