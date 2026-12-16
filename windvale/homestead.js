@@ -26,6 +26,7 @@ const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
   }
   if((!trip||trip.id===villageHome)&&!s.air&&!s.swimming)entry('进屋 · 家具与做客',()=>travel(openLoft),'on');
   entry('布置庭院 · 花箱和藏品',()=>yardPage());
+  for(const i of [0,1])entry((i?'南':'北')+'畦 · '+(scions[purse['tree'+i]]||'果园与加工'),()=>orchard(i));
   entry('去东侧田畦 · 轮作',()=>{if(trip)stopTrip();pointWalk(plots[0],'北畦')});
   entry('整理仓箱',()=>{storage=true;packType=0;showBook(-2)});
   if(!purse.seat)entry('制作长椅 · 1 木',()=>trade({wood:-1},'已放在廊前',{seat:1}));

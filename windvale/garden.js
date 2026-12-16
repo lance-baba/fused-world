@@ -44,10 +44,41 @@ function yardPage(i=0,msg=''){
   if(trip?.id===villageHome)entry('走进庭院',abandon,'on');
 }
 const plots=[{x:-7.2,z:18},{x:-7.2,z:20.6}];
+const scions=['','夏蜜','秋霞'];
+for(let i=0;i<2;i++){
+  field('tree'+i,0,2);field('rootDay'+i,0,360001);field('pickTerm'+i,0,120001);field('prune'+i,0,1);
+}
+function fruitStage(i){
+  const age=townDay()-purse['rootDay'+i];
+  return !age?1:purse['pickTerm'+i]===seasonIndex(townDay())+1?2:3;
+}
+function orchard(i,msg=''){
+  spread(villageHome,(i?'南':'北')+'畦 · 果园',msg);
+  if(!purse.cabin||distanceTo(plot)>10)return;
+  const tree='tree'+i,n=purse[tree],day=townDay(),root='rootDay'+i,age=day-purse[root],cut='prune'+i,pick='pickTerm'+i;
+  function doIt(label,cost,next){
+    const b=entry(label,()=>{
+      if(!b.isConnected||!paused||day!==townDay()||distanceTo(plot)>10)return;
+      orchard(i,exchange(cost,next)?'已完成 · '+label:'请检查材料与背包空位');
+    });
+  }
+  note('隔天初果，此后每季采一次。夏蜜夏季、秋霞秋季多结两颗。每满一年多一颗，最多加两颗。');
+  if(!n){
+    for(const j of [1,2])doIt('栽下'+scions[j]+' · 红果和木料各一',{berry:-1,wood:-1},{[tree]:j,[root]:day});
+  }else{
+    const stage=fruitStage(i),q=purse[cut],size=3+min(2,floor(age/12))+2*Number(gardenSeason()===n)-q;
+    guildCard(scions[n]+' · '+(age+1)+' 日龄',['','明早结果','已采 · 下季再来','果熟'][stage]+(q?' · 已修枝':''));
+    if(stage===2)doIt('嫁接'+scions[3-n]+' · 1 木，保留树龄',{wood:-1},{[tree]:3-n});
+    if(!q)doIt('修枝 · 下次少收一颗，换两颗精选',{},{[cut]:1});
+    if(stage===3)doIt('采红果 ×'+size+' · ★ '+2*q,{berry:size},{[pick]:seasonIndex(day)+1,[cut]:0,harvests:purse.harvests+1,q_berry:prime('berry')+2*q});
+  }
+  for(const [a,b] of [['berry','jam'],['wheat','loaf']])doIt('加工 · '+items[a].name+' ×2 → '+items[b].name,{[a]:-2,[b]:1},{});
+}
 function tend(i,msg=''){
   spread(villageHome,(i?'南':'北')+'畦 · '+(purse['works']&1?'水车灌溉':'靠雨滋养'),msg);
   const plant='plant'+i,n=purse[plant],growth='growth'+i,soil='soil'+i,wet='wet'+i;
   const together='companions'+i,trim='trim'+i;
+  entry('果园与加工 · '+(scions[purse['tree'+i]]||'栽树'),()=>orchard(i));
   note('当季 · '+items[seasonCrop()].name+'每五秒多长一点');
   const rotated=j=>purse[soil]&&purse[soil]!==j;
   const rank=guildRank(0);
@@ -65,7 +96,7 @@ function tend(i,msg=''){
       entry('种下'+crop+' · 需 1 '+items[seed].name+' · 预计收 '+count(j),()=>use({[seed]:-1},{[plant]:j,[growth]:1,[wet]:0,[together]:0,[trim]:0},crop+'已栽好'));
     }
   }else if(purse[growth]<70){
-    note('生长 '+purse[growth]+'/70 · 雨天或水车灌溉速度翻倍');
+    note((purse[growth]<22?'萌芽':purse[growth]<48?'展叶':n===1?'灌浆':'挂果')+' · 生长 '+purse[growth]+'/70 · 雨天或水车灌溉速度翻倍');
     note('伴种 '+purse[together]+'/20 秒 · '+(purse[trim]?'已疏苗':paired?'已授粉':'可在成熟前疏苗'));
     if(purse.nursery&&!purse[trim]){
       if(purse[log])note('菌床养护中 · 丰收时另得松露。');
@@ -88,6 +119,8 @@ function tend(i,msg=''){
 function yardOptions(nearAt,list){
   if(!purse.cabin)return;
   if(nearAt({x:plot.x,z:plot.z+3.11},1.08))list.unshift(['进屋 · 风铃小屋',()=>travel(openLoft)]);
+  for(const [i,a] of plots.entries())if(purse['tree'+i]&&a.sap&&nearAt(a.sap,1.26))
+    list.unshift([scions[purse['tree'+i]]+(fruitStage(i)===3?' · 采果':' · 果园'),()=>orchard(i)]);
   for(const [i,a] of plots.entries())if(nearAt(a,1.28)){
     const n=purse['plant'+i];
     list.unshift([(i?'南畦':'北畦')+' · '+(n?items[produce[n]].name:'播种'),()=>tend(i)]);
@@ -165,6 +198,19 @@ events.push({
       }
     });
     plots.forEach((a,i)=>{
+      const tree=purse['tree'+i],stage=show&&tree?fruitStage(i):0;
+      const sap=decorate(a.sap??={x:a.x+1.46,z:a.z},stage?10*tree+stage:0,()=>{
+        const g=batch();
+        g.rod([0,-.22,0],[0,1.5,0],.14,0x72462c,.07);
+        for(let j=0;j<7;j++){
+          const x=.51*sin(j*2.4),z=.51*cos(j*2.4),y=1.23+.13*j;
+          g.rod([0,y*.65,0],[x,y,z],.05,0x72462c);
+          g.orb(x,y,z,.49,.48,.49,tint(tree===1?0x74a638:0xb78936,.67+.1*j),0,5);
+          if(stage===3)g.orb(x*1.6,y-.35,z*1.6,.14,.16,.14,tree===1?0xffac31:0xe94426,0,5);
+        }
+        return g.mesh(scene);
+      });
+      if(sap)sap.scale.setScalar(stage===1?.49:1+.06*min(2,floor((townDay()-purse['rootDay'+i])/12)));
       decorate(a,show?5:0,()=>{
         const g=batch();
         for(let j=-2;j<=2;j++)g.box(0,-.04,.34*j,1.65,.25,.31,0x944a29);

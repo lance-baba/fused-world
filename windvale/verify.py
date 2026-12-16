@@ -149,7 +149,7 @@ def plan():
             pins=q['release']['reviewed']
             pinned=changed|{'build.py','guard.py','pages.py','bank.json','check.py',economyCheck}
             extra=dirty-{'windvale/'+k for k in pinned|{'verify.py','README.md','STANDARD.md','quality.json'}}
-            if not extra and changed=={'adventure.js','village.js','homestead.js'} and all(sha(here/k)==pins.get(k) for k in pinned):
+            if not extra and changed=={'adventure.js','garden.js','homestead.js'} and all(sha(here/k)==pins.get(k) for k in pinned):
                 return 'calendar',sorted(changed),oldPacks
         if economyCheck=='reef-checks.py':
             pins=q['release']['reviewed']

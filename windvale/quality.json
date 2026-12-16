@@ -1,13 +1,13 @@
 {
-  "version": "0.1.103",
+  "version": "0.1.104",
   "standard": 1,
   "reference": {
-    "version": "0.1.102",
-    "sha256": "820eb0823742aef85c4435955438eb911775c1dee59feb6059071c580a764548",
+    "version": "0.1.103",
+    "sha256": "e40baa5befd84bc223fa5adad4fee1de336c3fc4c3d8752fd5a6e76f455a3dce",
     "mae": 2,
     "rms": 8,
-    "source": "524185d89fcb31818525b9af3e3f040182f36575a3fd23239d8126ec7c7bc676",
-    "commit": "f5e399e5f495607dfd6611dbb5fd6635045ea5d2"
+    "source": "840d12c6512773825109cea266413bc4500818a4e9c02b7ac7ce136f2477fd86",
+    "commit": "002b870343450616ee48da1136c9837c6a87c474"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,22 +365,22 @@
     ]
   ],
   "release": {
-    "title": "四季流转",
-    "entry": "calendar=1",
+    "title": "农场与果园",
+    "entry": "farm=1",
     "cards": [
       {
         "id": "journey",
         "files": [
           "homestead.js",
-          "village.js",
+          "garden.js",
           "adventure.js"
         ],
-        "source": "四季流转",
-        "site": "四时历与松帆驿",
-        "contact": "跨年与重复交付",
-        "response": "在四时历预览鱼汛和行情，带当季野味或料理到松帆驿留页。四季合成一册，跨年也能继续。",
+        "source": "农场与果园",
+        "site": "风铃小屋东田",
+        "contact": "种树、采摘与加工",
+        "response": "建好风铃小屋后，到南北田畦旁各栽一棵果树。选择夏蜜或秋霞，修枝育优，采摘后加工成果酱。",
         "cost": "复用村钟，开页绘制",
-        "proof": "season-checks.py 旧档与四季、九机位"
+        "proof": "season-checks.py 果树与田畦、九机位"
       }
     ],
     "views": [
@@ -620,18 +620,18 @@
       ]
     ],
     "economy": {
-      "first": "今日",
-      "second": "全年",
-      "third": "岁时册",
-      "fourth": "合订"
+      "first": "栽树",
+      "second": "初果",
+      "third": "采摘",
+      "fourth": "果园"
     },
     "reviewed": {
-      "homestead.js": "844dd5d635ac65c96e43dfd868eb4c1306e4d1cecc1fcc28261d69fcde9834ea",
-      "village.js": "636ae049972ab4c9ccbec03e1c946c08e91b798f430a27c30442c14c0296b6d9",
-      "adventure.js": "d8203f08e4a5b4a76007461e33594ebbe91cb0f9be1a1d599528a6abcabf8c1d",
+      "homestead.js": "bc234d80f42d721e7d6a9d611080b7f14783c536fee9693a5ead65ba89ef1a86",
+      "garden.js": "90223e6f58299bfbb60a8652a40318fa03b491d6fcfed7be6a193c0a2674ac27",
+      "adventure.js": "fff780864ba082b0035386f4e0ec64765cfe40ad4fd394f0e2f6c1ed7f4a6724",
       "build.py": "bd8aabc7299f7de4ae2461889b495f37cbfc7e823cfd163611cd5c8babfd05e0",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "season-checks.py": "bc23a86278ebda65edd2595b08bfbce2aa357507a76ebde7f05e7d11486bc403",
+      "season-checks.py": "32ad8b3b996e94dfb8970a3990be20f721cf29a6a44d03c442147f2ed6171c5b",
       "check.py": "fdff0ec06c5c605785320ac524729965481b5028d5d3125cf7ac7a20f555674e",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
       "pages.py": "cc06bdbb9d7b376deb0135937f116661f3fd25265f5c04ce60eafe2b9dbde729"
@@ -639,7 +639,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "在四时历预览鱼汛和行情，带当季野味或料理到松帆驿留页。四季合成一册，跨年也能继续。"
+    "intro": "建好风铃小屋后，到南北田畦旁各栽一棵果树。选择夏蜜或秋霞，修枝育优，采摘后加工成果酱。"
   },
   "life": {
     "village": {

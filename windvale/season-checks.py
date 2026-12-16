@@ -55,12 +55,31 @@ def play(browser,url,gl):
     def calendar():
         chapter('群岛生活');pick('四时历')
     def sheet():return d.locator('#entries').inner_text()
+    load(dict(islandSeed=2346,cabin=1,wood=4,berry=2,townTick=2290))
+    field(-7.2,18);action('北畦');pick('果园与加工');snap('first')
+    pick('栽下夏蜜');pick('修枝')
+    assert stock()['tree0']==1 and not button('采红果').count()
+    field(-7.2,20.6);action('南畦');pick('果园与加工');pick('栽下秋霞')
+    assert stock()['tree1']==2 and not stock()['berry']
+    close();js('wv.advance(12)');frame()
+    field(-7.2,18);action('北畦');pick('果园与加工');snap('second')
+    button('采红果').evaluate('b=>window.oldFruit=b')
+    pick('采红果');js('oldFruit.click()')
+    assert stock()['berry']==stock()['q_berry']==2 and stock()['harvests']==1 and not button('采红果').count()
+    pick('加工 · 红果');assert stock()['q_jam']==1 and stock()['berry']==0
+    pick('嫁接秋霞');snap('third')
+    d.reload();ready();field(-7.2,18);action('北畦');pick('果园与加工')
+    assert stock()['tree0']==2 and stock()['rootDay0']==1 and not button('采红果').count()
+    load(dict(cabin=1,tree0=1,tree1=2,rootDay0=1,rootDay1=1,townTick=36000,plant0=1,growth0=70,plant1=2,growth1=70))
+    perspective(-6.6,19.4,1.35,.35);snap('fourth')
+    field(-5.74,18);action('采果')
+    assert button('采红果 ×6').count()
     load(dict(islandSeed=2346,cabin=1,plant0=1,plant1=2))
     js('wv.advance(5.2)');frame()
     assert stock()['growth1']==stock()['growth0']+1,stock()['growth1']
-    calendar();snap('first');assert '花种会' in sheet()
+    calendar();snap('calendar');assert '花种会' in sheet()
     tick=stock()['townTick']
-    pick('全年');snap('second')
+    pick('全年');snap('calendar')
     assert all(n in sheet() for n in ['花种会','听潮夜','麦穗节','围炉祭'])
     pick('岁时册');assert stock()['townTick']==tick and stock()['bound']==0
     assert js("document.querySelector('#entries').scrollWidth<=document.querySelector('#entries').clientWidth+1")
@@ -92,10 +111,10 @@ def play(browser,url,gl):
     field(-5.5,27.6);calendar();assert button('合灯 · 领取灯印与 18 币').count()
     before=stock()['coins'];pick('合灯 ·');assert stock()['coins']==before+18
     load(dict(islandSeed=2346,townTick=28700,bound=7,wild3=2,pie=1,q_pie=1))
-    field(-5.5,27.6);calendar();pick('岁时册');snap('third')
+    field(-5.5,27.6);calendar();pick('岁时册');snap('calendar')
     assert button('留页 · 松露派').is_disabled()
     button('留页 ·').first.evaluate('b=>window.stale=b')
-    pick('留页 ·');js('stale.click()');snap('fourth')
+    pick('留页 ·');js('stale.click()');snap('calendar')
     assert stock()['volumes']==1 and stock()['wild3']==1 and stock()['coins']==72 and not button('留页 ·').count()
     d.reload();ready();field(-5.5,27.6);calendar();pick('岁时册')
     assert stock()['volumes']==1 and '本季已留页' in sheet()
