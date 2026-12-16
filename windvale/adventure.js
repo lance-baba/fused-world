@@ -50,6 +50,7 @@ function resize(){
   if(photo){if(!photo.manual)preset(photo.lens);else reframe()}
 }
 function place(p){
+  diveStart=null;
   forgetRoute();
   endGesture();
   stopTrip();clearSoar();bootMark.time=-1;world?.traces.clear();s.idle=s.sit=s.gait=s.braking=0;fieldTarget=null;fieldPrimary=fieldSecondary=false;
@@ -365,6 +366,11 @@ function move(dt){
   }
   if(cabinWall(nx,nz)){if(!cabinWall(x,nz))nx=x;else nz=z}
   if(s.depth&&courtWall(nx,s.y,nz,.38)){if(!courtWall(x,s.y,nz,.38))nx=x;else nz=z}
+  if(s.depth&&towerTop(nx,nz,.4)>s.y-.44){
+    if(towerTop(x,nz,.4)<=s.y-.44)nx=x;
+    else if(towerTop(nx,z,.4)<=s.y-.44)nz=z;
+    else{nx=x;nz=z}
+  }
   if(s.depth&&archStone(nx,s.y,nz,.56)){
     if(!archStone(x,s.y,nz,.56))nx=x;
     else if(!archStone(nx,s.y,z,.56))nz=z;
@@ -473,7 +479,7 @@ function viewRange(d,tx,ty,tz,dx,dy,dz,clearance=.29){
     const x=tx+h*dx,z=tz+h*dz;
     const y=ty+h*dy;
     if(cabinWall(x,z)&&y<bed(plot.x,plot.z)+4.7){radius=max(.14,h-.18);break}
-    if(submerged()&&(bed(x,z)>-.52||archStone(x,y,z,.23)||courtWall(x,y,z,.23))){radius=max(.14,h-.18);break}
+    if(submerged()&&(bed(x,z)>-.52||towerTop(x,z,.23)>y||archStone(x,y,z,.23)||courtWall(x,y,z,.23))){radius=max(.14,h-.18);break}
     if(y<max(s.depth?-40:min(.23,clearance),lensFloor(x,z,y,ty,clearance)+clearance)){radius=max(.14,h-.18);break}
     if((cave||x>=-109&&x<=-82&&abs(z-brook(x))<5&&y<soffit(x,z))&&hillSolid(x,y,z,.19)){radius=max(.14,h-.2);break}
     if(vaultBlock(x,ty+h*dy,z,.13)){radius=max(.14,h-.19);break}
@@ -688,6 +694,7 @@ function hud(){
   actionLabel('run','疾跑');actionLabel('jump','跳跃');
   if(!trailheadHud())lessonHud();
   windHud();
+  if(submerged()&&!trip&&!escort)diveCompass();
 }
 let wetLens=0;
 function frame(dt){

@@ -1,13 +1,13 @@
 {
-  "version": "0.1.93",
+  "version": "0.1.94",
   "standard": 1,
   "reference": {
-    "version": "0.1.92",
-    "sha256": "7216ad27c23d8e756e3f5023495459b02df307775b0bd21778d246a7d0140bff",
+    "version": "0.1.93",
+    "sha256": "4986038e197b7a7e117374eddd77c93a337d6ebd1d9750ef0c350c4043ff2d0f",
     "mae": 2,
     "rms": 8,
-    "source": "b4ae815c8130d179415980c79f41d4d4886ed79e116b0ff8d46f43434a958399",
-    "commit": "e63d425bcee2728a45a01a3376885d90bd7e4db1"
+    "source": "561e8cdb22a6ca81d502f1daa973c978a6333bba6e887906fc32e97088c19422",
+    "commit": "b3082c12231281a6b614fb914d2ef8d76f0be18e"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,23 +365,24 @@
     ]
   ],
   "release": {
-    "title": "今天去哪儿",
-    "entry": "today=1",
+    "title": "潮灯深庭",
+    "entry": "dive=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "voyage.js",
+          "shaders.js",
+          "shoal.js",
+          "diving.js",
           "wayfinder.js",
-          "adventure.js",
-          "shell.html"
+          "adventure.js"
         ],
-        "source": "今天去哪儿",
-        "site": "启程坡、湖岸与旅行界面",
-        "contact": "触摸、移动、重开",
-        "response": "打开旅记，挑一个心动的去处。跟着风迹走，或随时去别处看看。",
-        "cost": "复用场景与画布，按需计算",
-        "proof": "guide-checks.py 与九机位"
+        "source": "潮灯深庭",
+        "site": "青岚湖石窟与开阔水域",
+        "contact": "潜水、穿洞、回程",
+        "response": "石窟南口亮金灯，北口亮蓝灯。潜水时跟着箭头找回入水处，打开水下地图追踪两座珠庭。",
+        "cost": "复用湖底批次，顶点着色器驱动",
+        "proof": "reef-checks.py 与九机位"
       }
     ],
     "views": [
@@ -621,25 +622,27 @@
       ]
     ],
     "economy": {
-      "first": "今日提案",
-      "second": "玩法指南",
-      "third": "群岛绘卷",
-      "fourth": "行旅途中"
+      "first": "金灯南口",
+      "second": "鳐影珠庭",
+      "third": "北口蓝灯",
+      "fourth": "水母花园"
     },
     "reviewed": {
-      "voyage.js": "4e6ca34d03cf038d4fe194c9cf99e88d8c14fa0f382c5259dc650046d4522c36",
-      "wayfinder.js": "98f5e5393809ce08d4a92dbd06774a11c8edd5a080c1d9d42aab3975b6d8a5d4",
-      "adventure.js": "7a85aead3d63e7920bd451a284448c9e22b25ba5fe96bb268eda46a0e11358f8",
-      "shell.html": "6052f2f8bfefa2c391e38e7d11ce3a05267179ce0825fbe981a27709b1a3e697",
-      "build.py": "9a0691aaac5becdb4caf471f65b4b0fcec2444edbf1c4ecd612d82dd6a087387",
+      "shaders.js": "c8f016cc4c34f51a196afa9ef95d13949d2ab59911ff65df47aaa9ce2b61b708",
+      "shoal.js": "1d957170e551a3e7068e3fd0ee7021d7b2d3c4e892ae19751dad3e49d8caf366",
+      "diving.js": "733889efb33c043d28a0c60df5f892549ba332ccf5c64d64477246cd2e575a4b",
+      "wayfinder.js": "27bd53a5bd17b3915a2a1698c1649be452f7eee7abe4dcde95be0d41707e46b8",
+      "adventure.js": "a7e4aa8fb00f1bb1f30afc9b956367badb93f6b54286b3bdf8dd32388389311b",
+      "build.py": "8c2976f275e48e65e941a7bb4eb9166b9be192f03473afb3af3c8f885b2b0486",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "guide-checks.py": "b1ec273de7096d31eb5ee0edd024e324a2eea363af37950ae498e72611e3396d",
-      "school-checks.py": "02fd568a6d84cb72d8d7c605c4cdea554d80a1815bfdb0be07114467cb42ef87"
+      "reef-checks.py": "83b1ca730f127a23514279cbf1536f680f6af89912553c6ce5428a41cc301578",
+      "check.py": "2d9ca264e359d1cbbe623dec8a16cf1031c9e3426f8b74e7645aca27a9fcba4e",
+      "bank.json": "be214f722ff5364d34f4af45d18ee4b77aeb27a57e81717344382e1728ede64c"
     },
-    "economyCheck": "guide-checks.py",
+    "economyCheck": "reef-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "打开旅记，挑一个心动的去处。跟着风迹走，或随时去别处看看。"
+    "intro": "石窟南口亮金灯，北口亮蓝灯。潜水时跟着箭头找回入水处，打开水下地图追踪两座珠庭。"
   },
   "life": {
     "village": {

@@ -123,6 +123,7 @@ function nearbyTutor(){
   if(offered!==i){clearInvite();offerTime=s.time}
   if(i<0||didStudy(i)||seenTips.has(i)&&offered<0)return false;
   if(offered===i){
+    if(i===26&&submerged())label('sayHint','金灯朝南，蓝灯朝北');
     if(s.time-offerTime>7)clearInvite();
     return offered>=0;
   }
@@ -130,7 +131,7 @@ function nearbyTutor(){
   try{localStorage.setItem('windvale-tips',JSON.stringify([...seenTips]))}catch{}
   offered=i;
   const [icon,title,,step]=lessonsBook[i];
-  return teachStep(icon+' '+(step?step.split('|')[1]:'水边点拿竿，先看浮漂'),null,()=>{
+  return teachStep(icon+' '+(i===26&&submerged()?'金灯朝南，蓝灯朝北':step?step.split('|')[1]:'水边点拿竿，先看浮漂'),null,()=>{
     clearInvite();lessonIndex=i;lessonStep=0;lessonGroup=schoolGroups.findIndex(g=>g.includes(i));showBook(-11)
   });
 }
@@ -185,6 +186,9 @@ function chartPoints(){
     glyphs.forEach((p,i)=>{if(save.roots&1<<i)point(p,p.title,'✧',3,'已经触摸')});
   }else if(c.layer===2){
     point({x:5,z:-21},'青岚潜点','≋',3,'先在浅处练习上浮');
+    point({x:-3,z:-31},'西珊瑚庭','✧',3,'在西侧看鳐群滑过塔尖');
+    point({x:14,z:-34},'东珠塔','✧',3,'蓝灯朝北，金灯朝南');
+    if(diveStart&&submerged())point(diveStart,'入水处','◎',3,'从这里下潜');
     if(s.depth||purse.pearl)for(const p of seals)point(p,p.title,'◇',3,'深度 '+Math.round(-p.y)+' 米');
   }else{
     goals.forEach((p,i)=>point(p,p.title,lit(i)?'◆':'◇',3,lit(i)?'已唤醒 · 可在下方传送':'敲铃后可传送'));

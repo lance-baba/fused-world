@@ -1,0 +1,57 @@
+"""Touch the real HUD. Inspection freezes time only, never grants rewards."""
+from studio import *
+version=int(q['version'].split('.')[-1])
+def check(gl):
+    d=browser.new_page(viewport={'width':393,'height':852},has_touch=True)
+    errors=[]
+    d.on('pageerror',lambda e:errors.append(str(e)))
+    d.set_default_timeout(8000)
+    js=d.evaluate
+    url=f'http://127.0.0.1:{server.server_port}/?inspect&shoal=deep'+('&backend=webgl2' if gl else '')
+    def start():
+        d.goto(url)
+        d.wait_for_function('window.wv||document.querySelector("#problem").textContent',timeout=90000)
+        assert js('!!window.wv'),(errors,d.locator('#problem').text_content()[:160])
+        assert js('!!wv.renderer.isWebGPU')!=gl
+    def tap(sel):
+        d.locator(sel).first.tap()
+    def shot(n):
+        assert not errors,errors
+        assert js('document.documentElement.scrollWidth<=innerWidth')
+        if not gl:
+            im=Image.open(io.BytesIO(d.screenshot())).convert('RGB')
+            assert min(ImageStat.Stat(im).stddev)>12
+            im.save(root/'views'/f"guild-{n}-01{version}.webp",quality=94)
+    start()
+    js('wv.frame(.05)')
+    print(js('[wv.renderer.info.render,document.querySelector("#dest").textContent,wv.s.depth]'),flush=True)
+    assert js("wv.renderer.info.render.triangles===64211 && wv.renderer.info.render.calls===5")
+    assert "点下潜" not in d.locator("#sayHint").text_content()
+    shot('first')
+    def view(x,z,y,a,b):
+        js(f"""()=>{{
+          wv.place({{x:{x},z:{z}-3.6}});
+          Object.assign(wv.s,{{swimming:true,diving:true,depth:{y},targetDepth:{y},y:-{y},face:{a}}});
+          wv.orbit({a},{b});wv.frame(.04)
+        }}""")
+    view(-3,-21,6,0,.08)
+    shot('second')
+    view(5.6,-40,9,3.14,.09)
+    shot('third')
+    view(10,-20,5,.3,.15)
+    shot('fourth')
+    for z,title in [(-28,'南口'),(-32,'北口')]:
+        view(5.6,z,9.4,0,.08)
+        assert title in d.locator('#dest').text_content(),d.locator('#dest').text_content()
+    js('wv.s.z=-38;wv.frame(.03)')
+    assert d.locator('#dest').text_content()=='入水处'
+    assert d.locator("#range").text_content()=="6 m"
+    js("wv.orbit(Math.PI,.1);wv.frame(.05)")
+    assert abs(float(d.locator("#bearing").evaluate("e=>parseFloat(e.style.transform.slice(7))")))<.001
+    assert not errors,errors
+    d.close()
+with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=root)) as server,sync_playwright() as pw:
+    Thread(target=server.serve_forever,daemon=True).start()
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=flags)
+    for gl in [False,True]:check(gl)
+    browser.close()

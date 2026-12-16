@@ -1326,42 +1326,7 @@ def play(browser, base, gl):
     page.close()
 
 
-with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=root)) as server, sync_playwright() as p:
-    Thread(target=server.serve_forever, daemon=True).start()
-    url = f'http://127.0.0.1:{server.server_port}/'
-    browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'), args=flags)
-    for gl in (False, True):
-        play(browser, url, gl)
-        print('WebGL2' if gl else 'WebGPU', 'OK', flush=True)
-    page = browser.new_page(viewport={'width': 852, 'height': 393}, has_touch=True)
-    page.goto(url)
-    page.wait_for_selector('#load', state='hidden', timeout=60000)
-    assert page.locator('#fail').is_hidden()
-    tap_ui(page,'settings')
-    assert 'WebGPU' in page.locator('#device').text_content()
-    page.locator('#close').tap()
-    # The previous schema has no echo field. A direct trail entry must
-    # preserve the old quest while starting a separate collection.
-    page.evaluate("""localStorage.setItem('windvale-0.1-bells',JSON.stringify({mask:5,letter:1}))""")
-    page.goto(url+'?inspect&trail=1')
-    page.wait_for_function('window.wv',timeout=60000)
-    assert page.evaluate("wv.save.mask===5&&wv.save.letter===1&&!wv.save.echo&&wv.save.seek.every(n=>!n)&&!wv.save.stars")
-    assert page.locator('#action').text_content()=='循迹前行'
-    tap_ui(page,'chart')
-    tap_ui(page,'path')
-    assert '2 / 3' in page.locator('#goal').text_content()
-    print('Legacy save and direct trail entry OK',flush=True)
-    page.evaluate('''localStorage.setItem('windvale-0.1-bells',JSON.stringify({
-      mask:3,letter:2,seek:[5,-1,2],stars:true,gifts:8,roots:4,spark:true}))''')
-    page.goto(url+'?inspect&seek=3')
-    page.wait_for_function('window.wv||document.getElementById("problem").textContent',timeout=60000)
-    assert not page.locator('#problem').text_content(),page.locator('#problem').text_content()
-    assert page.evaluate('wv.save.seek.join() === "5,0,0" && !wv.save.stars && !wv.save.gifts && !wv.save.roots && !wv.save.spark && wv.save.letter===2')
-    assert page.locator('#action').text_content()=='采集 · 潮月莲'
-    page.evaluate('''()=>{Storage.prototype.setItem=()=>{throw new Error('disabled')}}''')
-    page.locator('#action').tap()
-    assert page.evaluate('wv.save.seek.join()==="5,0,1"')
-    print('Corrupt progress, direct moon entry and disabled storage OK',flush=True)
+def check_lake(browser,url):
     # Follow the physical lake from the surface. Never lower the camera
     # through land, relaunch the page or advance while the shutter is open.
     for mode in ('','&backend=webgl2','&gpu=safe','&taa=1'):
@@ -1394,7 +1359,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
           return wv.renderer.info.render;
         }""")
         d.keyboard.up('Shift')
-        assert info['calls']==(6 if 'taa' in mode else 5) and info['triangles']==60354+('taa' in mode)<65000,info
+        assert info['calls']==(6 if 'taa' in mode else 5) and info['triangles']==64211+('taa' in mode)<65000,info
         assert not info.get('grassGroups')
         assert js("""()=>{
           const {s,camera:c,bed}=wv;
@@ -1563,6 +1528,49 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     assert not lake.locator('#problem').text_content()
     lake.close()
     print('Dive entry, hold, reversal, dusk, rain and shallows OK',flush=True)
+
+with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=root)) as server, sync_playwright() as p:
+    Thread(target=server.serve_forever, daemon=True).start()
+    url = f'http://127.0.0.1:{server.server_port}/'
+    browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'), args=flags)
+    import sys
+    if "--lake" in sys.argv:
+        check_lake(browser,url)
+        browser.close()
+        sys.exit(0)
+    for gl in (False, True):
+        play(browser, url, gl)
+        print('WebGL2' if gl else 'WebGPU', 'OK', flush=True)
+    page = browser.new_page(viewport={'width': 852, 'height': 393}, has_touch=True)
+    page.goto(url)
+    page.wait_for_selector('#load', state='hidden', timeout=60000)
+    assert page.locator('#fail').is_hidden()
+    tap_ui(page,'settings')
+    assert 'WebGPU' in page.locator('#device').text_content()
+    page.locator('#close').tap()
+    # The previous schema has no echo field. A direct trail entry must
+    # preserve the old quest while starting a separate collection.
+    page.evaluate("""localStorage.setItem('windvale-0.1-bells',JSON.stringify({mask:5,letter:1}))""")
+    page.goto(url+'?inspect&trail=1')
+    page.wait_for_function('window.wv',timeout=60000)
+    assert page.evaluate("wv.save.mask===5&&wv.save.letter===1&&!wv.save.echo&&wv.save.seek.every(n=>!n)&&!wv.save.stars")
+    assert page.locator('#action').text_content()=='循迹前行'
+    tap_ui(page,'chart')
+    tap_ui(page,'path')
+    assert '2 / 3' in page.locator('#goal').text_content()
+    print('Legacy save and direct trail entry OK',flush=True)
+    page.evaluate('''localStorage.setItem('windvale-0.1-bells',JSON.stringify({
+      mask:3,letter:2,seek:[5,-1,2],stars:true,gifts:8,roots:4,spark:true}))''')
+    page.goto(url+'?inspect&seek=3')
+    page.wait_for_function('window.wv||document.getElementById("problem").textContent',timeout=60000)
+    assert not page.locator('#problem').text_content(),page.locator('#problem').text_content()
+    assert page.evaluate('wv.save.seek.join() === "5,0,0" && !wv.save.stars && !wv.save.gifts && !wv.save.roots && !wv.save.spark && wv.save.letter===2')
+    assert page.locator('#action').text_content()=='采集 · 潮月莲'
+    page.evaluate('''()=>{Storage.prototype.setItem=()=>{throw new Error('disabled')}}''')
+    page.locator('#action').tap()
+    assert page.evaluate('wv.save.seek.join()==="5,0,1"')
+    print('Corrupt progress, direct moon entry and disabled storage OK',flush=True)
+    check_lake(browser,url)
     # Inject the same class of driver rejection after successful WGSL parsing.
     # Only the first failure may navigate. Keep the selected route and save.
     for both in (False,True):

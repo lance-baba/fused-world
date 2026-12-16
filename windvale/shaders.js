@@ -1033,9 +1033,9 @@ vec3 waterPath(vec3 col,vec3 pos){
   vec3 ray=delta/max(.001,d);
   float rain=weather.x;
   float z=max(0.,-cameraPosition.y-.34*min(d,12.)*ray.y);
-  vec3 filterK=exp(-d*vec3(.115,.064,.051)*(1.+.57*rain))*(1.-smoothstep(16.,27.,d));
-  vec3 hazeK=mix(vec3(.018,.327,.412),vec3(.123,.695,.739),smoothstep(-.36,.88,ray.y));
-  hazeK*=exp(-z*vec3(.12,.046,.033))*(1.-.46*evening-.21*rain);
+  vec3 filterK=exp(-d*vec3(.072,.034,.025)*(1.+.32*rain))*(1.-smoothstep(21.,27.,d));
+  vec3 hazeK=mix(vec3(.013,.345,.505),vec3(.123,.695,.739),smoothstep(-.36,.88,ray.y));
+  hazeK*=exp(-z*vec3(.081,.029,.019))*(1.-.26*evening-.14*rain);
   // Integrate the visible band of light along the view segment.
   vec3 light=wetLight();
   vec3 mid=cameraPosition+min(.54*d,7.)*ray;
@@ -1440,11 +1440,13 @@ uniform sampler2D landMap;
 uniform float uTime;
 varying vec3 place,ink;
 varying float kind;
+varying vec3 shellPos;
 float heightAt(vec2 p){
   return dot(textureLod(landMap,(p+192.5)/385.,0.).rg,vec2(128.,128./255.))-32.;
 }
 void main(){
   vec3 p=position;
+  shellPos=p;
   kind=paint.w;
   ink=paint.rgb;
   if(kind<.5){
@@ -1462,12 +1464,38 @@ void main(){
     p.x+=max(0.,kind-2.)*.24*sin(1.43*uTime+.59*a.x+.78*a.y+p.y);
     p.y+=y;
     if(y>-.8)p.y=1.;
+  }else if(kind>8.5){
+    vec3 origin=normal;
+    float phase=origin.x*1.9+origin.z*.35;
+    float t=uTime;
+    if(kind<9.5){
+      float a=t*.34+phase;
+      p.y+=.52*p.x*p.x*sin(t*2.7-abs(p.x)*1.54+p.z+phase)*.62;
+      p.x+=.15*max(0.,-p.z-.45)*sin(t*3.+p.z+phase);
+      p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;
+      origin+=vec3(3.2*cos(a),.48*sin(2.*a),3.2*sin(a));
+    }else if(kind<10.5){
+      float a=t*1.88+phase;
+      p.xz*=1.+.18*sin(a);
+      p.x+=.13*min(0.,p.y)*sin(a+p.y*3.);
+      origin+=vec3(.54*cos(.23*a),.46*sin(.31*a)-.09*sin(a),.48*sin(.23*a));
+    }else{
+      origin.xz+=48.*floor((cameraPosition.xz-origin.xz)/48.+.5);
+      float a=t*.54+kind*9.;
+      p.x+=.17*max(0.,-p.z)*sin(t*12.+phase+7.*p.z);
+      p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;
+      origin+=vec3(2.55*cos(a),.23*sin(t+phase),2.55*sin(a));
+      origin.y=max(origin.y,heightAt(origin.xz)+.75);
+      if(origin.y>-.64)origin.y=2.;
+    }
+    p+=origin;
   }
   place=p;
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`,deepVars+lakeLight+`
 varying vec3 ink;
 varying float kind;
+varying vec3 shellPos;
 uniform vec3 heroPos;
 void main(){
   vec3 p=place;
@@ -1489,7 +1517,7 @@ void main(){
   float sunK=(1.-.91*vault)*(1.-.77*weather.x)*(1.-.61*evening);
   vec3 delta=p-heroPos;
   float shade=1.-.72*exp(-2.*dot(delta.xz,delta.xz))*smoothstep(-4.,0.,delta.y);
-  vec3 light=exp(min(p.y,0.)*vec3(.064,.032,.022));
+  vec3 light=exp(min(p.y,0.)*vec3(.048,.023,.015));
   float caustic=netLight(p);
   float lit=kind>1.5?.83:max(0.,dot(n,l));
   c=c*(vec3(.27,.44,.46)+lit*sunK*.91)+vec3(.92,1.03,.67)*caustic*sunK*lit;
@@ -1501,13 +1529,30 @@ void main(){
     c+=vec3(.22,.62,.46)*smoothstep(.4,.81,rock.g)*max(0.,n.y);
     c+=vec3(.35,.58,.59)*caustic*sunK;
     if(kind>4.5)c=ink*vec3(3.5,2.,1.84)*(.95+.24*sin(2.*uTime+p.z));
+    if(kind>5.5)c=ink*(1.06+.45*n.y+.27*n.x+caustic*sunK);
+    if(kind>8.5&&kind<9.5){
+      float edge=abs(shellPos.x);
+      float dots=cos(31.*edge)*cos(24.*shellPos.z+5.*edge);
+      c+=vec3(.44,1.,.91)*smoothstep(.73,.98,dots)*smoothstep(.12,.44,edge);
+      c+=vec3(.28,.55,.61)*max(0.,-n.y);
+    }else if(kind>9.5&&kind<10.5){
+      float ribs=cos(10.*atan(shellPos.x+.0001,shellPos.z)+shellPos.y*3.);
+      float rim=1.-abs(dot(n,normalize(cameraPosition-p)));
+      c=ink*(.78+.26*ribs+1.72*rim*rim+.38*sin(1.88*uTime+12.*shellPos.y));
+      c+=vec3(.64,.57,.42)*smoothstep(.1,.29,shellPos.y);
+    }else if(kind>10.5){
+      float eye=distance(shellPos.yz,vec2(.038,.147));
+      c*=.25+.75*smoothstep(.017,.026,eye);
+      c+=vec3(.4,.79,.95)*(1.-smoothstep(.002,.022,abs(shellPos.y)))*(1.-smoothstep(.17,.28,abs(shellPos.z)));
+    }
   }
   c*=shade*light;
   c+=vault*vec3(.013,.104,.15);
   vec2 corner=vec2(abs(arch.x)-2.58,p.y+8.62);
-  c+=vec3(.01,.38,.31)*exp(-1.68*dot(corner,corner))*vault;
+  vec3 beacon=mix(vec3(.01,.38,.61),vec3(.66,.29,.035),smoothstep(-1.,1.,arch.z));
+  c+=beacon*exp(-1.68*dot(corner,corner))*vault;
   corner.y+=1.94;
-  c+=vec3(.59,.32,.09)*exp(-1.66*dot(corner,corner))*vault;
+  c+=beacon*exp(-1.66*dot(corner,corner))*vault;
   gl_FragColor=vec4(waterPath(c,p),1.);
 }`);
 shader('motes',`attribute vec4 paint;
