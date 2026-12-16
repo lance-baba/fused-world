@@ -288,6 +288,17 @@ function approach(){
   localActions(nearAt,options);
   const node=localPatch();
   if(node)options.unshift(['采集 · '+items[node.kind].name,()=>pickPatch(node)]);
+  const tree=world.traces.near.find(b=>b.root.id&&nearAt(b.root.fruit||b,1.94)&&!purse.regrow[b.root.id]);
+  if(tree){
+    const {root}=tree,fruit=root.fruit;
+    if(!fruit)options.push(['摇树',()=>{
+      tree.hit=tree.scare=s.time;tree.sign=1;
+      const x=tree.x+tree.u,z=tree.z+tree.v;
+      root.fruit={x,z,y:bed(x,z),t:s.time,id:root.id,kind:'berry'};
+      sound.cue('grass');
+    }]);
+    else if(s.time-fruit.t>.64&&nearAt(fruit,2.2))options.unshift(['捡红果',()=>{pickPatch(fruit);if(purse.regrow[root.id])delete root.fruit}]);
+  }
   const bank=shoreCast();
   if(bank)options.push([['湖钓','海钓','溪钓'][bank.kind]+' · 拿竿',()=>travel(()=>angleFish(+(s.x>-4),!!purse.hook,bank))]);
   coastOptions(options,nearAt);

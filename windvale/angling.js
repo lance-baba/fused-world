@@ -9,17 +9,19 @@ const catches=[
   ['mullet','潮纹鲻',7,280,950,'海岸 · 短抛'],
   ['bream','青脊鲷',17,740,3240,'海岸 · 远投'],
   ['ray','暮光鳐',36,1800,9200,'海岸 · 雨天或黄昏远投'],
-  ['loach','溪花鳅',6,65,305,'溪流缓滩 · 短抛']
+  ['loach','溪花鳅',6,65,305,'溪流缓滩 · 短抛'],
+  ['rainbow','虹鳟',19,620,2900,'瀑上溪 · 跃鱼处深槽准投'],
+  ['flying','飞鱼',21,280,1250,'东西海岸 · 跃鱼处深槽准投']
 ];
 for(const [k,n,v] of catches){item(k,n,v);field('max'+k,0,10000)}
-field('casts');field('expertFish',0,1023);field('trophies');
+field('casts');field('expertFish',0,4095);field('trophies');
 const runsByFish=[
  // first burst, duration, recovery, lateral speed
  [1.34,.37,.66,4.2],[1.05,.61,.83,3.4],[.88,.81,1.07,2.6],[1.42,1,.98,1.68],[.77,.55,.64,4],
- [1.18,1.12,.94,2.1],[1.24,.66,.81,3.69],[.99,.86,.92,3.04],[.94,1.2,.85,1.52],[.74,.31,.7,5.21]
-];field('released',0,1023);
+ [1.18,1.12,.94,2.1],[1.24,.66,.81,3.69],[.99,.86,.92,3.04],[.94,1.2,.85,1.52],[.74,.31,.7,5.21],[.82,.65,1.19,3.82],[.64,.4,.88,5.6]
+];field('released',0,4095);
 const fisheries=['南岸芦湾','东侧石滩','外海沙滩','瀑上溪流'];
-field('goldFish',0,1023);field('goldFree',0,1023);
+field('goldFish',0,4095);field('goldFree',0,4095);
 for(let i=0;i<4;i++)field('bank'+i,0,7);
 function goldLane(i){return !((watchIndex()+i+(purse.islandSeed>>>i))&1)}
 function localFish(i,deep,bait=false){
@@ -32,7 +34,7 @@ function localFish(i,deep,bait=false){
 const fishing=chapter('湖畔垂钓','水情 · 金尾 · 鱼谱',()=>{
   ensureIsland();
   pageGroups(['抛竿','水情','鱼谱'])(()=>{
-    guildCard('金尾鱼汛　'+marks(purse.goldFish)+' / 10','看水情选渔场。瞄准绿区内的金线，浮漂下沉半秒内提竿。冲刺时放线，回气再收。');
+    guildCard('金尾鱼汛　'+marks(purse.goldFish)+' / '+catches.length,'看水情选渔场。瞄准绿区内的金线，浮漂下沉半秒内提竿。冲刺时放线，回气再收。');
     for(const [i,t] of fisheries.slice(0,2).entries()){
       entry(t+' · 普通钩',()=>travel(()=>angleFish(i,false)),'on');
       if(purse.bait)entry(t+' · 麦香饵 ×'+purse.bait,()=>travel(()=>angleFish(i,true)));
@@ -43,6 +45,8 @@ const fishing=chapter('湖畔垂钓','水情 · 金尾 · 鱼谱',()=>{
   },()=>{
     guildCard(periods[watchIndex()]+'　'+(uniforms.weather.value.x>.42?'雨':dusk?'黄昏':'晴')+' · '+Math.ceil((600-purse.townTick%600)/10)+' 秒后换层','普通钩预报 · 金尾只在标记水层出没。浅钓、深钓、放流各留一印。');
     note(runForecast());
+    for(const [j,x,z] of [[10,-15.5,-69],[11,122,0]])if(!trip)
+      entry(catches[j][1]+' · 普通钩深槽准投　指路 ›',()=>pointWalk({x,z},catches[j][1]));
     fisheries.forEach((title,i)=>{
       const deep=goldLane(i),stamp=purse['bank'+i];
       const [x,z]=[[-10,9],[0,6.7],[0,125],[-15.5,-69]][i];
@@ -114,6 +118,7 @@ function shoreCast(){
 function angleFish(site,lure,bank,practice=false){
   ensureIsland();
   const zone=bank?.kind?bank.kind+1:site,stampKey='bank'+zone;
+  const shoal=bank&&world.leaps.find(a=>a.zone===zone&&hypot(s.x-a.u,s.z-a.v)<(zone===2?19:6));
   const mastery=()=>marks(purse[stampKey]);
   if(bank){yaw=s.face=bank.a;pace=ridgeWalk=false;visit=null}
   else arrive(site?0:-10,site?6.7:9);
@@ -281,7 +286,7 @@ function angleFish(site,lure,bank,practice=false){
         const deep=power>.47;
         depthBit=deep?2:1;
         golden=deep===goldLane(zone)&&offset<=bullseye();
-        const pick=fruit&&accurate?(zone===2?8:4):
+        const pick=shoal&&accurate&&deep&&!fruit&&!bait?shoal.fish:fruit&&accurate?(zone===2?8:4):
           zone<2&&bait&&power>.88&&(accurate||r()<.35)?5:localFish(zone,deep,bait&&(zone!==2||power>.9));
         profile=runsByFish[pick];fish=catches[pick];weight=Math.round(mix(fish[3],fish[4],accurate?.38+.62*r():r()));
         turn=weight*.013;
@@ -394,7 +399,7 @@ function angleFish(site,lure,bank,practice=false){
       label('jumpLabel','收竿');
       label('goal',[['湖畔垂钓','海岸垂钓','溪流垂钓'][bank?.kind||0]+(fruit?' · 红果':lure&&purse.bait?' · 麦香饵':''), '抛竿力度',scout?guardLine?'蓝哨 · 护线':'蓝哨 · 探水':'等浮漂下沉','咬钩了！',(dart>0?'←':'→')+(oppose()>.35?' 卸力 ':' 控竿 ')+'余 '+Math.ceil(100*(left||0))+'%',outcome][phase]);
       strip.hidden=false;
-      const msg=phase<2?((fruit||deepLane)===goldLane(zone)?'金尾 · ':'')+(fruit?'果香钩':deepLane?'深槽':'浅滩')+' · 瞄准绿区 '+Math.round(100*spot())+'%':
+      const msg=phase<2?((fruit||deepLane)===goldLane(zone)?'金尾 · ':'')+(fruit?'果香钩':deepLane?'深槽':'浅滩')+(shoal&&deepLane&&!fruit&&!(lure&&purse.bait)?' · '+shoal.title:'')+' · 瞄准绿区 '+Math.round(100*spot())+'%':
         phase<4?(golden?'金尾 · ':accurate?'命中 · ':'')+(phase===2?'等沉漂':'现在提竿'):
         phase===5&&!landed?'点蓄力再试':(phase===5?(golden?'可放流学菜 · 或留作精选':starred?'★ 可做精选料理':!accurate?'下次瞄准绿区':!fast?'提竿再快些':'试试冲刺时放线'):
         ['平游','蓄力 · 缓收','冲刺 · 放线','回气 · 追收'][beat]+'　'+(accurate?'●':'○')+(fast?'●':'○')+(outplay>=2?'●':'○'));

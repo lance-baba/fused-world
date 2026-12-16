@@ -2,7 +2,8 @@
 function groundTraces(scene,roots,snow,blooms){
   const cells=new Map(),marks=[],sprays=[],near=[],leaves=[];
   const cell=(x,z)=>floor(x/5)+128*floor(z/5);
-  for(const a of roots){
+  for(const [i,a] of roots.entries()){
+    if(!a[3])a.id=7000+i;
     const key=cell(a[0],a[1]);
     if(!cells.has(key))cells.set(key,[]);
     cells.get(key).push(a);
@@ -122,7 +123,7 @@ function groundTraces(scene,roots,snow,blooms){
     const ink=pine?0x558756:x>25?0xdd812b:0x95b843;
     const touch=hypot(x+u-p.x,z+v-p.z,y+.38-p.y);
     if(touch<.97&&p.motion>.22&&!p.air&&t-b.hit>1.45){
-      b.hit=t;b.sign=(p.x-x)*v-(p.z-z)*u>0?1:-1;
+      b.hit=t;if(p.running)b.scare=t;b.sign=(p.x-x)*v-(p.z-z)*u>0?1:-1;
       for(let i=0;i<7&&leaves.length<28;i++){
         const q=a+i*2.4;
         leaves.push({x:x+u+.34*cos(q),z:z+v+.34*sin(q),y:y+1.48+i*.049,t,q,ink:i%3?ink:0xe5ac47});
@@ -134,6 +135,33 @@ function groundTraces(scene,roots,snow,blooms){
     const pt=(f,w)=>[x+f*dx-w*v,h+(.74-.41*f)*f+.15*sway*f+w*.42,z+f*dz+w*u];
     quad(pt(0,.043),pt(0,-.043),pt(.51,-.028),pt(.51,.028),0x67442b);
     quad(pt(.51,.028),pt(.51,-.028),pt(1,-.011),pt(1,.011),0x986538);
+    if(b.root.id){
+      const fruit=b.root.fruit,age=t-(b.scare??-30);
+      if(!purse.regrow[b.root.id]){
+        const f=fruit?clamp((t-fruit.t)*1.6,0,1):0;
+        const [X,H,Z]=pt(.76,0),Y=mix(H-.12,(fruit?.y??y)+.16,f*f)+.12*sin(PI*f);
+        const U=mix(X,x+u,f),W=mix(Z,z+v,f);
+        for(let i=0;i<5;i++)leaf(U,Y,W,i*.63,.139*size,.13*size,i%2?0xd02618:0xff4e25);
+        leaf(U+.04,Y+.118,W,a,.084,.037,0x90c335);
+      }
+      if(age>9||age<1.6){
+        const f=age>9?0:age;
+        for(const side of [-1,1]){
+          const [X,Y,Z]=pt(.45+side*.18,0);
+          const U=X+side*f*1.6,H=Y+.13+f*(1.3+f),W=Z+f*1.6;
+          const wing=f?.21*sin(32*t+side):-.055;
+          for(const l of [-1,1]){
+            const P=(x,y,z)=>[U+x*side,H+y,W+z*l];
+            quad(P(-.17,.02,0),P(0,.105,0),P(.142,.012,0),P(0,0,.086),0x855240);
+            quad(P(-.17,.02,0),P(0,0,.086),P(.142,.012,0),P(.03,-.084,0),0xffce89);
+            quad(P(.07,.042,.06),P(-.09,.04,.06),P(-.19,wing,f?.32:.09),P(.04,wing*.6,f?.22:.09),0x493749);
+            quad(P(-.09,.04,0),P(-.26,.07,.064),P(-.28,.02,.023),P(-.1,0,0),0x493749);
+            leaf(U+.113*side,H+.078,W+.021*l,l*.68,.089,.021,0x482c28);
+          }
+          leaf(U+.2*side,H+.071,W,0,.061,-.01*side,0xffad30);
+        }
+      }
+    }
     for(let i=0;i<12;i++){
       const r=i%2?1:-1,l=.24+.056*i;
       const [X,Y,Z]=pt(l,.108*r*size);
@@ -153,12 +181,12 @@ function groundTraces(scene,roots,snow,blooms){
       const [[x,y,z],end]=pair,d=hypot(p.x-x,p.z-z,p.y-y);
       if(d>=4)continue;
       const k=1-sstepGL(3,4,d),a=t+x;
-      if(d<1&&p.motion>.2&&!p.air&&rain<.2&&t-(pair.hit??-20)>15)pair.hit=t;
+      if(d<(p.air?1.68:1)&&(p.motion>.2||p.air)&&rain<.2&&t-(pair.hit??-20)>15)pair.hit=t;
       const age=t-(pair.hit??-20),X=x+.2+.045*sin(3*a),Y=y+.16;
       quad([x+.18,y-.58,z],[x+.2,y-.58,z],[X+.006,Y,z],[X-.006,Y,z],0x95aa42);
       for(let i=0;i<15;i++){
         const b=i*2.4,f=age>10?0:clamp((age-i*.023)/3,0,1),r=.079+.38*f;
-        const u=X+r*cos(b)+f*(1.2+i*.1),v=Y+.083*sin(i*5)+f*(1+.47*sin(b+f*9)),w=z+r*sin(b);
+        const u=X+r*cos(b)+f*(1.2+i*.1)+.29*f*sin(t*4+i),v=Y+.083*sin(i*5)+f*(1+.47*sin(b+f*9)),w=z+r*sin(b);
         const l=k*.038*(age>10?sstepGL(10,14,age):1-sstepGL(.7,1,f));
         if(l){
           const m=.15*l;
@@ -173,10 +201,11 @@ function groundTraces(scene,roots,snow,blooms){
       for(let j=0;j<2;j++){
         const phase=(t*(j?.98:.68)+j*PI+x),q=clamp(.72*cos(phase)+.5,0,1),fly=4*q*(1-q);
         const u=mix(x,end[0],q)+.25*fly*sin(phase),w=mix(z,end[2],q)+.31*fly*cos(phase*3);
-        const rise=1-sstepGL(.4,1.2,hypot(p.x-u,p.z-w)),v=mix(y,end[1],q)+.046+fly*(.38+.1*sin(a*5))+.77*rise;
+        const rise=max(1-sstepGL(.4,1.2,hypot(p.x-u,p.z-w)),1-sstepGL(.12,1.8,age)),v=mix(y,end[1],q)+.046+fly*(.38+.1*sin(a*5))+.77*rise;
         const b=phase+.28*sin(4*a),s=k*sun*(j?.066:.101);
         leaf(u,v,w,b,s,.012*s,0x281c23);
         if(j){
+          for(let i=0;i<3;i++)leaf(u-.06*cos(b)+.03*i,v-.03,w+.06*sin(b),b,.017,.011,0xffcc37);
           leaf(u,v+s*.13,w,b,s*.72,s*.09,0xffae20);
           leaf(u,v+s*.22,w,b+1.57,s*.36,s*.08,0x492331);
         }

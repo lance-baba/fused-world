@@ -3,7 +3,7 @@ const dens=[null,{x:-19,z:34,title:'栗团',food:'berry',coat:'雪栗',gift:'pie
   {x:-6,z:8,title:'蓝哨',food:'bait',coat:'霞羽',gift:'grill'}];
 const petNames=['小杏','栗团','蓝哨'],friends=[null,null,null];
 for(const k of ['metPets','escorts','jobs','sharedDish','petCoats'])field(k,0,3);
-for(const [k,n] of Object.entries({hareKinds:7,hareStops:15,hareSprint:1,scoutKind:3,birdCatch:1023,birdFree:1023,birdStar:1}))field(k,0,n);
+for(const [k,n] of Object.entries({hareKinds:7,hareStops:15,hareSprint:1,scoutKind:3,birdCatch:4095,birdFree:4095,birdStar:1}))field(k,0,n);
 let petPage=0,trailTime=0,trailKinds=0;
 function marks(n){let count=0;while(n){n&=n-1;count++}return count}
 function heart(i){

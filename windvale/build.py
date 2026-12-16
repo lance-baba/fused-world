@@ -301,7 +301,7 @@ tool=here/'node_modules/.bin/esbuild'
 if not tool.exists():tool=shutil.which('esbuild')
 guard.require(tool and subprocess.check_output([tool,'--version']).strip()==b'0.25.12','Install esbuild 0.25.12')
 prefix,game=code.split('\n;(()=>{\n',1)
-game=subprocess.check_output([tool,'--minify-identifiers','--minify-whitespace','--charset=utf8'],input=('(()=>{\n'+game).encode()).decode()
+game=subprocess.check_output([tool,'--minify-identifiers','--minify-syntax','--minify-whitespace','--charset=utf8'],input=('(()=>{\n'+game).encode()).decode()
 # Separate dictionaries keep the renderer's vocabulary out of gameplay slots.
 cut=prefix.index('var THREE=')
 chunks=[prefix[:cut],prefix[cut:]+'\n;',game]

@@ -89,6 +89,7 @@ function fieldBook(close){
   const book=el('pages'),count=save.seek.filter(n=>n===5).length;
   label('book','旅行图鉴　'+count+' / 3');
   book.replaceChildren();
+  fishIndex(book).className="wide";
   for(const [i,h] of finds.entries()){
     const n=save.seek[i],won=n===5;
     const card=document.createElement('section');

@@ -78,7 +78,7 @@ const art={
 function miniature(k){
   let body=art[k];
   if(fishList.includes(k)||k==='grill'||k==='catchBox'){
-    const colors=['#9adce3','#f18f66','#ecc050','#ec646f','#56d49e','#d3e3fb','#5daee4','#55cbbd','#ac90da','#e8bdaa'];
+    const colors=['#9adce3','#f18f66','#ecc050','#ec646f','#56d49e','#d3e3fb','#5daee4','#55cbbd','#ac90da','#e8bdaa','#ec94a3','#70e8f4'];
     body='<g fill="'+(colors[fishList.indexOf(k)]||'#dd873b')+'"><path d="M19 16 27 6 33 17M5 22Q14 4 32 19L41 12 39 22 41 32 32 26Q14 40 5 22"/><path d="M16 17q4 5 0 10M24 15l1 5m4-2 1 4" fill="none" stroke="#215963"/><circle cx="12" cy="21" r="2" fill="#0a252e"/></g>';
   }
   if(['truffle','bait','pie'].includes(k))body='<path d="M5 29Q0 13 17 11Q34 3 39 24Q43 38 23 38Q6 40 5 29" fill="'+(k==='pie'?'#ca7b38':k==='bait'?'#c39257':'#775445')+'"/><path d="M12 24l3-3m5-3 3 3m4 8 4-6m-13 8 3-5"/>';
@@ -177,7 +177,7 @@ function inventory(){
       });
       if(fish){
         op('炖鱼汤',{[k]:-1,soup:1},'浓汤出锅');
-        if(['mullet','bream','ray'].includes(k))op('加金麦炙烤',{[k]:-1,wheat:-1,grill:1},'炙海鱼出炉');
+        if(['mullet','bream','ray','flying'].includes(k))op('加金麦炙烤',{[k]:-1,wheat:-1,grill:1},'炙海鱼出炉');
       }
       if(k==='bait')op(purse.hook?'卸下鱼饵':'装上鱼饵',{},'钓具已调整',{hook:1-purse.hook});
       if(k==='wheat')op('制饵 ×3',{wheat:-1,bait:3},'搓好麦香饵');
@@ -206,6 +206,9 @@ function equipment(line){
     showBook(stallsBook);el('entries').querySelector('.partitions').children[2].click();
   });
   packButton(bar,'买卖与扩容',()=>showBook(stallsBook));
-  packButton(bar,'鱼谱 '+catches.filter(([k])=>purse['max'+k]).length+'/'+catches.length,()=>showBook(fishing));
+  fishIndex(bar);
   packButton(bar,'食谱与委托',()=>showBook(hearthBook));
+}
+function fishIndex(bar){
+  return packButton(bar,'鱼谱 '+catches.filter(([k])=>purse['max'+k]).length+'/'+catches.length,()=>{showBook(fishing);el('entries').querySelector('.partitions').children[2].click()});
 }

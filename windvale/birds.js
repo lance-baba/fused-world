@@ -194,7 +194,8 @@ function breaches(scene){
   for(const [kind,x,z,delay=0] of [[0,-12,-69],[0,-12,-60,.6],[1,4,-25],[1,1,-8,1.42],
     [2,137,0],[2,-138,7,.35],[2,136,-1.7,.37],[2,-139,5.2,.83]]){
     const river=!kind,sea=kind===2,ink=[0x40796a,0xdd4221,0x16689d][kind];
-    const a={title:['虹鳟','胭脂鲤','飞鱼'][kind],size:river?.7:1,hidden:true,face:river?0:PI/2};
+    const species=[10,3,11][kind];
+    const a={fish:species,zone:river?3:sea?2:0,u:x,v:z,title:catches[species][1],size:river?.7:1,hidden:true,face:river?0:PI/2};
     fish.push(a);
     const level=river?channelBed(z)+.25:0;
     let rig,body,tail,splash,quiet=-1;

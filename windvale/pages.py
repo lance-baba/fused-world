@@ -39,7 +39,7 @@ def publish(q, md, phone, stats):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
         body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　群岛远眺</small>
         <nav><a href="{start}">进入群岛</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p>到湖边看燕子掠水，到赤陶岭找盘旋的赤鸢。靠近小动物时，放慢脚步。</p>
+        <p>启程坡西边摇树捡果。垂钓水情页可指路，跃鱼处用普通钩瞄准深槽绿区。</p>
         <section class="roam">{pictures}</section>
         <p>截图取自桌面 Chromium 软件 WebGPU。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     else:

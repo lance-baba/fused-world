@@ -1,13 +1,13 @@
 {
-  "version": "0.1.78",
+  "version": "0.1.79",
   "standard": 1,
   "reference": {
-    "version": "0.1.77",
-    "sha256": "05fc99def03f5cd078ac125f60fae0e00c60a8f4017fa5fd389edb75a7c3e2c4",
+    "version": "0.1.78",
+    "sha256": "124d00f19af85c2fbc60c207be04d9568521217d4fa216298ab23408e9960311",
     "mae": 2,
     "rms": 8,
-    "source": "44da0522910ef0b82a7ca33891d48d43a281efdaa9b50ae78b9dc0f71fac5540",
-    "commit": "aeb8c22a9ba24d249a96bef7ea401ceda5241953"
+    "source": "8988e276ff52230f2558953ac0e60523bb8b9aed920a94d907dc37be04a83565",
+    "commit": "e41a68496807cd4734807969cb98d7d76c87cebe"
   },
   "budget": {
     "vaultCalls": 18,
@@ -353,35 +353,38 @@
     ]
   ],
   "release": {
-    "title": "山海生灵",
-    "entry": "lake=1",
+    "title": "万物有灵",
+    "entry": "nature=1",
     "cards": [
       {
-        "id": "habitat",
+        "id": "orchard",
         "files": [
-          "birds.js",
-          "wildlife.js",
-          "valley.js",
-          "adventure.js"
+          "traces.js",
+          "roam.js"
         ],
-        "source": "山林、溪湖、海岸",
-        "site": "山林、溪湖、海岸",
-        "contact": "水面和山路",
-        "response": "观察、警戒与避让",
+        "source": "启程坡",
+        "site": "启程坡",
+        "contact": "树枝和花丛",
+        "response": "惊鸟、摇树和捡果",
         "cost": "沿用现有批次",
-        "proof": "habitat-checks.py 双后端"
+        "proof": "orchard-checks.py 双后端"
       },
       {
-        "id": "loader",
+        "id": "fish",
         "files": [
-          "shell.html"
+          "angling.js",
+          "birds.js",
+          "pack.js",
+          "hearth.js",
+          "partners.js",
+          "search.js"
         ],
-        "source": "启动",
-        "site": "启动",
-        "contact": "词典",
-        "response": "无损解码",
+        "source": "海岸和溪流",
+        "site": "海岸和溪流",
+        "contact": "跃鱼钓点",
+        "response": "图鉴、料理和伙伴",
         "cost": "沿用现有批次",
-        "proof": "habitat-checks.py 双后端"
+        "proof": "orchard-checks.py 双后端"
       }
     ],
     "views": [
@@ -621,24 +624,26 @@
       ]
     ],
     "economy": {
-      "pika": "山麓鼠兔",
-      "chip": "赤陶岭花栗鼠",
-      "swallow": "青岚湖家燕",
-      "kite": "赤陶岭赤鸢",
-      "brook": "瀑上溪流",
-      "lake": "湖面",
-      "sea": "海岸"
+      "flower": "蜂蝶访花",
+      "seed": "飞絮",
+      "branch": "惊鸟落果",
+      "brook": "溪流虹鳟",
+      "sea": "海岸飞鱼",
+      "book": "十二种鱼谱"
     },
     "reviewed": {
-      "birds.js": "a298d86e058e1b12ecf51cab94c1e6d78b3f9c03c5c840085d9df1d3cb3b8831",
-      "wildlife.js": "214d0e6230b4f24d524aa54100e3e42234bb7cc6695d4f5dede3d71fb91f8448",
-      "valley.js": "547cfa614bc091bc48b2a028667f77ce26d9789ebda928c73ef93b42e990fc15",
-      "adventure.js": "78993b34aaf88f7a2bda9d4e77c3d7d2b4ed8d3dd83f49d1659412a5e21c36f8",
-      "shell.html": "e89474101f0a31bf305eaf06e0f978b6411e1d5fab8a46c332f847c79030f220",
-      "build.py": "42de183a12740f1c005a82cdf11dcf09bd409404dc5e43ec2eed250c02327695",
+      "traces.js": "23115b2eb5739e9a4a17c1d87481e8814b844efa4c5d97a3b48d2bf55784e619",
+      "roam.js": "66e877ac758b76c65e18d07701dc317d3febae4833eec945f8ff1be93ff4db46",
+      "angling.js": "3353a839fad1003df8f6865b856c873ee51bece44c58d04857dd274ef4e5cfdc",
+      "birds.js": "bdd52cfb918a6b17b5baef6142678ebacbb4e2cbd1303fe91aae1315968b416c",
+      "pack.js": "40953a7138fabff171781de494a62ebd782475fa8a966533b2241c01ae867eef",
+      "hearth.js": "d648dbc6c4400c8ff54bdbccd015a6c53cc308efbefa91442a14431153cbdb86",
+      "partners.js": "1d2c2ccda0581389a9d2fe0dd7093fd378822060464bce4b7906b5f863e65b6b",
+      "search.js": "328f4157a916faea3c9c9a7dda98009671b1266a70067c369bec4ef3742fed84",
+      "build.py": "9cd16adbe6b1e73b28521ca06f04a179e9ebf52d0ce1e9b362149f2358ba3864",
       "ui_checks.py": "46194a1b89c4c1b4c27cda35b8dcaac83235b91f9563263e65de139f290cfa1c"
     },
-    "economyCheck": "habitat-checks.py",
+    "economyCheck": "orchard-checks.py",
     "strideClip": false
   }
 }

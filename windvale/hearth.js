@@ -311,7 +311,7 @@ function boxName(n){return (n>4?'★ ':'')+shipMenu[(n-1)%4][0]}
 function boxEffect(n){return mealEffect((n-1)%4)+(n>4?'，精选 +3 秒':'')+(purse.sear===2?'，掌火 +2 秒':'')}
 function learned(i){
   return [true,purse.stars>=2||fisheries.some((_,j)=>purse['bank'+j]===7),
-    purse.released&&(purse.maxmullet||purse.maxbream||purse.maxray),purse.goldFree][i];
+    purse.released&&(purse.maxmullet||purse.maxbream||purse.maxray||purse.maxflying),purse.goldFree][i];
 }
 function provisions(i){
   if(trip)return;
@@ -347,7 +347,7 @@ function provisions(i){
   guildCard(name+'　·　'+mealEffect(i),kind+' ×1'+(side?' + '+(purse[side]&&prime(side)===purse[side]?'★ ':'')+items[side].name+' ×1（有 '+purse[side]+'）':'')+'。选鱼即装盒。');
   let count=0;
   fishList.forEach((k,j)=>{
-    const sea=j>=6&&j<=8;
+    const sea=j>=6&&j<=8||k==='flying';
     if(i===1&&sea||i===2&&!sea||i===3&&!(purse.goldFish&1<<j))return;
     for(const best of [false,true]){
       const n=best?prime(k):purse[k]-prime(k);
