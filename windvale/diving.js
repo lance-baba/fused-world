@@ -121,9 +121,9 @@ function prepareLake(){
   }
   reefRock(g);
   while(anchors.length<g.count()*3)anchors.push(0,0,0);
-  const bells=[];
+  const bells=[],cover=[];
   tideGarden(g,anchors,bells);
-  whaleSound(g,anchors);
+  whaleSound(g,anchors,cover);
   const floorGeo=g.geometry(false);
   // Drop degenerate triangles at both poles of shells and stones.
   const pos=floorGeo.attributes.position.array,idx=floorGeo.index.array;
@@ -135,7 +135,7 @@ function prepareLake(){
     idx[used++]=idx[i];idx[used++]=idx[i+1];idx[used++]=idx[i+2];
   }
   floorGeo.setDrawRange(0,used);
-  school=lakeSchool(add);
+  school=lakeSchool(add,cover);
   floorGeo.setAttribute('normal',new THREE.Float32BufferAttribute(anchors,3));
   add(floorGeo,'benthos').renderOrder=1;
   add(new THREE.SphereGeometry(1,24,16),'window',{depthWrite:false}).renderOrder=2;
@@ -287,7 +287,7 @@ function tideGarden(g,anchors,bells){
 }
 
 // South basin. Keep the gold lamp axis clear to the drowned observatory.
-function whaleSound(g,anchors){
+function whaleSound(g,anchors,cover){
   const r=sequence(953),jade=0x4a8897,brass=0xe8b56b;
   const pin=(x=0,y=0,z=0)=>{while(anchors.length<g.count()*3)anchors.push(x,y,z)};
   for(const side of [-1,1]){
@@ -300,7 +300,13 @@ function whaleSound(g,anchors){
     }
     pin();
     for(let i=0;i<34;i++){
-      const x=6+side*(2.72+r()*2.35),z=-21.4+r()*12,y=bed(x,z)-.23;
+      let x=6+side*(2.72+r()*2.35),z=-21.4+r()*12;
+      if(i<4){
+        x=grottoX+side*(.57+i*.82);
+        z=-27.6-.56*(i%2);
+        cover.push({x,z});
+      }
+      const y=i<4?-6.85:bed(x,z)-.23;
       for(let b=0;b<3;b++){
         const a=r()*TAU,h=min(-y-4.8,(.34+.66*r())*9),w=.11+r()*.16;
         let last;

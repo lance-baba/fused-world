@@ -1,31 +1,13 @@
-# 风铃群岛 Windvale · v0.1.99
+# 风铃群岛 Windvale · v0.1.100
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0199) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0199.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.99.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.99.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01100) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01100.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.100.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.100.zip)
 
 ## 游玩入口
 
 新存档从启程坡跟着提示做。老存档点旅册 → 玩法指南 → 重走初来群岛。沿途提示可在同一页关闭，练习不会消耗鱼饵。学过的内容可以重新练。
 旅册 → 旅记 → 今天去哪儿，可以打开推荐的课程和地图。地图用双指缩放，单指拖动，点空地可留标记。选地点后点规划路线，可选风迹或自动赶路。推摇杆立即接管。没有安全步道时请手动探索，水下、滑翔和跨层移动不会自动执行。
 
-## 初来群岛
-
-跟小杏学会走路、环视、采果、查看背包、钓鱼、下厨和滑翔。轻点提示旁的叉可以自由探索。
-
-## 行旅导师
-
-在旅记中选一项练习，或在旅途中跟随现场提示。
-
-## 群岛绘卷
-
-缩放地图，切换地层，点选地标或在空白处留下印记。
-
-## 风的指引
-
-在地图选地标，沿风迹徒步或开启自动赶路。推摇杆随时接管。
-
-## 今天去哪儿
-
-打开旅记，挑一个心动的去处。跟着风迹走，或随时去别处看看。
+跟小杏学走路、环视、采果、背包、钓鱼、下厨和滑翔。关闭提示可自由探索。地图选地标后可跟随风迹或自动赶路，推摇杆就能接管。
 
 ## 潮灯深庭
 
@@ -35,21 +17,15 @@
 
 在石窟金灯南侧潜到八米，沿荧光海草向南游。看鲸从头顶经过，跟随银鱼找到沉星仪。
 
-## 鲸息流光
-
-开启音效，转身听鲸鸣。游向银鱼群，看它们分流。入夜后，鲸背与海草亮起。
-
-## 潮生百色
-
-在鲸歌峡停留片刻看鲸靠近，再到石窟南口看鳟鱼追逐银线鲦。西岸有紫色海草，东岸有珊瑚红和琥珀色的叶尖。
-
-## 鳞光与琉璃
-
-从鲸歌峡看星背鲸的眼睛与星斑，在两侧珠庭寻找半透明水母，到石窟南口用旅拍观察鳟鱼和金纹鲈。
+停下等鲸靠近，转身听鲸鸣。入夜后鲸背与海草会亮起。西岸是紫色海草，东岸有珊瑚红与琥珀色叶尖。石窟南口有鳟鱼追逐银线鲦，两侧珠庭可见琉璃水母。
 
 ## 游息有时
 
 留意星背鲸发力后的滑行、水母伞盖收缩和鱼鳃开合。潜到湖底寻找阔叶草、红扇藻、螺旋水草、羽叶草与星盏花。
+
+## 潮来鱼隐
+
+在石窟南口靠近小鱼，再静静等它们从长叶间游出。留意鲸经过时的鱼群、随流聚散的水母和身后的草浪。
 
 ## 瀑布之后
 
@@ -102,7 +78,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.99.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.100.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

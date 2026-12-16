@@ -115,7 +115,7 @@ function fishBody(g,id,type){
   }
 }
 
-function lakeSchool(add){
+function lakeSchool(add,cover){
   const g=batch(),pool=[],r=sequence(1718),poses=new Float32Array(30*16);
   function group(n,type,x,y,z,size){
     for(let i=0;i<n;i++){
@@ -179,6 +179,9 @@ function lakeSchool(add){
   function step(dt,hero){
     clock+=dt;
     forage(dt);
+    // Sample the curved body just ahead of its current position.
+    const angle=drift.w+.09,wx=6+9.7*sin(angle)+drift.x,wz=-15.25-6*cos(angle)+drift.z;
+    const wy=-3.14+.36*sin(2*angle)+drift.y;
     for(const a of pool){
       const {x,y,z,type,slot,seed}=a;
       a.px=x;a.py=y;a.pz=z;a.pf=a.face;a.pp=a.phase;
@@ -200,10 +203,18 @@ function lakeSchool(add){
           a.flee=clamp(x-hunter.x,-1.6,1.6);
         }
         a.fear=max(0,(a.fear||0)-dt);
+        if(!a.fear){a.cover=null;a.flee=0}
+        if(a.alarm>.65&&z< -22)a.fear=max(a.fear,2.9);
         if(a.fear){
           a.activity='hide';
-          fx=5.6+1.36*(slot%5-2)-x+a.flee*.52;
-          fz=-29-floor(slot/5)-z;fy=-5.17-y;
+          if(!a.cover){
+            let best=Infinity;
+            for(const b of cover){
+              const cost=(b.x-x-(a.flee||0)*.42)**2+(b.z-z)**2;
+              if(cost<best){best=cost;a.cover=b}
+            }
+          }
+          fx=a.cover.x-x+.26*sin(seed);fz=a.cover.z-z+.24*cos(seed);fy=-5.35-y;
         }else if(clock<feedEnd){
           a.activity='feed';
           fx=meal+(slot%5-2)*.55-x;fz=-23.6-floor(slot/5)*.65-z;
@@ -212,6 +223,14 @@ function lakeSchool(add){
       }else if(a===hunter){
         a.activity='chase';
         fx=prey.x-x;fz=max(-24.7,prey.z)-z;fy=prey.y-y-.69;
+      }
+      if(!cave&&y>wy-4){
+        const u=x-wx,v=y-wy,w=z-wz;
+        const push=max(0,1-(u*u+w*w+2*v*v)/27);
+        if(push){
+          fx+=u*push*3;fz+=w*push*3;fy-=push*4;
+          a.alarm=max(a.alarm,push);
+        }
       }
       // Nearby fish align, but short-range separation takes precedence.
       for(const b of pool){

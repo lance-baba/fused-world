@@ -37,7 +37,8 @@ def check(gl):
         uri=js("""id=>{
           const {camera:c,traveller,school,scene,uniforms:u,renderer}=wv;
           let [x,y,z]=[6,-3.14,-21.25],dx=0,dy=0,dz=5;
-          if(id===3){x=5;y=wv.bed(5,-22)+.58;z=-22;dx=.55;dy=1.02;dz=2.45}
+          if(id===4){x=window.bankX;y=-5.22;z=-27.35;dx=1.25;dy=2.8;dz=1.95}
+          else if(id===3){x=5;y=wv.bed(5,-22)+.58;z=-22;dx=.55;dy=1.02;dz=2.45}
           else if(id===0){
             const i=(id===0?17:24)*16,p=school.poses;
             x=p[i];y=p[i+1];z=p[i+2];
@@ -63,9 +64,17 @@ def check(gl):
         }""",id)
         im=Image.open(io.BytesIO(base64.b64decode(uri.split(',')[1]))).convert('RGB')
         assert min(ImageStat.Stat(im).stddev)>9
-        if not gl:im.save(root/'views'/f'guild-{n}-01{version}.webp',quality=95)
+        if not gl and n:im.save(root/'views'/f'guild-{n}-01{version}.webp',quality=95)
+        return im
     js("wv.renderer.setSize(852,393);wv.camera.aspect=852/393")
     for i,n in enumerate(['first','second','third','fourth']):portrait(n,i)
+    # Anchor the swimmer beside the blossoms, outside the camera line.
+    js("wv.uniforms.heroPos.value.set(5,wv.bed(5,-22)+.5,-22)")
+    def leaves(speed):
+        js("v=>wv.uniforms.wakeDir.value.set(1,v,0)",speed)
+        return portrait(None,3)
+    still,moving,reset=leaves(0),leaves(1),leaves(0)
+    assert ImageChops.difference(still,moving).getbbox() and not ImageChops.difference(still,reset).getbbox()
     js("wv.renderer.setSize(393,852);wv.camera.aspect=393/852;wv.camera.updateProjectionMatrix();wv.frame(.01)")
 
     # Tap to unlock audio, sample the real direct and reflected paths.
@@ -133,6 +142,7 @@ def check(gl):
     # Stand still through multiple foraging runs. Check movement as well as state labels.
     runs=js("""()=>{
       const {pool,update}=wv.school,U=wv.uniforms,p={x:6,y:-7,z:-13,motion:0};
+      const tucked=new Set(),yielded=new Set(),calm=new Set();
       const hunters=new Set(),hidden=new Set(),returned=new Set();
       let visit=0,feed=0,closest=99,minRate=1,maxRate=0,breath=0,bend=0;
       const shift=U.whaleShift.value,offset=()=>Math.hypot(shift.x,shift.y,shift.z);
@@ -146,6 +156,10 @@ def check(gl):
         bend=Math.max(bend,Math.abs(wv.school.poses[12]));
         for(const a of pool){
           if(a.activity==='feed')feed++;
+          if(!a.type&&a.cover&&Math.hypot(a.x-a.cover.x,a.z-a.cover.z,a.y+5.35)<.85)tucked.add(a.id);
+          // No player near the school. Only the whale can raise alarm here.
+          if(!a.type&&a.alarm>.17&&a.vy<-.2)yielded.add(a.id);
+          if(yielded.has(a.id)&&!a.alarm&&a.z> -26)calm.add(a.id);
           if(a.activity==='chase'){
             hunters.add(a.id);
             for(const b of pool)if(!b.type)closest=Math.min(closest,Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z));
@@ -156,10 +170,11 @@ def check(gl):
       }
       p.motion=1;
       for(let i=0;i<150;i++)update(1/30,p);
-      return [visit,offset(),feed,hunters.size,closest,hidden.size,returned.size,minRate,maxRate,breath,bend]
+      return [visit,offset(),feed,hunters.size,closest,hidden.size,returned.size,minRate,maxRate,breath,bend,tucked.size,yielded.size,calm.size]
     }""")
     print('wildlife',gl,runs,flush=True)
-    near,away,feed,hunters,gap,hid,back,slow,fast,breath,bend=runs
+    near,away,feed,hunters,gap,hid,back,slow,fast,breath,bend,tucked,yielded,calm=runs
+    assert tucked>=5 and yielded and calm
     assert 0<slow<.13 and fast>.22 and breath>.9 and bend>.5
     assert near>2 and away<.04 and feed and hunters>=2 and gap<3.4 and hid and back
     # Cross beneath the rim and surface from its centre without a second tap.
@@ -180,6 +195,23 @@ def check(gl):
     assert d.locator("#range").text_content()=="6 m"
     js("wv.orbit(Math.PI,.1);wv.frame(.05)")
     assert abs(float(d.locator("#bearing").evaluate("e=>parseFloat(e.style.transform.slice(7))")))<.001
+    if not gl:
+        start()
+        js("""()=>{
+          wv.frame(.05);
+          wv.renderer.setSize(852,393);wv.camera.aspect=852/393;
+          for(let i=0;i<900;i++){
+            wv.uniforms.uTime.value=i/30;
+            wv.school.update(1/30,{x:4,y:-4,z:-23,motion:i<30?1:0});
+            const fish=wv.school.pool.filter(a=>a.cover&&Math.hypot(a.x-a.cover.x,a.z-a.cover.z,a.y+5.35)<1.15);
+            if(fish.length>=4){
+              window.bankX=fish.sort((a,b)=>a.x-b.x)[Math.floor(fish.length/2)].x;
+              return;
+            }
+          }
+        }""")
+        assert js('Number.isFinite(window.bankX)')
+        portrait('first',4)
     assert not errors,errors
     d.close()
 with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=root)) as server,sync_playwright() as pw:

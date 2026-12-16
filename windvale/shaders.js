@@ -1491,6 +1491,11 @@ void main(){
       float t=kind-2.,species=normal.y;
       float current=uTime*(.91+.23*species)+.59*a.x+.78*a.y;
       p.xz+=t*t*vec2(.25*sin(current-(species==4.?0.:p.y)),.13*cos(current*.8-(species==4.?0.:p.y)));
+      vec2 trail=a-heroPos.xz;
+      float lag=clamp(-dot(trail,wakeDir.xz),0.,2.6);
+      float nearK=1.-smoothstep(.18,1.48,length(trail+lag*wakeDir.xz));
+      float surge=nearK*wakeDir.y*(1.-smoothstep(.45,2.6,lag))*(1.-smoothstep(.55,2.,abs(y+.45-heroPos.y)));
+      p.xz+=t*t*surge*(.42*wakeDir.xz+.33*(trail+lag*wakeDir.xz));
       if(species==1.)p.y*=.85+.08*sin(current);
       if(species==2.)ink*=mix(vec3(1.65,.88,.71),vec3(1.,.67,1.87),smoothstep(4.,14.,-y));
       if(species==3.)p.y*=1.+.86*smoothstep(4.,12.,-y);
@@ -1718,6 +1723,10 @@ void main(){
     float pulse=a+.49*sin(a);
     float squeeze=.5+.5*cos(pulse+.93+min(.31,position.y)*1.75);
     vec3 origin=normal+vec3(.54*cos(.23*a),.43*sin(.31*a)+.155*sin(pulse),.48*sin(.23*a));
+    // Two eddies per bank. Each bell keeps its own pulse in the common current.
+    float tide=uTime*.37+sign(normal.x-5.6)+floor(-normal.z*.1)*1.7;
+    vec2 eddy=vec2(5.6+sign(normal.x-5.6)*5.5,-5.-10.*floor(-normal.z*.1));
+    origin.xz+=.32*(1.+sin(tide))*(eddy-normal.xz)+vec2(.63*cos(tide),.83*sin(tide));
     p.xz*=1.12-.34*squeeze;
     p.y*=.93+.22*squeeze;
     float t=max(0.,-position.y);

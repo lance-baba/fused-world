@@ -1,13 +1,13 @@
 {
-  "version": "0.1.99",
+  "version": "0.1.100",
   "standard": 1,
   "reference": {
-    "version": "0.1.98",
-    "sha256": "2ba33bdd5b2e16fe9bbe7e3b643da8c32e5182814cabd6b4ef3a32a033bd6335",
+    "version": "0.1.99",
+    "sha256": "df5e62868259e4a3175556b51398de177148c146b956e1c684952f3098d32988",
     "mae": 2,
     "rms": 8,
-    "source": "732f7f4989aa0751c0c761e1df41884e3138be0978519fa86ceaa7d9c8e41612",
-    "commit": "e9ac032f93233eb502260a189ee0a952bb944fcf"
+    "source": "ff6c914d410b9fdddd2204a9dcf52fc69f02999b91d8a620e8c10e8978d103c4",
+    "commit": "7893910bcfed4bdf364d6dd247354d04879f4aeb"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,7 +365,7 @@
     ]
   ],
   "release": {
-    "title": "游息有时",
+    "title": "潮来鱼隐",
     "entry": "whale=1",
     "cards": [
       {
@@ -373,13 +373,12 @@
         "files": [
           "shaders.js",
           "shoal.js",
-          "diving.js",
-          "soundscape.js"
+          "diving.js"
         ],
-        "source": "游息有时",
+        "source": "潮来鱼隐",
         "site": "青岚湖石窟与开阔水域",
-        "contact": "呼吸、滑行、脉动与水草",
-        "response": "留意星背鲸发力后的滑行、水母伞盖收缩和鱼鳃开合。潜到湖底寻找阔叶草、红扇藻、螺旋水草、羽叶草与星盏花。",
+        "contact": "避让、隐蔽、潮汐与尾流",
+        "response": "在石窟南口靠近小鱼，再静静等它们从长叶间游出。留意鲸经过时的鱼群、随流聚散的水母和身后的草浪。",
         "cost": "复用湖底批次，顶点着色器驱动",
         "proof": "reef-checks.py 实测声道和水流响应、九机位"
       }
@@ -621,27 +620,26 @@
       ]
     ],
     "economy": {
-      "first": "霞鳍鳟",
+      "first": "叶间银线鲦",
       "second": "琉璃水母",
       "third": "星背鲸",
-      "fourth": "湖底草甸"
+      "fourth": "星盏花"
     },
     "reviewed": {
-      "shaders.js": "88d921871aca162df8ce5af2e60ac2220af3a598e62d96e45451ffdf808564ca",
-      "shoal.js": "03513bf7e531c845470acab685cd089335dfdc8b16b48e807df2a9f5afc81da6",
-      "diving.js": "34fd03c370712e0fb6790d0e19c26be7c9381db9bb0fa3d7a43a95c5e231d2e2",
-      "soundscape.js": "d147f43d8792ae86ae1ebf474918c5bca9869cb0416c81e181ee3f2868ba16bb",
+      "shaders.js": "ebec6cb06304663fe59bf67acafe7f3528a6ad5d23d4ac79ff617d52addc7298",
+      "shoal.js": "0b9ba6397c096eb89b2cf2d116d2ba1d6e2646a4e486a568abb9d62bae607a8e",
+      "diving.js": "24d79f10edba5231adc5cff6c4f4c14e549b667c579a62ba1de849819dca4271",
       "build.py": "8c2976f275e48e65e941a7bb4eb9166b9be192f03473afb3af3c8f885b2b0486",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "reef-checks.py": "1d55a8ecb4d1f669b014074b8e7e64d8e2a5d3b51906a8fa4df9f687b7213c36",
+      "reef-checks.py": "3f6bcc05683a97d17159d56c75049abef60f7e1d03682838b6debffd5bda5b37",
       "check.py": "fdff0ec06c5c605785320ac524729965481b5028d5d3125cf7ac7a20f555674e",
-      "bank.json": "514577fdb94924e69a5aa3f17ddd4ca7a7b61223d5a874c1458e6043484e7e4c",
+      "bank.json": "22e2c0e810755fee15dcb4dc2c21bacebc8d06410c750cd9db7f4d2f0ad74ca3",
       "pages.py": "cc06bdbb9d7b376deb0135937f116661f3fd25265f5c04ce60eafe2b9dbde729"
     },
     "economyCheck": "reef-checks.py",
-    "strideClip": true,
+    "strideClip": false,
     "audioClip": false,
-    "intro": "留意星背鲸发力后的滑行、水母伞盖收缩和鱼鳃开合。潜到湖底寻找阔叶草、红扇藻、螺旋水草、羽叶草与星盏花。"
+    "intro": "在石窟南口靠近小鱼，再静静等它们从长叶间游出。留意鲸经过时的鱼群、随流聚散的水母和身后的草浪。"
   },
   "life": {
     "village": {
