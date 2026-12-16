@@ -90,11 +90,36 @@ def check(gl):
     js("document.querySelector('#dusk').click();wv.frame(1.4)")
     assert js("wv.uniforms.evening.value>.89")
     shot('second')
-    view(6,-22,8,3.14,-.16)
+    view(8.5,-19.8,10,2.88,-.22)
     shot('third')
-    view(6,-19.7,5.7,1.56,-.13)
+    view(5.6,-20.4,5.48,0,.02)
     js("wv.steer(0,1);wv.advance(.28);wv.frame(.04);wv.steer(0)")
     shot('fourth')
+    # Stand still through multiple foraging runs. Check movement as well as state labels.
+    runs=js("""()=>{
+      const {pool,update}=wv.school,U=wv.uniforms,p={x:6,y:-7,z:-13,motion:0};
+      const hunters=new Set(),hidden=new Set(),returned=new Set();
+      let visit=0,feed=0,closest=99;
+      for(let i=0;i<2700;i++){
+        U.uTime.value=i/30;update(1/30,p);
+        visit=Math.max(visit,U.whaleShift.value.length());
+        for(const a of pool){
+          if(a.activity==='feed')feed++;
+          if(a.activity==='chase'){
+            hunters.add(a.id);
+            for(const b of pool)if(!b.type)closest=Math.min(closest,Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z));
+          }
+          if(!a.type&&a.activity==='hide'&&a.z< -26.4)hidden.add(a.id);
+          if(hidden.has(a.id)&&a.activity!=='hide'&&a.z> -25.8)returned.add(a.id);
+        }
+      }
+      p.motion=1;
+      for(let i=0;i<150;i++)update(1/30,p);
+      return [visit,U.whaleShift.value.length(),feed,hunters.size,closest,hidden.size,returned.size]
+    }""")
+    print('wildlife',gl,runs,flush=True)
+    near,away,feed,hunters,gap,hid,back=runs
+    assert near>2 and away<.04 and feed and hunters>=2 and gap<3.4 and hid and back
     # Cross beneath the rim and surface from its centre without a second tap.
     view(6,-16,8.4,3.14159,0)
     assert js("""()=>{

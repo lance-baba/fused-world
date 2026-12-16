@@ -139,9 +139,45 @@ function lakeSchool(add){
   group(4,1,.8,-7.57,-18.5,.81);
   group(6,2,5.6,-9.53,-30,.66);
   const mesh=add(g.geometry(),'shoal',{uniforms:{...uniforms,poses:{value:poses}}});
-  let clock=0,owed=0;
+  let clock=0,owed=0,quiet=0;
+  const drift=new V();
+  uniforms.whaleShift={value:drift};
+  // All three whale cues share a single displacement, even when the player turns away.
+  function visit(dt,p){
+    const t=uniforms.uTime.value*.174,x=6+9.7*sin(t),z=-15.25-6*cos(t);
+    const u=p.x-x,v=p.z-z,d=hypot(u,v);
+    quiet=p.motion>.16?0:quiet+dt;
+    const approach=sstepGL(2,6,quiet)*(1-sstepGL(10,16,d))*(1-sstepGL(-7,-12,p.y));
+    const k=approach*clamp((d-4)/4,0,1)/max(1,d),f=1-exp(-dt*1.13);
+    drift.x+=(clamp(3.4*k*u,-7-x,18-x)-drift.x)*f;
+    drift.z+=(clamp(3.4*k*v,-22-z,-9-z)-drift.z)*f;
+    drift.y+=(approach*clamp(.19*(p.y+3),-.83,.48)-drift.y)*f;
+  }
+  let hunter,prey,until=0,next=4,meal=4,feedEnd=6;
+  function forage(dt){
+    if(hunter&&(hunter.alarm>.14||clock>until||prey.z< -27.4)){
+      hunter.hunger=0;
+      next=clock+5+r()*4;
+      feedEnd=next+2;
+      meal=2+4*r();
+      hunter=prey=null;
+    }
+    for(const a of pool)if(a.type===1)a.hunger=min(1,(a.hunger??.48)+dt*(.04+.013*sin(a.seed)));
+    if(hunter||clock<next)return;
+    // Scan only when a feeding window opens. Prefer hungry, undisturbed fish and exposed prey.
+    next=clock+.58;
+    let best=0;
+    for(const a of pool)if(a.type===1&&a.hunger>.52&&a.alarm<.1){
+      for(const b of pool)if(!b.type&&!b.fear&&b.z> -26.4&&b.alarm<.4){
+        const score=88*a.hunger-(a.x-b.x)**2-(a.z-b.z)**2-.36*(a.y-b.y)**2;
+        if(score>best){hunter=a;prey=b;best=score}
+      }
+    }
+    if(hunter)until=clock+7+3*r();
+  }
   function step(dt,hero){
     clock+=dt;
+    forage(dt);
     for(const a of pool){
       const {x,y,z,type,slot,seed}=a;
       a.px=x;a.py=y;a.pz=z;a.pf=a.face;a.pp=a.phase;
@@ -156,6 +192,26 @@ function lakeSchool(add){
       const tz=cave?a.homeZ+.42*cos(t*2+seed)*(1-hide):
         a.homeZ+(type?1.31*(1-cos(t))+.5:1.64*(cos(t)-1))+.7*(floor(slot/5)-1)+.46*sin(t*2+seed);
       let fx=tx-x,fz=tz-z,fy=a.homeY-y+.33*sin(seed+1.8*t);
+      a.activity=hide>.25?'hide':'school';
+      if(!type){
+        if(hunter&&(x-hunter.x)**2+(y-hunter.y)**2+(z-hunter.z)**2<11){
+          a.fear=2.7+.38*sin(seed);
+          a.flee=clamp(x-hunter.x,-1.6,1.6);
+        }
+        a.fear=max(0,(a.fear||0)-dt);
+        if(a.fear){
+          a.activity='hide';
+          fx=5.6+1.36*(slot%5-2)-x+a.flee*.52;
+          fz=-29-floor(slot/5)-z;fy=-5.17-y;
+        }else if(clock<feedEnd){
+          a.activity='feed';
+          fx=meal+(slot%5-2)*.55-x;fz=-23.6-floor(slot/5)*.65-z;
+          fy=-3.7-y+.46*sin(clock*4+seed);
+        }
+      }else if(a===hunter){
+        a.activity='chase';
+        fx=prey.x-x;fz=max(-24.7,prey.z)-z;fy=prey.y-y-.69;
+      }
       // Nearby fish align, but short-range separation takes precedence.
       for(const b of pool){
         if(b===a||b.type!==type)continue;
@@ -163,7 +219,7 @@ function lakeSchool(add){
         if(q>4)continue;
         const gap=(a.size+b.size)*.49;
         if(q<gap*gap){
-          const pull=min(12,3*(gap*gap/q-1));
+          const pull=min(12,3*(gap*gap/max(1e-9,q)-1));
           fx+=u*pull;fz+=w*pull;fy+=v*pull;
         }else if(!cave){
           fx+=.114*sin(b.face);fz-=.114*cos(b.face);
@@ -179,7 +235,7 @@ function lakeSchool(add){
       a.face+=turn;
       a.turn+=.19*(turn/dt-a.turn);
       const cruising=(type?.94:1.22)*(.82+.24*sin(t*4+seed))*(1-.5*uniforms.weather.value.x);
-      const rush=a.alarm*(cave?1.46:2.06);
+      const rush=a.alarm*(cave?1.46:2.06)+((a===hunter||a.fear) ? .91 : 0);
       a.speed+=.13*(min(cruising+rush,hypot(fx,fz)*(1.1+2*a.alarm))-a.speed);
       a.vy+=.16*(clamp(fy,-.83,.83)-a.vy);
       const u=sin(a.face),v=-cos(a.face);
@@ -191,7 +247,7 @@ function lakeSchool(add){
     for(const a of pool){
       for(let j=0;j<a.id;j++){
         const b=pool[j];
-        if(a.type!==b.type)continue;
+        if(a.type!==b.type&&(a.type===2||b.type===2))continue;
         const x=a.x-b.x,y=a.y-b.y,z=a.z-b.z,d=x*x+y*y+z*z,gap=.48*(a.size+b.size);
         if(d>=gap*gap)continue;
         const k=.5*(gap/Math.sqrt(max(1e-10,d))-1);
@@ -211,6 +267,7 @@ function lakeSchool(add){
     }
   }
   function update(dt,hero){
+    if(dt>0)visit(min(.25,dt),hero);
     mesh.visible=hypot(hero.x-4,hero.z+25)<36;
     if(!mesh.visible)return;
     owed+=min(dt,.25);

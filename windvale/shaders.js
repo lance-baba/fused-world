@@ -1033,8 +1033,10 @@ vec3 waterPath(vec3 col,vec3 pos){
   vec3 ray=delta/max(.001,d);
   float rain=weather.x;
   float z=max(0.,-cameraPosition.y-.34*min(d,12.)*ray.y);
-  vec3 filterK=exp(-d*vec3(.072,.034,.025)*(1.+.32*rain))*(1.-smoothstep(21.,27.,d));
+  vec3 filterK=exp(-d*vec3(.054,.034,.025)*(1.+.32*rain))*(1.-smoothstep(21.,27.,d));
   vec3 hazeK=mix(vec3(.013,.345,.505),vec3(.123,.695,.739),smoothstep(-.36,.88,ray.y));
+  float deep=smoothstep(3.,13.,z);
+  hazeK=mix(hazeK,vec3(.125,.19,.46),deep*(1.-smoothstep(-.3,.83,ray.y))*.79);
   hazeK*=exp(-z*vec3(.081,.029,.019))*(1.-.26*evening-.14*rain);
   // Integrate the visible band of light along the view segment.
   vec3 light=wetLight();
@@ -1448,7 +1450,7 @@ void main(){
 // Decorative clusters wrap as a whole beyond the visibility limit.
 shader('benthos',`attribute vec4 paint;
 uniform sampler2D landMap;
-uniform vec3 heroPos,wakeDir;
+uniform vec3 heroPos,wakeDir,whaleShift;
 // Sample once per rigid fish origin. Turn out on approach and back in after passing.
 vec2 shoalTurn(vec3 center,vec2 dir,float seed){
   vec3 gap=center-heroPos;
@@ -1506,7 +1508,14 @@ void main(){
     vec2 path=vec2(sin(a),-cos(a));
     vec2 forward=normalize(radius*vec2(cos(a),sin(a)));
     vec2 center=vec2(6.,whale?-15.25:-16.55)+path*radius;
-    if(!whale){
+    if(whale){
+      center+=whaleShift.xz;p.y+=whaleShift.y;
+    }else{
+      vec2 shadow=center-(vec2(6.+9.7*sin(.174*uTime),-15.25-6.*cos(.174*uTime))+whaleShift.xz);
+      float scatter=1.-smoothstep(.6,4.,length(shadow));
+      p.y-=scatter*(.8+.45*normal.y);
+      center+=shadow*.42*scatter;
+      ink=mix(ink,vec3(1.,.34,.18),.78*smoothstep(.35,.92,normal.y));
       vec2 turn=shoalTurn(vec3(center.x,normal.y-5.65+.58*sin(a*3.),center.y),forward,normal.z*123.);
       center+=vec2(forward.y,-forward.x)*turn.x;
       forward=normalize(forward+vec2(forward.y,-forward.x)*turn.y);
@@ -1542,6 +1551,11 @@ void main(){
     p+=origin;
   }else if(kind>6.5&&kind<8.5){
     shellPos.x=normal.y;
+    float patchK=fract(normal.x*.37+normal.z*.28);
+    vec3 pigment=normal.x<6.?mix(vec3(.29,.14,.72),vec3(1.,.36,.79),kind-7.):
+      mix(vec3(.95,.035,.115),vec3(1.,.44,.085),kind-7.);
+    if(patchK>.29)ink=pigment*mix(.35,1.57,kind-7.);
+    if(normal.x>6.&&patchK>.29)ink*=vec3(1.68,.9,.83);
     float f=kind-7.;
     vec2 v=normal.xz-heroPos.xz;
     float brush=(1.-smoothstep(.21,1.78,length(v)))*(1.-smoothstep(1.,3.6,abs(p.y-heroPos.y)))*f;
@@ -1558,20 +1572,22 @@ void main(){
 varying vec3 ink;
 varying float kind;
 varying vec3 shellPos;
-uniform vec3 heroPos;
+uniform vec3 heroPos,whaleShift;
 void main(){
   vec3 p=place;
   if(p.y>0.)discard;
   vec3 n=normalize(cross(dFdx(p),dFdy(p)));
   if(dot(n,cameraPosition-p)<0.)n=-n;
-  vec2 grit=texture2D(grain,.43*p.xz+.13*p.y).rg;
-  vec2 patches=texture2D(grain,.033*p.xz).rg;
-  float f=.52*patches.x+.29*patches.y+.19*grit.y;
   vec3 c=ink;
   if(kind<.5){
+    vec2 grit=texture2D(grain,.43*p.xz+.13*p.y).rg;
+    vec2 patches=texture2D(grain,.033*p.xz).rg;
+    float f=.52*patches.x+.29*patches.y+.19*grit.y;
     c=mix(vec3(.24,.42,.36),vec3(.94,.82,.53),smoothstep(.37,.58,f));
     float sand=sin(p.z*20.+p.x*5.+7.*patches.g+grit.r);
     c*=.91+.078*sand+.19*grit.x;
+    c=mix(c,vec3(.42,.26,.49),.63*smoothstep(.52,.76,patches.y));
+    c+=vec3(.46,.13,.035)*smoothstep(.48,.79,f);
   }
   vec3 l=wetLight();
   vec3 arch=p-vec3(5.6,-7.,-30.);
@@ -1580,18 +1596,21 @@ void main(){
   vec3 delta=p-heroPos;
   float shade=1.-.72*exp(-2.*dot(delta.xz,delta.xz))*smoothstep(-4.,0.,delta.y);
   vec3 light=exp(min(p.y,0.)*vec3(.048,.023,.015));
-  float caustic=netLight(p);
+  float caustic=0.;
+  if(kind<4.5||kind>5.5&&(kind<6.5||kind>8.5&&kind<9.5||kind>10.5))caustic=netLight(p);
   float lit=kind>1.5?.83:max(0.,dot(n,l));
   c=c*(vec3(.27,.44,.46)+lit*sunK*.91)+vec3(.92,1.03,.67)*caustic*sunK*lit;
   if(kind>3.5){
-    vec2 rock=texture2D(grain,.15*(p.xz+p.y*vec2(.19,1.2))).rg;
-    float seam=sin(7.5*p.y+p.x*.62+2.3*rock.x+.35*p.z);
-    c=ink*mix(.42,1.51,.47+.36*n.y+.22*n.x+.27*rock.g);
-    c*=.69+.37*rock.x+.26*smoothstep(.23,.67,seam);
-    c+=vec3(.22,.62,.46)*smoothstep(.4,.81,rock.g)*max(0.,n.y);
-    c+=vec3(.35,.58,.59)*caustic*sunK;
-    if(kind>4.5)c=ink*(p.z> -14.?vec3(1.95,1.53,1.19):vec3(3.5,2.,1.84))*(.95+.24*sin(2.*uTime+p.z));
-    if(kind>5.5)c=ink*(1.06+.45*n.y+.27*n.x+caustic*sunK);
+    if(kind<4.5){
+      vec2 rock=texture2D(grain,.15*(p.xz+p.y*vec2(.19,1.2))).rg;
+      float seam=sin(7.5*p.y+p.x*.62+2.3*rock.x+.35*p.z);
+      c=ink*mix(.42,1.51,.47+.36*n.y+.22*n.x+.27*rock.g);
+      c*=.69+.37*rock.x+.26*smoothstep(.23,.67,seam);
+      c+=vec3(.22,.62,.46)*smoothstep(.4,.81,rock.g)*max(0.,n.y);
+      c+=vec3(.35,.58,.59)*caustic*sunK;
+    }else if(kind<5.5)c=ink*(p.z> -14.?vec3(1.95,1.53,1.19):vec3(3.5,2.,1.84))*(.95+.24*sin(2.*uTime+p.z));
+    else c=ink*(1.06+.45*n.y+.27*n.x+caustic*sunK);
+    if(kind>5.5&&kind<6.5)c*=vec3(1.85,1.14,1.24);
     if(kind>22.5&&kind<23.5){
       vec3 jewel=p-vec3(6.,-4.35,-11.);
       c=mix(vec3(.6,.23,.06),vec3(2.9,1.8,.62),max(0.,1.-length(jewel.xy)*2.));
@@ -1601,6 +1620,7 @@ void main(){
       float pulse=sin(3.*q.z-1.9*uTime);
       float fleck=cos(q.x*23.+6.*q.z)*sin(q.z*16.+q.y*9.);
       c=ink*(.63+.39*abs(n.y)+.18*sunK+.5*caustic*sunK);
+      c+=vec3(.38,.075,.25)*smoothstep(.1,.68,q.y)*(.6+.4*pulse);
       if(q.y>.12)c+=vec3(.24,1.,.95)*smoothstep(.67,.96,fleck)*(.73+.37*pulse)*(1.+1.85*evening);
       if(q.y<-.17&&q.z>-.9)c*=.89+.11*cos(40.*q.x+q.z*1.6);
       if(kind>24.5)c=ink*2.4;
@@ -1608,7 +1628,7 @@ void main(){
       float edge=abs(shellPos.x);
       c=ink*(.64+.86*smoothstep(7.62,8.,kind)+.23*sin(uTime*1.65+p.y*3.+p.z));
       c*=.76+.24*cos(50.*kind+4.*edge);
-      c+=vec3(.13,.63,.49)*(smoothstep(.87,.99,edge)+.6*(1.-smoothstep(.01,.09,edge)))*(kind-7.);
+      c+=mix(ink,vec3(1.,.67,.39),.27)*(smoothstep(.87,.99,edge)+.6*(1.-smoothstep(.01,.09,edge)))*(kind-7.);
     }else if(kind>8.5&&kind<9.5){
       float edge=abs(shellPos.x);
       float dots=cos(31.*edge)*cos(24.*shellPos.z+5.*edge);
@@ -1627,7 +1647,7 @@ void main(){
   }
   if(p.z> -24.&&p.z< -6.&&kind<6.5){
     float a=.174*uTime;
-    vec2 offset=p.xz-vec2(6.+9.7*sin(a),-15.25-6.*cos(a));
+    vec2 offset=p.xz-whaleShift.xz-vec2(6.+9.7*sin(a),-15.25-6.*cos(a));
     vec2 dir=normalize(vec2(9.7*cos(a),6.*sin(a)));
     vec2 body=vec2(dot(offset,dir)*.31,dot(offset,vec2(-dir.y,dir.x))*.76);
     c*=1.-.49*sunK*exp(-dot(body,body))*smoothstep(4.,7.,-p.y);
@@ -1644,12 +1664,14 @@ void main(){
       c+=ink*vec3(.34,.91,1.17)*glow*night*wave;
     }
   }
-  c+=vault*vec3(.013,.104,.15);
-  vec2 corner=vec2(abs(arch.x)-2.58,p.y+8.62);
-  vec3 beacon=mix(vec3(.01,.38,.61),vec3(.66,.29,.035),smoothstep(-1.,1.,arch.z));
-  c+=beacon*exp(-1.68*dot(corner,corner))*vault;
-  corner.y+=1.94;
-  c+=beacon*exp(-1.66*dot(corner,corner))*vault;
+  if(vault>0.){
+    c+=vault*vec3(.013,.104,.15);
+    vec2 corner=vec2(abs(arch.x)-2.58,p.y+8.62);
+    vec3 beacon=mix(vec3(.01,.38,.61),vec3(.66,.29,.035),smoothstep(-1.,1.,arch.z));
+    c+=beacon*exp(-1.68*dot(corner,corner))*vault;
+    corner.y+=1.94;
+    c+=beacon*exp(-1.66*dot(corner,corner))*vault;
+  }
   gl_FragColor=vec4(waterPath(c,p),1.);
 }`);
 shader('motes',`attribute vec4 paint;

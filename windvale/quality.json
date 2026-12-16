@@ -1,13 +1,13 @@
 {
-  "version": "0.1.96",
+  "version": "0.1.97",
   "standard": 1,
   "reference": {
-    "version": "0.1.95",
-    "sha256": "71fd957d5e7d34381e71b91e641b61b2a74fd4b4f16ac17152c252564ec407e9",
+    "version": "0.1.96",
+    "sha256": "9e991949449afecdd239459df1d1b948cd1b9d2c5b45a9c9f9ded9f4aec91a23",
     "mae": 2,
     "rms": 8,
-    "source": "6f32204dd754e18ae2ee6fdf81eb33e35e8375593e4fee75b448a3083447e247",
-    "commit": "a14fe87897502b04281df59be32383935f69c142"
+    "source": "d3cd7f886178b4ee87f8d7c56c3e19aaa95d531b437cb4d15bb220a7d0e53025",
+    "commit": "4b079cf2c1f16f6ca67ebd856ee46f270504a2b9"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,19 +365,20 @@
     ]
   ],
   "release": {
-    "title": "鲸息流光",
+    "title": "潮生百色",
     "entry": "whale=1",
     "cards": [
       {
         "id": "journey",
         "files": [
           "shaders.js",
+          "shoal.js",
           "soundscape.js"
         ],
-        "source": "鲸息流光",
+        "source": "潮生百色",
         "site": "青岚湖石窟与开阔水域",
-        "contact": "鲸声、鱼群、草叶、回程",
-        "response": "开启音效，转身听鲸鸣。游向银鱼群，看它们分流。入夜后，鲸背与海草亮起。",
+        "contact": "鲸巡游、追逐与回群、回程",
+        "response": "在鲸歌峡停留片刻看鲸靠近，再到石窟南口看鳟鱼追逐银线鲦。西岸有紫色海草，东岸有珊瑚红和琥珀色的叶尖。",
         "cost": "复用湖底批次，顶点着色器驱动",
         "proof": "reef-checks.py 实测声道和水流响应、九机位"
       }
@@ -619,24 +620,25 @@
       ]
     ],
     "economy": {
-      "first": "鲸声方位",
-      "second": "拂动荧草",
-      "third": "暮色沉星仪",
-      "fourth": "银鱼分流"
+      "first": "星鲸巡游",
+      "second": "紫藤礁",
+      "third": "琥珀庭",
+      "fourth": "石窟鱼群"
     },
     "reviewed": {
-      "shaders.js": "f438b54cc50ec9ccec96094a516a2a3a2f206ead2713d611776a4dbebf7a2cc3",
-      "soundscape.js": "fed5cd9ce16e61307f515a8e7b5e57caa4513d79b98d17d24cd7be149b9952aa",
+      "shaders.js": "71c3f549ec046e1559fc0110ce95c6cabfd9c9857b79f2752581f70f3acc6ca3",
+      "shoal.js": "799199207d413aa507e3776c5897159163e3160bda0869f7c872134731db5f1b",
+      "soundscape.js": "9572d00932ffad78122bfabc44bddabbd7d4b707b58bfe673eda5dd54b45f5a5",
       "build.py": "8c2976f275e48e65e941a7bb4eb9166b9be192f03473afb3af3c8f885b2b0486",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "reef-checks.py": "2bfafb74029398f0ea3ea817ea81d9489399dc5b305840a6105602c4857b30c9",
+      "reef-checks.py": "3d62ff819cdfd60fe4c499fc866ec594b7267dd6ccab61a8a3031d91a9dca72e",
       "check.py": "28c66ceb8bf4682188c0e03506d73015a0bfe2073c2cc569538a5bc9e0455749",
-      "bank.json": "cad2c4c7886ad979130333359745a26550fbae1034a179366aa277bfe4abe33c"
+      "bank.json": "1609506e67f9de9274eca8915eba6a27225fdee7c951c5e49f824ce265e891eb"
     },
     "economyCheck": "reef-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "开启音效，转身听鲸鸣。游向银鱼群，看它们分流。入夜后，鲸背与海草亮起。"
+    "intro": "在鲸歌峡停留片刻看鲸靠近，再到石窟南口看鳟鱼追逐银线鲦。西岸有紫色海草，东岸有珊瑚红和琥珀色的叶尖。"
   },
   "life": {
     "village": {
