@@ -19,8 +19,9 @@ function streamPoint(fork,z,u){
   const [center,width]=forks[fork];
   const offset=.39*sin(z*.4+fork)+.224*sin(z*.73+fork*1.77);
   const w=width*(1+.16*sin(.8*z+fork)+.08*cos(1.66*z))*sstepGL(-80.5,-76,z);
-  return center+offset+u*w;
+  return mix(center+offset+u*w,-13.64+.86*u,fork?0:1-sstepGL(1.12,2.76,abs(z+63.39)));
 }
+const throwOf=z=>z===-56?4.36:z===-64?4.75:2.5;
 function falls(scene,moving){
   const sheet=batch(),spray=batch(),rng=sequence(9341);
   const cols=17;
@@ -52,11 +53,11 @@ function falls(scene,moving){
         row(z,channelBed(z),max(.68*sstepGL(crest-1,crest,z),last===-80?0:1-sstepGL(last,last+1.65,z)));
       }
       if(!drop)break;
-      const reach=crest===-56?(f===0?4.36:3.97):f===0?2.5:2;
+      const reach=f?(crest===-56?3.97:2):throwOf(crest);
       const y=channelBed(crest);
       for(let j=1;j<=20;j++){
         const t=j/20;
-        travel+=.24;
+        travel+=.24+(crest===-64?(reach-(f?2:2.5))/20:0);
         row(crest+reach*t,y-(drop+.069*reach)*t*t,.21+.76*sstepGL(.57,1,t)+.36*(1-t)**5,sin(PI*t));
       }
       last=crest+reach;
@@ -83,7 +84,7 @@ function falls(scene,moving){
     banks.push([x,y,z,speed]);
   }
   for(const [crest] of lips){
-    const z=crest+(crest===-56?4.36:2.5);
+    const z=crest+throwOf(crest);
     for(let i=0;i<22;i++)wisp(streamPoint(0,z,rng()*2-1),max(0,channelBed(z))+rng()*.95,z+rng(),.8);
   }
   for(const [x,y,z,w] of skyRocks)if(w>=8){
@@ -135,7 +136,7 @@ function riverPlants(g){
         const c=blend(0x386847,0x99b740,r());
         for(let n=0;n<6;n++){
           const px=u+.059*sin(2*n+i),py=y-len*n/6;
-          const pz=v+.79*sstepGL(0,2,n);
+          const pz=v+(lip===-64?.35:.79)*sstepGL(0,2,n);
           g.face([px-.065,py,pz],[px+.134,py+.05,pz],[px+.064,py-len*.235,pz+.14],null,tint(c,1.09-.076*n),2);
         }
       }

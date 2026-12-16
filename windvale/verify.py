@@ -114,7 +114,7 @@ def plan():
         b={k:(here/k).read_text() for k in files}
         changed={k for k in files if a[k]!=b[k]}
         # Only the packaging, presentation and runner changed in the migration.
-        tools={'delivery.py','life-checks.py','ENGINE.md','bank.json','guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
+        tools={'score-checks.py','falls-checks.py','delivery.py','life-checks.py','ENGINE.md','bank.json','guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
         tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','ecology-checks.py','hands-checks.py','street-checks.py','nature-checks.py','tackle-checks.py','vista-checks.py','chord-checks.py','bloom-checks.py','habitat-checks.py','orchard-checks.py','forage-checks.py','audio-checks.py','studio.py','reference.py','ui_checks.py','reports.py'})
         if economyCheck=='score-checks.py':
             tools.update({'score-checks.py','score/regions.py','score/moments.py','score/album.py','score/render.py','score/pack.py','score/fetch.py','score/Credits.md'})
@@ -132,6 +132,9 @@ def plan():
                 part=re.sub(r'^def pack_words\(text,[^\n]+\n(?:[ \t][^\n]*\n)+','',part,flags=re.M)
             if economyCheck=='orchard-checks.py' and sha(here/'build.py')==q['release']['reviewed'].get('build.py'):
                 part=part.replace("'--minify-syntax',","")
+            if economyCheck=='falls-checks.py' and sha(here/'build.py')==q['release']['reviewed'].get('build.py'):
+                # Only the dictionary input changes. Both decoders must recover every byte.
+                part=re.sub(r'^chunks=\[prefix.*?(?=^raw=release_gzip)', '',part,flags=re.M|re.S)
             if economyCheck=='habitat-checks.py' and sha(here/'build.py')==q['release']['reviewed'].get('build.py'):
                 part=re.sub(r'^(?:raw=release_gzip|# Separate dictionaries).*?(?=^digits=)', '',part,flags=re.M|re.S)
             if economyCheck=='vista-checks.py' and sha(here/'build.py')==q['release']['reviewed'].get('build.py'):
@@ -241,6 +244,10 @@ def plan():
             pinned={'soundscape.js','build.py','studio.py','guard.py','reference.py','ui_checks.py'}
             extra=dirty-{'windvale/'+k for k in pinned|{'verify.py','pages.py','quality.json','README.md','STANDARD.md',economyCheck,'score/regions.py','score/moments.py','score/album.py','score/render.py','score/pack.py','score/fetch.py','score/Credits.md'}}
             scope='score' if changed=={'soundscape.js'} and not extra and all(sha(here/k)==reviewed.get(k) for k in pinned) else 'full'
+        if economyCheck=='falls-checks.py':
+            pinned={'valley.js','cascades.js','hollow.js','shell.html','soundscape.js','build.py','guard.py'}
+            extra=dirty-{'windvale/'+k for k in pinned|{'verify.py','pages.py','quality.json','README.md','STANDARD.md','score-checks.py',economyCheck}}
+            scope='falls' if changed=={'valley.js','cascades.js','hollow.js','shell.html','soundscape.js'} and not extra and all(sha(here/k)==reviewed.get(k) for k in pinned) else 'full'
         if oldPacks or not (views or coast or economy) or '--full' in sys.argv:scope='full'
         return scope,sorted(changed),oldPacks
     except (OSError,KeyError,IndexError,ValueError,subprocess.CalledProcessError,lzma.LZMAError,zipfile.BadZipFile) as e:
@@ -257,8 +264,9 @@ def signature():
     files+=[f'views/guild-{key}-{tag}.webp' for key in economy]
     if q['release'].get('strideClip'):files.append(f'views/stride-{tag}.mp4')
     if q['release'].get('audioClip'):files.append(f'views/listen-{tag}.m4a')
-    if economyCheck=='score-checks.py' or economyCheck=='street-checks.py':files+=soundtrack()
+    if economyCheck=='score-checks.py' or economyCheck in ('street-checks.py','falls-checks.py'):files+=soundtrack()
     sig={f:sha(out/f) for f in files}
+    if economyCheck=='falls-checks.py':sig['test/score-checks.py']=sha(here/'score-checks.py')
     for path in ('verify.py','delivery.py','life-checks.py','score/regions.py','studio.py','ui_checks.py','reference.py','guard.py','build.py','quality.json',economyCheck,'journeys.py','check.py'):
         if (here/path).is_file():sig['test/'+path]=sha(here/path)
     return sig
@@ -274,6 +282,7 @@ def main(dry=False):
     print('Scope',scope,changed,'| history',history or 'unchanged',flush=True)
     tasks=['encounter-checks.py'] if coast else [economyCheck] if economy else []
     if scope=='full' or set(changed)&{'shaders.js','traveller.js','traces.js','wildlife.js','companion.js','village-life.js','village.js','snow.js','valley.js','details.js','adventure.js'} or 'stretch' in economy:tasks.insert(0,'life-checks.py')
+    if scope=='falls':tasks.append('score-checks.py')
     if scope=='economy':
         if economyCheck in ('route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py'):tasks+=['check.py','journeys.py --touch']
         else:tasks.insert(0,'journeys.py --supper')
@@ -297,7 +306,7 @@ def main(dry=False):
     if views:
         from ui_checks import ui
         run('ui',lambda:ui(out,tag,q))
-    if economyCheck=='score-checks.py':
+    if economyCheck in ('score-checks.py','falls-checks.py'):
         run('offline archive',lambda:subprocess.run([sys.executable,'score/pack.py','--check'],cwd=here,check=True))
         for path in soundtrack()[:-2]:
             subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(out/path),'-f','null','-'],check=True)

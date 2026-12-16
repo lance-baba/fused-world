@@ -23,7 +23,7 @@ guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module 
 compressed=engine+[here/f for f in moduleNames+['bank.json',
     'phone.html','STANDARD.md','shell.html','vendor.py','pages.py','README.md',
     'build.py','guard.py','quality.json']+metrics+(['capture.py','measure.py','timing.py','reports.py'] if not economy else [])+
-    (['encounter-checks.py'] if coast else [economyCheck] if economy and economyCheck not in ('street-checks.py','score-checks.py') else [])]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
+    (['encounter-checks.py'] if coast else [economyCheck] if economy and economyCheck not in ('street-checks.py','score-checks.py','falls-checks.py') else [])]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 packed=here/'sources.xz'
 if packed.exists() and any(not p.exists() for p in compressed):
     sources=guard.sources(packed.read_bytes())
@@ -306,8 +306,9 @@ game=subprocess.check_output([tool,'--minify-identifiers','--minify-syntax','--m
 # Separate dictionaries keep the renderer's vocabulary out of gameplay slots.
 cut=prefix.index('var THREE=')
 chunks=[prefix[:cut],prefix[cut:]+'\n;',game]
-packedCode='\0\0'.join(pack_words(p,True,True) for p in chunks)
-guard.require([guard.expand_words(p,True,True) for p in packedCode.split('\0\0')]==chunks,'dictionary separator')
+short=[' = ','this','const ']
+packedCode='\0\0'.join(pack_words(p.replace(w,chr(127)),True,True) for p,w in zip(chunks,short,strict=True))
+guard.require([guard.expand_words(p,True,True).replace(chr(127),w) for p,w in zip(packedCode.split('\0\0'),short,strict=True)]==chunks,'dictionary separator')
 raw=release_gzip(packedCode.encode())
 digits=bytes(i for i in range(33,127) if i not in (39,60,92))
 def encode91(data):
@@ -330,6 +331,10 @@ payload=encode91(raw)
 html=(here/'shell.html').read_bytes().replace(b'@@VERSION@@',version.encode()).replace(b'@@BYTES@@',str(len(raw)).encode()).replace(b'@@PAYLOAD@@',payload)
 readme=(here/'README.md').read_bytes()
 if checking:
+    # Execute the actual JS unpacker separately, without starting the game.
+    decode=html.split(b'  const code=data.split(')[1].split(b'  const script=')[0]
+    decoder=b"const data=require('fs').readFileSync(0,'utf8');const code=data.split("+decode+b'process.stdout.write(code)'
+    guard.require(subprocess.check_output(['node','-e',decoder],input=packedCode.encode())==''.join(chunks).encode(),'browser decoder')
     start=html.index(b"const encoded=")
     stop=html.index(b"const data=await",start)
     guard.require(subprocess.check_output(['node','-'],input=html[start:stop]+b'process.stdout.write(bytes)')==raw,'payload round trip')
@@ -352,8 +357,8 @@ bundleData='\0'.join(part for p in compressed for part in source_part(p))
 guard.require(bundleData.count('\0')==2*len(compressed)-1,'NUL in source bundle')
 # The package entry extracts only the build metadata. The normal build
 # expands the rest using its registered file list.
-encoded=bytes([255])+('WV3\n'+pack_words(bundleData,True,True)).encode('gb18030')
-guard.require(guard.expand_words(encoded[1:].decode('gb18030')[4:],True,True)==bundleData,'source encoding round trip')
+encoded=bytes([255])+('WV4\n'+pack_words(bundleData.replace('  ',chr(127)),True,True)).encode('gb18030')
+guard.require(guard.expand_words(encoded[1:].decode('gb18030')[4:],True,True).replace(chr(127),'  ')==bundleData,'source encoding round trip')
 bootstrap=b"""import lzma, runpy
 from pathlib import Path
 
@@ -361,7 +366,7 @@ here=Path(__file__).resolve().parent
 import re
 head,body=lzma.decompress((here/'sources.xz').read_bytes())[5:].decode('gb18030').split('\\n',1)
 words=head.split()
-parts=re.sub(r'[\\x01-\\x08\\x0b-\\x1f][\\x00-\\x7f]',lambda m:words[(ord(m[0][0])-(3 if ord(m[0][0])>10 else 1))*128+ord(m[0][1])],body).split('\\0')
+parts=re.sub(r'[\\x01-\\x08\\x0b-\\x1f][\\x00-\\x7f]',lambda m:words[(ord(m[0][0])-(3 if ord(m[0][0])>10 else 1))*128+ord(m[0][1])],body).replace(chr(127),'  ').split('\\0')
 sources=dict(zip(parts[::2],parts[1::2],strict=True))
 for name in ('guard.py','quality.json','build.py'):
     (here/name).write_text(sources['windvale/'+name])
@@ -420,6 +425,6 @@ if '--media' in sys.argv or '--public' in sys.argv:
         if panels or coast or economy:
             import verify
             verify.require_pass()
-            if economyCheck=='score-checks.py' or economyCheck=='street-checks.py':names+=verify.soundtrack()
+            if economyCheck=='score-checks.py' or economyCheck in ('street-checks.py','falls-checks.py'):names+=verify.soundtrack()
         if motion:names.extend(f"{kind}-{version.replace('.','')}.json" for kind in ('measure','passes'))
         delivery.public(q,out,list(products)+names)

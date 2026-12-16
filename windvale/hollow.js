@@ -15,8 +15,15 @@ const trailSteps=trail.slice(1).map((b,i)=>{
   const a=trail[i],u=b.x-a.x,v=b.z-a.z,length=hypot(u,v);
   return {a,b,i,length,dx:u/length,dz:v/length,w:i===0?1.14:i<4?.97:i<8?1.31:1.08};
 });
+// Unmarked east spur. It shares the deck sampler but never enters the guide.
+const spill=[[-22.77,-60,5.12],[-17.15,-60,8.04],[-17.15,-62.7,9],[-8.5,-62.7,15.16],[-8.5,-65.45,15.16]];
+for(let j=1;j<spill.length;j++){
+  const [x,z,y]=spill[j-1],[u,v,h]=spill[j],length=hypot(x-u,z-v);
+  trailSteps.push({a:{x,z,y},b:{x:u,z:v,y:h},i:trailSteps.length,length,dx:(u-x)/length,dz:(v-z)/length,w:.78});
+}
 function elevation(i,d){
   const {a,b,length}=trailSteps[i];
+  if(i>=13)return mix(a.y,b.y,clamp((d-.76)/(length-1.52),0,1));
   const lo=i===4?.99:i===8?1.31:0;
   const hi=length-(i===0?.98:i===3?1.31:i===7?1.09:0);
   return mix(a.y,b.y,clamp((d-lo)/(hi-lo),0,1));
@@ -41,11 +48,15 @@ function trailFloor(x,z){
     const a=trail[i];
     if(max(abs(x-a.x),abs(z-a.z))<1.01&&y===-Infinity)y=a.y;
   }
+  for(const [u,v,h] of spill)if(abs(x-u)<.78&&abs(z-v)<.78)y=max(y,h);
   if(hypot(x+38,z+68.8)<2.61)y=max(y,3.37);
   return y;
 }
 function vaultBlock(x,y,z,pad){
+  if(pad<1&&(abs(x+13.67)<.95&&abs(z+62.7)<1&&y>13&&y<16))return true;
   if(!underVault(x,z)||y>=vaultTop(z)-.16)return false;
+  if(pad<1&&abs(x+25.48)<.56&&abs(z+60)<.76&&y<7.6)return true;
+  if(x> -23&&abs(z+60)<1.01&&y<9.5)return false;
   return abs(x+24)>2.02-pad||y+pad>vaultCeiling(x,z);
 }
 function trailMarks(stamp){
@@ -71,9 +82,9 @@ function hollow(scene,save){
     }
   }
   // Each board follows the actual ramp, with a dark continuous underlay.
-  for(const {a,b,i,length,dx,dz,w} of trailSteps){
+  function deck({a,b,i,length,dx,dz,w}){
     const at=(l,k=0,up=0)=>[a.x+l*dx-k*dz,elevation(i,l)+up,a.z+l*dz+k*dx];
-    const tunnel=i>=5&&i<=7,n=Math.ceil(length/(tunnel?.64:.34));
+    const tunnel=i>=5&&i<=7||i>=13,n=Math.ceil(length/(tunnel?.64:.34));
     const panel=(l,q,bias,c,kind)=>{
       g.face(at(l,-w,bias),at(l,w,bias),at(q,w,bias),at(q,-w,bias),c,kind);
     };
@@ -112,6 +123,7 @@ function hollow(scene,save){
       }
     }
   }
+  trailSteps.slice(0,13).forEach(deck);
   for(const i of [1,4,8,12]){
     const a=trail[i];
     g.box(a.x,a.y-.12,a.z,2.04,.19,2.04,oak,0,8);
@@ -146,14 +158,21 @@ function hollow(scene,save){
       const v=abs(dx)<3.6?.145*r():0;
       row.push([-24+dx+Math.sign(dx)*v,base+h+v,z]);
     }
+    if(j>=6&&j<=10)row[8][1]=9.38;
     layers.push(row);
     if(j){
-      const prev=layers[j-1];
-      for(let i=0;i<row.length-1;i++)
+      const prev=layers[j-1],door=j>=7&&j<=10;
+      for(let i=0;i<row.length-1;i++)if(!door||i<8)
         g.face(prev[i],prev[i+1],row[i+1],row[i],blend(0x283647,0x4b6374,r()),14);
+        else r(); // Keep stone colours downstream of the doorway stable.
       const t=vaultTop(prev[0][2]);
       for(const side of [-1,1]){
         const x=-24+side*3.68;
+        if(door&&side>0){
+          g.face([x,9.5,z],[x,top,z],[x,t,prev[0][2]],[x,9.5,prev[0][2]],rock,14);
+          g.face([x,9.5,z],row[8],prev[8],[x,9.5,prev[0][2]],rock,14);
+          continue;
+        }
         g.face([x,base-4,z],[x,top,z],[x,t,prev[0][2]],[x,prev[0][1],prev[0][2]],rock,14);
       }
       g.face([-27.68,top,z],[-20.32,top,z],[-20.32,t,prev[0][2]],[-27.68,t,prev[0][2]],0x6e8a49,14);
@@ -166,16 +185,23 @@ function hollow(scene,save){
     }
     for(const side of [-1,1]){
       const wallX=-24+side*1.96;
+      // Lift the old ornaments over the opening. Preserve the random
+      // sequence for the western court, including its collision posts.
+      const lift=side>0&&j>=6&&j<=10?4:0;
       if(j%2===0){
         const h=.24+.8*r();
-        for(let q=0;q<3;q++)crystal(wallX-side*(.12+r()*.33),base-.04,z+r()*.27,h*(.4+.74*r()),q===1?0x64ddcb:0x668fc9);
-        g.rod([wallX-side*.37,base+3.87,z],[wallX-side*.47,base+3.21+r()*.5,z],.27,rock,.028,5,14);
+        for(let q=0;q<3;q++)crystal(wallX-side*(.12+r()*.33),base+lift-.04,z+r()*.27,h*(.4+.74*r()),q===1?0x64ddcb:0x668fc9);
+        g.rod([wallX-side*.37,base+lift+3.87,z],[wallX-side*.47,base+lift+3.21+r()*.5,z],.27,rock,.028,5,14);
       }
-      if(j%3===0)outcrop(g,-24+side*4.54,base-2.4,z,1.76,top-base+2.1+r(),1.91,.2,rock,r);
+      if(j%3===0)outcrop(g,-24+side*4.54,base+lift*2.5-2.4,z,1.76,top-base+2.1-lift*2.5+r(),1.91,.2,rock,r);
     }
   }
   for(const side of [-1,1]){
-    wall(-24+side*2.85,-60.525,.83,4.525,-2,15);
+    if(side<0)wall(-26.85,-60.525,.83,4.525,-2,15);
+    else for(const [z,h] of [[-57.5,1.5],[-63.025,2.025]]){
+      wall(-21.15,z,.83,h,-2,15);
+      g.box(-21.15,6.55,z+(z>-60?-h:h),1.78,4.36,.12,rock,0,14);
+    }
     for(const [z,y] of [[-55.98,2.18],[-65.08,6.69]]){
       for(let i=0;i<4;i++){
         const x=-24+side*(2.87+.26*r()+i*.49);
@@ -239,6 +265,34 @@ function hollow(scene,save){
     b.lathe(0,0,0,[[-.67*w,0],[0,.29*w],[.67*w,0]],6,glow,4);
     const m=b.mesh(scene);m.position.set(u,y+height,v);
     wheels.push(m);
+  }
+  trailSteps.slice(13).forEach(deck);
+  for(const [x,z,y] of spill.slice(1)){
+    g.box(x,y-.11,z,1.55,.2,1.55,rock,0,14);
+    g.lathe(x,y-.21,z,[[bed(x,z)-y-.28,.39],[0,.25],[.1,.58]],7,stone);
+  }
+  for(let j=0;j<8;j++){
+    const x=-21.6+j*1.82,z=j<3?-60:-62.7,y=trailFloor(x,z);
+    const side=j%2?1:-1;
+    crystal(x,y,z+.68*side,.31+.23*r(),glow);
+    if(j>3){
+      g.rod([x,y-.1,z+.68],[x,bed(x,z)-.24,z+.68],.09,oak,.16,6,8);
+      g.rod([x,y-.16,z+.68],[x-1.49,y-1.23,z+.68],.084,oak,.084,5,8);
+    }
+  }
+  for(const x of [-19.78,-18.47]){
+    const y=trailFloor(x,-60);
+    for(const d of [-1,1])g.rod([x,y-.9,-60+d*1.15],[x,y+2.94,-60+d*.87],.36,rock,.22,7,14);
+    g.box(x,y+3,-60,.57,.42,2.73,stone);
+  }
+  // Three bronze drops mark the overlook without a new quest or marker.
+  for(const x of [-9.5,-7.5])g.lathe(x,15.16,-64.93,[[-2,.22],[.16,.21],[.29,.11],[2.94,.1],[3.07,.21]],7,jade);
+  g.box(-8.5,18.27,-64.93,2.84,.16,.34,brass);
+  for(const j of [-1,0,1]){
+    const x=-8.5+j*.46,y=17.86+.18*abs(j);
+    fine.rod([x,y,-64.93],[x,18.26,-64.93],.021,rope);
+    fine.lathe(x,y,-64.93,[[-.18,.13],[0,.083],[.07,0]],8,brass,3);
+    crystal(x,y-.37,-64.93,.16,glow);
   }
   const shell=g.mesh(scene),detail=fine.mesh(scene);
   function update(p,t){

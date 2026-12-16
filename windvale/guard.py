@@ -28,6 +28,7 @@ def expand_words(text,wide=False,source=False):
 def sources(data):
     raw=lzma.decompress(data)
     plain=raw[1:].decode('gb18030') if raw.startswith(b'\xff') else raw.decode()
+    if plain.startswith('WV4\n'):plain=expand_words(plain[4:],True,True).replace(chr(127),'  ')
     if plain.startswith('WV3\n'):plain=expand_words(plain[4:],True,True)
     if plain.startswith('WV2\n'):plain=expand_words(plain[4:],True)
     if plain.startswith('WV1\n'):plain=expand_words(plain[4:])

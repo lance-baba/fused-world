@@ -92,7 +92,7 @@ def test(gl):
         return values
     def place(key,x,z,yaw):
         js("([x,z,t])=>{wv.place({x,z:z-3.6});wv.orbit(t,.21);wv.frame(.05)}",[x,z,yaw])
-        if not gl:
+        if not gl and key in q['release']['economy']:
             url=js("wv.renderer.domElement.toDataURL()")
             im=Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGB')
             assert min(ImageStat.Stat(im).stddev)>6

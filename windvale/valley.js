@@ -151,7 +151,10 @@ function surface(x,z,y){
   if(abs(x-ridgeX)<3&&abs(z-66)<12)return max(ground,ridgeHeight(x,z,y));
   if(z> -46||z< -72||x< -42||x> -2)return ground;
   if(underVault(x,z)&&y>=vaultTop(z)-.18)return vaultTop(z);
-  return max(ground,trailFloor(x,z));
+  const deck=trailFloor(x,z);
+  // A traveller below the hanging span stays on the wet shelf.
+  if(x> -21&&z< -58&&deck-ground>2.43&&y<deck-.42)return ground;
+  return max(ground,deck);
 }
 const spawn={x:0,z:54};
 const grid=385,heights=new Float32Array(grid**2);

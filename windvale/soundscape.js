@@ -51,7 +51,7 @@ function createSoundscape(){
     song.play().catch(()=>{if(song.error&&enabled.music)toggle('music')});
   }
   // Keep a single musical foreground. Let short scenes resolve just once.
-  let dark,scene,hold=0,still=0,X0=0,Z0=0,heard={},place,quiet=0,flutter=0;
+  let overlook=0,dark,scene,hold=0,still=0,X0=0,Z0=0,heard={},place,quiet=0,flutter=0;
   function conduct(p,t,r,night){
     const {x,y,z}=p;
     if(!still||p.air||p.swimming||hypot(x-X0,z-Z0)>.55){still=t;X0=x;Z0=z}
@@ -259,6 +259,12 @@ function createSoundscape(){
     flow(-41.5,-68.7,2.2,.17,1280);
     flow(streamPoint(0,q,0),q,channelBed(q),.29,1150);
     flow(-11.6,-52,1,.48,659);
+    if(z< -54)flow(-12,-62,10,.46*sstepGL(-54,-60,z),810);
+    if(t>overlook&&hypot(x+8.5,z+64.93,y-15.16)<1.16){
+      const out=stereo(air,pan(-8.5-x,-64.93-z));
+      for(const i of [0,1,2])voice([740,988,1175][i],[739,986,1173][i],.063,2.8,i*.32,out);
+      overlook=t+48;
+    }
     water(level,hz,side);foam(level*lace*(.64+.36*sin(t*1.1-1)),2900,side*.78);
     const gust=.62+.24*sin(.84*t)+.14*sin(t*1.97);
     const speed=p.draft?1:p.glide?.3+.7*sstepGL(6,21,p.dip>.01?10.6+9.5*p.dip:p.airspeed):0;

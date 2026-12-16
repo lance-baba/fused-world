@@ -1,13 +1,13 @@
 {
-  "version": "0.1.87",
+  "version": "0.1.88",
   "standard": 1,
   "reference": {
-    "version": "0.1.86",
-    "sha256": "359804034eb8ee8d575dc68c9d414c55205fb87b661310ab8db5e7a2f2210e30",
+    "version": "0.1.87",
+    "sha256": "0976bacaa2ed22783b8a1b7ce878cf59d64629ec66b782cd7826648b7438986f",
     "mae": 2,
     "rms": 8,
-    "source": "8a35af36e6493fc9f072a5dd2f82a78262391a96a58ecdbe614d368d597c4332",
-    "commit": "301d3c7828d9cd7b5eade28ab237e413ffc50a37"
+    "source": "c1437ab0669264fd44d4f9862fa848893b0600179939602f2388227c192e496a",
+    "commit": "2b9f38fccc265f72783c502cdd5b45a16f1552ba"
   },
   "budget": {
     "vaultCalls": 18,
@@ -359,20 +359,24 @@
     ]
   ],
   "release": {
-    "title": "邻里一日",
-    "entry": "life=1",
+    "title": "瀑布之后",
+    "entry": "trail=1",
     "cards": [
       {
-        "id": "neighbours",
+        "id": "waterfall",
         "files": [
-          "village.js"
+          "valley.js",
+          "cascades.js",
+          "hollow.js",
+          "soundscape.js",
+          "shell.html"
         ],
-        "source": "村钟与居民路线",
-        "site": "风车村、松帆驿",
-        "contact": "观察作息",
-        "response": "串门、赶集、同桌晚餐",
-        "cost": "按需复用两只碗",
-        "proof": "street-checks.py 双后端"
+        "source": "水帘秘径、第二级瀑布",
+        "site": "萤石回廊东壁",
+        "contact": "见光转弯",
+        "response": "攀上水帘背后的悬廊，沿原路返回",
+        "cost": "沿用原有批次与音效总线",
+        "proof": "falls-checks.py 双向实走、双后端"
       }
     ],
     "views": [
@@ -612,23 +616,21 @@
       ]
     ],
     "economy": {
-      "play": "门前接球",
-      "visit": "串门问好",
-      "shop": "分面包",
-      "basket": "赶集",
-      "exchange": "红果换鱼干",
-      "market": "歇脚",
-      "porch": "檐下避雨",
-      "home": "归家",
-      "talk": "驿站夜话",
-      "meal": "同桌晚饭"
+      "door": "漏光的石壁",
+      "arch": "听泉廊",
+      "veil": "水幕背后",
+      "crest": "上游回望"
     },
     "reviewed": {
-      "village.js": "63961975331ce31002f7643fb1baa546d8a8420c900c65e4d5eb05925153e608",
-      "build.py": "5b0b36fe5c262c4376f2c708f351eb577bf8d06a6b46fbcc569c393021237e3a",
-      "ui_checks.py": "46194a1b89c4c1b4c27cda35b8dcaac83235b91f9563263e65de139f290cfa1c"
+      "valley.js": "6d81a0fdd77cc005ba369100c8f00a784f489abddef874b45bdfdb5ab6415181",
+      "cascades.js": "7d9793c0be8b6e72059d270b8b37b68afe2c7c4828d9fffa9d532995320811d9",
+      "hollow.js": "813cb89ccd8fc3eb1b91391b713e2190a2a2bca7e927128b1928db0d870f82db",
+      "build.py": "44ac3cc6984a4f502cd0112f6f97622a6fd0c4b5759ca4c222dda47c75d4334d",
+      "shell.html": "9fdc6bb9d2a0bec50caff9060ff4a099e7f5ad69844e39a2d1bd81b60de22d4e",
+      "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
+      "soundscape.js": "2b05c95a6bac116198af1b57fd1e1b8c64d9ef273672ba101beafcbb17acf413"
     },
-    "economyCheck": "street-checks.py",
+    "economyCheck": "falls-checks.py",
     "strideClip": false,
     "audioClip": false
   },
