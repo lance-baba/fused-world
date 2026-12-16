@@ -7,7 +7,7 @@ try{
 }catch{}
 const write=()=>{try{localStorage.setItem(storeKey,JSON.stringify(save))}catch{}};
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(54,1,.065,840);
-const s={gait:0,braking:0,bank:0,land:0,ring:0,active:true,x:0,y:24,z:54,vy:0,face:0,time:0,phase:0,motion:0,air:false,running:false,swimming:false,glide:false,climb:false,energy:1};
+const s={gait:0,braking:0,bank:0,land:0,ring:0,active:true,tumble:0,nextRoll:0,spring:false,launch:0,pivot:0,chain:0,x:0,y:24,z:54,vy:0,face:0,time:0,phase:0,motion:0,air:false,running:false,swimming:false,glide:false,climb:false,energy:1};
 let renderer,castHero,world,traveller,wing,sound,aim=firstGoal(),paused=false,yaw=0,pitch=.091,zoom=6.4;
 let auto=true,idleWindow=false,scale=1,fps=0,low=0,notice=0,elapsed=0,steps=0,last=0,dusk=false,exhausted=false;
 let chat,followLetter=save.letter===1,resident=null;
@@ -56,7 +56,7 @@ function place(p){
   boom=Infinity;focusLift=track=0;
   stopTrail();
   const z=p.z+(p===spawn?0:3.6);
-  Object.assign(s,{pickUntil:0,grace:0,tailwind:0,leaveRock:0,diving:false,depth:0,targetDepth:0,tilt:0,vault:null,crest:0,draft:null,edge:0,gradeWalk:0,bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,braced:false,swimming:false,glide:false,climb:false,motion:0});
+  Object.assign(s,{tumble:0,nextRoll:0,queueLeap:false,spring:false,lead:1,chain:0,launch:0,pivot:0,landingAt:-2,pickUntil:0,grace:0,tailwind:0,leaveRock:0,diving:false,depth:0,targetDepth:0,tilt:0,vault:null,crest:0,draft:null,edge:0,gradeWalk:0,bank:0,land:0,ring:0,x:p.x,y:bed(p.x,z),z,vy:0,energy:1,face:0,air:false,braced:false,swimming:false,glide:false,climb:false,motion:0});
   resident=null;flightZoom=0;yaw=0;pitch=.091;exhausted=false;legs=0;near=porch=-1;
 }
 function toCourt(){
@@ -78,7 +78,7 @@ function restHere(){
 function action(){
   if(!paused&&crosswind())return;
   if(trip&&!paused){trip.act?.();hud();return}
-  if(s.air||paused||s.vault)return;
+  if(s.air||paused||s.vault||s.tumble)return;
   if(useField(false))return;
   const rune=stoneHere();
   if(rune>=0){readStone(rune);return}
@@ -136,7 +136,28 @@ function skyLanding(){
   Object.assign(s,{x:5,y:53,z:-109,face:PI});
   yaw=PI;pitch=.245;aim=3;hud();
 }
-function jump(){
+const rollTime=.52;
+function freeStride(){
+  return !paused&&!trip&&!s.air&&!s.swimming&&!s.climb&&!s.braced&&!s.vault&&!s.draft&&!onRidge();
+}
+function rollForward(){
+  if(!freeStride()||s.time<s.nextRoll||exhausted||s.energy<.09)return;
+  pace=ridgeWalk=s.spring=false;visit=null;
+  s.tumble=rollTime;s.nextRoll=s.time+.73;s.queueLeap=false;
+  s.pickUntil=0;s.energy-=.09;
+  s.rollDir=null;
+}
+function takeOff(){
+  s.chain=s.motion>.28&&s.time-s.landingAt<.28?min(2,s.chain+1):0;
+  s.lead=s.chain%2?-1:1;
+  s.launch=s.gait;s.pickUntil=0;s.vy=6.8+.32*s.chain;s.air=true;
+}
+function jump(hold=false){
+  if(s.tumble>0&&!paused){
+    if(s.tumble<.22)s.queueLeap=true;
+    return;
+  }
+  s.spring=false;
   if(!paused&&trip?.jump?.())return;
   if(paused||s.vault)return;
   if(s.swimming){toggleDive();return}
@@ -160,7 +181,8 @@ function jump(){
       if(exhausted||s.energy<.08)return;
       s.energy-=.08;s.climb=s.braced=false;s.crest=1;
     }
-    s.pickUntil=0;s.vy=6.8;s.air=true;
+    s.spring=hold&&freeStride()&&!s.crest;
+    takeOff();
   }
 }
 function move(dt){
@@ -221,12 +243,27 @@ function move(dt){
     else if(hypot(dx,dz)>.24)stopTrip();
   }
   if(trip?.stationary)dx=dz=0;
+  if(s.tumble>0){
+    if(!freeStride()){s.tumble=0;s.queueLeap=false}
+    else if((s.tumble=max(0,s.tumble-dt))===0&&s.queueLeap){
+      s.queueLeap=false;takeOff();
+    }
+  }
+  if(s.spring){
+    if(trip||s.glide||s.swimming||s.climb||s.braced||s.vault||onRidge()||s.grace>0)s.spring=false;
+    else if(!s.air&&s.time-s.landingAt>=.089)takeOff();
+  }
+  const rolling=s.tumble>0;
+  if(rolling){
+    s.rollDir??=hypot(dx,dz)>.1?yaw+Math.atan2(dx,dz):s.face;
+    dx=sin(s.rollDir-yaw);dz=cos(s.rollDir-yaw);
+  }
   const push=clamp(hypot(dx,dz),0,1);
   s.time+=dt;s.land=max(0,s.land-3.84*dt);s.ring=max(0,s.ring-1.43*dt);
   if(s.energy<.001){exhausted=true;s.glide=false}
   if(s.energy>.25)exhausted=false;
   const boost=(sprint||k('ShiftLeft')||k('ShiftRight'))&&!exhausted;
-  s.running=!!(boost&&push&&!s.air&&!s.swimming);
+  s.running=!!(!rolling&&boost&&push&&!s.air&&!s.swimming);
   const flight=trip?.fly?.(dt,dx,boost);
   const cruising=s.glide&&!s.draft&&!flight;
   if(cruising)soar(dt,dx,dz,boost);
@@ -234,15 +271,19 @@ function move(dt){
   const dir=cruising?s.course:flight?yaw:s.draft?s.draft.heading:push>.04?yaw+Math.atan2(dx,dz):s.glide?yaw:s.face;
   const turn=Math.atan2(sin(dir-s.face),cos(dir-s.face));
   s.bank+=(clamp(turn*1.58+s.roll*.73,-1,1)-s.bank)*(1-exp(-dt*6));
-  s.face+=turn*(1-exp(-dt*(s.glide?5:17)));
+  s.face+=turn*(rolling?1:1-exp(-dt*(s.glide?5:17)));
+  // The shoulders follow the new heading before the hips finish pivoting.
+  const pivot=!rolling&&push>.1&&!s.air&&!s.swimming&&!s.braced?
+    clamp(turn*.78,-1,1)*s.motion:0;
+  s.pivot=mix(s.pivot,pivot,1-exp(-dt*(abs(pivot)>abs(s.pivot)?28:9)));
   const onFoot=!s.air&&!s.swimming&&!s.climb&&!s.braced;
   // Fade the speed change while keeping every steering and stop input immediate.
-  s.gait=mix(s.gait,+s.running,1-exp(-dt*(s.running?19:25)));
+  s.gait=mix(s.gait,s.air&&!s.glide&&!s.draft?s.launch:+s.running,1-exp(-dt*(s.running?19:25)));
   const stop=onFoot?max(1-sstepGL(.02,.16,push),sstepGL(1.12,2.65,abs(turn)))*s.motion:0;
   s.braking=mix(s.braking,stop,1-exp(-dt*(stop>s.braking?21:8)));
   const x=s.x,z=s.z,prevY=s.y;
   const speed=flight?flight.speed:s.glide?s.airspeed:s.swimming?3.35:mix(4.55,8.5,s.gait)*(trip?.march||1);
-  const travel=dt*speed*(s.glide?1:push);
+  const travel=dt*(rolling?3.8+5.9*sin(PI*s.tumble/rollTime):speed*(s.glide?1:push));
   let vx=sin(dir)*travel+(flight?.drift||0)*dt,vz=-cos(dir)*travel;
   if(s.draft){vx=s.draft.px-x;vz=s.draft.pz-z}
   if(abs(x-ridgeX)<2.6&&abs(z-66)<12){
@@ -258,6 +299,7 @@ function move(dt){
   }
   const wasClimbing=s.climb;
   const up=(surface(x+vx,z+vz,s.y)-surface(x,z,s.y))/max(.0001,travel);
+  if(rolling&&up>.93){s.tumble=0;s.queueLeap=false}
   s.climb=!s.air&&!s.swimming&&up>.93&&push>.04;
   if(s.climb&&s.y>38&&z> -119)s.climb=false;
   s.crest=wasClimbing&&!s.climb&&push>.1?1:max(0,s.crest-3.2*dt);
@@ -369,6 +411,7 @@ function move(dt){
     }
     if(s.y<=max(ground,0)){
       if(s.draft){s.draft=null;message('云樱台 · 走近树下的铃')}
+      s.landingAt=s.time;s.launch=0;
       impact=s.land=clamp((-s.vy-1.4)*.092,0,1);
       s.grace=0;s.air=s.glide=false;s.vy=0;
     }
@@ -378,7 +421,8 @@ function move(dt){
   if(!s.air)s.y=s.swimming?0:ground;
   if(s.depth||s.diving)swimDepth(dt,ground,boost);
   if(was!==s.swimming)sound.cue('splash');
-  if(!s.air){
+  if(s.air||s.swimming){s.tumble=0;s.queueLeap=false}
+  if(!s.air&&!s.tumble){
     const gait=s.gait,rate=mix(2.88,1.97,gait),plant=mix(1.08,.728,gait);
     s.phase+=s.climb?3.63*hypot(distance,s.y-prevY):distance*rate;
     const step=floor((s.phase+plant)/PI),foot=distance>.0001&&step>legs;
@@ -398,9 +442,12 @@ function move(dt){
       }
     }
     legs=step;
+  }else if(rolling&&s.tumble<=rollTime*.58&&s.tumble+dt>rollTime*.58){
+    const kind=road(nx,nz)<.91?'sand':'grass';
+    sound.cue(kind);world.wind.step(s,kind);
   }
   const drain=s.glide?(save.letter===2?.066:.085)*(1-.91*risingAir(nx,s.y,nz)):s.climb&&!exhausted?.125:s.running?.071:0;
-  s.energy=clamp(s.energy+(drain?-drain*(fed>0&&!s.glide?.5:1):s.air?0:.226)*dt,0,1);
+  s.energy=clamp(s.energy+(drain?-drain*(fed>0&&!s.glide?.5:1):s.air||s.tumble?0:.226)*dt,0,1);
   s.motion+=(min(1,distance/(dt*speed)) -s.motion)*(1-exp(-dt*14));
   journeyStep(dt);
   if(save.seek[1]>0&&save.seek[1]<4)tread();
@@ -600,7 +647,7 @@ function hud(){
   label('dest',a.title);label('range',Math.round(d)+' m');
   el('bearing').style.transform='rotate('+(Math.atan2(a.x-s.x,s.z-a.z)-yaw)+'rad)';
   el('heading').hidden=cave||inn||hunt||lane&&!walkingTo?true:course?s.z<58.37:onPeak?save.bloom:!s.draft&&guide<0&&save.done&&aim===3&&!followLetter&&!walkingTo;
-  label('runLabel',s.diving?'深潜':s.glide?'俯冲':'疾跑');
+  label('runLabel',s.diving?'深潜':s.glide?'俯冲':freeStride()&&!sprint?'滚 / 跑':'疾跑');
   label('jumpLabel',s.vault?(s.vault.a.low?'撑越':'攀登'):obstacle()?'翻越':launchReady()?'乘风':s.glide?'收翼':s.air?'滑翔':s.climb||s.braced?'蹬跳':s.swimming?(s.leaveRock?'停下':s.diving?'上浮':'下潜'):'跳跃');
   resident=!s.air&&!s.swimming&&world.people.find(p=>hypot(s.x-p.x,s.z-p.z,s.y-p.y)<2.66);
   const echo=echoHere();
@@ -736,7 +783,7 @@ function benchmarkTick(dt){
 }
 function loop(t){
   if(paused||document.hidden){requestAnimationFrame(loop);return}
-  const active=!!trip?.timed||s.depth!==s.targetDepth||keys.size||look.size||padID!==null||s.air||s.vault||s.draft||pace||ridgeWalk||visit||s.motion>.12;
+  const active=!!trip?.timed||s.depth!==s.targetDepth||keys.size||look.size||padID!==null||s.air||s.tumble||s.vault||s.draft||pace||ridgeWalk||visit||s.motion>.12;
   if(!clock.accept(t,active,!!sample)){requestAnimationFrame(loop);return}
   const dt=(t-last)/1000;
   if(dt<=0){requestAnimationFrame(loop);return}
@@ -901,9 +948,9 @@ function controls(args){
     touch.x=x*factor;touch.y=-y*factor;
     el('knob').style.transform='translate('+touch.x*r+'px,'+-touch.y*r+'px)';
   }
-  let tapPal;
+  let tapPal,runStart=0,canTap=false,jumpID=null;
   function release(){
-    tapPal=null;
+    tapPal=jumpID=null;canTap=s.spring=s.queueLeap=false;
     trip?.reel?.(false);
     padID=runID=null;stick();look.clear();keys.clear();sprint=false;run.classList.remove('held');
   }
@@ -933,13 +980,25 @@ function controls(args){
   };
   run.onpointerdown=e=>{
     if(runID!==null)return;
+    runStart=e.timeStamp;canTap=freeStride();
     runID=e.pointerId;run.setPointerCapture(runID);sprint=true;run.classList.add('held');
   };
   run.onlostpointercapture=run.onpointercancel=run.onpointerup=e=>{
     if(e.pointerId!==runID)return;
     runID=null;sprint=false;run.classList.remove('held');
+    if(canTap&&e.type==='pointerup'&&e.timeStamp-runStart<185)rollForward();
+    canTap=false;
   };
-  el('jump').onpointerdown=e=>{e.preventDefault();jump()};
+  run.onclick=e=>{if(!e.detail)rollForward()};
+  const leap=el('jump');
+  leap.onpointerdown=e=>{
+    e.preventDefault();
+    if(jumpID!==null)return;
+    jumpID=e.pointerId;leap.setPointerCapture(jumpID);jump(true);
+  };
+  leap.onlostpointercapture=leap.onpointercancel=leap.onpointerup=e=>{
+    if(jumpID===e.pointerId){jumpID=null;s.spring=false}
+  };
   el('jump').onclick=e=>{if(!e.detail)jump()};
   const interact=el('action');
   let heldSince=0,skipTap=false;
@@ -1323,10 +1382,11 @@ function controls(args){
     if(e.code==='KeyM'&&!e.repeat){paused?close():open('atlas');return}
     if(paused||e.ctrlKey||e.metaKey||e.altKey)return;
     keys.add(e.code);
-    if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump()}
+    if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump(true)}
+    if(e.code==='KeyR'&&!e.repeat)rollForward();
     if(e.code==='KeyE'&&!e.repeat){trip?.reel?.(true);action()}
     if(e.code==='KeyF'&&!e.repeat)useField(true);
   });
-  window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyE')trip?.reel?.(false)});
+  window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space')s.spring=false;if(e.code==='KeyE')trip?.reel?.(false)});
 }
 start().catch(problem);

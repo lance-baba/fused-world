@@ -37,9 +37,11 @@ def publish(q, md, phone, stats):
     head=body
     if r.get('economy'):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
-        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　动作与环境</small>
+        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　行旅动作</small>
         <nav><a href="{start}">进入群岛</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p>沿山路走入松林，推杆登岩。看跳跃、采集、钓鱼与两种风格的门。</p>
+        <p>轻点疾跑键翻滚，按住加速。长按跳跃连续起跳，空中松开再点就能滑翔。</p>
+        <video style="display:block;width:min(100%,420px);margin:1.4em auto;border-radius:16px" controls muted playsinline loop preload="none" poster="views/guild-bound-{tag}.webp" src="views/stride-{tag}.mp4"></video>
+        <p>固定时间步录制，展示动作衔接。播放速度不能用来判断手机帧率。</p>
         <section class="roam">{pictures}</section>
         <p>实景取自桌面 Chromium 软件 WebGPU。实景含正常游玩与固定机位。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     else:

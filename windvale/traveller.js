@@ -667,9 +667,9 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
   }
   // Solve both elbows in the chest frame, shared with the kite's grips.
   const down=new V(0,-1,0),target=new V(),upper=new V(),pole=new V();
-  function hold({arm,elbow,side},reach=null){
+  function hold({arm,elbow,side},reach=null,release=0){
     if(reach===null)target.set(.393*side,.967,-.16).sub(arm.position);
-    else target.set(side*(.089+.048*reach),-.065+.464*reach,-.386+.028*reach);
+    else target.set(side*(.066+.06*reach),-.28+.65*reach,-.389+.029*reach+.117*release);
     if(reach===null)pole.set(side,.02,.54);
     else pole.set(side*.68,-1,.42);
     solveArm(arm,elbow);
@@ -750,6 +750,30 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     next.rotation.set(x,0,z);
     node.quaternion.slerp(next.quaternion,f);
   }
+  // Rotate a curled silhouette around the shoulder, not the standing feet.
+  // Contact is measured in the local rig, before the actor's world transform.
+  function tumble(u){
+    const curl=sstepGL(0,.24,u)*(1-sstepGL(.68,1,u));
+    const a=sstepGL(.075,.93,u);
+    rig.rotation.x-=TAU*a;
+    rig.rotation.z+=.38*curl;
+    body.rotation.set(mix(body.rotation.x,-1.08,curl),.36*curl,.21*curl);
+    head.rotation.set(mix(head.rotation.x,-.88,curl),.32*curl,.17*curl);
+    for(const {side,hip,knee,foot,arm,elbow} of limbs){
+      hip.rotation.set(mix(hip.rotation.x,2.11+.15*side,curl),0,side*.13*curl);
+      knee.rotation.set(mix(knee.rotation.x,-2.29,curl),0,0);
+      foot.rotation.set(mix(foot.rotation.x,-.38,curl),0,0);
+      arm.rotation.set(mix(arm.rotation.x,1.33+.26*side-.58*cos(a*TAU),curl),0,side*.46*curl);
+      elbow.rotation.set(mix(elbow.rotation.x,1.36,curl),0,-side*.48*curl);
+    }
+    rig.position.y=0;rig.updateMatrixWorld(true);
+    let y=max(.216,.345-head.matrixWorld.elements[13],.243-satchel.matrixWorld.elements[13]);
+    for(const l of limbs){
+      y=max(y,.104-l.foot.matrixWorld.elements[13],.098-l.knee.matrixWorld.elements[13],
+        .086-l.elbow.matrixWorld.elements[13],.08-target.set(0,-.28,0).applyMatrix4(l.elbow.matrixWorld).y);
+    }
+    rig.position.y=y;
+  }
   function pose(s,dt){
     const t=s.time,phase=s.phase,pace=s.running?1.37:1,m=s.motion;
     const swing=Math.sin(phase)*m,air=s.air?1:0,swim=s.swimming;
@@ -773,8 +797,10 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     const walk=(!role||neighbour)&&grounded;
     run+=(Number(!!s.running)-run)*(1-exp(-dt*12));
     const brake=walk?(s.braking||0):0,step=m*cos(phase*2),turn=s.bank;
+    const pivot=walk&&!role?s.pivot||0:0;
+    const start=walk&&!role?m*(1-m)*(1-brake):0;
     const height=climb?.102+.91*cos(tilt)+.031*cos(phase*2):swim?-.19+.043*sin(t*3):walk?
-      .936-.15*s.land-.058*brake-m*(.044+.018*run)-step*(.019+.031*run):.936-.058*swing*swing-.125*s.land;
+      .936-.207*s.land-.108*brake-.092*abs(pivot)-.09*start-m*(.044+.018*run)-step*(.019+.031*run):.936-.058*swing*swing-.125*s.land;
     rig.position.y+=(height-.32*pick-.066*cast-rig.position.y)*(walk&&m>.2?1:follow);
     rig.position.z+=((climb?.52-.9*sin(tilt):0)-rig.position.z)*follow;
     rot(rig,swim?mix(-.69-.4*m,-1.34-.16*m+(s.tilt||0),sstepGL(0,1.4,s.depth||0)):s.glide?-.072-.21*(s.dip||0)+.12*(s.flare||0)+(s.draft?.078*sin(t*2.3):0):climb?-tilt:0,0,-turn*(s.glide?.31:.104));
@@ -784,13 +810,13 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     const weight=ease*(.022*sin(.77*t+.78)+.008*sin(1.57*t));
     const balance=walk?(s.edge||0):0,grade=walk?m*(s.gradeWalk||0):0;
     const checkStrap=walk?ease*sstepGL(.72,1,cos(.54*t+.97))*(1-balance):0;
-    const drive=walk?m*(.119+.186*run)+.27*grade-.13*balance+.24*(s.crest||0)-.21*brake:0;
-    body.position.x=weight+(s.glide?0:.018*swing);
+    const drive=walk?m*(.119+.186*run)+.27*grade-.13*balance+.24*(s.crest||0)-.32*brake+.46*start:0;
+    body.position.x=.091*pivot+weight+(s.glide?0:.018*swing);
     body.position.z=.004*ease*sin(t*1.45);
     rot(body,swim||s.glide?0:climb?-.054:air?-.08-.26*recoil:-.89*pick+.23*cast-.146*work-(role?.145*m:drive)-.31*s.land+.018*sin(t*2),
-      s.glide?0:climb?-.086*sin(phase):-.31*cast+.22*pick*(s.pickSide||1)+swing*.17+ease*.067*sin(.76*t+.74),-weight);
+      s.glide?0:climb?-.086*sin(phase):-.41*pivot-.31*cast+.22*pick*(s.pickSide||1)+swing*.17+ease*.067*sin(.76*t+.74),-weight);
     rot(head,swim?.68+.31*sstepGL(0,1.4,s.depth||0):climb?.38+tilt*.6:s.glide?.08:.05+.71*drive-.31*work-.31*pick-.19*cast+.043*sin(t*2.7)*ease-.41*balance-.17*checkStrap,
-      .058*sin(t)+ease*.121*sin(.88*t+1.1)-(s.glance||0)-turn*.31-.093*swing,weight+.078*turn);
+      .058*sin(t)+ease*.121*sin(.88*t+1.1)-(s.glance||0)-.42*pivot-turn*.31-.093*swing,weight+.078*turn);
     needle.rotation.z=-s.face;
     rot(charm,.074+.18*swing,0,.21+.27*sin(phase+.85)*m+.36*turn+.33*s.land);
     rot(plume,.14*sin(t*3.7)+m*.38,0,.06*cos(t*4.43)-.2*m);
@@ -841,26 +867,30 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
         leg=-.305+side*.154+.085*sin(t*2+side);bend=.57+.133*side+.102*cos(2*t);
         hold(limb);
       }else if(climb){
-        const u=.5+.5*sin(cycle),reach=.5+.5*sin(cycle+PI+.33);
+        const u=.5+.5*sin(cycle);
+        // Reach quickly, then pull down at the rate the body rises.
+        const beat=(1.48*phase/TAU+(side<0?.5:0)+.71)%1;
+        const reach=beat<.56?1-beat/.56:sstepGL(.56,1,beat);
         // Knee comes up as the opposite hand reaches. The planted toe
         // stays close to the rock as the shin changes angle.
         bend=.51+1.32*u;
         leg=.42+.5*bend;
-        hold(limb,reach);
+        hold(limb,reach,beat<.56?0:sin(PI*(beat-.56)/.44));
       }else if(air){
         const rise=sstepGL(-4,4,s.vy);
-        const lead=side>0,land=sstepGL(-2,-6,s.vy);
+        const lead=side===(s.lead||1),land=sstepGL(-2,-6,s.vy);
         leg=lead?.14+.56*rise+.44*recoil:-.49+.64*land;
         bend=.24+.51*rise+(lead?.92:1.22)*recoil;
         spread=.34+.82*land+.26*recoil;
-        shoulder=.12-side*(.99*rise+.51*recoil);curl=.32+(lead?.31:.86)*rise+.22*recoil;
+        shoulder=.12-side*(s.lead||1)*(.99*rise+.51*recoil);curl=.32+(lead?.31:.86)*rise+.22*recoil;
       }else if(walk){
         const pump=side*sin(phase+.34);
         shoulder=-.16+m*(.13+run*.11+pump*(.54+run*.138));
         curl=.33+m*(.48+.55*run-.14*pump);spread=.137+.025*run;hand=-m*(.09+.19*run);
       }
       if(grounded){
-        spread+=balance*(.82+.16*sin(t*3+side))+.26*brake;
+        spread+=balance*(.82+.16*sin(t*3+side))+.37*brake+.28*abs(pivot);
+        shoulder+=.49*brake-side*.59*pivot-.4*start;
         if(side<0){shoulder+=checkStrap*.37;curl+=checkStrap*1.49;hand-=checkStrap*.63}
         if(pick){
           const near=side===s.pickSide;
@@ -919,7 +949,12 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
         solveArm(arm,elbow);
       }
     }
+    const baseY=rig.position.y,baseX=rig.rotation.x,lean=rig.rotation.z;
+    if(s.tumble)tumble(1-s.tumble/rollTime);
     pack();
+    if(s.tumble){
+      rig.rotation.x=baseX;rig.rotation.z=lean;rig.position.y=baseY;
+    }
     mesh.position.set(s.x,s.y,s.z);mesh.rotation.y=-s.face;
     ground(s);
   }

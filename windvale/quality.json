@@ -1,13 +1,13 @@
 {
-  "version": "0.1.65",
+  "version": "0.1.66",
   "standard": 1,
   "reference": {
-    "version": "0.1.64",
-    "sha256": "9bcfcae643ffe7b825699c84eda089118ef19397e08ed4414b8e6d99bf340534",
+    "version": "0.1.65",
+    "sha256": "71041d556b4e913bd84c2f0bed2cbb162b2e95b3d80e5c2ef79c9a2e82566ba5",
     "mae": 2,
     "rms": 8,
-    "source": "6cfc2a1d4a433cec38523e4e60a91ea1423ea5030ac9e82f067b11a6c845f5bd",
-    "commit": "fa38997f191061ef33147068132bdfb456439b68"
+    "source": "a6bcdb8f7d819eecb0a81d4c91cfc3e101d668d36eeded5a2536b2ecd61865fe",
+    "commit": "37cd3b0869f772294ae12af8b506fd1ff612aea9"
   },
   "budget": {
     "vaultCalls": 18,
@@ -347,51 +347,33 @@
     ]
   ],
   "release": {
-    "title": "松间跃影",
+    "title": "踏风而行",
     "entry": "snow=1",
     "cards": [
       {
-        "id": "alpine",
-        "files": [
-          "snow.js",
-          "valley.js",
-          "ranges.js"
-        ],
-        "source": "雪线松林",
-        "site": "雪线松林",
-        "contact": "岩顶承重与越坡",
-        "response": "树冠随风、让镜",
-        "cost": "分帧生成与回收",
-        "proof": "motion-checks.py · 双后端与实景"
-      },
-      {
-        "id": "motion",
+        "id": "stride",
         "files": [
           "adventure.js",
-          "traveller.js",
-          "roam.js",
-          "angling.js",
           "shell.html"
         ],
-        "source": "行旅与湖岸",
-        "site": "行旅与湖岸",
-        "contact": "跳跃、取物和持竿",
-        "response": "关节与道具联动",
-        "cost": "复用骨架",
-        "proof": "motion-checks.py · 双后端与实景"
+        "source": "山口与启程坡",
+        "site": "山口与启程坡",
+        "contact": "轻点、长按、取消、落地再起跳",
+        "response": "冲刺翻滚与连跳",
+        "cost": "复用移动碰撞",
+        "proof": "stride-checks.py · 双后端与实景"
       },
       {
-        "id": "arches",
+        "id": "tuck",
         "files": [
-          "race.js",
-          "sunken.js"
+          "traveller.js"
         ],
-        "source": "晴岬与鱼影石窟",
-        "site": "晴岬与鱼影石窟",
-        "contact": "穿环和唤醒",
-        "response": "羽翼与潮纹",
-        "cost": "静态合批与整体旋转",
-        "proof": "motion-checks.py · 双后端与实景"
+        "source": "松林步道与雪线",
+        "site": "松林步道与雪线",
+        "contact": "脚底、肩背与交替抓握",
+        "response": "急停、转体、落地缓冲",
+        "cost": "复用骨架与材质",
+        "proof": "stride-checks.py · 双后端与实景"
       }
     ],
     "views": [
@@ -631,15 +613,16 @@
       ]
     ],
     "economy": {
-      "fir": "山路林相",
-      "cliff": "岩壁攀爬",
-      "leap": "山间起跳",
-      "pick": "俯身采集",
-      "cast": "扬竿蓄力",
-      "wind": "逐风翼门",
-      "tide": "潮纹水门"
+      "dash": "起步加速",
+      "plant": "沉肩急停",
+      "pivot": "转身换步",
+      "tuck": "贴地翻滚",
+      "bound": "连续起跳",
+      "sink": "屈膝落地",
+      "grasp": "交替抓岩"
     },
     "reviewed": {},
-    "economyCheck": "motion-checks.py"
+    "strideClip": true,
+    "economyCheck": "stride-checks.py"
   }
 }

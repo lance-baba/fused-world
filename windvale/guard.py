@@ -137,6 +137,7 @@ def media(q,out):
         names=[f'views/coast-{key}-{tag}.webp' for key in q['release']['encounters']]
     if q['release'].get('economy'):
         names=[f'views/guild-{key}-{tag}.webp' for key in q['release']['economy']]
+    if q['release'].get('strideClip'):names.append(f'views/stride-{tag}.mp4')
     for name in names:
         data=(out/name).read_bytes()
         require(data[8:12]==b'WEBP' if name.endswith('webp') else data[4:8]==b'ftyp',name)
