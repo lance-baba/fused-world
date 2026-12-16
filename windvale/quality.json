@@ -1,13 +1,13 @@
 {
-  "version": "0.1.105",
+  "version": "0.1.106",
   "standard": 1,
   "reference": {
-    "version": "0.1.104",
-    "sha256": "3cbcd58a423a4c46a3328aa06a26b2e5520e6524b9455aa9ad716fe5b1a107ff",
+    "version": "0.1.105",
+    "sha256": "830f7ff7779aa3564c85d2de168d90c4b944b36cbf03040ae98f948d68a84bef",
     "mae": 2,
     "rms": 8,
-    "source": "1d88e5fd0765c7df5801f34bf382aca1166205d3c290f75d0a0674c6d19be0b4",
-    "commit": "9765177071b033d3ef2f4577dec909baa48b7c4a"
+    "source": "a3ba8af78d1a54a315d303f3ed98be653934c92ef6388e70a22a209552f9218a",
+    "commit": "28db6910c21d990e0452104777cf440ca4a54c0f"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,22 +365,20 @@
     ]
   ],
   "release": {
-    "title": "牧场初鸣",
+    "title": "田野手作",
     "entry": "farm=1",
     "cards": [
       {
         "id": "journey",
         "files": [
           "traveller.js",
-          "homestead.js",
-          "pack.js",
           "garden.js"
         ],
-        "source": "牧场初鸣",
-        "site": "风铃小屋牧场",
-        "contact": "领养、放牧与加工",
-        "response": "建好小屋，到牧场领养鸡、牛和羊。次日轻抚，再收蛋、挤奶、剪毛。东边工作台烤蛋奶糕、纺毛线。",
-        "cost": "近院启用关节模型",
+        "source": "田野手作",
+        "site": "小屋东畦",
+        "contact": "播种到采摘加工",
+        "response": "建好小屋后走到东侧田畦。播种、浇水、除草、收割，沿树下采果，到两棵树之间熬果酱或烤面包。",
+        "cost": "复用手持道具和田垄网格",
         "proof": "season-checks.py 牧场与田畦、九机位"
       }
     ],
@@ -621,19 +619,17 @@
       ]
     ],
     "economy": {
-      "first": "幼崽",
-      "second": "亲近",
-      "third": "采收",
-      "fourth": "加工"
+      "first": "浇水",
+      "second": "除草",
+      "third": "丰收",
+      "fourth": "摘果"
     },
     "reviewed": {
-      "traveller.js": "45ed9e451fd79c486e93210bc798d28fdcaa9f2ff2962ca053efa3fd21b1b783",
-      "homestead.js": "b5c4d726e9fe453ef977d73453ec25aaacf0bb1a1d0f3a0c6c11d97270de542d",
-      "pack.js": "050797471e20e675fb6c12e6609b5e08404c79017e03b153d7f605ca9f31b096",
-      "garden.js": "6652064de5691dc3d806eaa510d80e0c17284a3e41cfb3245d708d7e021786d9",
+      "traveller.js": "035e5cb647143209ad0faaada83731a355549e80c9d0e2be291e850909e4cca0",
+      "garden.js": "59c00a069991eb8ca3dc0d70b8c6b54839c8aaf06143d521bd7291a8fdcbf8ff",
       "build.py": "b375bd9bc4234992bcb191c51563f4f04c6ca406e10cdd3582cc087988197686",
       "guard.py": "ce5b43ba4fdd739373c54a58d3a3d96bbb36e9bc4f25f08da455b2f9e1e91f67",
-      "season-checks.py": "8c4f1e3d4ffb9b1950de894f0b5d289d77280191cf520cc16dcb8be51c0a6545",
+      "season-checks.py": "524e90c0a9341f46d495f99c97217f886267dbbd132094c29ff7a4bd1ecfc657",
       "check.py": "fdff0ec06c5c605785320ac524729965481b5028d5d3125cf7ac7a20f555674e",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
       "pages.py": "cc06bdbb9d7b376deb0135937f116661f3fd25265f5c04ce60eafe2b9dbde729"
@@ -641,7 +637,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "建好小屋，到牧场领养鸡、牛和羊。次日轻抚，再收蛋、挤奶、剪毛。东边工作台烤蛋奶糕、纺毛线。"
+    "intro": "建好小屋后走到东侧田畦。播种、浇水、除草、收割，沿树下采果，到两棵树之间熬果酱或烤面包。"
   },
   "life": {
     "village": {

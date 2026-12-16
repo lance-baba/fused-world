@@ -60,16 +60,17 @@ function handProp(id,paint){
 function handMotion(s,dt){
   const a=s.gesture,{kind:k,focus,box,ink}=a;
   const pet=k==='pet',pan=k==='pan',build=k==='build',gem=k==='gem';
-  const t=(s.time-a.start)/(pet?1.58:build?1.26:1.14);
-  if(t>=1||t<0||hypot(s.x-a.x,s.z-a.z)>.32||s.air||s.climb||s.braced||s.swimming||s.tumble||s.vault||s.fishing||s.carry||s.pickUntil>s.time){
+  const basket=k==='grain'||k==='fruit',elapsed=s.time-a.start;
+  const t=basket&&elapsed>.8?.7+(elapsed-.8)*.045:elapsed/(pet?1.58:build?1.26:1.14);
+  if(t>=1||t<0||!basket&&hypot(s.x-a.x,s.z-a.z)>.32||s.air||s.climb||s.braced||s.swimming||s.tumble||s.vault||s.fishing||s.carry||s.pickUntil>s.time){
     endGesture();return;
   }
-  if(focus)s.face=steer(s.face,bearing(s,focus),dt*9);
+  if(focus&&(!basket||elapsed<.65))s.face=steer(s.face,bearing(s,focus),dt*9);
   const w=sstepGL(0,.23,t)*(1-sstepGL(.76,1,t));
   const strike=sin(PI*clamp((t-.18)/.69,0,1)*2)**4;
   const lift=sstepGL(.29,.64,t),toss=max(0,sin(PI*(t-.27)/.48));
   const give=k==='give',offer=give?w*sin(PI*t)**2:0;
-  const collect=k==='egg'||k==='milk'||k==='wool';
+  const collect=basket||k==='sow'||k==='water'||k==='egg'||k==='milk'||k==='wool';
   const height=collect?.42+.58*lift+.12*strike:give?1.04+.17*offer:pet?.93+.055*cos(t*TAU*3):gem?.63+.66*lift:pan?1.06+.09*toss:build?1.52-.51*strike:1.11;
   const z=collect?.74-.32*lift:build?.22+.265*strike:pet?.56:gem?.55-.19*lift:pan?.38+.065*sin(TAU*t):.31+.22*sin(PI*t);
   if(box){
@@ -77,7 +78,14 @@ function handMotion(s,dt){
   }
   if(!pet){
     const m=a.tool=handProp(gem?ink:k,g=>{
-      if(k==='egg')g.orb(0,0,0,.11,.15,.11,0xffedcc);
+      if(k==='water'){
+        g.lathe(0,-.12,0,[[0,.13],[.25,.13],[.26,0]],10,0x41a4ab);
+        g.rod([0,0,0],[0,.04,-.34],.04,0x62ced4);
+        for(let j=-2;j<=2;j++)g.rod([0,.04,-.34],[.06*j,-.36,-.62],.013,0x8adeff);
+      }else if(basket||k==='sow'){
+        g.lathe(0,-.12,0,[[0,.13],[.19,.22],[.2,0]],10,0xb26a34);
+        for(let j=0;j<9;j++)g.orb(.12*sin(j*4),.12,.12*cos(j*4),.064,k==='grain'?.2:.07,.064,k==='fruit'?0xe03124:0xffcf56);
+      }else if(k==='egg')g.orb(0,0,0,.11,.15,.11,0xffedcc);
       else if(k==='milk')g.lathe(0,-.24,0,[[0,.13],[.26,.18],[.27,.15],[.24,0]],9,0xaacfd4);
       else if(k==='wool'){
         for(const side of [-1,1]){
@@ -103,7 +111,7 @@ function handMotion(s,dt){
       }
     });
     m.position.set(build?.25:pan?.17:0,height,-z);
-    m.rotation.x=k==='wool'?.53*strike:build?.46-1.95*strike:pan?.36*sin(TAU*t):0;
+    m.rotation.x=k==='water'||k==='sow'?-.46*strike:k==='wool'?.53*strike:build?.46-1.95*strike:pan?.36*sin(TAU*t):0;
     m.rotation.y=gem?t*5:0;
     m.scale.setScalar(w*(gem?lift:k==='give'?1-sstepGL(.65,.82,t):1));
   }

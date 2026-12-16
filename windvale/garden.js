@@ -5,7 +5,7 @@ const recipes=[null,{wood:1,berry:1},{wood:1,sand:1},{wood:1,star:1},{disc:1,pea
 const costText=cost=>Object.entries(cost).map(([k,v])=>items[k].name+'×'+v).join(' ');
 for(let i=0;i<6;i++)field('lamp'+i,0,19);
 for(let i=0;i<2;i++){
-  field('fungus'+i,0,1);field('companions'+i,0,20);field('trim'+i,0,1);
+  field('watered'+i,0,1);field('fungus'+i,0,1);field('companions'+i,0,20);field('trim'+i,0,1);
   field('plant'+i,0,2);field('growth'+i,0,70);field('soil'+i,0,2);field('wet'+i,0,1);
 }
 const produce=['','wheat','berry'];
@@ -52,50 +52,64 @@ function fruitStage(i){
   const age=townDay()-purse['rootDay'+i];
   return !age?1:purse['pickTerm'+i]===seasonIndex(townDay())+1?2:3;
 }
-function orchard(i,msg=''){
-  spread(villageHome,(i?'南':'北')+'畦 · 果园',msg);
+function orchard(i,msg='',direct=false){
+  if(!direct)spread(villageHome,(i?'南':'北')+'畦 · 果园',msg);
   if(!purse.cabin||distanceTo(plot)>10)return;
   const tree='tree'+i,n=purse[tree],day=townDay(),root='rootDay'+i,age=day-purse[root],cut='prune'+i,pick='pickTerm'+i;
   function doIt(label,cost,next){
+    if(direct){
+      if(label.startsWith(direct))farmWork(plots[i].sap,direct==='采红果'?'fruit':'wool',cost,next);
+      return;
+    }
     const b=entry(label,()=>{
       if(!b.isConnected||!paused||day!==townDay()||distanceTo(plot)>10)return;
       orchard(i,exchange(cost,next)?'已完成 · '+label:'请检查材料与背包空位');
     });
   }
-  note('隔天初果，此后每季采一次。夏蜜夏季、秋霞秋季多结两颗。每满一年多一颗，最多加两颗。');
+  if(!direct)note('隔天初果，此后每季采一次。夏蜜夏季、秋霞秋季多结两颗。每满一年多一颗，最多加两颗。');
   if(!n){
     for(const j of [1,2])doIt('栽下'+scions[j]+' · 红果和木料各一',{berry:-1,wood:-1},{[tree]:j,[root]:day});
   }else{
     const stage=fruitStage(i),q=purse[cut],size=3+min(2,floor(age/12))+2*Number(gardenSeason()===n)-q;
-    guildCard(scions[n]+' · '+(age+1)+' 日龄',['','明早结果','已采 · 下季再来','果熟'][stage]+(q?' · 已修枝':''));
+    if(!direct)guildCard(scions[n]+' · '+(age+1)+' 日龄',['','明早结果','已采 · 下季再来','果熟'][stage]+(q?' · 已修枝':''));
     if(stage===2)doIt('嫁接'+scions[3-n]+' · 1 木，保留树龄',{wood:-1},{[tree]:3-n});
     if(!q)doIt('修枝 · 下次少收一颗，换两颗精选',{},{[cut]:1});
     if(stage===3)doIt('采红果 ×'+size+' · ★ '+2*q,{berry:size},{[pick]:seasonIndex(day)+1,[cut]:0,harvests:purse.harvests+1,q_berry:prime('berry')+2*q});
   }
   for(const [a,b] of [['berry','jam'],['wheat','loaf']])doIt('加工 · '+items[a].name+' ×2 → '+items[b].name,{[a]:-2,[b]:1},{});
 }
-function tend(i,msg=''){
-  spread(villageHome,(i?'南':'北')+'畦 · '+(purse['works']&1?'水车灌溉':'靠雨滋养'),msg);
+function farmWork(a,k,cost,next){
+  if(!exchange(cost,next))return message('检查材料和行囊空位');
+  gesture(k,a);sound.cue(k==='water'?'water':'grass');hud();
+}
+function tend(i,msg='',quick=false){
+  if(!quick)spread(villageHome,(i?'南':'北')+'畦 · '+(purse['works']&1?'水车灌溉':'靠雨滋养'),msg);
   const plant='plant'+i,n=purse[plant],growth='growth'+i,soil='soil'+i,wet='wet'+i;
   const together='companions'+i,trim='trim'+i;
-  entry('果园与加工 · '+(scions[purse['tree'+i]]||'栽树'),()=>orchard(i));
-  note('当季 · '+items[seasonCrop()].name+'每五秒多长一点');
+  if(!quick)entry('果园与加工 · '+(scions[purse['tree'+i]]||'栽树'),()=>orchard(i));
+  if(!quick)note('当季 · '+items[seasonCrop()].name+'每五秒多长一点');
   const rotated=j=>purse[soil]&&purse[soil]!==j;
   const rank=guildRank(0);
   const count=j=>3+(rotated(j)?2+Number(rank===2):0)+Number(rank>0)-purse[trim];
   const paired=purse[together]===20,log='fungus'+i;
-  note('两畦分种金麦、红果，同时生长 20 秒各得 1 件精选。疏苗少收 1 件，其余全为精选。精选食材可做招牌菜。');
+  if(!quick)note('两畦分种金麦、红果，同时生长 20 秒各得 1 件精选。疏苗少收 1 件，其余全为精选。精选食材可做招牌菜。');
   function use(cost,changes,text){
+    if(quick)return farmWork(plots[i],n===1?'grain':'fruit',cost,changes);
     if(!exchange(cost,changes))return tend(i,'检查种料和行囊空位');
     backToWorld();sound.cue('grass');message(text);hud();
   }
   if(!n){
+    if(quick){
+      const j=quick==='播金麦'?1:2;
+      return farmWork(plots[i],'sow',{[j===1?'seed':'berry']:-1},{[plant]:j,[growth]:1,[wet]:0,[together]:0,[trim]:0,['watered'+i]:0});
+    }
     note('上季 · '+(items[produce[purse[soil]]]?.name||'休耕')+'　换种能让土地恢复肥力。');
     for(const j of [1,2]){
       const seed=j===1?'seed':'berry',crop=items[produce[j]].name;
-      entry('种下'+crop+' · 需 1 '+items[seed].name+' · 预计收 '+count(j),()=>use({[seed]:-1},{[plant]:j,[growth]:1,[wet]:0,[together]:0,[trim]:0},crop+'已栽好'));
+      entry('种下'+crop+' · 需 1 '+items[seed].name+' · 预计收 '+count(j),()=>use({[seed]:-1},{[plant]:j,[growth]:1,[wet]:0,[together]:0,[trim]:0,['watered'+i]:0},crop+'已栽好'));
     }
   }else if(purse[growth]<70){
+    if(quick)return farmWork(plots[i],quick==='浇水'?'water':'wool',{},quick==='浇水'?{['watered'+i]:1,[growth]:min(70,purse[growth]+12)}:{[trim]:1});
     note((purse[growth]<22?'萌芽':purse[growth]<48?'展叶':n===1?'灌浆':'挂果')+' · 生长 '+purse[growth]+'/70 · 雨天或水车灌溉速度翻倍');
     note('伴种 '+purse[together]+'/20 秒 · '+(purse[trim]?'已疏苗':paired?'已授粉':'可在成熟前疏苗'));
     if(purse.nursery&&!purse[trim]){
@@ -112,6 +126,7 @@ function tend(i,msg=''){
       use({[crop]:total,seed:saveSeed*2,truffle:purse[log]},{[log]:0,[plant]:0,[growth]:0,[trim]:0,[together]:0,[soil]:n,
         ['q_'+crop]:prime(crop)+q,harvests:purse.harvests+1},'丰收 '+total+' 件 · 精选 '+q+(purse[log]?' · 松露':'')+(saveSeed?' · 麦种 ×2':''));
     }
+    if(quick)return harvest(0);
     entry('收获'+items[crop].name+' ×'+size+'　含 ★ '+quality,()=>harvest(0),'on');
     if(n===1)entry('留种 · 金麦 ×'+(size-1)+' 和麦种 ×2',()=>harvest(1));
   }
@@ -210,13 +225,24 @@ function yardOptions(nearAt,list){
   if(!purse.cabin)return;
   pastureActions(nearAt,list);
   if(nearAt({x:plot.x,z:plot.z+3.11},1.08))list.unshift(['进屋 · 风铃小屋',()=>travel(openLoft)]);
-  for(const [i,a] of plots.entries())if(purse['tree'+i]&&a.sap&&nearAt(a.sap,1.26))
-    list.unshift([scions[purse['tree'+i]]+(fruitStage(i)===3?' · 采果':' · 果园'),()=>orchard(i)]);
-  for(const [i,a] of plots.entries())if(nearAt(a,1.28)){
-    const n=purse['plant'+i];
-    list.unshift([(i?'南畦':'北畦')+' · '+(n?items[produce[n]].name:'播种'),()=>tend(i)]);
+  const oven=farmOven;
+  if(nearAt(oven,.85))for(const [label,k,v] of [['烤面包','wheat','loaf'],['熬果酱','berry','jam']]){
+    if(purse[k]>=2)list.unshift([label,()=>farmWork(oven,'pan',{[k]:-2,[v]:1},{})]);
+  }
+  for(const [i,a] of plots.entries()){
+    if(nearAt(a,1.28)){
+      const n=purse['plant'+i],g=purse['growth'+i];
+      list.unshift([(i?'南畦':'北畦')+' · 规划',()=>tend(i)]);
+      const label=!n?purse.seed&&(!purse.berry||purse['soil'+i]!==1)?'播金麦':'种红果':
+        g===70?'收'+items[produce[n]].name:!purse['watered'+i]?'浇水':!purse['trim'+i]&&!purse['fungus'+i]?'除草疏苗 · 少收换精选':'';
+      if(label)list.unshift([label,()=>tend(i,'',label)]);
+    }else if(a.sap&&nearAt(a.sap,1.2)){
+      const label=!purse['tree'+i]?'栽下'+scions[i+1]:fruitStage(i)===3?'采红果':!purse['prune'+i]?'修枝':'';
+      if(label)list.unshift([label,()=>orchard(i,'',label)]);
+    }
   }
 }
+const farmOven={x:-5.74,z:19.3};
 let gardenTime=0;
 function ornament(k){
   const g=batch(),oak=0x8f512e,gold=0xffbc54;
@@ -302,10 +328,17 @@ events.push({
         m.rotation.y=v%4*PI*.5;
       }
     });
+    decorate(farmOven,show?45:0,()=>{
+      const g=batch();
+      g.lathe(0,0,0,[[-.2,.34],[.54,.36],[.56,.21],[.8,.36],[.81,0]],10,0x894832);
+      g.ring(0,.8,0,.35,.035,0xffbc54,0,12);
+      return g.mesh(scene);
+    });
     plots.forEach((a,i)=>{
       const tree=purse['tree'+i],stage=show&&tree?fruitStage(i):0;
-      const sap=decorate(a.sap??={x:a.x+1.46,z:a.z},stage?10*tree+stage:0,()=>{
+      const sap=decorate(a.sap??={x:a.x+1.46,z:a.z},stage?10*tree+stage:show?48:0,()=>{
         const g=batch();
+        if(!tree){g.box(0,.12,0,.12,.65,.12,0xad6133);g.box(0,.44,0,.46,.14,.08,0xffcf69);return g.mesh(scene)}
         g.rod([0,-.22,0],[0,1.5,0],.14,0x72462c,.07);
         for(let j=0;j<7;j++){
           const x=.51*sin(j*2.4),z=.51*cos(j*2.4),y=1.23+.13*j;
@@ -316,17 +349,20 @@ events.push({
         return g.mesh(scene);
       });
       if(sap)sap.scale.setScalar(stage===1?.49:1+.06*min(2,floor((townDay()-purse['rootDay'+i])/12)));
-      decorate(a,show?5:0,()=>{
+      const growing=purse['plant'+i]&&purse['growth'+i]<70;
+      decorate(a,show?growing&&purse['watered'+i]?purse['trim'+i]?9:8:5:0,k=>{
         const g=batch();
-        for(let j=-2;j<=2;j++)g.box(0,-.04,.34*j,1.65,.25,.31,0x944a29);
+        for(let j=-2;j<=2;j++)g.box(0,-.04,.34*j,1.65,.25,.31,k===5?0x944a29:0x593327);
+        if(k===8)for(let j=-2;j<=2;j++)g.rod([.68,0,.3*j],[.8,.45,.3*j],.08,0x658324,.01);
         return g.mesh(scene);
       });
-      const m=decorate(a.plants??={x:a.x,z:a.z},show&&purse['plant'+i]?5+purse['plant'+i]:0,k=>{
+      const m=decorate(a.plants??={x:a.x,z:a.z},show&&purse['plant'+i]?5+purse['plant'+i]+(growing?40:0):0,k=>{
         const g=batch();
         for(let j=0;j<16;j++){
           const x=(j%4-1.5)*.37,z=(floor(j/4)-1.5)*.37;
           g.rod([x,0,z],[x,.6,z],.04,0x739d3f);
-          g.orb(x,.61,z,.12,k===6?.23:.12,.12,k===6?0xffc95c:0xec3634);
+          if(k>40)g.orb(x,.48,z,.14,.2,.12,0x83b539);
+          else g.orb(x,.61,z,.12,k===6?.23:.12,.12,k===6?0xffc95c:0xec3634);
           if(k===7)g.orb(x,.42,z,.21,.16,.21,0x478538);
         }
         return g.mesh(scene);

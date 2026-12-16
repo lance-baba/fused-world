@@ -32,7 +32,7 @@ def play(browser,url,gl):
         if d.locator('#panel').is_visible():tap('#close')
     def snap(key):
         if gl or key not in ("first","second","third","fourth"):return
-        js('wv.orbit(1.16,.28);wv.frame(.05);wv.frame(.05)')
+        js('wv.orbit(-.65,.76);wv.frame(.05);wv.frame(.05)')
         path=root/'views'/f'guild-{key}-{tag}.webp'
         subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','94',str(path)],
                        input=d.screenshot(),check=True)
@@ -56,17 +56,38 @@ def play(browser,url,gl):
     def calendar():
         chapter('群岛生活');pick('四时历')
     def sheet():return d.locator('#entries').inner_text()
-    load(dict(cabin=1,townTick=1950))
     def touch(text):
         print('touch',text,js("[wv.s.x,wv.s.z,document.querySelector('#action').textContent,document.querySelector('#extra').textContent]"),flush=True)
         action(text)
         js('wv.advance(.42);wv.frame(.03)')
         assert not d.locator('#panel').is_visible()
+    load(dict(cabin=1,seed=2,wood=2,berry=2,townTick=1950))
+    field(-7.2,18.95)
+    touch('播金麦');touch('浇水');snap('first')
+    assert stock()['watered0'] and stock()['growth0']>=13
+    touch('除草');snap('second')
+    assert stock()['trim0']
+    js('wv.advance(72)');frame()
+    touch('收金麦');snap('third')
+    js('wv.s.x+=.5;wv.frame(.05)')
+    assert js("wv.s.gesture?.kind==='grain'")
+    assert stock()['wheat']==2 and stock()['q_wheat']==2
+    field(-5.2,18)
+    touch('栽下夏蜜')
+    js('wv.advance(241)');frame()
+    touch('采红果');snap('fourth')
+    berries=stock()['berry']
+    assert berries>=4
+    field(-5.28,19.3)
+    touch('熬果酱');touch('烤面包')
+    assert stock()['jam']==stock()['loaf']==1 and stock()['berry']==berries-2 and not stock()['wheat']
+    print('PASS field',gl,flush=True)
+    load(dict(cabin=1,townTick=1950))
     for i,name in enumerate('鸡牛羊'):
         field(-13+3*i,30.42,0)
-        if i==0:snap('first')
+
         touch('领养'+name)
-        if i==1:snap('second')
+
         assert stock()['born'+str(i)]==1
     js('wv.advance(46)');frame()
     d.reload();ready()
@@ -74,13 +95,13 @@ def play(browser,url,gl):
         field(-13+3*i,30.42,0)
         touch('轻抚'+name)
         js('wv.advance(1.4)');frame()
-        if i==2:snap('third')
+
         touch(['捡蛋','挤奶','剪毛'][i])
         assert stock()[['egg','milk','wool'][i]]==1
     field(-4,30.4)
     touch('纺毛线')
     js('wv.advance(1.2)');frame()
-    touch('烤蛋奶糕');snap('fourth')
+    touch('烤蛋奶糕')
     assert stock()['yarn']==stock()['cake']==1 and not any(stock()[k] for k in ['wool','milk','egg'])
     d.reload();ready()
     assert stock()['yield1']==2 and stock()['fond1']==2 and stock()['cake']==1
@@ -107,8 +128,10 @@ def play(browser,url,gl):
     assert stock()['tree0']==2 and stock()['rootDay0']==1 and not button('采红果').count()
     load(dict(cabin=1,tree0=1,tree1=2,rootDay0=1,rootDay1=1,townTick=36000,plant0=1,growth0=70,plant1=2,growth1=70))
     perspective(-6.6,19.4,1.35,.35);snap('calendar')
-    field(-5.74,18);action('采果')
+    field(-7.2,18);action('北畦');pick('果园与加工')
     assert button('采红果 ×6').count()
+    field(-5.74,18);touch('采红果')
+    assert stock()['berry']==6 and stock()['harvests']==1
     load(dict(islandSeed=2346,cabin=1,plant0=1,plant1=2))
     js('wv.advance(5.2)');frame()
     assert stock()['growth1']==stock()['growth0']+1,stock()['growth1']
