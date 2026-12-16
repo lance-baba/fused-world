@@ -9,6 +9,7 @@ const trailNodes=[
 ];
 const trailSigns=['北岸栈桥','水帘入口','瀑后听泉','临崖栈道','萤石洞口','石门','萤石回廊','洞天出口','隐谷','悬廊','松林','古径','遗迹前庭','星环遗迹'];
 const trail=trailNodes.map(([x,z,y],i)=>({x,z,y,title:trailSigns[i]}));
+const starPads=[[-39.4,-68.35,2],[-36.6,-68.35,1],[-38,-69.74,3]];
 const relics=[2,6,13].map((index,i)=>({...trail[index],index,bit:1<<i,name:['泉音','岩音','林音'][i]}));
 const trailSteps=trail.slice(1).map((b,i)=>{
   const a=trail[i],u=b.x-a.x,v=b.z-a.z,length=hypot(u,v);
@@ -89,7 +90,7 @@ function hollow(scene,save){
     for(const side of [-1,1]){
       const k=side*(w-.083);
       g.rod(at(0,k,-.125),at(length,k,-.125),.137,oak,.137,6,8);
-      if(tunnel)continue;
+      if(tunnel||i===12)continue;
       const count=Math.ceil(length/2.36);
       let last;
       for(let j=0;j<=count;j++){
@@ -189,10 +190,10 @@ function hollow(scene,save){
   }
   // A broken observatory and a suspended brass astrolabe in the pine bowl.
   const ax=-38,az=-68.8;
-  g.lathe(ax,3.37,az,[[-1.45,2.77],[-.19,2.76],[-.17,2.59],[0,2.59],[0,0]],20,stone);
+  g.lathe(ax,3.397,az,[[-1.45,2.77],[-.19,2.76],[-.17,2.59],[0,2.59],[0,0]],20,stone);
   for(let j=0;j<18;j++){
     const a=j*TAU/18;
-    g.box(ax+2.21*sin(a),3.384,az+2.21*cos(a),.66,.026,.159,j%3?jade:brass,a,3);
+    g.box(ax+2.21*sin(a),3.411,az+2.21*cos(a),.66,.026,.159,j%3?jade:brass,a,3);
   }
   for(const side of [-1,1]){
     const x=ax+side*2.51,z=az-1.8;
@@ -223,8 +224,16 @@ function hollow(scene,save){
     for(let k=0;k<6;k++)fine.orb(x+.09*(k%2?1:-1),9.94-k*d/6,z,.126,.158,.079,k%2?0x759633:0x99b848,2,4);
   }
   const wheels=[];
+  function seal(x,y,z,n,r){
+    g.lathe(x,y,z,[[0,r],[.037,r],[.037,0]],12,brass);
+    g.lathe(x,y+.038,z,[[0,r*.87],[.01,r*.87],[.01,0]],12,0x174150);
+    for(let j=0;j<n;j++)g.orb(x+(2*j-n+1)*r*.26,y+.056,z,r*.18,.025,r*.18,[0,glow,gold,0xabff76][n],4,6);
+  }
+  for(const [x,z,n] of starPads)seal(x,3.397,z,n,.51);
   for(const [i,{x,y,z}] of relics.entries()){
     const u=x+[0,-1.48,0][i],v=z+[-.66,0,-1.67][i],height=[1.22,1.34,3.42][i];
+    if(i<2)for(const k of i?[0]:[-1,1])
+      g.orb(u+k*.13,y+height+.47,v,.083,.083,.083,i?glow:gold,4,6);
     const b=batch(),w=i===2?1:.55;
     b.ring(0,0,0,.86*w,.077*w,gold,3,18);
     b.lathe(0,0,0,[[-.67*w,0],[0,.29*w],[.67*w,0]],6,glow,4);

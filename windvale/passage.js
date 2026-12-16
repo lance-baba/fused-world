@@ -67,7 +67,7 @@ function recordPage(){
 function stampsPage(){
   const list=el('entries');
   note('每枚印记点亮村南一盏灯。四盏可跑山海接力，七盏后起跑可直接乘风，十盏齐明可在灯门随时起飞。');
-  const grid=document.createElement('div');grid.className='seals';list.append(grid);
+  const grid=document.createElement('div');grid.className='starPads';list.append(grid);
   ink.forEach(([name,task,id],i)=>{
     const b=packButton(grid,'',()=>showBook(i),!!(purse.stamps&1<<i));
     b.innerHTML=miniature(id)+'<span>'+name+'<small>'+task+'</small></span>';
@@ -163,3 +163,55 @@ function betweenLens(a,width,height){
   const y=mix(s.y+1.15,lens.y,min(t,1))-bed(a.x,a.z);
   return y>-.6&&y<height;
 }
+
+// The three notes still open the ordinary lift. Only the far seal diverts it.
+field('chord',0,6);
+let heldSeal=-1,atCourt=false,streamers,lastStarZ;
+events.push({step(){
+  const n=purse.chord,prev=lastStarZ;lastStarZ=s.glide&&!trip?s.z:null;
+  if(n===6||trip)return;
+  function soundSeal(next,text){
+    purse.chord=next;bank();message(text);ringBell(min(3,next-1));
+    world.chime.strike({x:s.x,y:s.y+.16,z:s.z,ink:0x83ffed},s.time);
+  }
+  if(n<2){
+    const a=relics[n];
+    if(!s.air&&(save.echo&a.bit)&&hypot(s.x-a.x,s.z-a.z,s.y-a.y)<1.24)
+      soundSeal(n+1,n?'岩音亮一点 · 去林中找第三印':'泉音亮两点 · 去萤石洞听岩音');
+    return;
+  }
+  if(n===5&&s.glide){
+    if(s.draft){
+      if(starLift(s.draft)&&s.draft.time>=4){
+        s.draft=null;message('顺风滑翔 · 从晶石旁穿过星环');
+      }
+    }else if(s.z<=-117&&prev!=null&&prev> -117&&hypot(s.x+46,s.y-43)<3.7)
+      soundSeal(6,'穿过星环 · 找到信使的流星翼穗');
+    return;
+  }
+  const near=save.echo===7&&!s.air&&hypot(s.x+38,s.z+68.8,s.y-3.37)<2.6;
+  if(!near){heldSeal=-1;atCourt=false;return}
+  const hint=['按泉、岩、林的顺序踩星点','再踩一点、三点','最后踩三点','站在三点印上乘风穿环'][n-2];
+  if(!atCourt)message(hint);
+  atCourt=true;
+  const i=starPads.findIndex(([x,z])=>hypot(s.x-x,s.z-z)<.56);
+  if(i===heldSeal)return;
+  heldSeal=i;
+  if(i<0)return;
+  if(n===5){if(i===2)message(hint);return}
+  if(i===n-2)soundSeal(n+1,['泉音 · 再找一点','岩音 · 再找三点','旧信使的航道 · 在此乘风穿环'][i]);
+  else if(i!==n-3)soundSeal(2,'重奏 · 两点、一点、三点');
+},draw(){
+  if(purse.chord===6&&s.glide&&!streamers){
+    const b=batch();
+    for(const k of [-1,1]){
+      b.rod([.74*k,.22,1.14],[.98*k,-.49,2.27],.078,0x52ecea,.011,5,12);
+      for(let i=0;i<3;i++)b.orb(k*(.88+i*.05),-.205-i*.14,1.82+i*.22,.076,.076,.13,gold,4,4);
+    }
+    streamers=b.mesh(wing.mesh);
+  }
+  if(streamers){
+    streamers.visible=purse.chord===6;
+    streamers.rotation.x=.038*sin(s.time*6);
+  }
+},reset(){lastStarZ=null;atCourt=false;heldSeal=-1}});

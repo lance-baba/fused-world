@@ -1,8 +1,18 @@
 // The courier can leave the thermal at any time. Derive the exit velocity
 // from the current segment, independent of the frame rate.
 const windPeak={x:-46,z:-118,title:'云樱台'};
+function starLift(d){return purse.chord===5&&hypot(d.x+38,d.z+69.74)<.56}
 function rideWind(p,dt){
   const d=p.draft,t=d.time+=dt;
+  if(starLift(d)){
+    const u=sstepGL(.65,4,t);
+    d.px=mix(d.x,-44.6,u);d.pz=mix(d.z,-94,u);
+    d.heading=0;
+    p.vy=(3.37+43.1*sstepGL(0,4,t)-p.y)/dt;
+    yaw=steer(yaw,0,min(1,dt*4));
+    pitch=mix(pitch,.12,min(1,dt*3));
+    return;
+  }
   const u=sstepGL(.86,6.5,t),curve=sin(u*PI),h=clamp(t/5.28,0,1);
   d.px=mix(d.x,-46,u)-6.4*curve;
   d.pz=mix(d.z,-116.45,u);

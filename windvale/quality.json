@@ -1,13 +1,13 @@
 {
-  "version": "0.1.74",
+  "version": "0.1.75",
   "standard": 1,
   "reference": {
-    "version": "0.1.73",
-    "sha256": "1bdc511ec589dc3ca8513894bb4e6506f9579e301da02483a549e8f99b832d3d",
+    "version": "0.1.74",
+    "sha256": "302f786d1add3d8c182a82e45373f7f46ed29849366b32490f17eb436315aefa",
     "mae": 2,
     "rms": 8,
-    "source": "db5c360f675ccd0c7a000a39ff8c3186dd38203959e3709bfd2c066283be7579",
-    "commit": "d90c9fd3d7735d0f18ba9a8c69a54f216de01b8e"
+    "source": "a22bf59a4b0f69abefbb17904eed55ba7fdbb5c24eb04e2bb53199f1c8e44908",
+    "commit": "89918e2d2eb8ee7e4f6500ff40cf884d2df0fa0b"
   },
   "budget": {
     "vaultCalls": 18,
@@ -353,35 +353,22 @@
     ]
   ],
   "release": {
-    "title": "烟岚归鸟",
-    "entry": "vista=1",
+    "title": "三音穿星",
+    "entry": "trail=1",
     "cards": [
       {
-        "id": "vista",
+        "id": "chord",
         "files": [
-          "hamlet.js",
-          "birds.js",
-          "valley.js",
-          "cascades.js"
+          "hollow.js",
+          "passage.js",
+          "wind.js"
         ],
-        "source": "青岚湖北岸与浮岛",
-        "site": "青岚湖北岸与浮岛",
-        "contact": "烟囱、瀑脚和浮岛",
-        "response": "风吹云烟、鸟群迁飞与古环灯火",
+        "source": "水帘秘径",
+        "site": "水帘秘径",
+        "contact": "三处石印与浮岛星环",
+        "response": "循音解谜、乘风穿环、流星翼穗",
         "cost": "沿用现有批次",
-        "proof": "vista-checks.py 双后端"
-      },
-      {
-        "id": "payload",
-        "files": [
-          "shell.html"
-        ],
-        "source": "启动页",
-        "site": "启动页",
-        "contact": "载荷字节",
-        "response": "解码与启动",
-        "cost": "沿用现有批次",
-        "proof": "vista-checks.py 双后端"
+        "proof": "chord-checks.py 双后端"
       }
     ],
     "views": [
@@ -621,21 +608,19 @@
       ]
     ],
     "economy": {
-      "village": "屋顶炊烟",
-      "dusk": "黄昏灯火",
-      "flight": "越湖归鸟",
-      "falls": "北岸飞瀑",
-      "cloud": "云中石环"
+      "spring": "瀑后泉音",
+      "court": "星环石印",
+      "ring": "穿环滑翔",
+      "gift": "流星翼穗"
     },
     "reviewed": {
-      "hamlet.js": "14f1bc9a44754b729e740f7f47389f607ae913594ed1d9e34a21a406e6a52ec8",
-      "birds.js": "6ca0ab0a417513097c0081fa6e6d8ed1faf4d63e786714ae5da4a339cee9a544",
-      "valley.js": "535a62dd45f8b1d598c235dabbc9f02382633f84ed97ad0bbebcf10b7266a884",
-      "cascades.js": "5855309d62658409de22cf4394d35f85574bdb2f80274ff1cec513f98e1be72b",
-      "shell.html": "fe85a1ebd4cb9692f3d3e0aa3f597b63bb171f2f28303c750c6f8327805f2dd3",
-      "build.py": "2a46183f78faf5574c992564cf89c8028959efc71059f477b9d9492fb6a26a29"
+      "hollow.js": "13610e312022c9c27f3854a07bc4a28ab3f60cffb825b905ce9304df24158e82",
+      "passage.js": "6eee5e1f1814f4f2363975b701367dc7b06acfd4e2ab3e6a1371cc007731b69e",
+      "wind.js": "0a7bb01417d1879c5f24a6c8a69455e71ba144908c9b3a4f0e642d3de08a635c",
+      "build.py": "2a46183f78faf5574c992564cf89c8028959efc71059f477b9d9492fb6a26a29",
+      "ui_checks.py": "46194a1b89c4c1b4c27cda35b8dcaac83235b91f9563263e65de139f290cfa1c"
     },
-    "economyCheck": "vista-checks.py",
+    "economyCheck": "chord-checks.py",
     "strideClip": false
   }
 }
