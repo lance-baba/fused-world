@@ -140,11 +140,12 @@ function lakeSchool(add){
   group(6,2,5.6,-9.53,-30,.66);
   const mesh=add(g.geometry(),'shoal',{uniforms:{...uniforms,poses:{value:poses}}});
   let clock=0,owed=0,quiet=0;
-  const drift=new V();
+  const drift=new THREE.Vector4(0,0,0,0);
   uniforms.whaleShift={value:drift};
   // All three whale cues share a single displacement, even when the player turns away.
   function visit(dt,p){
-    const t=uniforms.uTime.value*.174,x=6+9.7*sin(t),z=-15.25-6*cos(t);
+    const time=uniforms.uTime.value,t=.174*time+.064*sin(.83*time),x=6+9.7*sin(t),z=-15.25-6*cos(t);
+    drift.w=t;
     const u=p.x-x,v=p.z-z,d=hypot(u,v);
     quiet=p.motion>.16?0:quiet+dt;
     const approach=sstepGL(2,6,quiet)*(1-sstepGL(10,16,d))*(1-sstepGL(-7,-12,p.y));
@@ -241,7 +242,8 @@ function lakeSchool(add){
       const u=sin(a.face),v=-cos(a.face);
       a.x+=a.speed*dt*u;a.z+=a.speed*dt*v;
       a.y+=a.vy*dt;
-      a.phase+=dt*(2.8+5.04*a.speed/a.size);
+      a.phase+=dt*(2.3+5.04*a.speed/a.size+.29*abs(a.turn));
+      a.bend=(a.bend||0)*.79+.21*a.turn;
     }
     // Split residual overlap during fast turns. Project each pair only once.
     for(const a of pool){
@@ -280,6 +282,8 @@ function lakeSchool(add){
       poses[j+4]=sin(f);poses[j+5]=-cos(f);
       poses[j+6]=clamp(a.vy,-.4,.4);poses[j+7]=a.turn;
       poses[j+8]=mix(a.pp??a.phase,a.phase,t);poses[j+9]=min(1,a.speed);poses[j+10]=a.seed;
+      poses[j+11]=sin(clock*(4.4+a.size)+a.seed)+.35*a.alarm;
+      poses[j+12]=a.bend||0;
     }
   }
   return {pool,update,mesh,poses};

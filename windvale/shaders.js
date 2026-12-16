@@ -1450,7 +1450,8 @@ void main(){
 // Decorative clusters wrap as a whole beyond the visibility limit.
 shader('benthos',`attribute vec4 paint;
 uniform sampler2D landMap;
-uniform vec3 heroPos,wakeDir,whaleShift;
+uniform vec3 heroPos,wakeDir;
+uniform vec4 whaleShift;
 // Sample once per rigid fish origin. Turn out on approach and back in after passing.
 vec2 shoalTurn(vec3 center,vec2 dir,float seed){
   vec3 gap=center-heroPos;
@@ -1486,18 +1487,31 @@ void main(){
     float h=heightAt(cell);
     float m=heightAt(cell+(f.x>f.y?vec2(1.,0.):vec2(0.,1.)));
     float y=h+(m-h)*max(f.x,f.y)+(heightAt(cell+1.)-m)*min(f.x,f.y);
-    p.x+=max(0.,kind-2.)*.24*sin(1.43*uTime+.59*a.x+.78*a.y+p.y);
+    if(kind>1.5){
+      float t=kind-2.,species=normal.y;
+      float current=uTime*(.91+.23*species)+.59*a.x+.78*a.y;
+      p.xz+=t*t*vec2(.25*sin(current-(species==4.?0.:p.y)),.13*cos(current*.8-(species==4.?0.:p.y)));
+      if(species==1.)p.y*=.85+.08*sin(current);
+      if(species==2.)ink*=mix(vec3(1.65,.88,.71),vec3(1.,.67,1.87),smoothstep(4.,14.,-y));
+      if(species==3.)p.y*=1.+.86*smoothstep(4.,12.,-y);
+    }
     p.y+=y;
     if(y>-.8)p.y=1.;
   }else if(kind>23.5){
     bool whale=kind<25.5;
-    float a=whale?uTime*.174:uTime*.38+normal.z;
+    float a=whale?whaleShift.w:uTime*.38+normal.z;
     float wave=sin(2.*uTime+normal.z*18.);
     vec2 radius=whale?vec2(9.7,6.0):vec2(7.6,3.4)+normal.x;
     if(whale){
       float tail=smoothstep(.4,5.,-p.z);
-      p.y+=tail*1.02*sin(uTime*1.76+.68*p.z);
-      p.y+=.44*max(0.,abs(p.x)-1.05)*sin(uTime*1.76-.56*abs(p.x));
+      float cycle=uTime*.83;
+      float effort=.17+.83*smoothstep(-.74,.42,cos(cycle+.43));
+      float beat=2.*cycle+.56*p.z+.26*sin(cycle);
+      float stroke=sin(beat)*effort;
+      p.y+=tail*(1.14*stroke+.17*sin(cycle))-.11*stroke;
+      p.z+=tail*.24*stroke*stroke;
+      p.y+=.34*max(0.,abs(p.x)-1.05)*sin(cycle-.59*abs(p.x));
+      p.y+=.16*p.x*sin(a*2.);
       a+=p.z*mix(.105,.149,abs(sin(a)));
       p.z=0.;
       p.y+=-3.14+.36*sin(a*2.);
@@ -1511,7 +1525,7 @@ void main(){
     if(whale){
       center+=whaleShift.xz;p.y+=whaleShift.y;
     }else{
-      vec2 shadow=center-(vec2(6.+9.7*sin(.174*uTime),-15.25-6.*cos(.174*uTime))+whaleShift.xz);
+      vec2 shadow=center-(vec2(6.+9.7*sin(whaleShift.w),-15.25-6.*cos(whaleShift.w))+whaleShift.xz);
       float scatter=1.-smoothstep(.6,4.,length(shadow));
       p.y-=scatter*(.8+.45*normal.y);
       center+=shadow*.42*scatter;
@@ -1567,7 +1581,8 @@ void main(){
 varying vec3 ink;
 varying float kind;
 varying vec3 shellPos;
-uniform vec3 heroPos,whaleShift;
+uniform vec3 heroPos;
+uniform vec4 whaleShift;
 void main(){
   vec3 p=place;
   if(p.y>0.)discard;
@@ -1659,7 +1674,7 @@ void main(){
     }
   }
   if(p.z> -24.&&p.z< -6.&&kind<6.5){
-    float a=.174*uTime;
+    float a=whaleShift.w;
     vec2 offset=p.xz-whaleShift.xz-vec2(6.+9.7*sin(a),-15.25-6.*cos(a));
     vec2 dir=normalize(vec2(9.7*cos(a),6.*sin(a)));
     vec2 body=vec2(dot(offset,dir)*.31,dot(offset,vec2(-dir.y,dir.x))*.76);
@@ -1700,11 +1715,13 @@ void main(){
   bell=vec3(0.);colour=vec3(0.);
   if(ring>9.5){
     float a=uTime*1.88+normal.x*1.9+normal.z*.35;
-    float phase=sin(a+position.y*2.);
-    vec3 origin=normal+vec3(.54*cos(.23*a),.46*sin(.31*a)-.09*sin(a),.48*sin(.23*a));
-    p.xz*=1.+.17*phase;
-    p.y*=1.-.16*phase;
+    float pulse=a+.49*sin(a);
+    float squeeze=.5+.5*cos(pulse+.93+min(.31,position.y)*1.75);
+    vec3 origin=normal+vec3(.54*cos(.23*a),.43*sin(.31*a)+.155*sin(pulse),.48*sin(.23*a));
+    p.xz*=1.12-.34*squeeze;
+    p.y*=.93+.22*squeeze;
     float t=max(0.,-position.y);
+    p.y-=t*.14*cos(a-t*3.);
     p.xz+=t*vec2(.18*sin(a-t*5.+position.z*7.),.14*sin(.75*a-t*3.+position.x*6.));
     float d=distance(origin,cameraPosition);
     colour=paint.rgb;bell=position;fade=ring;
@@ -1808,11 +1825,17 @@ void main(){
   mat3 basis=mat3(right,up,f);
   vec3 p=position;
   float t=clamp(.436-p.z,0.,1.);
-  float amp=.038+.084*m[2].y;
+  float amp=.021+.092*m[2].y;
   float phase=m[2].x-5.43*t;
-  float curve=.027*m[1].w+amp*sin(phase);
+  float bend=clamp(.041*mix(m[1].w,m[3].x,t),-.24,.24);
+  float curve=bend+amp*sin(phase);
   p.x+=t*t*curve;
-  p.z+=t*t*.019*abs(cos(phase));
+  p.z+=t*t*(.019*abs(cos(phase))+.72*curve*curve);
+  float breath=m[2].w;
+  if(paint.z<.5){
+    p.x*=1.+.095*breath*(1.-smoothstep(.01,.12,abs(p.z-.211)));
+    p.y-=.005*breath*smoothstep(.328,.444,p.z);
+  }
   if(paint.z>.5){
     float fan=sin(phase+.78*paint.w);
     if(p.z<-.31){
@@ -1821,8 +1844,9 @@ void main(){
     }else if(paint.z<1.5)p.x+=.014*fan*paint.w;
   }
   if(paint.z>1.5){
-    p.y+=.048*paint.w*sin(.64*m[2].x);
-    p.x+=.033*sign(p.x)*paint.w*cos(.64*m[2].x);
+    float paddle=.64*m[2].x+.48*paint.w+sign(p.x)*bend*4.;
+    p.y+=.048*paint.w*sin(paddle);
+    p.x+=sign(p.x)*paint.w*(.033*cos(paddle)+.17*bend*sign(p.x));
   }
   vec3 n=normal;
   n.z+=normal.x*t*(2.*curve-5.43*amp*t*cos(phase));

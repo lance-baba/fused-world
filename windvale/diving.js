@@ -74,6 +74,7 @@ function prepareLake(){
     const u=48*r()-24,v=48*r()-24;
     for(let j=0;j<6;j++){
       const x=u+(r()-.5)*3,z=v+(r()-.5)*3,w=.064+.41*r()**2;
+      const plant=j<3?0:(k+2*j)%4;
       if(j<3){
         g.lathe(x,0,z,[[-w*.62,0,0,0,0,.35],[0,w,w*.84,0,0,.66],
           ...(j||w<.32?[]:[[w*.51,w*.71,w*.56,-w*.27,0,.91]]),[w*.63,0]],5,r()<.4?0x679489:0x658194,1,r());
@@ -85,15 +86,38 @@ function prepareLake(){
           const steps=blade%2||h<.46?2:3;
           for(let j=0;j<=steps;j++){
             const t=j/steps,b=bend*t*t,l=.074*(1-t*t);
-            for(const sign of [-1,1])g.point(x+b*cos(a)+sign*l*sin(a),h*t-.07,z+b*sin(a)-sign*l*cos(a),tint(c,.24+1.45*t),2+t);
+            const fan=plant===2,angle=fan?u+(blade-2.5)*.39:a+(plant===3?t*2:0);
+            const length=fan?t*.67:plant===1?t*.58:b;
+            const height=fan?1.04-.09*abs(blade-2.5):plant===1?.37*h:h;
+            const width=l*(plant===1?.6+3.4*t:fan?.31+2.18*t:plant===3?.52:1);
+            const hue=plant===1?0x9cdf4e:fan?0xff625a:plant===3?0x42e4d4:c;
+            for(const sign of [-1,1])g.point(x+length*cos(angle)+sign*width*sin(angle),height*t-.07,z+length*sin(angle)-sign*width*cos(angle),tint(hue,.28+1.4*t),2+t);
             const i=g.count()-2;
             if(j)g.quad(prev,prev+1,i+1,i);
             prev=i;
           }
         }
       }
-      while(anchors.length<g.count()*3)anchors.push(x,0,z);
+      while(anchors.length<g.count()*3)anchors.push(x,plant,z);
     }
+  }
+  // Star blossoms bend with their stems. All petal roots share the tip displacement.
+  for(let i=0;i<12;i++){
+    const x=5+1.28*sin(i*2.4),z=-22+.64*cos(i*1.7),h=.56+.19*sin(i*3.7);
+    const c=0x68ba79;
+    for(const t of [0,1])for(const w of [-.018,.018])g.point(x+w,h*t-.04,z+w,c,2+t);
+    const n=g.count();
+    g.quad(n-4,n-3,n-1,n-2);
+    for(let j=0;j<6;j++){
+      const a=j*TAU/6+i;
+      const k=g.point(x,h-.04,z,0xffa129,3);
+      for(const b of [-.41,0,.41]){
+        const d=b?.123:.235;
+        g.point(x+d*cos(a+b),h+(b?.01:.082),z+d*sin(a+b),i%3?0xffc9ef:0xffef95,3);
+      }
+      g.quad(k,k+1,k+2,k+3);
+    }
+    while(anchors.length<g.count()*3)anchors.push(x,4,z);
   }
   reefRock(g);
   while(anchors.length<g.count()*3)anchors.push(0,0,0);
@@ -280,12 +304,14 @@ function whaleSound(g,anchors){
       for(let b=0;b<3;b++){
         const a=r()*TAU,h=min(-y-4.8,(.34+.66*r())*9),w=.11+r()*.16;
         let last;
+        const frond=b===2&&i%2===0;
         for(let j=0;j<=5;j++){
           const t=j/5,u=a+2.6*t,d=t*(.55+r()*.23),l=w*(.06+sin(t*3.1));
           const c=j===5?0xadfff1:j===4?0x28edbe:tint(b?0x29b099:0x6f8bff,.23+t);
           const k=g.count();
           for(const sign of [-1,1]){
-            g.point(x+d*cos(a)+sign*l*sin(u),y+t*h,z+d*sin(a)-sign*l*cos(u),c,7+t);
+            const spread=frond?(j===5?.03:j%2?.46:.065):l;
+            g.point(x+d*cos(a)+sign*spread*sin(u),y+t*h,z+d*sin(a)-sign*spread*cos(u),c,7+t);
             anchors.push(x,sign,z);
           }
           if(j)g.quad(last,last+1,k+1,k);

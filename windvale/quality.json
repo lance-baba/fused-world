@@ -1,13 +1,13 @@
 {
-  "version": "0.1.98",
+  "version": "0.1.99",
   "standard": 1,
   "reference": {
-    "version": "0.1.97",
-    "sha256": "36293f7db4d80b6d5d6dbd299011107223f34f9ef1aa3d3694afb3865dee0249",
+    "version": "0.1.98",
+    "sha256": "2ba33bdd5b2e16fe9bbe7e3b643da8c32e5182814cabd6b4ef3a32a033bd6335",
     "mae": 2,
     "rms": 8,
-    "source": "ea3496cf3611c39793ea58958d2ebefa0fb9b52ef0ff86f9ea55f5ddc3d95804",
-    "commit": "b565a832271b19f8976409f70bf215e94555a81b"
+    "source": "732f7f4989aa0751c0c761e1df41884e3138be0978519fa86ceaa7d9c8e41612",
+    "commit": "e9ac032f93233eb502260a189ee0a952bb944fcf"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,7 +365,7 @@
     ]
   ],
   "release": {
-    "title": "鳞光与琉璃",
+    "title": "游息有时",
     "entry": "whale=1",
     "cards": [
       {
@@ -373,12 +373,13 @@
         "files": [
           "shaders.js",
           "shoal.js",
-          "diving.js"
+          "diving.js",
+          "soundscape.js"
         ],
-        "source": "鳞光与琉璃",
+        "source": "游息有时",
         "site": "青岚湖石窟与开阔水域",
-        "contact": "近景、游动、水母透光与旅拍",
-        "response": "从鲸歌峡看星背鲸的眼睛与星斑，在两侧珠庭寻找半透明水母，到石窟南口用旅拍观察鳟鱼和金纹鲈。",
+        "contact": "呼吸、滑行、脉动与水草",
+        "response": "留意星背鲸发力后的滑行、水母伞盖收缩和鱼鳃开合。潜到湖底寻找阔叶草、红扇藻、螺旋水草、羽叶草与星盏花。",
         "cost": "复用湖底批次，顶点着色器驱动",
         "proof": "reef-checks.py 实测声道和水流响应、九机位"
       }
@@ -623,22 +624,24 @@
       "first": "霞鳍鳟",
       "second": "琉璃水母",
       "third": "星背鲸",
-      "fourth": "金纹鲈"
+      "fourth": "湖底草甸"
     },
     "reviewed": {
-      "shaders.js": "8ba0fd92f0e20c6e677df65b7fd8047ea84f04b4265a6602779e2ac10a5b978a",
-      "shoal.js": "4a9b1bc9b5263cb4011b7feb04bccdbc320d02ce43dc670eb0e28d79bf5d3182",
-      "diving.js": "38c0523d4f5de93a5676d0a07b060eb04cd22d6ee77e8bf700f2c6a2416c2b1f",
+      "shaders.js": "88d921871aca162df8ce5af2e60ac2220af3a598e62d96e45451ffdf808564ca",
+      "shoal.js": "03513bf7e531c845470acab685cd089335dfdc8b16b48e807df2a9f5afc81da6",
+      "diving.js": "34fd03c370712e0fb6790d0e19c26be7c9381db9bb0fa3d7a43a95c5e231d2e2",
+      "soundscape.js": "d147f43d8792ae86ae1ebf474918c5bca9869cb0416c81e181ee3f2868ba16bb",
       "build.py": "8c2976f275e48e65e941a7bb4eb9166b9be192f03473afb3af3c8f885b2b0486",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "reef-checks.py": "7a7bfd4cea451965dbb30e912b22ce422d1cbd563a397fc1a50cbcf03d6a4a23",
-      "check.py": "79fa5fd356d9dd72904f8604c0ea9451de35d637184b7473d1a805caa65afd77",
-      "bank.json": "3eeff4280d88ea68f502a3c5641d855a97f9f003023c5c141483473d32b35c72"
+      "reef-checks.py": "1d55a8ecb4d1f669b014074b8e7e64d8e2a5d3b51906a8fa4df9f687b7213c36",
+      "check.py": "fdff0ec06c5c605785320ac524729965481b5028d5d3125cf7ac7a20f555674e",
+      "bank.json": "514577fdb94924e69a5aa3f17ddd4ca7a7b61223d5a874c1458e6043484e7e4c",
+      "pages.py": "cc06bdbb9d7b376deb0135937f116661f3fd25265f5c04ce60eafe2b9dbde729"
     },
     "economyCheck": "reef-checks.py",
-    "strideClip": false,
+    "strideClip": true,
     "audioClip": false,
-    "intro": "从鲸歌峡看星背鲸的眼睛与星斑，在两侧珠庭寻找半透明水母，到石窟南口用旅拍观察鳟鱼和金纹鲈。"
+    "intro": "留意星背鲸发力后的滑行、水母伞盖收缩和鱼鳃开合。潜到湖底寻找阔叶草、红扇藻、螺旋水草、羽叶草与星盏花。"
   },
   "life": {
     "village": {

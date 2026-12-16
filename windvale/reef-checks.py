@@ -30,14 +30,15 @@ def check(gl):
     start()
     js('wv.frame(.05)')
     print(js('[wv.renderer.info.render,document.querySelector("#dest").textContent,wv.s.depth]'),flush=True)
-    assert js("wv.renderer.info.render.triangles===64816 && wv.renderer.info.render.calls===5")
+    assert js("wv.renderer.info.render.triangles===64984 && wv.renderer.info.render.calls===5")
     assert "点下潜" not in d.locator("#sayHint").text_content()
     shot('first')
     def portrait(n,id):
         uri=js("""id=>{
           const {camera:c,traveller,school,scene,uniforms:u,renderer}=wv;
           let [x,y,z]=[6,-3.14,-21.25],dx=0,dy=0,dz=5;
-          if(id===0||id===3){
+          if(id===3){x=5;y=wv.bed(5,-22)+.58;z=-22;dx=.55;dy=1.02;dz=2.45}
+          else if(id===0){
             const i=(id===0?17:24)*16,p=school.poses;
             x=p[i];y=p[i+1];z=p[i+2];
             dx=p[i+5]*p[i+3];dz=-p[i+4]*p[i+3];
@@ -48,7 +49,7 @@ def check(gl):
             const k=g.attributes.paint.array.findIndex((v,i)=>i%4===3&&v===10)>>2;
             [x,y,z]=Array.from(g.attributes.normal.array.slice(k*3,k*3+3));
             const a=u.uTime.value*1.88+x*1.9+z*.35;
-            x+=.54*Math.cos(.23*a);y+=.46*Math.sin(.31*a)-.09*Math.sin(a)-.27;z+=.48*Math.sin(.23*a);
+            x+=.54*Math.cos(.23*a);y+=.43*Math.sin(.31*a)+.155*Math.sin(a+.49*Math.sin(a))-.27;z+=.48*Math.sin(.23*a);
             dz=2.25;dy=.26;
           }else{
             x=8;y=-3.06;z=-20.8;dx=1.65;dy=.45;dz=4.95;
@@ -74,7 +75,7 @@ def check(gl):
     test=js("""async()=>{
       const {sound,s,camera,uniforms}=wv;
       const wait=ms=>new Promise(r=>setTimeout(r,ms));
-      uniforms.uTime.value=7;
+      uniforms.uTime.value=7;wv.school.update(.01,s);
       await wait(110);sound.listen(s,camera);
       const link=edges.find(([a,b])=>b.delayTime?.value>.35);
       if(!link)return 'missing delay';
@@ -133,10 +134,16 @@ def check(gl):
     runs=js("""()=>{
       const {pool,update}=wv.school,U=wv.uniforms,p={x:6,y:-7,z:-13,motion:0};
       const hunters=new Set(),hidden=new Set(),returned=new Set();
-      let visit=0,feed=0,closest=99;
+      let visit=0,feed=0,closest=99,minRate=1,maxRate=0,breath=0,bend=0;
+      const shift=U.whaleShift.value,offset=()=>Math.hypot(shift.x,shift.y,shift.z);
       for(let i=0;i<2700;i++){
+        const angle=shift.w;
         U.uTime.value=i/30;update(1/30,p);
-        visit=Math.max(visit,U.whaleShift.value.length());
+        const rate=30*(shift.w-angle);
+        if(i){minRate=Math.min(rate,minRate);maxRate=Math.max(rate,maxRate)}
+        visit=Math.max(visit,offset());
+        breath=Math.max(breath,Math.abs(wv.school.poses[11]));
+        bend=Math.max(bend,Math.abs(wv.school.poses[12]));
         for(const a of pool){
           if(a.activity==='feed')feed++;
           if(a.activity==='chase'){
@@ -149,10 +156,11 @@ def check(gl):
       }
       p.motion=1;
       for(let i=0;i<150;i++)update(1/30,p);
-      return [visit,U.whaleShift.value.length(),feed,hunters.size,closest,hidden.size,returned.size]
+      return [visit,offset(),feed,hunters.size,closest,hidden.size,returned.size,minRate,maxRate,breath,bend]
     }""")
     print('wildlife',gl,runs,flush=True)
-    near,away,feed,hunters,gap,hid,back=runs
+    near,away,feed,hunters,gap,hid,back,slow,fast,breath,bend=runs
+    assert 0<slow<.13 and fast>.22 and breath>.9 and bend>.5
     assert near>2 and away<.04 and feed and hunters>=2 and gap<3.4 and hid and back
     # Cross beneath the rim and surface from its centre without a second tap.
     view(6,-16,8.4,3.14159,0)
