@@ -1,13 +1,13 @@
 {
-  "version": "0.1.81",
+  "version": "0.1.82",
   "standard": 1,
   "reference": {
-    "version": "0.1.80",
-    "sha256": "f313f4be4f053da08fe55e659a3842c4ac795733bf7e32bb5fd3788de308a727",
+    "version": "0.1.81",
+    "sha256": "8b2c439600c06fe5cbe61da7dcc49e59b12e58db0f361caff2901f31325c08c6",
     "mae": 2,
     "rms": 8,
-    "source": "b7b9307c3053e54b28a1ac62585c2d60635481e0719671f6e001dd82b5cf0814",
-    "commit": "3f4327a7470aa474bcc3261e2a36ceea04676273"
+    "source": "bcec309e429502cec8365e5426f0aece294b59a40b9096f8eb7ccf2b76e48072",
+    "commit": "2d46af19568274767e0b2d27149843e770841534"
   },
   "budget": {
     "vaultCalls": 18,
@@ -359,36 +359,20 @@
     ]
   ],
   "release": {
-    "title": "听见群岛",
-    "entry": "listen=1",
+    "title": "风停在你身旁",
+    "entry": "music=1",
     "cards": [
       {
-        "id": "audio",
+        "id": "score",
         "files": [
-          "soundscape.js",
-          "atmosphere.js",
-          "wind.js",
-          "adventure.js",
-          "traveller.js"
+          "soundscape.js"
         ],
-        "source": "林间与岸边",
-        "site": "林间与岸边",
-        "contact": "方位与距离",
-        "response": "风雨和动物",
+        "source": "群岛",
+        "site": "群岛",
+        "contact": "首次操作",
+        "response": "主题曲、分区实录与混响",
         "cost": "沿用现有批次",
-        "proof": "audio-checks.py 双后端"
-      },
-      {
-        "id": "rod",
-        "files": [
-          "angling.js"
-        ],
-        "source": "水边",
-        "site": "水边",
-        "contact": "咬钩",
-        "response": "收线",
-        "cost": "沿用现有批次",
-        "proof": "audio-checks.py 双后端"
+        "proof": "score-checks.py 双后端"
       }
     ],
     "views": [
@@ -633,20 +617,15 @@
       "woods": "树下听风"
     },
     "reviewed": {
-      "soundscape.js": "daa0b757feac0e561bffbd8095bc204a352ebfefe59f8743983216fc287256a3",
-      "atmosphere.js": "8e0e772ec81a07dc6c823e841cf0f5ee44665e4cf2e330fa337316fe0ff3ef61",
-      "wind.js": "956a5e132c6e3fa60922e1e44d9650c13293c422452518e04d1856b09cea2029",
-      "adventure.js": "58f31294b463019fb3c3a5d39cf73f53bf50f95ae27adfd709200a69da8714e0",
-      "traveller.js": "58c0999a3dd88b4ff66bc1953c0e408b003ea8c6e8d7de07962ae08f5e577756",
-      "angling.js": "ee8c4699127d490248f6223cbc48e16fa918f27b0ef43320a0f5e243f2026404",
-      "build.py": "207dec163bee189f1efe3ab9de0dbeee10419df4b2f73c2aa7a5cd7f3ade8b87",
+      "soundscape.js": "17d378b77bd4404efd2af3b4c175a1770d839fb9447ed0ef1b5a54d48dc675e4",
+      "build.py": "f079d0766a4351e9e237f238831d758e29f339f73ac04797cfc03d8f96b54c02",
       "ui_checks.py": "46194a1b89c4c1b4c27cda35b8dcaac83235b91f9563263e65de139f290cfa1c",
       "guard.py": "212b18d1e6b185084d750ba4a63721b6e8e6b32f02c2ac047f72d5d1fc7d9a00",
       "studio.py": "49f5d4d759bf5d0ae5b5a1fc2dd1e311977988edef319ae51b7b07cbdec0e321",
       "reference.py": "ebf34778b8bbea1b1bfc9967fe591df9f16bb0773d01c2d1c37fa00d73912232"
     },
-    "economyCheck": "audio-checks.py",
+    "economyCheck": "score-checks.py",
     "strideClip": false,
-    "audioClip": true
+    "audioClip": false
   }
 }

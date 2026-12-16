@@ -116,6 +116,8 @@ def plan():
         # Only the packaging, presentation and runner changed in the migration.
         tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
         tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','ecology-checks.py','hands-checks.py','street-checks.py','nature-checks.py','tackle-checks.py','vista-checks.py','chord-checks.py','bloom-checks.py','habitat-checks.py','orchard-checks.py','forage-checks.py','audio-checks.py','studio.py','reference.py','ui_checks.py','reports.py'})
+        if economyCheck=='score-checks.py':
+            tools.update({'score-checks.py','score/render.py','score/pack.py','score/fetch.py','score/Credits.md'})
         unknown=dirty-set(history)-{'windvale/'+k for k in files|tools}
         if unknown:raise ValueError('shared or unknown '+str(sorted(unknown)))
         for path in ('windvale/r170.min','src/sound.js','windvale/bank.json'):
@@ -235,10 +237,18 @@ def plan():
             extras=dirty-{'windvale/'+k for k in pinned|{'verify.py','pages.py','quality.json','README.md','STANDARD.md',economyCheck}}
             if not extras and changed==allowed and all(sha(here/k)==reviewed.get(k) for k in pinned):
                 scope='audio'
+        if economyCheck=='score-checks.py':
+            pinned={'soundscape.js','build.py','studio.py','guard.py','reference.py','ui_checks.py'}
+            extra=dirty-{'windvale/'+k for k in pinned|{'verify.py','pages.py','quality.json','README.md','STANDARD.md',economyCheck,'score/render.py','score/pack.py','score/fetch.py','score/Credits.md'}}
+            scope='score' if changed=={'soundscape.js'} and not extra and all(sha(here/k)==reviewed.get(k) for k in pinned) else 'full'
         if oldPacks or not (views or coast or economy) or '--full' in sys.argv:scope='full'
         return scope,sorted(changed),oldPacks
     except (OSError,KeyError,IndexError,ValueError,subprocess.CalledProcessError,lzma.LZMAError,zipfile.BadZipFile) as e:
         return 'full',[str(e)],oldPacks
+
+def soundtrack():
+    files=['audio/'+key+'.mp3' for key in 'windward birds summer-night stream wind coffee-shop fireplace'.split()]
+    return files+[f'windvale-music-{ver}.zip']
 
 def signature():
     files=['index.html',f'compare-{tag}.html','standard.html',f'source-{ver}.zip',f'windvale-{ver}.zip']
@@ -247,6 +257,7 @@ def signature():
     files+=[f'views/guild-{key}-{tag}.webp' for key in economy]
     if q['release'].get('strideClip'):files.append(f'views/stride-{tag}.mp4')
     if q['release'].get('audioClip'):files.append(f'views/listen-{tag}.m4a')
+    if economyCheck=='score-checks.py':files+=soundtrack()
     sig={f:sha(out/f) for f in files}
     for path in ('verify.py','studio.py','ui_checks.py','reference.py','guard.py','build.py','quality.json',economyCheck,'journeys.py','check.py'):
         if (here/path).is_file():sig['test/'+path]=sha(here/path)
@@ -284,6 +295,10 @@ def main(dry=False):
     if views:
         from ui_checks import ui
         run('ui',lambda:ui(out,tag,q))
+    if economyCheck=='score-checks.py':
+        run('offline archive',lambda:subprocess.run([sys.executable,'score/pack.py','--check'],cwd=here,check=True))
+        for path in soundtrack()[:-1]:
+            subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(out/path),'-f','null','-'],check=True)
     for cmd in tasks:
         run(cmd,lambda:subprocess.run([sys.executable,*cmd.split()],cwd=here,check=True))
     run('media',lambda:guard.media(q,out))

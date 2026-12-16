@@ -416,5 +416,6 @@ if '--media' in sys.argv or '--public' in sys.argv:
         if panels or coast or economy:
             import verify
             verify.require_pass()
+            if economyCheck=='score-checks.py':names+=verify.soundtrack()
         if motion:names.extend(f"{kind}-{version.replace('.','')}.json" for kind in ('measure','passes'))
         guard.public(q,out,list(products)+names)

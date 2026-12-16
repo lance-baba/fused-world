@@ -3,7 +3,7 @@
 function createSoundscape(){
   const enabled={music:false,effects:false},volume=el('volume');
   let ctx,master,score,fx,air,filter,noise,wind,water,foam,rain,canopy,drift;
-  let next=0,bar=0,timer,last=-1,call=0,drip=0,rustle=0,duck=0,habitat,breakAt=0;
+  let song,room,echo,channel,zone,source,pending,bell=6,last=-1,call=0,drip=0,rustle=0,duck=0,habitat,breakAt=0;
   const random=Math.random;
   function gain(to,v=0){
     const g=ctx.createGain();g.gain.value=v;g.connect(to);return g;
@@ -32,31 +32,29 @@ function createSoundscape(){
     if(hiss)a.start(t,random()*3);else a.start(t);
     a.stop(t+len+.01);
   }
-  function note(midi,start,span,volume,type='sine'){
-    const osc=ctx.createOscillator(),g=gain(score);
-    osc.type=type;osc.frequency.value=440*2**((midi-69)/12);
-    g.gain.setValueAtTime(0,start);
-    g.gain.linearRampToValueAtTime(volume,start+.045);
-    g.gain.exponentialRampToValueAtTime(.0001,start+span);
-    osc.connect(g);osc.start(start);osc.stop(start+span+.05);
-  }
-  const chords=[[50,57,61,66],[45,52,59,64],[47,54,57,62],[43,50,57,59],
-    [50,57,62,66],[42,49,57,61],[43,50,59,62],[45,52,57,62]];
-  const tune=[[74,78,81,76],[73,71,69],[71,74,78,76],[74,71,69],
-    [66,69,74,81],[78,76,73],[74,71,69,66],[64,69,73]];
-  function schedule(){
-    if(!enabled.music||ctx.state!=='running')return;
-    const beat=60/74;
-    if(next<ctx.currentTime)next=ctx.currentTime+.04;
-    while(next<ctx.currentTime+.28){
-      const i=bar%8;
-      chords[i].forEach((n,j)=>note(n,next+j*beat*.5,3.7,j?.047:.077,'triangle'));
-      tune[i].forEach((n,j)=>{
-        const time=next+[0,1.5,2,3.5][j]*beat;
-        note(n,time,2.6,.082);note(n+12,time,1.1,.016);note(n,time+beat*.75,1.8,.015);
-      });
-      next+=beat*4;bar++;
+  // Stream the score. Keep only the current field recording and its fading tail.
+  const clip=k=>window.windvaleAudio?.[k]||'audio/'+k+'.mp3';
+  function music(){
+    if(!enabled.music||document.hidden){song?.pause();return}
+    if(!song){
+      song=new Audio(clip('windward'));song.loop=true;
+      ctx.createMediaElementSource(song).connect(score);
     }
+    song.play().catch(()=>{if(song.error&&enabled.music)toggle('music')});
+  }
+  async function region(key){
+    if(zone===key||pending)return;
+    pending=true;zone=key;
+    try{
+      const data=await fetch(clip(key),{cache:'force-cache'});
+      if(!data.ok)return;
+      const buffer=await ctx.decodeAudioData(await data.arrayBuffer());
+      const t=ctx.currentTime;
+      if(source){target(channel.gain,0,.39);source.stop(t+2)}
+      source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;
+      channel=gain(room);source.connect(channel);source.start(t,random()*4);
+      target(channel.gain,1,.51);
+    }catch{}finally{pending=false}
   }
   function init(){
     ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -69,19 +67,20 @@ function createSoundscape(){
     const data=noise.getChannelData(0);
     for(let i=0;i<data.length;i++)data[i]=random()*2-1;
     wind=layer(0);water=layer(.74);foam=layer(.62);canopy=layer(.83);rain=layer(.54);drift=layer(.79);
-    ctx.onstatechange=()=>{if(ctx.state==='running')schedule()};
+    room=gain(air);
+    const delay=ctx.createDelay();delay.delayTime.value=.102;
+    fx.connect(delay);echo=gain(filter);delay.connect(echo);
   }
   function mute(){
     if(ctx&&last>=0){target(air.gain,0,.026);last=-1}
   }
   function sync(){
     if(!ctx)return;
-    clearInterval(timer);mute();
-    target(score.gain,+enabled.music,.04);target(fx.gain,+enabled.effects,.02);
+    mute();music();
+    target(score.gain,enabled.music?.49:0,.04);target(fx.gain,+enabled.effects,.02);
     if(!enabled.effects)target(filter.frequency,16000);
     if(document.hidden||!enabled.music&&!enabled.effects){ctx.suspend();return}
     ctx.resume().catch(()=>{});
-    if(enabled.music){schedule();timer=setInterval(schedule,160)}
   }
   function toggle(id){
     const b=el(id);
@@ -91,18 +90,23 @@ function createSoundscape(){
     b.textContent=(id==='music'?'音乐':'音效')+' · '+(enabled[id]?'开':'关');
     sync();
   }
-  let auto=true;
+  let auto=true,theme=true;
   try{
+    theme=localStorage.getItem('windvale-music')!=='off';
     auto=localStorage.getItem('windvale-fx')!=='off';
     volume.value=localStorage.getItem('windvale-volume')??volume.value;
   }catch{}
-  el('music').onclick=()=>toggle('music');
+  el('music').onclick=()=>{
+    theme=false;toggle('music');
+    try{localStorage.setItem('windvale-music',enabled.music?'on':'off')}catch{}
+  };
   el('effects').onclick=()=>{
     auto=false;toggle('effects');
     try{localStorage.setItem('windvale-fx',enabled.effects?'on':'off')}catch{}
   };
   function unlock(e){
     if(paused||document.hidden||e.type==='keydown'&&!/^(Key[WASD]|Arrow.+|Space)$/.test(e.code))return;
+    if(theme){theme=false;toggle('music')}
     if(auto){auto=false;toggle('effects')}
     else if(ctx&&ctx.state!=='running'&&(enabled.effects||enabled.music))sync();
   }
@@ -110,7 +114,7 @@ function createSoundscape(){
   volume.onchange=()=>{try{localStorage.setItem('windvale-volume',volume.value)}catch{}};
   volume.oninput=()=>{if(ctx)target(master.gain,+volume.value/100,.025)};
   document.addEventListener('visibilitychange',sync);
-  window.addEventListener('pagehide',()=>ctx?.suspend());
+  window.addEventListener('pagehide',()=>{song?.pause();ctx?.suspend()});
   window.addEventListener('pageshow',sync);
   function cue(kind){
     if(!enabled.effects||ctx.state!=='running')return;
@@ -136,6 +140,7 @@ function createSoundscape(){
     const t=ctx.currentTime;
     if(t-last<.068)return;
     last=t;
+    if(enabled.music)target(score.gain,t<duck?.17:.49);
     const {x,y,z}=p,r=uniforms.weather.value.x,night=uniforms.evening.value>.55;
     const cave=underHill(x,y,z)||underVault(x,z)&&y<vaultTop(z);
     const inn=atShop(),open=cave?.08:p.diving?.16:inn&&z<inn.z+2.08*inn.k?.24:1;
@@ -193,6 +198,16 @@ function createSoundscape(){
       voice(pitch,pitch*1.83,.013+level*.073,.084+random()*.106,0,stereo(air,r>.25?random()*1.7-.85:side));
       drip=t+.14+random()*(cave?2.2:r>.25?.26:.83);
     }
+    const village=hypot(x+16,z-18,y-bed(-16,18));
+    const track=inn?'fireplace':village<15&&!night?'coffee-shop':level>.082&&hz>400?'stream':night?'summer-night':sea&&!tree||y>42?'wind':'birds';
+    region(track);
+    target(room.gain,p.diving?0:(inn?.19:village<15?.16:.105)*(1-.56*r),.42);
+    target(echo.gain,cave?.26:inn?.12:.027);
+    if(t>bell&&village<47&&!night&&!cave){
+      const out=stereo(air,pan(-16-x,18-z));
+      for(let i=0;i<3;i++)voice(659*(i+1),657*(i+1),.082*exp(-village/27)/(i+1),4-i,0,out);
+      bell=t+43;
+    }
     if(open<1)return;
     if(t>rustle){
       rustle=t+.11;
@@ -207,8 +222,8 @@ function createSoundscape(){
         rustle=t+.23;break;
       }
     }
-    const region=night?1:sea?2:tree?3:0;
-    if(region!==habitat){habitat=region;call=t+.7}
+    const place=night?1:sea?2:tree?3:0;
+    if(place!==habitat){habitat=place;call=t+.7}
     if(t<call||r>.52)return;
     let bird=null,range=25;
     for(const a of world.gulls.birds){
@@ -229,5 +244,5 @@ function createSoundscape(){
     }
     call=t+(night?1.2:3.7)+random()*(night?1.7:4);
   }
-  return {enabled,listen,mute,cue,get context(){return ctx},get output(){return fx}};
+  return {enabled,listen,mute,cue,get song(){return song},get recording(){return source?.buffer},get context(){return ctx},get output(){return fx}};
 }
