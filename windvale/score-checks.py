@@ -37,6 +37,46 @@ def test(gl):
     print(gl,'music',js('a.song.duration'))
     js("button('music')")
     assert js('a.song.paused')
+    # Identify each transient by its envelope in the actual browser graph.
+    beats=js("""async ()=>{
+      const proto=AudioParam.prototype,orig=proto.exponentialRampToValueAtTime;
+      const heard=[],events=[];
+      proto.exponentialRampToValueAtTime=function(f,t){
+        if(f===580||f===130||f===988*.998||f===1175*.998)events.push(f>900?'bell':f);
+        return orig.call(this,f,t)
+      };
+      const old=wv.world.people;
+      try{
+        for(const actor of old){
+          const mill=!!actor.chime,pos=actor.tool.position;
+          const worker={...actor,task:'work',work:1,time:0,serving:false,visiting:false,
+            tool:{visible:true,position:pos,rotation:{y:0}},
+            chime:mill?{visible:false,position:actor.chime.position,rotation:{z:0}}:null};
+          wv.world.people=[worker];
+          const ear={...p,x:pos.x,y:pos.y,z:pos.z+5};
+          async function step(n){
+            worker.time=n*.45;worker.tool.rotation.y=n*2*Math.PI;
+            await new Promise(r=>setTimeout(r,110));
+            events.length=0;a.listen(ear,cam);heard.push(events.slice())
+          }
+          await step(0);await step(1);await step(1);
+          worker.task='greet';await step(2);
+          worker.task='work';ear.z+=30;await step(3);
+          ear.z-=30;await step(4);
+          if(mill){
+            worker.task='greet';
+            for(let i=0;i<13;i++)await step(4);
+            worker.chime.rotation.z=.5;await step(4);
+            worker.chime.visible=true;worker.chime.rotation.z=0;await step(4);
+            worker.chime.rotation.z=.5;await step(4);
+            worker.chime.rotation.z=0;await step(4);
+            worker.chime.rotation.z=.5;await step(4);
+          }
+        }
+      }finally{wv.world.people=old;proto.exponentialRampToValueAtTime=orig}
+      return heard
+    }""")
+    assert beats==[[],[580],[],[],[],[]]+[[]]*15+[['bell'],[],[]]+[[],[130],[],[],[],[]],beats
     def listen(key,cmd,ms=1300):
         values=js("""async ([code,ms])=>{
           eval(code);
@@ -56,7 +96,7 @@ def test(gl):
             url=js("wv.renderer.domElement.toDataURL()")
             im=Image.open(io.BytesIO(base64.b64decode(url.split(',')[1]))).convert('RGB')
             assert min(ImageStat.Stat(im).stddev)>6
-            im.save(root/'views'/f'guild-{key}-0185.webp',quality=94)
+            im.save(root/'views'/f'guild-{key}-{q["version"].replace(".","")}.webp',quality=94)
     place('stream',-15.5,-69,1.57)
     span=1550
     l,r,_=listen('right','wv.orbit(0,.21);wv.frame(.04)',span)

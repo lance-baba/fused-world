@@ -1,8 +1,10 @@
-# 风铃群岛 Windvale · v0.1.85
+# 风铃群岛 Windvale · v0.1.86
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0185) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0185.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.85.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.85.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0186) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0186.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.86.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.86.zip)
 
-## 风过屋檐
+## 听见手艺
+
+在风车村和赤陶岭的摊位外停步，听筛麦和陶轮。靠近打招呼，手艺人会停手。送完信再回村，听檐下的麦穗铃。
 
 首次移动开启音乐与音效，可在设置中分别关闭。离线包内含完整声轨。轻量版和源码另取网站 audio 目录。
 
@@ -43,7 +45,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.85.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.86.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

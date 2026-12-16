@@ -40,7 +40,7 @@ def publish(q, md, phone, stats):
         body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　岛上的一天</small>
         <nav><a href="{start}">进入群岛</a><a href="windvale-music-{ver}.zip">含音乐离线包</a><a href="source-{ver}.zip">源码包</a></nav>
         <p><a href="album-{tag}.html">听完整专辑　·　十三首　15 分 50 秒</a></p>
-        <p>在平地停留，观察伸展、远眺和落座。去村里开雨，再转晴看檐下。<a href="https://github.com/lance-baba/fused-world/tree/main/windvale/score">总谱与录音来源</a></p>
+        <p>在风车村和赤陶岭的摊位外停步，听筛麦和陶轮。靠近打招呼，手艺人会停手。送完信再回村，听檐下的麦穗铃。<a href="https://github.com/lance-baba/fused-world/tree/main/windvale/score">总谱与录音来源</a></p>
         <section class="roam">{pictures}</section>
         <p>截图取自桌面 Chromium 软件 WebGPU。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     else:

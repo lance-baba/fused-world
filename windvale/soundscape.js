@@ -182,6 +182,48 @@ function createSoundscape(){
       if(rock&&(underVault(s.x,s.z)||underHill(s.x,s.y,s.z)))voice(208,112,.055,.23,.12);
     }
   }
+  // Sample the visible tool cycle. Never replay skipped beats after a pause.
+  const crafts=new WeakMap();
+  function workshop(a,p,pan,t,r){
+    const tool=a.tool,at=tool.position,u=at.x-p.x,v=at.z-p.z;
+    if(abs(u)>19||abs(v)>19){crafts.delete(a);return}
+    const mill=!!a.chime,turn=mill?a.time*7:tool.rotation.y;
+    const beat=Math.floor((turn+PI/2)/(mill?PI:TAU));
+    let s=crafts.get(a);
+    if(!s){
+      crafts.set(a,{beat,time:t,swing:a.chime?.rotation.z,next:t+1.2});
+      return;
+    }
+    const live=t-s.time<.4,hit=live&&beat!==s.beat;
+    s.time=t;s.beat=beat;
+    const fall=b=>1-sstepGL(3,b,hypot(u,v,p.y-at.y));
+    const power=fall(12)*a.work*(1-.48*r);
+    if(hit&&power>.04&&tool.visible&&a.task==='work'&&!a.serving&&!a.visiting){
+      const out=stereo(air,pan(u,v)),k=.9+random()*.2;
+      if(mill){
+        // A swish across the mesh followed by grains striking the wooden rim.
+        voice(3400*k,580,.29*power,.35,0,out,true);
+        for(let j=0;j<4;j++)voice(960+random()*1150,540,.024*power,.052,.026*j+random()*.024,out);
+      }else{
+        voice(305,130,.36*power,.69,0,out,true);
+        voice(113*k,79,.038*power,.55,0,out);
+        voice(1260,430,.14*power,.32,.19,out,true);
+      }
+    }
+    if(!mill)return;
+    const b=a.chime,angle=b.rotation.z,crest=.26+.19*r;
+    if(live&&b.visible&&t>s.next&&s.swing<crest&&angle>=crest){
+      const q=b.position,h=1-sstepGL(3,17,hypot(q.x-p.x,q.z-p.z,q.y-p.y));
+      if(h>.02){
+        const out=stereo(air,pan(q.x-p.x,q.z-p.z));
+        const f=random()<.5?988:1175;
+        voice(f,f*.998,.051*h,2.4,0,out);
+        voice(f*2.68,f*2.67,.011*h,.74,0,out);
+        s.next=t+5+random()*6;
+      }
+    }
+    s.swing=angle;
+  }
   function listen(p,c){
     if(ctx?.state!=='running')return;
     const t=ctx.currentTime;
@@ -263,6 +305,7 @@ function createSoundscape(){
       bell=t+43;
     }
     if(open<1)return;
+    for(const a of world.people)workshop(a,p,pan,t,r);
     if(t>rustle){
       rustle=t+.11;
       for(const a of [...world.deer,...world.rabbits,...world.warrens[3].rabbits]){

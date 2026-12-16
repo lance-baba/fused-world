@@ -45,7 +45,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,direct
         print('Fade',key,mix,flush=True)
     d.wait_for_function("a.song.key==='windward'",timeout=47000)
     print('Solo resolved without retrigger',flush=True)
-    d.goto(url+'album-0185.html')
+    d.goto(url+'album-'+q['version'].replace('.','')+'.html')
     assert d.locator('button[data-track]').count()==13
     d.locator('button[data-track]').last.tap()
     d.wait_for_function("document.querySelector('audio').currentTime>.15")
