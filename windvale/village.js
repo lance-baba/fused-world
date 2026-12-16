@@ -62,6 +62,7 @@ function chooseVisit(a){
   if(shower){stop=a.shelter;name='避雨'}
   else if(order===1)name='备货 · '+a.dest;
   else if(order===2){stop=a.shelter;name='送回驿站'}
+  else if(!shift&&purse.townTick%600>285-60*a.bit){stop=a.market;name='赶集'}
   else if(fairDay()&&shift>=2){stop=a.shelter;name='赴灯会'}
   else if(shift===2&&gardenSeason()===1&&a.bit===2){stop=a.distances[1];name='看潮'}
   else if(shift===2&&gardenSeason()===2&&a.bit===1){stop=a.distances[1];name='收麦'}
@@ -239,7 +240,8 @@ function villageStep(){
     a.greet=max(0,a.greet-.1);
     if(near&&!a.chatting)a.greet=1.8;
     a.chatting=near;
-    const dx=clamp(a.goal-a.position,-1,1);
+    const pace=shower?2:1,dx=clamp(a.goal-a.position,-pace,pace);
+    const before=a.position;
     a.oldX=a.x;a.oldZ=a.z;a.oldY=a.y;
     // A greeting pauses an idle worker. Orders continue even if the player
     // waits beside the workbench, and rain always takes priority.
@@ -247,9 +249,9 @@ function villageStep(){
       a.position+=dx;purse['stride'+k]=a.position;
       locateLocal(a,a.position);
       a.heading=Math.atan2(a.x-a.oldX,a.oldZ-a.z);
-      a.phase+=.47;
+      a.phase+=.47*abs(dx);
     }
-    a.speed=Number(a.x!==a.oldX||a.z!==a.oldZ);
+    a.speed=abs(a.position-before);
     if(shower||a.position!==a.goal)continue;
     if(purse.townTick%10===0&&morningHelp(a))saveNow=true;
     if(jobState(a)===1&&++purse['labour'+k]>=50){
@@ -277,14 +279,14 @@ function drawLocal(a,dt){
   if(a.last>=0&&d>10&&s.time-a.last<.09)return;
   const u=clamp(villageRemainder*10,0,1),v=a.pose??=Object.create(a);
   const greet=a.chatting&&!a.speed;
-  const meet=a.position===a.shelter;
-  const friend=locals[2-a.bit],together=meet&&friend.position===friend.shelter&&!a.speed&&!friend.speed;
-  const angle=greet?Math.atan2(s.x-a.x,a.z-s.z):a.speed?a.heading:together?bearing(a,friend):meet?(a.bit===1?-1.96:2.03):a.position===a.market?-1.12:a.bit===1?-1.57:0;
+  const market=a.position===a.market,meet=a.position===a.shelter||market;
+  const friend=locals[2-a.bit],together=meet&&friend.position===(market?friend.market:friend.shelter)&&!a.speed&&!friend.speed;
+  const angle=greet?Math.atan2(s.x-a.x,a.z-s.z):a.speed?a.heading:together?bearing(a,friend):meet?(a.bit===1?-1.96:2.03):a.bit===1?-1.57:0;
   const elapsed=a.last<0?1:s.time-a.last;a.last=s.time;
   a.face=steer(a.face,angle,min(1,elapsed*6));
-  a.motion=mix(a.motion,a.speed,1-exp(-9*elapsed));
+  a.motion=mix(a.motion,min(1,a.speed),1-exp(-9*elapsed));
   a.work=mix(a.work,!meet&&!greet&&!a.speed?.92:0,1-exp(-elapsed*7));
-  const toast=meet&&s.time>=dinnerSong&&s.time-dinnerSong<6;
+  const toast=!market&&meet&&s.time>=dinnerSong&&s.time-dinnerSong<6;
   a.wave=toast?.59+.27*sin(s.time*4+a.bit):greet?sin(a.greet*PI/1.8):0;
   if(together&&!greet&&!toast){
     const turn=(s.time+3*a.bit)%6;
@@ -294,6 +296,21 @@ function drawLocal(a,dt){
   if(greet&&known(a)>=2)a.wave=min(1,a.wave*1.28);
   a.glance=meet?.22*sin(s.time*1.3+a.bit):0;
   Object.assign(v,{x:mix(a.oldX,a.x,u),z:mix(a.oldZ,a.z,u),y:mix(a.oldY,a.y,u),time:s.time,phase:a.phase-(1-u)*a.speed*.47});
+  // Put the goods down when the two neighbours meet.
+  const laden=a.phaseName==='赶集'||jobState(a)===2;
+  if(laden&&!a.basket){
+    const b=batch();
+    b.lathe(0,0,0,[[-.13,.17],[.07,.26],[.1,.26],[.1,0]],9,0xb5692d);
+    for(let j=0;j<6;j++)b.orb(.14*cos(j),.11,.14*sin(j),.097,.096,.086,a.bit===1?0xf24c2d:0x72cdda,0,5);
+    a.basket=b.mesh(a.rig.mesh);
+  }
+  v.carry=+(laden&&!together);v.trayW=.23;v.trayY=.96;v.trayZ=.39;
+  if(a.basket)a.basket.visible=laden;
+  if(laden){
+    const turn=together?bearing(a,friend)-a.face:0;
+    const low=together?bed(a.x+.39*sin(a.face+turn),a.z-.39*cos(a.face+turn))+.14-a.y:0;
+    a.basket.position.set(.39*sin(turn),together?low:.96+.026*sin(v.phase)*a.motion,-.39*cos(turn));
+  }
   a.rig.pose(v,elapsed);
 }
 function townPass(){

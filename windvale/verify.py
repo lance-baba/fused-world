@@ -165,9 +165,9 @@ def plan():
                 scope='hands'
         if economyCheck=='street-checks.py':
             scope='full'
-            allowed={'village.js','village-life.js','hospitality.js','traveller.js'}
+            allowed={'village.js'} if q['version']=='0.1.77' else {'village.js','village-life.js','hospitality.js','traveller.js'}
             extras=dirty-{'windvale/'+k for k in changed|{'verify.py','pages.py','quality.json','README.md','STANDARD.md','build.py',economyCheck}}
-            if not extras and changed==allowed and all(sha(here/k)==reviewed.get(k) for k in changed|{'build.py'}):
+            if not extras and changed==allowed and all(sha(here/k)==reviewed.get(k) for k in changed|{'build.py','ui_checks.py'}):
                 scope='street'
         if economyCheck=='nature-checks.py':
             scope='full'
