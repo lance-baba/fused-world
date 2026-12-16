@@ -7,7 +7,7 @@ def check(gl):
     d.on('pageerror',lambda e:errors.append(str(e)))
     d.set_default_timeout(8000)
     js=d.evaluate
-    url=f'http://127.0.0.1:{server.server_port}/?inspect&shoal=deep'+('&backend=webgl2' if gl else '')
+    url=f'http://127.0.0.1:{server.server_port}/?inspect&whale=1'+('&backend=webgl2' if gl else '')
     def start():
         d.goto(url)
         d.wait_for_function('window.wv||document.querySelector("#problem").textContent',timeout=90000)
@@ -25,7 +25,7 @@ def check(gl):
     start()
     js('wv.frame(.05)')
     print(js('[wv.renderer.info.render,document.querySelector("#dest").textContent,wv.s.depth]'),flush=True)
-    assert js("wv.renderer.info.render.triangles===64211 && wv.renderer.info.render.calls===5")
+    assert js("wv.renderer.info.render.triangles===64796 && wv.renderer.info.render.calls===5")
     assert "点下潜" not in d.locator("#sayHint").text_content()
     shot('first')
     def view(x,z,y,a,b):
@@ -34,12 +34,23 @@ def check(gl):
           Object.assign(wv.s,{{swimming:true,diving:true,depth:{y},targetDepth:{y},y:-{y},face:{a}}});
           wv.orbit({a},{b});wv.frame(.04)
         }}""")
-    view(-3,-21,6,0,.08)
+    view(5.1,-20.5,11.5,3.53,-.22)
     shot('second')
-    view(5.6,-40,9,3.14,.09)
+    view(6,-22,8,3.14,-.16)
     shot('third')
-    view(10,-20,5,.3,.15)
+    view(6,-13.3,6.8,.52,-.28)
+    js("wv.advance(1.5);wv.frame(.04)")
     shot('fourth')
+    # Cross beneath the rim and surface from its centre without a second tap.
+    view(6,-16,8.4,3.14159,0)
+    assert js("""()=>{
+      wv.steer(0,1);wv.advance(1.94);wv.steer(0);
+      return wv.s.z>-10.8 && wv.s.z< -8.6 && Math.abs(wv.s.x-6)<.1 && wv.s.depth>7;
+    }"""),js('[wv.s.x,wv.s.z,wv.s.depth]')
+    view(6,-11,8,0,0)
+    tap('#jump')
+    js('wv.advance(4);wv.frame(.04)')
+    assert js('!wv.s.depth && wv.s.swimming && Math.abs(wv.s.z+11)>.75')
     for z,title in [(-28,'南口'),(-32,'北口')]:
         view(5.6,z,9.4,0,.08)
         assert title in d.locator('#dest').text_content(),d.locator('#dest').text_content()

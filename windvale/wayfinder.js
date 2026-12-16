@@ -186,6 +186,8 @@ function chartPoints(){
     glyphs.forEach((p,i)=>{if(save.roots&1<<i)point(p,p.title,'✧',3,'已经触摸')});
   }else if(c.layer===2){
     point({x:5,z:-21},'青岚潜点','≋',3,'先在浅处练习上浮');
+    point({x:6,z:-16},'鲸歌峡','≋',3,'潜到八米，沿海草林向南游，抬头看鲸');
+    point({x:6,z:-11},'沉星仪','✧',3,'金色日轮下，银鱼沿湖巡游');
     point({x:-3,z:-31},'西珊瑚庭','✧',3,'在西侧看鳐群滑过塔尖');
     point({x:14,z:-34},'东珠塔','✧',3,'蓝灯朝北，金灯朝南');
     if(diveStart&&submerged())point(diveStart,'入水处','◎',3,'从这里下潜');

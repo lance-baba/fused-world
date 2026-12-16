@@ -31,8 +31,13 @@ function swimDepth(dt,ground,down){
     s.targetDepth=min(room,down?max(s.depth+dt*2.54,s.targetDepth):max(1.42,s.targetDepth-dt*steering));
   }
   s.targetDepth=max(roof,s.targetDepth);
+  // Drift away from the rim during ascent, so surfacing never needs another tap.
+  if(dialStone(s.x,-s.depth,s.z,.55)&&s.depth!==s.targetDepth){
+    s.z+=dt*3*(s.z>=-11?1:-1);
+  }
   const before=s.depth;
   s.depth=s.swimming?min(room,before+clamp(s.targetDepth-before,-3.45*dt,2.62*dt)):0;
+  if(dialStone(s.x,-s.depth,s.z,.38))s.depth=before;
   s.tilt+=((before-s.depth)/dt*.11-s.tilt)*(1-exp(-dt*8));
   if(s.swimming)s.y=-s.depth;
   if((before>.61)!==(s.depth>.61)){
@@ -70,15 +75,16 @@ function prepareLake(){
     for(let j=0;j<6;j++){
       const x=u+(r()-.5)*3,z=v+(r()-.5)*3,w=.064+.41*r()**2;
       if(j<3){
-        g.lathe(x,0,z,[[-w*.62,j?0:w,j?0:w*.75,0,0,.35],[0,w,w*.84,0,0,.66],
-          [w*.51,w*.71,w*.56,-w*.27,0,.91],[w*.63,0]],5,r()<.4?0x679489:0x658194,1,r());
+        g.lathe(x,0,z,[[-w*.62,0,0,0,0,.35],[0,w,w*.84,0,0,.66],
+          ...(j?[]:[[w*.51,w*.71,w*.56,-w*.27,0,.91]]),[w*.63,0]],5,r()<.4?0x679489:0x658194,1,r());
       }else{
         const c=r()<.45?0xe1d646:r()<.87?0x3dd792:0xff8955;
         for(let blade=0;blade<6;blade++){
           const a=r()*TAU,h=.24+r()*1.11,bend=.24+.29*r();
           let prev;
-          for(let j=0;j<4;j++){
-            const t=j/3,b=bend*t*t,l=.074*(1-t*t);
+          const steps=blade%2?2:3;
+          for(let j=0;j<=steps;j++){
+            const t=j/steps,b=bend*t*t,l=.074*(1-t*t);
             for(const sign of [-1,1])g.point(x+b*cos(a)+sign*l*sin(a),h*t-.07,z+b*sin(a)-sign*l*cos(a),tint(c,.24+1.45*t),2+t);
             const i=g.count()-2;
             if(j)g.quad(prev,prev+1,i+1,i);
@@ -92,6 +98,7 @@ function prepareLake(){
   reefRock(g);
   while(anchors.length<g.count()*3)anchors.push(0,0,0);
   tideGarden(g,anchors);
+  whaleSound(g,anchors);
   const floorGeo=g.geometry(false);
   // Drop degenerate triangles at both poles of shells and stones.
   const pos=floorGeo.attributes.position.array,idx=floorGeo.index.array;
@@ -129,8 +136,11 @@ function lakeView(dt=0){
 
 let diveStart;
 const pillars=[];
+function dialStone(x,y,z,pad){
+  return abs(z+11)<.38+pad&&y>=-6.87-pad&&abs(hypot(x-6,y+6.7)-2.65)<.48+pad;
+}
 function towerTop(x,z,pad){
-  if(abs(x-5)>15||abs(z+32)>11)return -100;
+  if(abs(x-5)>15||z< -43||z> -4)return -100;
   let top=-100;
   for(const t of pillars)if((x-t.x)**2+(z-t.z)**2<(t.w+pad)**2)top=max(top,t.top);
   return top;
@@ -228,5 +238,105 @@ function tideGarden(g,anchors){
       g.face(v,[j*.025,.13,-.41],[j*.025,-.12,-.41],null,c,tag);
     }
     pin(5+d*cos(a)+r()*2,-2.3-i%6*.61,-30+d*sin(a)+r()*3);
+  }
+}
+
+// South basin. Keep the gold lamp axis clear to the drowned observatory.
+function whaleSound(g,anchors){
+  const r=sequence(953),jade=0x4a8897,brass=0xe8b56b;
+  const pin=(x=0,y=0,z=0)=>{while(anchors.length<g.count()*3)anchors.push(x,y,z)};
+  for(const side of [-1,1]){
+    for(let i=0;i<9;i++){
+      const z=-21+i*1.66,x=6+side*(5.2+r()*1.4),y=bed(x,z)-.85,h=-6.9-y-r()*2.4;
+      if(h<1)continue;
+      const w=1.4+r()*.84;
+      pillars.push({x,z,w,top:y+h});
+      g.lathe(x,y,z,[[0,w*1.35],[h*.44,w*.83],[h*.59,w],[h*.92,w*.68],[h,w*.58],[h+.01,0]],7,i%2?0x48647a:0x40556c,4,r());
+    }
+    pin();
+    for(let i=0;i<34;i++){
+      const x=6+side*(2.72+r()*2.35),z=-21.4+r()*12,y=bed(x,z)-.23;
+      for(let b=0;b<3;b++){
+        const a=r()*TAU,h=min(-y-4.8,(.34+.66*r())*9),w=.11+r()*.16;
+        let last;
+        for(let j=0;j<=5;j++){
+          const t=j/5,u=a+2.6*t,d=t*(.55+r()*.23),l=w*(.06+sin(t*3.1));
+          const c=j===5?0xadfff1:j===4?0x28edbe:tint(b?0x29b099:0x6f8bff,.23+t);
+          const k=g.count();
+          for(const sign of [-1,1]){
+            g.point(x+d*cos(a)+sign*l*sin(u),y+t*h,z+d*sin(a)-sign*l*cos(u),c,7+t);
+            anchors.push(x,sign,z);
+          }
+          if(j)g.quad(last,last+1,k+1,k);
+          last=k;
+        }
+      }
+    }
+    // Broken fluted piers, stepped capitals and two arms of a sun dial.
+    for(let i=0;i<3;i++){
+      const x=6+side*(2.68+.32*i),z=-11+2.1*i,y=bed(x,z)-.48,h=-6.3-y-(i?1+r()*2:0);
+      if(h<1)continue;
+      pillars.push({x,z,w:.75,top:y+h+.23});
+      g.lathe(x,y,z,[[0,.98],[.88,.84],[1.16,.45],[h-.6,.38],[h-.2,.76],[h,.75],[h+.22,0]],8,jade,4);
+      for(const t of [1,h-.28])g.lathe(x,y+t,z,[[-.12,.75],[0,.82],[.1,.68]],8,brass,4);
+      for(let j=0;j<6;j++){
+        const a=j*TAU/6,p=[x+.44*cos(a),y+1,z+.44*sin(a)];
+        g.rod(p,[p[0],y+h-.44,p[2]],.05,j%2?0x54ffe7:brass,.035,3,j%2?5:4);
+      }
+    }
+    for(let j=0;j<8;j++){
+      const a=(j+.5)*.155;
+      const at=(t,d)=>[6+side*d*cos(t),-6.7+d*sin(t),-11];
+      g.rod(at(a-.072,2.66),at(a+.072,2.66),.32,j%3?jade:brass,.33,6,4);
+      g.rod(at(a-.075,2.33),at(a+.075,2.33),.052,0xffbd43,.052,4,5);
+      g.rod(at(a,2.87),at(a,3.24+.28*(j%2)),.13,brass,.012,4,4);
+    }
+  }
+  // A hollow armillary: the inner pearl stays visible through a bronze rim.
+  g.ring(6,-4.35,-11,.73,.041,brass,4,24);
+  for(let i=0;i<12;i++){
+    const a=i*TAU/12;
+    g.rod([6+.67*cos(a),-4.35+.67*sin(a),-11],[6+.82*cos(a),-4.35+.82*sin(a),-11],.045,0xffaf42,.028,4,5);
+  }
+  g.orb(6,-4.35,-11,.39,.63,.39,0xffc054,23,9);
+  pin();
+  // Whale body rings run from the flukes to the rostrum.
+  let last;
+  for(const [z,w,h,y] of [[-5,.09,.09,.05],[-4.4,.21,.17,0],[-3,.41,.37,0],[-1.7,.67,.64,.09],[0,.99,.92,.14],[1.55,1.06,.96,.1],[2.65,.91,.75,.04],[3.54,.67,.47,.03],[3.95,.35,.23,0],[4,.01,.01,0]]){
+    const k=g.count();
+    for(let j=0;j<16;j++){
+      const a=j*TAU/16;
+      g.point(w*cos(a),y+h*sin(a),z,sin(a)<-.35?0x679ea4:sin(a)<0?0x438baf:0x204a86,24);
+      if(last!==undefined)g.quad(last+j,last+(j+1)%16,k+(j+1)%16,k+j);
+    }
+    last=k;
+  }
+  for(const side of [-1,1]){
+    for(const tail of [false,true]){
+      let prev;
+      for(let i=0;i<=10;i++){
+        const t=i/10,x=side*(tail?1.98*t:.78+2.57*t),z=tail?-4.38-.74*t*t:1.65-2.58*t;
+        const y=tail?.23*t:-.16-.52*sin(t*2.3);
+        const k=g.point(x,y,z,0x63ffed,24);
+        g.point(x,y+.09*(1-t),z-.19*(1-t),0x428ebe,24);
+        g.point(x,y,z-(1-t)*(.84+1.12*t),0x254c89,24);
+        if(i){g.quad(prev,prev+1,k+1,k);g.quad(prev+1,prev+2,k+2,k+1)}
+        prev=k;
+      }
+    }
+    g.orb(side*.92,0,2.54,.085,.12,.19,0xffce57,25,7);
+    g.orb(side*.991,.01,2.56,.032,.074,.095,0x071325,24,6);
+  }
+  g.face([0,.61,-1.9],[0,1.55,-1.44],[0,1.08,-.58],[0,.82,-.17],0x397393,24);
+  pin();
+  for(let i=0;i<168;i++){
+    const c=i%5?0x82e6fa:0xffbc42;
+    for(const side of [-1,1]){
+      const p=[side*.046,0,0];
+      g.face([0,0,.24],[0,.088,0],[0,0,-.21],p,c,26);
+      g.face([0,0,.24],p,[0,0,-.21],[0,-.068,0],0xceffff,26);
+    }
+    g.face([0,0,-.19],[0,.09,-.33],[0,-.09,-.33],null,c,26);
+    pin((r()-.5)*2.7,(r()-.5)*1.85,r()*1.31+floor(i/56)*2.094);
   }
 }

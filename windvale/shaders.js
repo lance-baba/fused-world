@@ -1043,7 +1043,18 @@ vec3 waterPath(vec3 col,vec3 pos){
   vec2 shafts=texture2D(grain,p*.048+vec2(uTime*.008,0.)).rg;
   float glint=smoothstep(.47,.81,.67*shafts.g+.33*shafts.r);
   hazeK+=vec3(.13,.24,.22)*glint*(1.-rain)*(.29+.71*max(0.,dot(ray,light)))*(1.-.63*evening);
-  return mix(hazeK,col,filterK);
+  vec3 result=mix(hazeK,col,filterK);
+  // Closest approach along the visible segment keeps the pearl glow behind occluders.
+  vec3 eye=cameraPosition-vec3(6.,-4.35,-11.);
+  if(dot(eye,eye)<625.){
+    vec3 q=eye+ray*clamp(-dot(ray,eye),0.,d);
+    result+=vec3(.49,.22,.043)*exp(-1.27*dot(q,q));
+    vec2 slope=vec2(.17,-.12);
+    vec2 u=eye.xz+eye.y*slope,v=ray.xz+ray.y*slope;
+    vec2 nearBeam=u+v*clamp(-dot(u,v)/max(.001,dot(v,v)),0.,d);
+    result+=vec3(.115,.162,.113)*exp(-.28*dot(nearBeam,nearBeam))*(.45+.55*glint)*min(1.,d*.18);
+  }
+  return result;
 }
 `;
 shader('figure',palette+`
@@ -1464,7 +1475,26 @@ void main(){
     p.x+=max(0.,kind-2.)*.24*sin(1.43*uTime+.59*a.x+.78*a.y+p.y);
     p.y+=y;
     if(y>-.8)p.y=1.;
-  }else if(kind>8.5){
+  }else if(kind>23.5){
+    bool whale=kind<25.5;
+    float a=whale?uTime*.174:uTime*.38+normal.z;
+    float wave=sin(2.*uTime+normal.z*18.);
+    vec2 radius=whale?vec2(9.7,6.0):vec2(7.6,3.4)+normal.x;
+    if(whale){
+      float tail=smoothstep(.4,5.,-p.z);
+      p.y+=tail*1.02*sin(uTime*1.76+.68*p.z);
+      p.y+=.44*max(0.,abs(p.x)-1.05)*sin(uTime*1.76-.56*abs(p.x));
+      a+=p.z*mix(.105,.149,abs(sin(a)));
+      p.z=0.;
+      p.y+=-3.14+.36*sin(a*2.);
+    }else{
+      p.x+=max(0.,-p.z)*.17*sin(uTime*13.+normal.z*52.);
+      p.y+=normal.y-5.65+.58*sin(a*3.)+.11*wave;
+    }
+    vec2 path=vec2(sin(a),-cos(a));
+    vec2 forward=normalize(radius*vec2(cos(a),sin(a)));
+    p.xz=vec2(6.,whale?-15.25:-16.55)+path*radius+forward*p.z+vec2(forward.y,-forward.x)*p.x;
+  }else if(kind>8.5&&kind<22.5){
     vec3 origin=normal;
     float phase=origin.x*1.9+origin.z*.35;
     float t=uTime;
@@ -1489,6 +1519,11 @@ void main(){
       if(origin.y>-.64)origin.y=2.;
     }
     p+=origin;
+  }else if(kind>6.5&&kind<8.5){
+    shellPos.x=normal.y;
+    float f=kind-7.;
+    p.y-=f*7.8*(1.-smoothstep(.95,2.42,distance(cameraPosition.xz,normal.xz)));
+    p.xz+=f*f*vec2(.69*sin(1.2*uTime+.44*p.y+.3*p.z),.39*cos(.91*uTime+.53*p.y+.4*p.x));
   }
   place=p;
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -1528,9 +1563,26 @@ void main(){
     c*=.69+.37*rock.x+.26*smoothstep(.23,.67,seam);
     c+=vec3(.22,.62,.46)*smoothstep(.4,.81,rock.g)*max(0.,n.y);
     c+=vec3(.35,.58,.59)*caustic*sunK;
-    if(kind>4.5)c=ink*vec3(3.5,2.,1.84)*(.95+.24*sin(2.*uTime+p.z));
+    if(kind>4.5)c=ink*(p.z> -14.?vec3(1.95,1.53,1.19):vec3(3.5,2.,1.84))*(.95+.24*sin(2.*uTime+p.z));
     if(kind>5.5)c=ink*(1.06+.45*n.y+.27*n.x+caustic*sunK);
-    if(kind>8.5&&kind<9.5){
+    if(kind>22.5&&kind<23.5){
+      vec3 jewel=p-vec3(6.,-4.35,-11.);
+      c=mix(vec3(.6,.23,.06),vec3(2.9,1.8,.62),max(0.,1.-length(jewel.xy)*2.));
+      c+=vec3(.86,.5,.09)*pow(abs(n.x),3.);
+    }else if(kind>23.5&&kind<25.5){
+      vec3 q=shellPos;
+      float pulse=sin(3.*q.z-1.9*uTime);
+      float fleck=cos(q.x*23.+6.*q.z)*sin(q.z*16.+q.y*9.);
+      c=ink*(.63+.39*abs(n.y)+.18*sunK+.5*caustic*sunK);
+      if(q.y>.12)c+=vec3(.24,1.,.95)*smoothstep(.67,.96,fleck)*(.73+.37*pulse);
+      if(q.y<-.17&&q.z>-.9)c*=.89+.11*cos(40.*q.x+q.z*1.6);
+      if(kind>24.5)c=ink*2.4;
+    }else if(kind>6.5&&kind<8.5){
+      float edge=abs(shellPos.x);
+      c=ink*(.64+.86*smoothstep(7.62,8.,kind)+.23*sin(uTime*1.65+p.y*3.+p.z));
+      c*=.76+.24*cos(50.*kind+4.*edge);
+      c+=vec3(.13,.63,.49)*(smoothstep(.87,.99,edge)+.6*(1.-smoothstep(.01,.09,edge)))*(kind-7.);
+    }else if(kind>8.5&&kind<9.5){
       float edge=abs(shellPos.x);
       float dots=cos(31.*edge)*cos(24.*shellPos.z+5.*edge);
       c+=vec3(.44,1.,.91)*smoothstep(.73,.98,dots)*smoothstep(.12,.44,edge);
@@ -1545,6 +1597,15 @@ void main(){
       c*=.25+.75*smoothstep(.017,.026,eye);
       c+=vec3(.4,.79,.95)*(1.-smoothstep(.002,.022,abs(shellPos.y)))*(1.-smoothstep(.17,.28,abs(shellPos.z)));
     }
+  }
+  if(p.z> -24.&&p.z< -6.&&kind<6.5){
+    float a=.174*uTime;
+    vec2 offset=p.xz-vec2(6.+9.7*sin(a),-15.25-6.*cos(a));
+    vec2 dir=normalize(vec2(9.7*cos(a),6.*sin(a)));
+    vec2 body=vec2(dot(offset,dir)*.31,dot(offset,vec2(-dir.y,dir.x))*.76);
+    c*=1.-.49*sunK*exp(-dot(body,body))*smoothstep(4.,7.,-p.y);
+    vec2 beam=p.xz-vec2(6.,-11.)+vec2(.09,-.12)*(p.y+5.);
+    c+=vec3(.63,.35,.085)*exp(-.17*dot(beam,beam))*(.83+.17*sin(uTime*1.4));
   }
   c*=shade*light;
   c+=vault*vec3(.013,.104,.15);

@@ -366,6 +366,11 @@ function move(dt){
   }
   if(cabinWall(nx,nz)){if(!cabinWall(x,nz))nx=x;else nz=z}
   if(s.depth&&courtWall(nx,s.y,nz,.38)){if(!courtWall(x,s.y,nz,.38))nx=x;else nz=z}
+  if(s.depth&&dialStone(nx,s.y,nz,.38)){
+    if(!dialStone(x,s.y,nz,.38))nx=x;
+    else if(!dialStone(nx,s.y,z,.38))nz=z;
+    else{nx=x;nz=z}
+  }
   if(s.depth&&towerTop(nx,nz,.4)>s.y-.44){
     if(towerTop(x,nz,.4)<=s.y-.44)nx=x;
     else if(towerTop(nx,z,.4)<=s.y-.44)nz=z;
@@ -479,7 +484,7 @@ function viewRange(d,tx,ty,tz,dx,dy,dz,clearance=.29){
     const x=tx+h*dx,z=tz+h*dz;
     const y=ty+h*dy;
     if(cabinWall(x,z)&&y<bed(plot.x,plot.z)+4.7){radius=max(.14,h-.18);break}
-    if(submerged()&&(bed(x,z)>-.52||towerTop(x,z,.23)>y||archStone(x,y,z,.23)||courtWall(x,y,z,.23))){radius=max(.14,h-.18);break}
+    if(submerged()&&(bed(x,z)>-.52||dialStone(x,y,z,.23)||towerTop(x,z,.23)>y||archStone(x,y,z,.23)||courtWall(x,y,z,.23))){radius=max(.14,h-.18);break}
     if(y<max(s.depth?-40:min(.23,clearance),lensFloor(x,z,y,ty,clearance)+clearance)){radius=max(.14,h-.18);break}
     if((cave||x>=-109&&x<=-82&&abs(z-brook(x))<5&&y<soffit(x,z))&&hillSolid(x,y,z,.19)){radius=max(.14,h-.2);break}
     if(vaultBlock(x,ty+h*dy,z,.13)){radius=max(.14,h-.19);break}
@@ -854,6 +859,10 @@ async function start(){
   castHero=movingShadow(renderer,traveller.mesh,wing.mesh,world);
   if(args.has('snow'))snowEntry();
   else if(['west','east'].includes(args.get('cave')))rootEntry(Number(args.get('cave')==='east'));
+  else if(args.has('whale')){
+    place({x:6,z:-13.1});yaw=0;pitch=-.24;
+    Object.assign(s,{swimming:true,diving:true,depth:8.5,targetDepth:8.5,y:-8.5,face:yaw});
+  }
   else if(args.has('shoal'))lakeTrip(args.get('shoal')!=='shallow');
   else if(args.get('dive')==='1'){
     place({x:4,z:-25.6});yaw=.2;pitch=.24;

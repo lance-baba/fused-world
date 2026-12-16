@@ -1,13 +1,13 @@
 {
-  "version": "0.1.94",
+  "version": "0.1.95",
   "standard": 1,
   "reference": {
-    "version": "0.1.93",
-    "sha256": "4986038e197b7a7e117374eddd77c93a337d6ebd1d9750ef0c350c4043ff2d0f",
+    "version": "0.1.94",
+    "sha256": "d6e29ac7054452fe365dc80069e69d18ba805dab0620a486564f401a480da3ad",
     "mae": 2,
     "rms": 8,
-    "source": "561e8cdb22a6ca81d502f1daa973c978a6333bba6e887906fc32e97088c19422",
-    "commit": "b3082c12231281a6b614fb914d2ef8d76f0be18e"
+    "source": "e44f0c58d089a1bb401e7674cc9883c27338b0af0e2fd47af4e674f3b0a15ca8",
+    "commit": "6bd04d3dfa967f528adbcaccf80befef35d7ed1a"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,22 +365,21 @@
     ]
   ],
   "release": {
-    "title": "潮灯深庭",
-    "entry": "dive=1",
+    "title": "鲸歌峡",
+    "entry": "whale=1",
     "cards": [
       {
         "id": "journey",
         "files": [
           "shaders.js",
-          "shoal.js",
           "diving.js",
           "wayfinder.js",
           "adventure.js"
         ],
-        "source": "潮灯深庭",
+        "source": "鲸歌峡",
         "site": "青岚湖石窟与开阔水域",
         "contact": "潜水、穿洞、回程",
-        "response": "石窟南口亮金灯，北口亮蓝灯。潜水时跟着箭头找回入水处，打开水下地图追踪两座珠庭。",
+        "response": "在石窟金灯南侧潜到八米，沿荧光海草向南游。看鲸从头顶经过，跟随银鱼找到沉星仪。",
         "cost": "复用湖底批次，顶点着色器驱动",
         "proof": "reef-checks.py 与九机位"
       }
@@ -622,27 +621,26 @@
       ]
     ],
     "economy": {
-      "first": "金灯南口",
-      "second": "鳐影珠庭",
-      "third": "北口蓝灯",
-      "fourth": "水母花园"
+      "first": "星背鲸",
+      "second": "荧潮林",
+      "third": "沉星仪",
+      "fourth": "银鱼回游"
     },
     "reviewed": {
-      "shaders.js": "c8f016cc4c34f51a196afa9ef95d13949d2ab59911ff65df47aaa9ce2b61b708",
-      "shoal.js": "1d957170e551a3e7068e3fd0ee7021d7b2d3c4e892ae19751dad3e49d8caf366",
-      "diving.js": "733889efb33c043d28a0c60df5f892549ba332ccf5c64d64477246cd2e575a4b",
-      "wayfinder.js": "27bd53a5bd17b3915a2a1698c1649be452f7eee7abe4dcde95be0d41707e46b8",
-      "adventure.js": "a7e4aa8fb00f1bb1f30afc9b956367badb93f6b54286b3bdf8dd32388389311b",
+      "shaders.js": "e6bd0f9015ad5575093c24240b63d359d81fb7eedeafee7059ad8e6e1695f8e6",
+      "diving.js": "3f4d33f81675b3b7563d20ba168ec69da8b1e7851d5f1b013904241767b4dbde",
+      "wayfinder.js": "d7c386975819b02d54a596362dba3ae944c6c153bdc6841a4d69d632648f9eea",
+      "adventure.js": "330ab954acd80f5ab821e5b002dc931164486bc5be13550eed0be75c9603c032",
       "build.py": "8c2976f275e48e65e941a7bb4eb9166b9be192f03473afb3af3c8f885b2b0486",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "reef-checks.py": "83b1ca730f127a23514279cbf1536f680f6af89912553c6ce5428a41cc301578",
-      "check.py": "2d9ca264e359d1cbbe623dec8a16cf1031c9e3426f8b74e7645aca27a9fcba4e",
-      "bank.json": "be214f722ff5364d34f4af45d18ee4b77aeb27a57e81717344382e1728ede64c"
+      "reef-checks.py": "342c420080604d20400c35f15429a541ebb8fd4c4b6198f50a06fb87316c1a50",
+      "check.py": "28c66ceb8bf4682188c0e03506d73015a0bfe2073c2cc569538a5bc9e0455749",
+      "bank.json": "615b35b2bd3f2e74ff03ab1cda08e206b2911222a5ccf484cccc38fb54ec73a2"
     },
     "economyCheck": "reef-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "石窟南口亮金灯，北口亮蓝灯。潜水时跟着箭头找回入水处，打开水下地图追踪两座珠庭。"
+    "intro": "在石窟金灯南侧潜到八米，沿荧光海草向南游。看鲸从头顶经过，跟随银鱼找到沉星仪。"
   },
   "life": {
     "village": {
