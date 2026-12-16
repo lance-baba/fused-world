@@ -88,6 +88,31 @@ def check(gl):
         tap('#entries .showMe');tap('#action')
         js('wv.advance(4);wv.frame(.04)')
         shot('fourth')
+    if version==91:
+        tap('#quest');shot('first')
+        tap('#locate');tap('#filters button:has-text("资源")')
+        shot('second')
+        tap('#layers button:has-text("地表")')
+        d.locator('#map').tap(position={'x':65,'y':176})
+        tap('#landInfo button:has-text("留标记")');tap('#landInfo button:has-text("风景")')
+        assert js('wv.chartState.marks.length===1&&JSON.parse(localStorage.getItem("windvale-map"))[0].length===1')
+        shot('third')
+        tap('#landInfo button:has-text("删除")')
+        assert js('wv.chartState.marks.length===0')
+        tap('#layers button:has-text("洞穴")');assert js('wv.chartState.layer===1')
+        tap('#layers button:has-text("水下")');shot('fourth')
+        box=d.locator('#map').bounding_box()
+        d.mouse.move(box['x']+90,box['y']+100);d.mouse.down();d.mouse.move(box['x']+160,box['y']+90,steps=5);d.mouse.up()
+        assert js('wv.chartState.x<6')
+        js('''()=>{
+           const m=document.getElementById('map'),r=m.getBoundingClientRect();
+           const emit=(type,pointerId,x)=>m.dispatchEvent(new PointerEvent('pointer'+type,{pointerId,clientX:r.x+x,clientY:r.y+90,pointerType:'touch'}));
+           emit('down',41,90);emit('down',42,150);emit('move',42,180);emit('up',42,180);emit('up',41,90)
+        }''')
+        assert js('wv.chartState.k>18')
+        tap('#inMap');assert js('wv.chartState.k>20')
+        tap('#outMap');tap('#locate')
+        assert js('wv.chartState.x===wv.s.x')
     # extensions
     assert not errors,errors
     d.close()

@@ -1,13 +1,13 @@
 {
-  "version": "0.1.90",
+  "version": "0.1.91",
   "standard": 1,
   "reference": {
-    "version": "0.1.89",
-    "sha256": "d36ef3cbb24601501b627d26f9847b532871d27c6c56bdac38fb291421fa5696",
+    "version": "0.1.90",
+    "sha256": "84d58bd8ab9244cd347da69739bee5e45c9bbd276647951886848873556ddfab",
     "mae": 2,
     "rms": 8,
-    "source": "132ae2bc7ab114f92188d3fa863b7f8e2e6e33c933cdd5183bca7fc605328624",
-    "commit": "88dc64a265b224773ea93dd1129857c3252b7d02"
+    "source": "c92129ef2f0b301d74713ca04a275782688fbcd72ef35d821ac934be9b3a5943",
+    "commit": "a97643595edaf2471c29f62101ea5d004028688c"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,21 +365,20 @@
     ]
   ],
   "release": {
-    "title": "行旅导师",
-    "entry": "learn=1",
+    "title": "群岛绘卷",
+    "entry": "atlas=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "voyage.js",
-          "school.js",
           "wayfinder.js",
+          "adventure.js",
           "shell.html"
         ],
-        "source": "行旅导师",
+        "source": "群岛绘卷",
         "site": "启程坡、湖岸与旅行界面",
         "contact": "触摸、移动、重开",
-        "response": "在旅记中选一项练习，或在旅途中跟随现场提示。",
+        "response": "缩放地图，切换地层，点选地标或在空白处留下印记。",
         "cost": "复用场景与画布，按需计算",
         "proof": "guide-checks.py 与九机位"
       }
@@ -621,25 +620,24 @@
       ]
     ],
     "economy": {
-      "first": "玩法指南",
-      "second": "村里生活",
-      "third": "跟着练习",
-      "fourth": "抛竿与收线"
+      "first": "群岛全图",
+      "second": "山河近景",
+      "third": "旅行标记",
+      "fourth": "水下图层"
     },
     "reviewed": {
-      "voyage.js": "2249097ab284644b416cb8334f5618a04f6d26608d0ead8298650f8a73a2064b",
-      "school.js": "cbc4c6f9be0bdbb7601f0579718340f866accc3a8d589d1cd682cdce590033e9",
-      "wayfinder.js": "1ea3b38ca9ee6c78799ef86541fe3c9759f34be1791b1a3f5114fb28057846ea",
-      "shell.html": "3d05bac3d74f1275c35f90e127b45afb8f39342cf91c312baade48da1d381599",
+      "wayfinder.js": "cfa6f5ec77181dc1ac7ec8a9c919d039f6a5955c75771de688da23c10cc9d1aa",
+      "adventure.js": "3c19bf365534f317aa4809fecbece92bd12cf62097d52a27ed57c84c3f5bfd9a",
+      "shell.html": "acd8da54c1c4f96c3982340dd4c79a5b674ccf16aa1d620e42b0d2baf8a516b8",
       "build.py": "9a0691aaac5becdb4caf471f65b4b0fcec2444edbf1c4ecd612d82dd6a087387",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "guide-checks.py": "53e8444b1de8e5291c306ba1da9ccd77df469c93ed0a5cf6141e342e5c0f31be",
+      "guide-checks.py": "4acd88ce2d02ede6cec01fef374275a568b033f44319d8a89c714e43b7d59435",
       "school-checks.py": "02fd568a6d84cb72d8d7c605c4cdea554d80a1815bfdb0be07114467cb42ef87"
     },
     "economyCheck": "guide-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "在旅记中选一项练习，或在旅途中跟随现场提示。"
+    "intro": "缩放地图，切换地层，点选地标或在空白处留下印记。"
   },
   "life": {
     "village": {

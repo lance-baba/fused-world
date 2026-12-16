@@ -163,3 +163,208 @@ function guideShelf(list){
     again('');
   });
 }
+
+const chartState={x:0,z:-18,k:1.68,layer:0,group:0,marks:[],known:new Set(),points:[]};
+const regions=[['启程坡',0,54],['风车村',-57,25],['青岚湖',6,-26],['雪线',-16,-166],['雾松林',-54,-42],['赤陶岭',62,-28],['西岸',-116,43],['风绳岭',76,68]];
+let lastSurvey=-1,selectedPlace=null;
+function saveChart(){
+  try{localStorage.setItem('windvale-map',JSON.stringify([chartState.marks,[...chartState.known]]))}catch{}
+}
+function surveyLand(){
+  if(s.time-lastSurvey<1&&s.time>=lastSurvey)return;
+  lastSurvey=s.time;
+  for(const [name,x,z] of regions)if(!chartState.known.has(name)&&hypot(x-s.x,z-s.z)<26){chartState.known.add(name);saveChart()}
+}
+function chartPoints(){
+  const c=chartState,all=[];
+  function point(p,title,icon,group,note){
+    all.push({x:p.x,z:p.z,title,icon,group,note,layer:c.layer});
+  }
+  if(c.layer===1){
+    for(const p of hollows)point(p,p.title,'⌒',3,'沿暗河找纹印');
+    glyphs.forEach((p,i)=>{if(save.roots&1<<i)point(p,p.title,'✧',3,'已经触摸')});
+  }else if(c.layer===2){
+    point({x:5,z:-21},'青岚潜点','≋',3,'先在浅处练习上浮');
+    if(s.depth||purse.pearl)for(const p of seals)point(p,p.title,'◇',3,'深度 '+Math.round(-p.y)+' 米');
+  }else{
+    goals.forEach((p,i)=>point(p,p.title,lit(i)?'◆':'◇',3,lit(i)?'已唤醒 · 可在下方传送':'敲铃后可传送'));
+    point(spawn,'启程坡','⚑',3,'练习起跳和滑翔');
+    point(kitchen,'湖畔食摊','♨',1,'料理、晚席和村民委托');
+    point(plot,'风铃小屋','⌂',1,'庭院与仓箱');
+    point(ferry,'迷雾渡口','⚓',3,'先准备好远行船饭');
+    point(petMeadow,'小杏的草坡','♧',2,'慢慢走近，准备两颗红果');
+    point(trail[0],'北岸栈桥','⌒',3,'沿木板路去听回声');
+    point(lodge,'松帆驿','⌂',1,'歇脚，看看谁回来了');
+    point(snowPost,'松雪驿','△',3,'沿红旗登山');
+    if(purse.snowFire===2)point(snowCamp,'雪线营地','△',3,'已点燃营火');
+    for(const a of depots)point(a,a.title+'货栈','◈',1,'当地出产'+a.name);
+    for(const a of world.people)point(a,a.title,'♙',2,a.home||'到附近说说话');
+    for(const a of world.inns)point(a,a.title,'⌂',1,a.name);
+    for(const a of hollows)point(a,a.title,'⌒',3,'切到洞穴查看暗河');
+    for(const a of finds)if(save.seek[a.id])point(a,a.title,'✿',3,a.flower);
+    if(c.group===4)for(const a of patches)if(!purse.regrow[a.id]&&distanceTo(a)<35)point(a,items[a.kind].name,'✧',4,'附近可采集');
+  }
+  return [...c.marks.filter(m=>m.layer===c.layer),...all.filter(a=>!c.group||a.group===c.group)];
+}
+function chartFocus(layer){
+  const c=chartState;
+  Object.assign(c,layer===1?{x:-96,z:42,k:13}:layer===2?{x:6,z:-30,k:13}:{x:0,z:-18,k:1.68},{layer,group:0});
+  selectedPlace=null;drawMap();
+}
+function chartInfo(){
+  const c=chartState,a=selectedPlace,b=el('landInfo');
+  b.replaceChildren();
+  const title=document.createElement('strong');
+  b.append(title);
+  title.textContent=a?a.title+' · '+Math.round(distanceTo(a))+' 米':'海拔 '+Math.round(s.y)+' 米　·　走过 '+c.known.size+' / '+regions.length+' 区';
+  b.append(a?a.note||'自定路标':c.layer?'拖动查看，点图标选地点':'双指缩放，轻点空白处标路');
+  if(!a)return;
+  b.append(document.createElement('br'));
+  function aimHere(){
+    walkingTo=null;stopTrail();followLetter=false;fieldTarget={...a};backToWorld();hud();
+  }
+  packButton(b,'追踪',aimHere,true);
+  if(a.saved)packButton(b,'删除标记',()=>{c.marks=c.marks.filter(m=>m!==a);selectedPlace=null;saveChart();drawMap()});
+  else packButton(b,'留标记',()=>{
+    b.replaceChildren(title);
+    for(const [icon,name] of [['✦','宝藏'],['✧','资源'],['❀','风景'],['⚑','待探索']])packButton(b,icon+name,()=>{
+      if(c.marks.length>=32){title.textContent='已满 32 枚，请先删除一枚';return}
+      selectedPlace={x:a.x,z:a.z,layer:c.layer,icon,title:name,saved:true};
+      c.marks.push(selectedPlace);saveChart();drawMap();
+    });
+  });
+}
+function installChart(){
+  const c=chartState,map=el('map'),fingers=new Map();
+  try{
+    const [m,k]=JSON.parse(localStorage.getItem('windvale-map'));
+    c.marks=m.filter(a=>a?.saved&&typeof a.title==='string'&&typeof a.icon==='string'&&Number.isFinite(a.x)&&Number.isFinite(a.z)).slice(0,32);
+    c.known=new Set(regions.map(r=>r[0]).filter(v=>k.includes(v)));
+  }catch{}
+  const coords=e=>{const r=map.getBoundingClientRect();return {x:(e.clientX-r.left-r.width/2)*map.width/r.width,z:(e.clientY-r.top-r.height/2)*map.height/r.height}};
+  const pan=(x,z,k)=>{
+    c.x=clamp(x,-173,173);c.z=clamp(z,-212,172);c.k=clamp(k,1.65,24);drawMap();
+  };
+  for(const [i,b] of [...el('layers').children].entries())b.onclick=()=>chartFocus(i);
+  for(const [i,b] of [...el('filters').children].entries())b.onclick=()=>{selectedPlace=null;c.group=i;drawMap()};
+  el('inMap').onclick=()=>pan(c.x,c.z,c.k*1.65);
+  el('outMap').onclick=()=>pan(c.x,c.z,c.k/1.65);
+  el('locate').onclick=()=>{chartFocus(s.depth?2:inGrotto()?1:0);pan(s.x,s.z,9)};
+  let drag=false,anchor;
+  function mid(){
+    const [a,b=a]=fingers.values();
+    return {x:(a.x+b.x)/2,z:(a.z+b.z)/2,d:max(1,hypot(a.x-b.x,a.z-b.z))};
+  }
+  map.onpointerdown=e=>{
+    if(e.isTrusted)map.setPointerCapture(e.pointerId);fingers.set(e.pointerId,coords(e));drag=fingers.size>1;anchor=mid();
+  };
+  map.onpointermove=e=>{
+    if(!fingers.has(e.pointerId))return;
+    fingers.set(e.pointerId,coords(e));const a=mid();
+    if(!drag&&hypot(a.x-anchor.x,a.z-anchor.z)<9)return;
+    drag=true;
+    const k=clamp(c.k*a.d/anchor.d,1.65,24);
+    pan(c.x+anchor.x/c.k-a.x/k,c.z+anchor.z/c.k-a.z/k,k);anchor=a;
+  };
+  map.onpointercancel=map.onpointerup=e=>{
+    fingers.delete(e.pointerId);if(fingers.size)anchor=mid();
+  };
+  map.onwheel=e=>{e.preventDefault();pan(c.x,c.z,c.k*exp(-e.deltaY*.002))};
+  map.onclick=e=>{
+    if(drag){drag=false;return}
+    const p=coords(e),x=c.x+p.x/c.k,z=c.z+p.z/c.k;
+    const hit=c.points.find(a=>hypot(x-a.x,z-a.z)*c.k<34);
+    if(hit)selectedPlace=hit;
+    else if(fieldTarget&&hypot(fieldTarget.x-x,fieldTarget.z-z)*c.k<24)selectedPlace=fieldTarget=null;
+    else if(abs(x)<=172&&z>=-172-clamp(86-2*abs(x+16),0,42)&&z<=172)
+      selectedPlace=fieldTarget={x,z,layer:c.layer,title:'我的路标'};
+    else selectedPlace=null;
+    drawMap();
+  };
+}
+function drawMap(){
+  const c=chartState,m=el('map'),g=m.getContext('2d'),w=m.width,h=m.height,k=c.k;
+  const X=x=>w/2+(x-c.x)*k,Z=z=>h/2+(z-c.z)*k;
+  if(!relief){
+    relief=document.createElement('canvas');relief.width=800;relief.height=840;
+    const r=relief.getContext('2d'),im=r.createImageData(800,840);
+    for(let j=0;j<840;j++)for(let i=0;i<800;i++){
+      const x=i*.5-200,z=j*.5-220,v=z< -113&&abs(x+16)<38?max(bed(x,z),alpinePoint(x,-119-z)):bed(x,z);
+      const snow=z< -113&&v>29,land=v>0;
+      const shade=.94+.16*clamp(bed(x+1,z+1)-v,-1,1)+.045*sin(i*70+j*117);
+      let rgb=snow?[212,230,224]:land?[(x< -33?88:132)+v*2,155+v,106+v]:[40,147+max(-67,v*4),153+max(-52,v*3)];
+      if(abs(v)<.45||land&&road(x,z)<1.12)rgb=[254,220,148];
+      const l=4*(800*j+i);
+      for(let t=0;t<3;t++)im.data[l+t]=rgb[t]*shade*(land&&v%5<.38?.8:1);
+      im.data[l+3]=255;
+    }
+    r.putImageData(im,0,0);
+    for(const [x,z,h,pine] of world.woods.roots){
+      if(h<4)continue;
+      r.fillStyle=pine?'#244d428c':'#30583466';
+      const u=(x+200)*2,v=(z+220)*2;
+      r.beginPath();r.moveTo(u,v-3);r.lineTo(u-2.1,v+2);r.lineTo(u+2.1,v+2);r.fill();
+    }
+  }
+  g.fillStyle='#174759';g.fillRect(0,0,w,h);
+  g.drawImage(relief,X(-200),Z(-220),400*k,420*k);
+  function ink(text,x,y,size=27,color='#fff2c6'){
+    g.textAlign='center';g.font='bold '+size+'px serif';g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#16393ce0';g.strokeText(text,x,y);g.fillStyle=color;g.fillText(text,x,y)
+  }
+  function line(points,color,width){
+    g.beginPath();for(const p of points)g.lineTo(X(p.x),Z(p.z));g.lineWidth=width;g.lineCap='round';g.strokeStyle=color;g.stroke();
+  }
+  if(c.layer===1){
+    g.fillStyle='#071c2fe6';g.fillRect(0,0,w,h);
+    const tunnel=Array.from({length:36},(_,i)=>({x:i-113,z:brook(i-113)}));
+    line(tunnel,'#48726e',k*6);line(tunnel.map(p=>({...p,z:stream(p.x)})),'#7bd0ca',k);
+  }else if(c.layer===2){
+    g.fillStyle='#07354d99';g.fillRect(0,0,w,h);
+    g.fillStyle='#a2e6de78';
+    for(let j=0;j<h;j+=3)for(let i=0;i<w;i+=3){
+      const x=c.x+(i-w/2)/k,z=c.z+(j-h/2)/k,v=bed(x,z);
+      if(v<0&&floor(v/2)!==floor(bed(x+3/k,z+3/k)/2))g.fillRect(i,j,3,3);
+    }
+  }else{
+    for(const [title,x,z] of regions){
+      if(!c.known.has(title)){
+        const fog=g.createRadialGradient(X(x),Z(z),0,X(x),Z(z),k*52);
+        fog.addColorStop(0,'#e3e5ce96');fog.addColorStop(1,'#eeeace00');g.fillStyle=fog;g.fillRect(X(x)-52*k,Z(z)-52*k,104*k,104*k);
+      }
+    }
+    line(trail,'#f7cf91',4);
+    if(k>4)for(const [x,z] of currents)ink('≋',X(x),Z(z),26);
+  }
+  // route overlay
+  c.points=[];
+  const near=(x,z,r)=>c.points.some(b=>hypot(x-X(b.x),z-Z(b.z))<r);
+  for(const a of chartPoints().sort((a,b)=>Number(!!b.saved)-Number(!!a.saved))){
+    const x=X(a.x),z=Z(a.z);
+    if(x<10||z<12||x>w-10||z>h-10||x>w-112&&z>h-360||near(x,z,k>6?68:59))continue;
+    c.points.push(a);
+    g.beginPath();g.arc(x,z,23,0,TAU);g.fillStyle=a.saved?'#883f36':'#193c40';g.fill();g.strokeStyle='#ffd993';g.lineWidth=3;g.stroke();
+    const house='M-13 0L0 -12L13 0M-9 -3V11H9V-3M0 11V5';
+    const icon=({'⌂':house,'♨':'M-13 1Q0 24 13 1ZM-6 -3Q-10 -7 -6 -11M4 -3Q0 -7 4 -11','⌒':'M-14 10Q0 -32 14 10H5Q0 -8 -5 10Z','⚓':'M0 -12V12M-12 3Q0 20 12 3M-7 -5H7','⚑':'M-8 13V-12L11 -6L-8 1','♙':'M-11 11Q0 -6 11 11M-6 -6A6 6 0 1 0 6 -6A6 6 0 1 0 -6 -6','△':'M-13 10L0 -12L13 10ZM-6 0H6','≋':'M-12 -3Q-6 -10 0 -3T12 -3M-12 6Q-6 -1 0 6T12 6','♧':'M-11 -11L0 -5L11 -11L9 4L0 12L-9 4Z','◈':'M0 -12L12 0L0 12L-12 0ZM-4 0H4'})[a.icon];
+    if(icon){
+      g.save();g.translate(x,z);g.strokeStyle='#ffe7aa';g.lineWidth=3.4;g.stroke(new Path2D(icon));g.restore();
+    }else ink(a.icon,x,z+10,30);
+  }
+  const taken=[];
+  for(const a of c.points){
+    if((k<4&&a.group!==3||k<14&&a.group===4)&&!a.saved)continue;
+    const x=X(a.x),z=Z(a.z)-35;
+    if(near(x,z-10,30)||taken.some(t=>abs(t.x-x)<152&&abs(t.z-z)<36))continue;
+    taken.push({x,z});ink(a.title,x,z,24);
+  }
+  if(!c.layer&&k<4){ink('千  帆  海',X(-125),Z(104),31,'#c3e4dc');ink('雪  线',X(49),Z(-146),26)}
+  const hit=selectedPlace||fieldTarget;
+  if(hit&&(hit.layer||0)===c.layer)ink('◎',X(hit.x),Z(hit.z)+15,52,'#ffcb60');
+  g.save();g.translate(X(s.x),Z(s.z));g.rotate(s.face);
+  const arrow=new Path2D('M0 -23L15 16L0 8L-15 16Z');
+  g.strokeStyle='#16383b';g.lineWidth=7;g.stroke(arrow);g.fillStyle='#fff';g.fill(arrow);g.restore();
+  ink('↑ N',w-58,51);ink(Math.round(100/k)+' m',85,h-48,24);
+  g.fillStyle='#ffedbb';g.fillRect(35,h-35,100,4);
+  for(const [id,n] of [['layers',c.layer],['filters',c.group]])[...el(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+  el('filters').hidden=!!c.layer;
+  chartInfo();
+}

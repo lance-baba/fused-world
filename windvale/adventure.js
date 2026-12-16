@@ -680,7 +680,7 @@ function hud(){
   el('stamina').style.background=exhausted?'#ffad56':'#aeffbb';
   el('notice').hidden=notice<=0;
   if(s.z< -120&&abs(s.x+16)<35&&!trip&&!walkingTo&&!fieldTarget)pointTo(!purse.snowFire?snowPost:snowCamp,!purse.snowFire?'松雪驿':'雪线营地');
-  journeyHud();fieldHud();
+  journeyHud();fieldHud();surveyLand();
   el('goal').hidden=!(trip||s.depth||cave||lane||hunt||inn||course||onPeak||s.draft||s.glide&&s.windBank>0||guide>=0);
   actionLabel('run','疾跑');actionLabel('jump','跳跃');
   if(!trailheadHud())lessonHud();
@@ -857,8 +857,9 @@ async function start(){
   controls(args);initTrailhead(args);traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;
   const page=Number(args.get('play'))-27;
+  if(args.has('atlas'))el('quest').click();
   if(args.has('learn'))openClass();else if(chapters[page])showBook(page);
-  if(args.has('inspect'))window.wv={get tour(){return tour},sound,journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  if(args.has('inspect'))window.wv={chartState,get tour(){return tour},sound,journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){notice-=seconds;for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();clock.wake(last);clock.submitted(renderer.device?.queue);requestAnimationFrame(loop)}
@@ -879,68 +880,6 @@ function ringBell(i){
   });
 }
 let relief;
-function drawMap(){
-  const map=el('map'),ctx=map.getContext('2d'),w=map.width,h=map.height,unit=1.55;
-  const px=x=>w/2+unit*x,pz=z=>h/2+unit*z;
-  if(!relief){
-    const landAt=(x,z)=>z< -113&&abs(x+16)<38?max(bed(x,z),alpinePoint(x,-119-z)):bed(x,z);
-    relief=ctx.createImageData(w,h);
-    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-      const x=(i-w/2)/unit,z=(j-h/2)/unit,v=landAt(x,z),land=v>0;
-      const light=.94+.19*clamp(landAt(x+1,z+1)-v,-1,1)+.042*sin(i*70+j*117);
-      let c=z< -113&&v>34?color(0xc1d8ea):land?blend(0x63864e,0xd4c679,v/36):blend(0x478d86,0x123e4b,min(1,-v/15));
-      if(abs(v)<.5||land&&road(x,z)<1.15)c=color(0xffe29b);
-      else if(land&&v%4<.43)c=tint(c,.78);
-      else if(!land&&i%67!==0&&j%67!==0)c=tint(c,.94);
-      const k=4*(j*w+i);
-      for(let n=0;n<3;n++)relief.data[k+n]=c[n]*255*light;
-      relief.data[k+3]=255;
-    }
-  }
-  ctx.putImageData(relief,0,0);
-  ctx.save();ctx.lineJoin='round';ctx.textAlign='center';
-  function label(text,x,y,ink='#fff2c3',size=23){
-    ctx.font='600 '+size+'px serif';ctx.strokeStyle='#173b3c';ctx.lineWidth=5;ctx.fillStyle=ink;
-    ctx.strokeText(text,x,y);ctx.fillText(text,x,y);
-  }
-  for(const [x,z] of currents)label('≋',px(x),pz(z),'#ffeeac',22);
-  label('风车村',px(-57),pz(25),'#ffead0',19);label('启程坡',px(0),pz(82),'#fff4cc',19);
-  label('↑ N',w-48,49);label('千  帆  海',101,449,'#abd8d5',21);
-  ctx.beginPath();
-  for(const q of trail)ctx.lineTo(px(q.x),pz(q.z));
-  ctx.strokeStyle='#ffdf82';ctx.lineWidth=4;ctx.stroke();
-  for(const q of relics){
-    ctx.beginPath();ctx.arc(px(q.x),pz(q.z),5,0,TAU);
-    ctx.fillStyle=save.echo&q.bit?'#88ffde':'#fff0ac';ctx.fill();
-  }
-  for(const [i,h] of finds.entries())label(save.seek[i]===5?'✧':'✿',px(h.x),pz(h.z),'#ffeb9d',24);
-  for(const a of hollows)label('⌒',px(a.x),pz(a.z),'#7afcd8',27);
-  label('✦',px(-35),pz(38),'#ffb156',23);
-  label('雪山前哨',px(-16),pz(-157),'#d8f7ff',20);
-  label('风绳岭',px(76),pz(68),'#ffda95',18);
-  if(save.echo===7)label('✧ 云樱台',px(-46),pz(-118),'#ffc7ae',18);
-  label('水帘秘径',px(31),pz(-56),'#ffdd85',18);
-  for(const [i,p] of goals.entries()){
-    const x=px(p.x),y=pz(p.z);
-    ctx.beginPath();ctx.arc(x,y,11,0,TAU);ctx.lineWidth=5;ctx.strokeStyle='#17313c';ctx.stroke();
-    ctx.fillStyle=lit(i)?p.css:'#13333a';ctx.fill();ctx.strokeStyle=p.css;ctx.lineWidth=3;ctx.stroke();
-    if(aim===i){ctx.beginPath();ctx.arc(x,y,17,0,TAU);ctx.stroke()}
-    label(p.title,x,y-24,p.css);
-  }
-  if(save.letter<2){
-    const p=world.people[save.letter];
-    label('✉',px(p.x),pz(p.z)+7,'#ffd27b',27);
-  }
-  for(const [at,symbol] of [[kitchen,'♨'],[plot,'⌂'],[walkFlags[0],'⚑'],[scrollSite,'×'],[ferry,'⚓'],[windGate,'◇']])
-    label(symbol,px(at.x),pz(at.z)+5,'#ffdc95',18);
-  if(lightCount)label('灯门',px(festival.x),pz(festival.z)+7,'#ffb654',20);
-  if(trip?.relay)for(const a of trip.targets)label('◇',px(a.x),pz(a.z),'#ffd791',24);
-  label('驿',px(lodge.x)+22,pz(lodge.z)+13,'#ffca7d',19);
-  if(fieldTarget)label('◎',px(fieldTarget.x),pz(fieldTarget.z)+9,'#8bfbea',30);
-  ctx.translate(px(s.x),max(12,pz(s.z)));ctx.rotate(s.face);ctx.beginPath();
-  ctx.moveTo(0,-17);ctx.lineTo(11,12);ctx.lineTo(0,7);ctx.lineTo(-11,12);ctx.closePath();
-  ctx.lineWidth=4;ctx.strokeStyle='#214242';ctx.stroke();ctx.fillStyle='#fff';ctx.fill();ctx.restore();
-}
 function controls(args){
   const pad=el('pad'),run=el('run'),panel=el('panel');
   function stick(x=0,y=0){
@@ -1083,10 +1022,10 @@ function controls(args){
     if(marker)label('trailName',marker.title||'水帘秘径');
   }
   el('untrack').onclick=()=>{
-    walkingTo=fieldTarget=null;followLetter=false;stopTrail();
+    selectedPlace=walkingTo=fieldTarget=null;followLetter=false;stopTrail();
     updateTracking();drawMap();hud();sliceButtons[1].focus();
   };
-  el('map').onclick=e=>{markPath(e);updateTracking()};
+  installChart();el('map').addEventListener('click',updateTracking);
   backToWorld=close;
   el('repeatHint').onclick=()=>speakHint(el('sayHint').textContent);
   el('skipHint').onclick=()=>{dismissTrailhead();if(trip?.practice)stopTrip();endCoach();hud()};
@@ -1281,7 +1220,7 @@ function controls(args){
   el('reset').onclick=e=>{
     if(e.currentTarget.textContent==='重新启程'){e.currentTarget.textContent='确认清除进度';return}
     if(purse.sunClock){dusk=false;label('dusk','切换黄昏')}
-    dismissTrailhead();endCoach();resetJourney();save.roots=0;save.spark=false;world.delve.reset();
+    chartState.known.clear();chartState.marks=[];selectedPlace=null;saveChart();dismissTrailhead();endCoach();resetJourney();save.roots=0;save.spark=false;world.delve.reset();
     save.gifts=0;world.fair.reset();world.climate.cancelShower();
     Object.assign(save,readPages({}));
     save.tastes=0;for(const inn of world.inns)inn.started=null;
