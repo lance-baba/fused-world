@@ -2,9 +2,10 @@
 
 [进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=0193) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-0193.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.93.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.93.zip)
 
-## 初来群岛
+## 游玩入口
 
-跟小杏学会走路、环视、采果、查看背包、钓鱼、下厨和滑翔。轻点提示旁的叉可以自由探索。
+新存档从启程坡跟着提示做。老存档点旅册 → 玩法指南 → 重走初来群岛。沿途提示可在同一页关闭，练习不会消耗鱼饵。学过的内容可以重新练。
+旅册 → 旅记 → 今天去哪儿，可以打开推荐的课程和地图。地图用双指缩放，单指拖动，点空地可留标记。选地点后点规划路线，可选风迹或自动赶路。推摇杆立即接管。没有安全步道时请手动探索，水下、滑翔和跨层移动不会自动执行。
 
 ## 初来群岛
 

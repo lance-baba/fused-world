@@ -568,15 +568,23 @@ function windHud(){
   canvas.hidden=false;
   if(canvas.width!==innerWidth||canvas.height!==innerHeight){canvas.width=innerWidth;canvas.height=innerHeight}
   g.clearRect(0,0,canvas.width,canvas.height);
+  camera.updateMatrixWorld();
   const v=new THREE.Vector3();
-  g.shadowColor='#704014';g.shadowBlur=3;
+  g.shadowColor='#57441a';g.shadowBlur=3;
+  let last=null;
   for(let i=r.at;i<min(r.path.length,r.at+15);i++){
     const p=r.path[i];if(distanceTo(p)<1.7)continue;
     const q=r.path[i+1]||r.path[i-1]||p;
     const drift=.63+.16*sin(s.time*3-i);
     v.set(p.x+(q.z-p.z)*drift,p.y+.49+.17*sin(s.time*3-i),p.z-(q.x-p.x)*drift).project(camera);
     if(abs(v.z)>1||abs(v.x)>.96||abs(v.y)>.92)continue;
-    g.beginPath();g.ellipse((1+v.x)*innerWidth*.5,(1-v.y)*innerHeight*.5,6,2.3,-.5,0,TAU);
+    const x=(1+v.x)*innerWidth*.5,y=(1-v.y)*innerHeight*.5;
+    if(last&&hypot(x-last.x,y-last.y)<90){
+      g.strokeStyle='#ffeb9d9c';g.lineWidth=1.5;
+      g.beginPath();g.moveTo(last.x,last.y);g.quadraticCurveTo((x+last.x)/2+4,(y+last.y)/2,x,y);g.stroke();
+    }
+    last={x,y};
+    g.beginPath();g.ellipse(x,y,6,2.3,-.5,0,TAU);
     g.fillStyle='rgba(255,239,142,'+(.65+.35*sin(i-s.time*3))+')';g.fill();
   }
 }
@@ -620,9 +628,11 @@ function todayPage(){
   label('balance',periods[watchIndex()]+'　·　'+(uniforms.weather.value.x>.4?'雨中':dusk?'黄昏':'微风')+'　·　随时可以改主意');
   const list=el('entries');
   for(const a of dayIdeas()){
-    const card=document.createElement('article'),target=a.point;
+    const card=document.createElement('div'),target=a.point;
     card.className='idea';
     card.innerHTML='<small>'+['生活','相遇','远行'][a.group]+'　 /　'+Math.ceil(a.distance)+' 米</small><strong>'+a.title+'</strong><p>'+a.why+'</p>';
+    const emblem=['M5 26L24 9L43 26M11 22V41H37V22M20 41V29H28V41M31 15V8H36V19','M6 9L17 16L24 14L31 16L42 9L39 29L24 42L9 29ZM15 24L19 26M29 26L33 24M22 33H26L24 35Z','M3 39L17 14L23 25L32 8L46 39ZM10 27L16 30L20 25M25 21L32 25L37 19'][a.group];
+    card.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 48 48"><path d="'+emblem+'"/></svg>');
     list.append(card);
     packButton(card,'看地图',()=>{
       el('chart').click();

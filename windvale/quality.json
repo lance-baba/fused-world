@@ -628,12 +628,12 @@
     },
     "reviewed": {
       "voyage.js": "4e6ca34d03cf038d4fe194c9cf99e88d8c14fa0f382c5259dc650046d4522c36",
-      "wayfinder.js": "62a37f07a1ea2d339c5655644749e8942730ceb320527fae16eefe0085f1bab2",
+      "wayfinder.js": "98f5e5393809ce08d4a92dbd06774a11c8edd5a080c1d9d42aab3975b6d8a5d4",
       "adventure.js": "7a85aead3d63e7920bd451a284448c9e22b25ba5fe96bb268eda46a0e11358f8",
-      "shell.html": "76906c07e4be7c857ecbd9dcd6ae27b96c7dde86fe8022a1d64cedb20e832294",
+      "shell.html": "6052f2f8bfefa2c391e38e7d11ce3a05267179ce0825fbe981a27709b1a3e697",
       "build.py": "9a0691aaac5becdb4caf471f65b4b0fcec2444edbf1c4ecd612d82dd6a087387",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "guide-checks.py": "26a17b45580de65810eacce55f515c9fdf9dd661565c41668cc65033ea470173",
+      "guide-checks.py": "b1ec273de7096d31eb5ee0edd024e324a2eea363af37950ae498e72611e3396d",
       "school-checks.py": "02fd568a6d84cb72d8d7c605c4cdea554d80a1815bfdb0be07114467cb42ef87"
     },
     "economyCheck": "guide-checks.py",

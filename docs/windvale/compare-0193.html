@@ -64,7 +64,7 @@ section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(335px,100%
 <div id="trial" hidden><div><span id="progress"></span><button type="button" id="stop">停止</button></div></div>
 <script>
 (()=>{
-  const versions=[["0.1.92", "7216ad27c23d8e756e3f5023495459b02df307775b0bd21778d246a7d0140bff"], ["0.1.93", "8715ec25db65e9bbfcd36eb1fdacd15eb7694e6a1f71e6d736fcd0d5aaf3dcd1"]];
+  const versions=[["0.1.92", "7216ad27c23d8e756e3f5023495459b02df307775b0bd21778d246a7d0140bff"], ["0.1.93", "4986038e197b7a7e117374eddd77c93a337d6ebd1d9750ef0c350c4043ff2d0f"]];
   const find=id=>document.getElementById(id),button=find('compare'),trial=find('trial'),progress=find('progress'),results=find('results');
   const wait=()=>new Promise(resolve=>requestAnimationFrame(resolve));
   const median=values=>{

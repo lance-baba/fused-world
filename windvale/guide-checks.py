@@ -169,6 +169,7 @@ def check(gl):
         tap('#landInfo button:has-text("规划路线")')
         tap('#landInfo button:has-text("自动赶路")')
         js('wv.advance(.8);wv.frame(.04)')
+        assert js('''()=>{const c=document.querySelector('#windLine');return !c.hidden&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(a=>a>0)}''')
         shot('fourth')
         js('wv.advance(12)')
         assert js('!wv.escort&&wv.s.z<34&&!wv.s.swimming')
