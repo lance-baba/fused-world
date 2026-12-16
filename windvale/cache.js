@@ -13,12 +13,16 @@ function chartFor(n){
 }
 function chestMesh(){
   const g=batch();
-  g.box(0,.39,0,1.36,.75,.87,0x8b4426);
-  for(const x of [-.52,.52])g.box(x,.42,0,.12,.81,.91,0xffb643);
+  g.box(0,.27,0,1.36,.51,.87,0x8b4426);
+  for(const x of [-.52,.52])g.box(x,.27,0,.12,.53,.91,0xffb643);
   g.box(0,.53,0,1.4,.08,.94,0xebae48);
   g.box(0,.49,.49,.24,.26,.06,0xffda64);
   g.orb(0,.53,.54,.083,.081,.06,0x48e8c1);
-  return g.mesh(scene);
+  const box=g.mesh(scene),lid=batch();
+  lid.box(0,.12,.435,1.36,.24,.87,0x8b4426);
+  for(const x of [-.52,.52])lid.box(x,.13,.435,.12,.26,.91,0xffb643);
+  lid.mesh(box).position.set(0,.55,-.435);
+  return box;
 }
 let puzzle;
 const hunting=chapter('遗失的藏宝图','谜语 · 藏品',()=>{
@@ -47,6 +51,7 @@ function seekGem(map,local=false){
     return g.mesh(scene);
   }),box:chestMesh(),lights:riddles.map(()=>marker())};
   const {pillars,box,lights}=puzzle;
+  endGesture();box.children[0].rotation.x=0;
   const points=[{x:x-3.4,z:z-1},{x,z:z-4.4},{x:x+3.4,z:z-1},{x:x+dx,z:z-9}];
   for(const [j,m] of [...pillars,box].entries()){
     const q=points[j];m.position.set(q.x,bed(q.x,q.z),q.z);m.visible=j<3;
@@ -65,7 +70,7 @@ function seekGem(map,local=false){
       if(count===3){
         if(j!==3)return;
         if(!exchange({coins:18,['gem'+prize]:1},{maps:purse.maps+1,pattern:purse.pattern|1<<prize}))return message('请先腾出空位');
-        stopTrip();showBook(hunting,'获得'+jewels[prize]+'和 18 风币');ringBell(3);return;
+        stopTrip();gesture('gem',points[3],box,riddles[prize][2]);showBook(hunting,'获得'+jewels[prize]+'和 18 风币');ringBell(3);return;
       }
       if(j<0||j===3)return;
       if(j!==order[count]){
@@ -262,7 +267,7 @@ function starHunt(local=false){
       const bonus=pure&&!(purse.clean&1<<kind);
       if(!exchange({['gem'+kind]:1,coins:bonus?32:12},{folios:n+1,clean:purse.clean|(pure?1<<kind:0),
         dial:0,turns:0,tries:0,rewound:0,clue:0,undoDial:0,pattern:purse.pattern|1<<kind}))return message('腾出一格再挖');
-      stopTrip();ringBell(3);showBook(hunting,(pure?'巧解 · ':'')+jewels[kind]+'　+'+(bonus?32:12)+' 币');
+      stopTrip();gesture('gem',null,null,riddles[kind][2]);ringBell(3);showBook(hunting,(pure?'巧解 · ':'')+jewels[kind]+'　+'+(bonus?32:12)+' 币');
     },
     stop(){foldRibbon();grid.visible=false;for(const m of towers.flat())m.visible=false}
   };

@@ -60,7 +60,7 @@ function siteTrip(local=false){
       }
       if(!exchange(purse.spire?{sand:-1,coins:-6}:{wood:-2},{spire:purse.spire+1}))
         return message(purse.spire?'需 1 晶砂和 6 风币':'需要 2 份香杉木');
-      sound.cue('stone');message(purse.spire===2?'跨湖风路已开':'梁柱已修复');
+      gesture('build',windGate);message(purse.spire===2?'跨湖风路已开':'梁柱已修复');
     }
   };
 }
@@ -83,7 +83,7 @@ function worksOptions(near,list){
       if(base){travel(()=>windLock(i));return}
       const delta=Object.fromEntries(Object.entries(a.cost).map(([k,n])=>[k,-n]));
       if(!exchange(delta,{beams:purse.beams|bit}))return message('需要 '+costText(a.cost));
-      message('支架已修好 · 校准双轮');
+      gesture('build',a);message('支架已修好 · 校准双轮');
     }]);
     if(i===1&&built)list.unshift(['溪口改建',()=>quayPage()]);
   }

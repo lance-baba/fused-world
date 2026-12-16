@@ -7,7 +7,11 @@ function packLoad(delta={}){
 }
 function packLimit(){return 48+16*purse.pack}
 function trade(delta,text,extra={}){
-  again(exchange(delta,extra)?text:'请检查余额、材料和背包余量');
+  if(!exchange(delta,extra))return again('请检查余额、材料和背包余量');
+  if(!delta.coins&&dishes.some(k=>delta[k]>0))gesture('pan');
+  if(extra.bond)gesture('pet',pal);
+  if(extra.seat===1&&delta.wood)gesture('build');
+  again(text);
 }
 function stock(){
   return Object.entries(items).filter(([k])=>purse[k]).map(([k,v])=>v.name+' ×'+purse[k]).join('　')||'暂无物品';
@@ -97,7 +101,7 @@ function deliverLot(){
   if(s.air||s.swimming||distanceTo(kitchen)>2.5)return;
   const {info,cost}=lot();
   if(!exchange(cost,{shipments:purse.shipments+1}))return message(info);
-  ringBell(1);message('已交货 · +'+cost.coins+' 币');
+  gesture('give',kitchen);ringBell(1);message('已交货 · +'+cost.coins+' 币');
 }
 function workbench(){
   if(purse.drafts){

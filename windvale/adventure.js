@@ -50,6 +50,7 @@ function resize(){
   if(photo){if(!photo.manual)preset(photo.lens);else reframe()}
 }
 function place(p){
+  endGesture();
   stopTrip();clearSoar();bootMark.time=-1;world?.traces.clear();s.gait=s.braking=0;fieldTarget=null;fieldPrimary=fieldSecondary=false;
   renderer?.clearWake?.();renderer?.resetHistory?.();
   walkingTo=null;

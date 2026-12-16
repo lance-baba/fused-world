@@ -115,7 +115,7 @@ def plan():
         changed={k for k in files if a[k]!=b[k]}
         # Only the packaging, presentation and runner changed in the migration.
         tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
-        tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','ecology-checks.py','reports.py'})
+        tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','ecology-checks.py','hands-checks.py','reports.py'})
         unknown=dirty-set(history)-{'windvale/'+k for k in files|tools}
         if unknown:raise ValueError('shared or unknown '+str(sorted(unknown)))
         for path in ('windvale/r170.min','src/sound.js','windvale/bank.json'):
@@ -151,6 +151,12 @@ def plan():
             extras=dirty-{'windvale/'+k for k in changed|{'verify.py','pages.py','quality.json','README.md','STANDARD.md',economyCheck}}
             if not extras and changed and changed<={'wildlife.js','birds.js'} and all(hashlib.sha256(b[k].encode()).hexdigest()==reviewed.get(k) for k in changed):
                 scope='ecology'
+        if economyCheck=='hands-checks.py':
+            scope='full'
+            allowed={'village-life.js','traveller.js','adventure.js','hearth.js','parcel.js','pack.js','homestead.js','restoration.js','cache.js','companion.js','wildlife.js'}
+            extras=dirty-{'windvale/'+k for k in changed|{'verify.py','pages.py','quality.json','README.md','STANDARD.md',economyCheck}}
+            if not extras and changed==allowed and all(sha(here/k)==reviewed.get(k) for k in changed):
+                scope='hands'
         if oldPacks or not (views or coast or economy) or '--full' in sys.argv:scope='full'
         return scope,sorted(changed),oldPacks
     except (OSError,KeyError,IndexError,ValueError,subprocess.CalledProcessError,lzma.LZMAError,zipfile.BadZipFile) as e:

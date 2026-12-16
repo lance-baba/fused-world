@@ -52,6 +52,13 @@ function residents(scene){
       person.work+=((person.task==='work'?1:0)-person.work)*(1-exp(-dt*7));
       person.glance=person.task==='inspect'?.46*sin(t*1.48):0;
       person.wave=sstepGL(0,.32,greeting)*sstepGL(1.87,1.42,greeting);
+      const gift=player.gesture;
+      if(close&&gift?.kind==='give'&&gift.focus===person){
+        const age=t-gift.start;
+        person.carry=sstepGL(.24,.57,age)*(1-sstepGL(.84,1.13,age));
+        person.trayW=.17;person.trayY=1.02;person.trayZ=.48;
+        person.wave=0;
+      }else person.carry=0;
       person.time=t;
       if(person.chime){
         person.chime.visible=save.letter===2&&d<35;

@@ -21,6 +21,7 @@ const friendship=chapter('森林伙伴','小杏 · 栗团 · 蓝哨',()=>{
       }
       note((purse.along?'正在同行':'正在小院等你')+'。每同行 '+(purse.bond===5?24:40)/(joined(1)?2:1)+' 米自动收好一份松露。水下与高空会暂时分开。');
       partyControl(0);
+      if(!trip&&pal?.mesh.visible&&distanceTo(pal)<2.6)entry('轻抚小杏',()=>{backToWorld();gesture('pet',pal)});
       if(purse.bond<5)entry('分享红果 · 亲密度 +1',()=>{
         if(!pal?.mesh.visible||distanceTo(pal)>4)return again('先靠近小杏');
         trade({berry:-1},'小杏蹭了蹭你的手',{bond:purse.bond+1});
@@ -64,7 +65,7 @@ function meetPal(local=false){
     act(){
       if(!calm())return;
       if(!exchange(purse.bond?{berry:-1}:{},{bond:purse.bond+1,along:+(purse.bond===2&&!purse.escorts)}))return message('需要一颗红果');
-      ringBell(1);
+      gesture('pet',pal);ringBell(1);
       if(purse.bond>=3){stopTrip();message(purse.along?'小杏加入了旅途 · 轻点它互动':'小杏在小院等你')}
       else message(purse.bond===1?'小杏放松下来了':'它还想吃一颗');
     }

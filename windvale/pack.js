@@ -142,6 +142,7 @@ function inventory(){
     const row=line('satOps');
     const op=(t,delta,msg,extra,after)=>packButton(row,t,()=>{
       if(!exchange(delta,extra))return label('bookNote','材料不足或背包已满');
+      if(dishes.some(k=>delta[k]>0))gesture('pan');
       after?.();refresh(msg);
     });
     const crate='box_'+k;

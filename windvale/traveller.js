@@ -33,6 +33,113 @@ function posePalette(mesh,parts,ribbons=[]){
     }
   };
 }
+// One interruptible gesture. The game clock stops under a menu or photo.
+// All rewards are already committed by the caller. No callbacks on finish.
+const handTools=new Map();
+function endGesture(){
+  const a=s.gesture;
+  if(!a)return;
+  if(a.tool)a.tool.visible=false;
+  if(a.trestle)a.trestle.visible=false;
+  if(a.motes)a.motes.visible=false;
+  if(a.box)a.box.visible=false;
+  s.gesture=null;
+}
+function gesture(kind,focus,box,ink=0xffda65){
+  endGesture();
+  s.gesture={kind,focus,box,ink,start:s.time,x:s.x,z:s.z,hits:0};
+}
+function handProp(id,paint){
+  let m=handTools.get(id);
+  if(!m){
+    const g=batch();paint(g);
+    m=g.mesh(traveller.mesh);handTools.set(id,m);
+  }
+  m.visible=true;return m;
+}
+function handMotion(s,dt){
+  const a=s.gesture,{kind:k,focus,box,ink}=a;
+  const pet=k==='pet',pan=k==='pan',build=k==='build',gem=k==='gem';
+  const t=(s.time-a.start)/(pet?1.58:build?1.26:1.14);
+  if(t>=1||t<0||hypot(s.x-a.x,s.z-a.z)>.32||s.air||s.climb||s.braced||s.swimming||s.tumble||s.vault||s.fishing||s.carry||s.pickUntil>s.time){
+    endGesture();return;
+  }
+  if(focus)s.face=steer(s.face,bearing(s,focus),dt*9);
+  const w=sstepGL(0,.23,t)*(1-sstepGL(.76,1,t));
+  const strike=sin(PI*clamp((t-.18)/.69,0,1)*2)**4;
+  const lift=sstepGL(.29,.64,t),toss=max(0,sin(PI*(t-.27)/.48));
+  const height=pet?.93+.055*cos(t*TAU*3):gem?.63+.66*lift:pan?1.06+.09*toss:build?1.52-.51*strike:1.11;
+  const z=build?.22+.265*strike:pet?.56:gem?.55-.19*lift:pan?.38+.065*sin(TAU*t):.31+.22*sin(PI*t);
+  if(box){
+    box.visible=true;box.children[0].rotation.x=-1.84*sstepGL(.12,.42,t);
+  }
+  if(!pet){
+    const m=a.tool=handProp(gem?ink:k,g=>{
+      if(build){
+        g.rod([0,-.095,0],[0,.34,0],.026,0x834328);
+        g.box(0,.29,0,.145,.15,.31,0xb26532);
+        for(const h of [-.112,.112])g.box(0,.29,h,.15,.16,.036,0xffbf52);
+      }else if(pan){
+        g.rod([0,0,.09],[0,0,-.26],.032,0x844220);
+        g.lathe(0,0,-.36,[[-.06,0],[-.053,.155],[.03,.224],[.04,.214],[0,.154],[0,0]],16,0x354755);
+        g.lathe(0,0,-.36,[[.025,.225],[.043,.225]],16,0xffb954);
+      }else if(gem){
+        g.lathe(0,0,0,[[-.17,0],[.028,.155],[.126,.078],[.126,0]],6,ink);
+      }else{
+        g.box(0,0,0,.365,.21,.29,0xb96a37);
+        g.box(0,.059,0,.38,.056,.31,0xffcc75);
+        g.box(0,0,0,.045,.224,.314,0xe55032);
+        for(const d of [-1,1])g.rod([0,.12,0],[d*.085,.16,0],.027,0xf24c2c);
+      }
+    });
+    m.position.set(build?.25:pan?.17:0,height,-z);
+    m.rotation.x=build?.46-1.95*strike:pan?.36*sin(TAU*t):0;
+    m.rotation.y=gem?t*5:0;
+    m.scale.setScalar(w*(gem?lift:k==='give'?1-sstepGL(.65,.82,t):1));
+  }
+  if(build){
+    const bench=a.trestle=handProp('trestle',g=>{
+      g.box(0,.763,0,1.04,.19,.26,0xb36b37);
+      for(const d of [-.35,.35]){
+        g.box(d,.761,0,.048,.194,.264,0x714028);
+        for(const side of [-1,1])g.rod([d,.71,0],[d,-.25,side*.26],.053,0x714028);
+      }
+      g.box(.15,.868,0,.05,.02,.05,0xffdc7e);
+    });
+    bench.position.set(.1,0,-.775);bench.scale.setScalar(w);
+  }
+  const hit=build?.3525:pan?.27:pet?.32:.45;
+  const age=t-hit-(build&&t>=hit+.345?.345:0);
+  const hits=t<hit?0:build&&t>=hit+.345?2:1;
+  if(a.hits<hits){
+    a.hits=hits;
+    sound.cue(pan?'water':pet?'grass':'wood');
+    const ctx=sound.context;
+    if((build||pan)&&sound.enabled.effects&&ctx?.state==='running'){
+      // A short pair of wooden resonances or the higher overtones of the pan.
+      const at=ctx.currentTime,span=pan?.16:.094;
+      for(const hz of pan?[1280,2190]:hits===1?[202,468]:[239,518]){
+        const tone=ctx.createOscillator(),gain=ctx.createGain();
+        tone.frequency.value=hz;
+        gain.gain.setValueAtTime(0,at);
+        gain.gain.linearRampToValueAtTime((pan?.024:.076)*el('volume').value/100+.00001,at+.004);
+        gain.gain.exponentialRampToValueAtTime(.00001,at+span);
+        tone.connect(gain);gain.connect(ctx.destination);tone.start(at);tone.stop(at+span);
+      }
+    }
+  }
+  const m=a.motes=handProp('dust'+k,g=>{
+    for(let i=0;i<12;i++){
+      const h=i*2.4,r=.07+.012*i,b=pan?.038:.022;
+      g.orb(r*cos(h),.04*(i%5),r*sin(h),b,b*1.5,b,i%2?0xffdb69:pan?0xe84927:pet?0xff9282:0xfff6c1,5,4);
+    }
+  });
+  const f=clamp(age/(pan?.48:.31),0,1);
+  m.position.set(build?.25:pan?.17:0,(pan?height+.36*sin(a.tool.rotation.x)+.04:build?.94:pet?1.02:1.23)+sin(PI*f)*(pan?.42:.21),pan?-z-.36*cos(a.tool.rotation.x):build?-.775:pet?-.69:-.47);
+  m.rotation.y=t*4;m.scale.setScalar(pan?w*(.54+.46*sin(PI*f)):sin(PI*f));
+  return {w,pet,build,pan,height,z,strike,dip:gem?w*(1-lift):0};
+}
+
 // Articulated rig adapted from fused-world v5.4.2. Metres, facing local -Z.
 function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=false){
   const inkRGB=color;
@@ -790,8 +897,9 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
     for(const eye of eyes)eye.scale.y=.11+.89*sstepGL(.015,.089,blink);
     releaseArms=(s.glide||climb)?.29:max(0,releaseArms-dt);
     const grounded=!swim&&!air&&!climb;
-    const pick=grounded&&!s.fishing&&!role&&s.pickUntil>t?
-      sin(PI*clamp((s.pickUntil-t)/.64,0,1))**2*(1-.67*m):0;
+    const motion=!role&&s.gesture&&handMotion(s,dt);
+    const pick=motion?.dip||(grounded&&!s.fishing&&!role&&s.pickUntil>t?
+      sin(PI*clamp((s.pickUntil-t)/.64,0,1))**2*(1-.67*m):0);
     const cast=s.fishing?s.rodLift:0;
     const recoil=air&&!swim&&!a?1-min(1,abs(s.vy)/6.8):0;
     const walk=(!role||neighbour)&&grounded;
@@ -936,6 +1044,19 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
         }else{
           rot(arm,shoulder,0,spread*side);rot(elbow,curl,0,hand*side);
         }
+      }
+    }
+    if(motion){
+      const {w,pet,build,pan,height,z,strike}=motion;
+      body.rotation.x-=follow*w*(pet?.45:build?.26*strike:pan?.13:.21);
+      head.rotation.x-=follow*w*.26;
+      for(const {side,arm,elbow} of limbs){
+        if(side<0&&(pet||build||pan))continue;
+        preArm.copy(arm.quaternion);preElbow.copy(elbow.quaternion);
+        target.set(pet?.055:build?.25:pan?.17:.184*side,height,-z);
+        body.worldToLocal(target).sub(arm.position);
+        pole.set(side,-1,.67);solveArm(arm,elbow);
+        arm.quaternion.slerp(preArm,1-w);elbow.quaternion.slerp(preElbow,1-w);
       }
     }
     if(s.vault)crossPose(s);

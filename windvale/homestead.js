@@ -16,7 +16,7 @@ const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
     entry('搭建木屋 · 2 木 + 1 砂',()=>{
       if(!exchange({wood:-2,sand:-1},{cabin:1}))return again('需要两份香杉木与一份晶砂');
       if(cabinWall(s.x,s.z))arrive(plot.x,plot.z+3.42);
-      again('木屋落成');
+      gesture('build');again('木屋落成');
     });
     if(purse.wood<2||!purse.sand){
       entry('去林间采集',()=>travel(gather));

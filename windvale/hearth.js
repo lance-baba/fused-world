@@ -48,7 +48,7 @@ function delivery(local=false){
       if(!near())return;
       const pay=value+(uniforms.weather.value.x>.45?6:0);
       if(!exchange({[meal]:-1,coins:pay},{orders:purse.orders+1,[key]:min(10,purse[key]+1)}))return message('还缺'+items[meal].name);
-      stopTrip();ringBell(2);showBook(hearthBook,guest.title+'收下了料理 · +'+pay+' 风币');
+      stopTrip();gesture('give',guest);ringBell(2);showBook(hearthBook,guest.title+'收下了料理 · +'+pay+' 风币');
     }
   };
 }
@@ -62,7 +62,7 @@ function marketStove(){
   const pay=items[main].value+items[side].value+12+8*purse.counter+(dusk?7:0);
   entry('上桌 · '+items[main].name+' + '+items[side].name+'　+'+pay+' 币',()=>{
     if(!exchange({[main]:-1,[side]:-1,coins:pay},{suppers:purse.suppers+1}))return again('还缺菜品 · 在背包选中食材加工');
-    ringBell(1);again('客人吃得很满意 · +'+pay+' 风币');
+    gesture('give',kitchen);ringBell(1);again('客人吃得很满意 · +'+pay+' 风币');
   });
   cookNotes();
   note('招待 '+purse.tables+' 桌 · '+purse.stars+' 星 · 最佳 '+purse.runBest+' 连');
@@ -235,7 +235,7 @@ function rushHour(hard=false,small,booking){
     const msg=skip?'等太久了':!right?'换菜救场':!perfect?q.cursor<q.center?'火候不足':'火候过了':paired?'甜咸配餐':'完美 '+streak+' 连';
     receipts.push(items[q.k].name+'　'+(star?'★ ':'')+msg+'　+'+(value-prize));
     if(prize)receipts.push('晚席加赏　+'+prize+(booking.marked?'':' · 新菜单印'));
-    if(!skip)s.ring=1;
+    if(!skip)gesture('pan',kitchen);
     message(msg+' +'+value);
     if(done===total)return close(booking?(prize?'晚席目标达成':'已收席 · 挑战待完成'):sweep?'五桌满席！':msg);
     if(!stock().length)return close('已售罄');
@@ -358,7 +358,7 @@ function provisions(i){
         const extra={bento:i+1+(best?4:0),sear:purse.fireMarks===15?2:0};
         if(best)extra['q_'+k]=prime(k)-1;
         if(!exchange({[k]:-1,...side&&{[side]:-1}},extra))return;
-        ringBell(2);provisions();
+        gesture('pan');ringBell(2);provisions();
       },best?'on':'');
       b.disabled=!!side&&!purse[side];
     }
@@ -385,7 +385,7 @@ function warmBox(box){
     if(won)exchange({},{sear:2,fireMarks:purse.fireMarks|1<<i});
     stopTrip();showBook(hearthBook);provisions();
     label('bookNote',won?'火候刚好 · 出航再加 2 秒':'已收火 · 船饭照常保留');
-    if(won)ringBell(2);
+    if(won){gesture('pan',kitchen);ringBell(2)}
   }
   return {id:hearthBook,timed:true,
     hud(){

@@ -1,13 +1,13 @@
 {
-  "version": "0.1.68",
+  "version": "0.1.69",
   "standard": 1,
   "reference": {
-    "version": "0.1.67",
-    "sha256": "c894858a6681b61be2a64d13fc1855a4f77001bebb076ac4c18786e4d5f702a9",
+    "version": "0.1.68",
+    "sha256": "b0cff862481f6c1619f739b77692a6d3d49655f3990a3d30455af3a25140364d",
     "mae": 2,
     "rms": 8,
-    "source": "c4d4abc2438353d97064daead5b8e81ce2c76f090c58e660eda8318bbeb5e1e2",
-    "commit": "80b5212591332531b44bf7902ba061c2c360432e"
+    "source": "c2b1a9e1267d229798050a895c0ddca1f852ccd654300ad001ea38fd9db6cb0f",
+    "commit": "10cf9e2da6e1a4c80d7f63e091e821c846b72cdc"
   },
   "budget": {
     "vaultCalls": 18,
@@ -353,44 +353,63 @@
     ]
   ],
   "release": {
-    "title": "林间作息",
-    "entry": "wild=1",
+    "title": "掌心烟火",
+    "entry": "hands=1",
     "cards": [
       {
-        "id": "deer",
+        "id": "hands",
         "files": [
-          "wildlife.js"
+          "traveller.js",
+          "adventure.js"
         ],
-        "source": "启程坡和林泉",
-        "site": "启程坡和林泉",
-        "contact": "保持同伴间距、幼鹿跟随",
-        "response": "放松觅食、轮流警戒、卧息",
-        "cost": "复用骨架与远距降频",
-        "proof": "ecology-checks.py · 双后端与实景"
+        "source": "旅人骨架",
+        "site": "旅人骨架",
+        "contact": "手套到工具握把",
+        "response": "双臂求解、粒子和触点音效，传送收起",
+        "cost": "道具按需复用，闲时隐藏",
+        "proof": "hands-checks.py 双后端"
       },
       {
-        "id": "warren",
+        "id": "kitchen",
         "files": [
-          "wildlife.js"
+          "hearth.js",
+          "parcel.js",
+          "pack.js",
+          "village-life.js"
         ],
-        "source": "三处兔窝",
-        "site": "三处兔窝",
-        "contact": "落点避障、同伴保距",
-        "response": "追逐换位、跺脚示警、归窝",
-        "cost": "沿用兔群合批",
-        "proof": "ecology-checks.py · 双后端与实景"
+        "source": "食摊与野炊",
+        "site": "食摊与野炊",
+        "contact": "成功加工、上桌和交付",
+        "response": "翻锅、双手送出包裹",
+        "cost": "道具按需复用，闲时隐藏",
+        "proof": "hands-checks.py 双后端"
       },
       {
-        "id": "brood",
+        "id": "work",
         "files": [
-          "birds.js"
+          "homestead.js",
+          "restoration.js",
+          "cache.js"
         ],
-        "source": "青岚湖南岸",
-        "site": "青岚湖南岸",
-        "contact": "避岸与雏鸭间距",
-        "response": "停游觅食、黄昏收队、轮哨",
-        "cost": "原有鸭群和尾波",
-        "proof": "ecology-checks.py · 双后端与实景"
+        "source": "家园、风门、石阵",
+        "site": "家园、风门、石阵",
+        "contact": "消耗成功才触发",
+        "response": "两次落槌、箱盖转动和取宝",
+        "cost": "道具按需复用，闲时隐藏",
+        "proof": "hands-checks.py 双后端"
+      },
+      {
+        "id": "stroke",
+        "files": [
+          "companion.js",
+          "wildlife.js"
+        ],
+        "source": "小杏",
+        "site": "小杏",
+        "contact": "靠近轻抚",
+        "response": "低头伸手，幼鹿回应",
+        "cost": "道具按需复用，闲时隐藏",
+        "proof": "hands-checks.py 双后端"
       }
     ],
     "views": [
@@ -630,17 +649,26 @@
       ]
     ],
     "economy": {
-      "sent": "抬头听风",
-      "graze": "林边进食",
-      "sleep": "幼鹿卧息",
-      "tag": "棉尾追逐",
-      "dip": "湖面觅食",
-      "roost": "归队歇息"
+      "pan": "野炊翻锅",
+      "beam": "架梁落槌",
+      "lid": "石阵开匣",
+      "gem": "捧起宝石",
+      "pet": "轻抚小杏",
+      "give": "交付料理"
     },
     "reviewed": {
-      "wildlife.js": "f7fc885a4de3913eb34a25e9d4c042787abe620d26457baeda2fff7033f28765",
-      "birds.js": "7b946ba749b9770b3e2a30422885234abe623ee0595be4a4b9a0d24a44ec05fa"
+      "traveller.js": "7c225ca31473e8e23a4f8cdd71acac85bdceb3a8b874abca56b0bdc26aafffa8",
+      "adventure.js": "49689af8b2fbf487cc7d4e6553589ae7998d60f82742ef56bb3e35767a3a3d41",
+      "hearth.js": "cd036d7efffafbb204ec6e4d0174a99744a300e198213d3c7af122918801ddf4",
+      "parcel.js": "927ab488f1406e2e7a51b16d8496b0964e2a08326a026ec510c0a0c59eab37a6",
+      "pack.js": "a2edc511d59f0a52416c54b46a43122be01a691a853ba4d936fb7fda5f622f41",
+      "village-life.js": "05f3ad10e1c5bcbbe90528fd529e8707ab876594e3a112bfeb47572c926c3e25",
+      "homestead.js": "ca762d8c24bab39f666c6d7064e2bea2e521eca724201316c465a27bc40b9213",
+      "restoration.js": "0e5d735f9aa298934a51ed0f26616f2a8c29a5bbe045ca90d6551e667a3a23d5",
+      "cache.js": "0c25bcc69c99e22ae8dc6fda64db2d143537a1e020bdd98a64570d61c74bf81f",
+      "companion.js": "38e908fbde0787368ff2fd5f42075c0d1466ae148da8cb99243fbf88148ee3b3",
+      "wildlife.js": "e2853fb7b40910521c0e7a237bb86c566aa4eeff8e0494306ad975f4f2527d62"
     },
-    "economyCheck": "ecology-checks.py"
+    "economyCheck": "hands-checks.py"
   }
 }

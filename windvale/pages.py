@@ -37,9 +37,9 @@ def publish(q, md, phone, stats):
     head=body
     if r.get('economy'):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
-        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　动物生态</small>
+        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　生活动作</small>
         <nav><a href="{start}">进入群岛</a><a href="windvale-{ver}.zip">游戏包</a><a href="source-{ver}.zip">源码包</a></nav>
-        <p>在启程坡安静站一会儿，看看鹿群和兔子。黄昏再到青岚湖看鸭群收队。</p>
+        <p>试试做面包、修风门、开宝匣，再去草坡摸摸小杏。合上手记便可看见动作。</p>
         <section class="roam">{pictures}</section>
         <p>实景取自桌面 Chromium 软件 WebGPU。实景含正常游玩与固定机位。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     else:

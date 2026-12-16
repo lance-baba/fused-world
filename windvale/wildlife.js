@@ -188,6 +188,8 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     }
     const escort=deer.partner&&dam===s&&follow&&!alarm;
     if(escort)target=min(10.6,(gap-1.1)*3.2+2.3*s.gait);
+    const rub=s.gesture?.kind==='pet'&&s.gesture.focus===deer&&!alarm;
+    if(rub){wish=away+PI;target=clamp((distance-1.07)*3,0,1.9)}
     deer.escape=escape;
     const turn=angle=>Math.atan2(sin(angle-face),cos(angle-face));
     if(target>0){
@@ -219,7 +221,7 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     if(deer.spring&&deer.mode==='graze'&&gap<.47&&!scan){
       face=steer(face,PI/2,dt*1.63);deer.mode='drink';
     }
-    const eat=resting||scan?0:deer.mode==='drink'?.97+.03*cos(t*5):deer.mode==='graze'?sstepGL(-.6,.16,sin(.88*t+offset)):0;
+    const eat=rub?.18:resting||scan?0:deer.mode==='drink'?.97+.03*cos(t*5):deer.mode==='graze'?sstepGL(-.6,.16,sin(.88*t+offset)):0;
     grazing+=(eat-grazing)*(1-exp(-elapsed*4.6));
     deer.grazing=grazing;
     neck.rotation.x=-.74*fold+.139*look-1.985*grazing-.12*moving+.044*sin(t*2.1+offset);
@@ -227,6 +229,7 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     head.rotation.y=deer.mode==='watch'?clamp(turn(away+PI),-.97,.97):.184*sin(t*1.7+offset);
     head.rotation.y+=.84*look*sin(t*1.24)+.63*fold;
     ears.forEach((e,i)=>{e.rotation.z=(i?1:-1)*(-.87+.36*look-.24*fold+.44*rain+.37*max(0,cos(t*4+i+offset))**14)});
+    if(rub)head.rotation.x+=.2*sin(12*(t-s.gesture.start));
     if(deer.signal===1)head.rotation.x-=.34+.32*cos(9*t);
     if(deer.signal===2)ears.forEach((e,i)=>e.rotation.z=(i?1:-1)*(-.13+.09*sin(13*t)));
     tail.rotation.x=.35*sin(t*3+offset)+.73*moving;
