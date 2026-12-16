@@ -7,7 +7,7 @@ from collections import Counter
 here=Path(__file__).resolve().parent
 base=here.parent
 out=base/'docs/windvale'
-engine=[here/'r170.min',base/'src/sound.js']
+engine=[here/'r170.min']
 q=json.loads((here/'quality.json').read_text())
 version=q['version']
 panels=q['release'].get('panels')
@@ -20,7 +20,7 @@ metrics=[] if panels or motion or coast or economy else ['performance.json','pas
 bank=here/'bank.json'
 moduleNames=[row[0] for row in q['modules']]
 guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module names')
-compressed=engine+[here/f for f in moduleNames+['bank.json','reference.py',
+compressed=engine+[here/f for f in moduleNames+['bank.json','studio.py',
     'phone.html','STANDARD.md','shell.html','vendor.py','pages.py','README.md',
     'build.py','guard.py','quality.json']+metrics+(['capture.py','measure.py','timing.py','reports.py'] if not economy else [])+
     (['encounter-checks.py'] if coast else [economyCheck] if economy else [])]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
@@ -334,7 +334,7 @@ if checking:
     guard.require(subprocess.check_output(['node','-'],input=html[start:stop]+b'process.stdout.write(bytes)')==raw,'payload round trip')
 guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
 files=engine+local+([] if economy else [base/'AGENTS.md'])+[here/p for p in ('build.py','vendor.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
-                                   'shell.html','README.md','capture.py','reference.py','measure.py','phone.html')+tuple(metrics)]
+                                   'shell.html','README.md','capture.py','studio.py','measure.py','phone.html')+tuple(metrics)]
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
 guide=readme.split('## 开发'.encode(),1)[0]
 offline=archive([(f'windvale-{version}.html',html),('README.md',guide)])

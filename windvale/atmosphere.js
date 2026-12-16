@@ -79,7 +79,6 @@ function weatherCycle(scene){
       const season=gardenSeason(),v=year.value;
       for(let i=0;i<4;i++)v.setComponent(i,mix(v.getComponent(i),Number(i===season),first?1:1-exp(-dt*.55)));
       first=false;
-      seasonCall(age,rain);
     }
     // A short shower borrows the same wetting/drying simulation.
     // Explicit weather choices interrupt it and remain persistent.
@@ -97,21 +96,3 @@ function weatherCycle(scene){
 }
 
 const oldPalette=new URLSearchParams(location.search).get('palette')==='classic';
-let nextCall=0;
-function seasonCall(t,rain){
-  if(t<nextCall||rain>.3||s.diving||!sound?.enabled.effects)return;
-  const ctx=sound.context;
-  if(!ctx||ctx.state!=='running')return;
-  const i=gardenSeason();
-  nextCall=t+9+4*sin(t);
-  for(let j=0;j<(i===1?6:3);j++){
-    const a=ctx.createOscillator(),g=ctx.createGain(),at=ctx.currentTime+j*[.18,.079,.32,.49][i];
-    const pitch=[1950,4910,790,518][i]*(1+.12*sin(t+j*4)),span=[.154,.048,.28,.77][i];
-    a.frequency.setValueAtTime(pitch,at);
-    a.frequency.exponentialRampToValueAtTime(pitch*[1.38,.96,.73,1.01][i],at+span);
-    g.gain.setValueAtTime(0,at);
-    g.gain.linearRampToValueAtTime(.017*el('volume').value/100,at+span*.22);
-    g.gain.linearRampToValueAtTime(0,at+span);
-    a.connect(g);g.connect(ctx.destination);a.start(at);a.stop(at+span);
-  }
-}

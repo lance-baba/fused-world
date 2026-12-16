@@ -120,8 +120,7 @@ function windGarden(scene,save){
   bud.orb(0,.57,0,.29,.26,.29,gold,4,8);
   const gust=drift.mesh(scene),flower=bud.mesh(scene);
   flower.scale.x=.32;flower.position.set(-42.4,53,-118.6);
-  const audio=valleySound();
-  return {tree,...audio,chime:-20,update(p,t,dt){
+  return {tree,chime:-20,update(p,t,dt){
     const dist=hypot(p.x+46,p.y-53,p.z+118);
     tree.visible=dist<142;bell.visible=near.visible=dist<69;
     const age=t-this.chime;
@@ -140,58 +139,5 @@ function windGarden(scene,save){
     dial.visible=flow.x>.01&&hypot(p.x+38,p.z+69)<41;
     dial.scale.setScalar(min(1,flow.x*1.31));dial.rotation.y=.28*t;
     air.visible=hypot(p.x+40,p.z+90)<66;
-  }};
-}
-
-// Lazily share the existing user-unlocked context. No extra AudioContext
-// or timer. Use the camera right vector for stereo, not world-space east.
-function valleySound(){
-  let ctx,bus,water,pan,leaves,next=0,last=-1,quiet=true;
-  function init(){
-    ctx=sound.context;
-    bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination);
-    const buffer=ctx.createBuffer(1,2*ctx.sampleRate,ctx.sampleRate),data=buffer.getChannelData(0);
-    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
-    function noise(hz,to){
-      const src=ctx.createBufferSource(),eq=ctx.createBiquadFilter(),out=ctx.createGain();
-      src.buffer=buffer;src.loop=true;eq.type='bandpass';eq.frequency.value=hz;eq.Q.value=.7;
-      src.connect(eq);eq.connect(out);out.gain.value=0;out.connect(to);src.start();return out.gain;
-    }
-    pan=ctx.createStereoPanner();pan.connect(bus);water=noise(1260,pan);leaves=noise(3870,bus);
-  }
-  function tone(hz,end,amp,len,delay){
-    const a=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay;
-    a.frequency.setValueAtTime(hz,t);a.frequency.exponentialRampToValueAtTime(end,t+len);
-    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(amp,t+.009);
-    g.gain.exponentialRampToValueAtTime(.0001,t+len);a.connect(g);g.connect(bus);
-    a.start(t);a.stop(t+len+.01);
-  }
-  function mute(){if(bus&&!quiet)bus.gain.setTargetAtTime(0,ctx.currentTime,.025);quiet=true}
-  return {mute,listen(p,c){
-    if(!sound.enabled.effects||sound.context?.state!=='running'){mute();return}
-    if(!ctx)init();
-    const t=ctx.currentTime;
-    if(!quiet&&t-last<.07)return;
-    last=t;quiet=false;
-    bus.gain.setTargetAtTime(+el('volume').value/100,t,.04);
-    const inside=underHill(p.x,p.y,p.z);
-    const x=clamp(p.x,-109,-82),z=stream(x),river=inside||hypot(x-p.x,p.z-z,p.y-bench(x))<12;
-    const dx=(river?x:-11.6)-p.x,dz=(river?z:-52)-p.z,d=hypot(dx,dz,p.y-(river?bench(x):1));
-    const cave=inside||underVault(p.x,p.z)&&p.y<vaultTop(p.z);
-    const local=1-sstepGL(14,49,hypot(p.x+37,p.z+68,p.y-3));
-    const panX=(dx*c.matrixWorld.elements[0]+dz*c.matrixWorld.elements[2])/max(1,d);
-    pan.pan.setTargetAtTime(panX,t,.11);
-    water.setTargetAtTime(river?.26*(1-sstepGL(0,12,d))*(inside?1:.37):.46*exp(-d/12)*(cave?.39:1),t,.17);
-    const slipstream=p.glide?.047+.175*sstepGL(7,21,p.dip>.01?10.6+9.5*p.dip:p.airspeed):0;
-    leaves.setTargetAtTime(p.draft?.14:slipstream+local*(cave?.002:.028+.014*sin(t*1.31)),t,.15);
-    if(local>.28&&!cave&&t>next&&uniforms.weather.value.x<.62){
-      const cricket=uniforms.evening.value>.55;
-      for(let j=0;j<3;j++)tone(cricket?4100:2170+j*206,cricket?4340:3550-j*166,.042*local,cricket?.052:.165,j*(cricket?.086:.17));
-      next=t+(cricket?1.3:4.4)+Math.random()*2;
-    }
-  },step(p,kind){
-    if(!ctx||!sound.enabled.effects||ctx.state!=='running')return;
-    if(kind==='wood')tone(148,88,.12,.151,0);
-    if(kind==='stone'&&(underVault(p.x,p.z)||underHill(p.x,p.y,p.z)))for(let j=1;j<4;j++)tone(208,112,.117/j,.19,.092*j);
   }};
 }

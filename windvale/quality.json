@@ -1,13 +1,13 @@
 {
-  "version": "0.1.80",
+  "version": "0.1.81",
   "standard": 1,
   "reference": {
-    "version": "0.1.79",
-    "sha256": "d3f27726f3f2d227c90f307fdd099b7480e6f1a181a20f57f74d12c57024fbee",
+    "version": "0.1.80",
+    "sha256": "f313f4be4f053da08fe55e659a3842c4ac795733bf7e32bb5fd3788de308a727",
     "mae": 2,
     "rms": 8,
-    "source": "9e5e392c0ec61b8b8094cb1f04dd8602a360875e4c42fa7fd50f301f5af7d793",
-    "commit": "bd76ade39223d7057b6fc97b7277b7b9ce1e0214"
+    "source": "b7b9307c3053e54b28a1ac62585c2d60635481e0719671f6e001dd82b5cf0814",
+    "commit": "3f4327a7470aa474bcc3261e2a36ceea04676273"
   },
   "budget": {
     "vaultCalls": 18,
@@ -346,6 +346,12 @@
       "踏雪、涉水、擦枝、传送清理"
     ],
     [
+      "soundscape.js",
+      "声音",
+      "环境、音乐与动作",
+      "双声道与静音"
+    ],
+    [
       "adventure.js",
       "交互与相机",
       "输入、目标、存档、旅拍和渲染调度",
@@ -353,33 +359,36 @@
     ]
   ],
   "release": {
-    "title": "林泉潮声",
-    "entry": "wild=1",
+    "title": "听见群岛",
+    "entry": "listen=1",
     "cards": [
       {
-        "id": "forage",
+        "id": "audio",
         "files": [
-          "wildlife.js",
-          "traces.js"
+          "soundscape.js",
+          "atmosphere.js",
+          "wind.js",
+          "adventure.js",
+          "traveller.js"
         ],
-        "source": "赤陶岭与山泉",
-        "site": "赤陶岭与山泉",
-        "contact": "落果、雨和暮色",
-        "response": "觅食、放哨与饮水",
+        "source": "林间与岸边",
+        "site": "林间与岸边",
+        "contact": "方位与距离",
+        "response": "风雨和动物",
         "cost": "沿用现有批次",
-        "proof": "forage-checks.py 双后端"
+        "proof": "audio-checks.py 双后端"
       },
       {
-        "id": "dive",
+        "id": "rod",
         "files": [
-          "birds.js"
+          "angling.js"
         ],
-        "source": "东西海岸",
-        "site": "东西海岸",
-        "contact": "跃鱼",
-        "response": "海鸥俯冲",
+        "source": "水边",
+        "site": "水边",
+        "contact": "咬钩",
+        "response": "收线",
         "cost": "沿用现有批次",
-        "proof": "forage-checks.py 双后端"
+        "proof": "audio-checks.py 双后端"
       }
     ],
     "views": [
@@ -619,20 +628,25 @@
       ]
     ],
     "economy": {
-      "feast": "树下拾果",
-      "rain": "雨中归巢",
-      "spring": "母子饮泉",
-      "rest": "薄暮小憩",
-      "dive": "逐浪追鱼"
+      "stream": "瀑上溪流",
+      "coast": "东海岸",
+      "woods": "树下听风"
     },
     "reviewed": {
-      "wildlife.js": "d56243cad021317fde94e60d56b5a8fd7895b89d30f8c8a6a119cd9cdc5cc808",
-      "traces.js": "694af05af3e0a9a97f9ec7ec1dbf08d18ebce1fb668f9e90504028f0f26c0e3c",
-      "birds.js": "e322eee0ffcdbbb85c871641cb31e6fc3dbf28d761a254265ec45dcaa41d7347",
-      "build.py": "437d385277c4ae541f5864ff935a400ee807d0eb44ee4701dcde28abe1e6a70a",
-      "ui_checks.py": "46194a1b89c4c1b4c27cda35b8dcaac83235b91f9563263e65de139f290cfa1c"
+      "soundscape.js": "daa0b757feac0e561bffbd8095bc204a352ebfefe59f8743983216fc287256a3",
+      "atmosphere.js": "8e0e772ec81a07dc6c823e841cf0f5ee44665e4cf2e330fa337316fe0ff3ef61",
+      "wind.js": "956a5e132c6e3fa60922e1e44d9650c13293c422452518e04d1856b09cea2029",
+      "adventure.js": "58f31294b463019fb3c3a5d39cf73f53bf50f95ae27adfd709200a69da8714e0",
+      "traveller.js": "58c0999a3dd88b4ff66bc1953c0e408b003ea8c6e8d7de07962ae08f5e577756",
+      "angling.js": "ee8c4699127d490248f6223cbc48e16fa918f27b0ef43320a0f5e243f2026404",
+      "build.py": "207dec163bee189f1efe3ab9de0dbeee10419df4b2f73c2aa7a5cd7f3ade8b87",
+      "ui_checks.py": "46194a1b89c4c1b4c27cda35b8dcaac83235b91f9563263e65de139f290cfa1c",
+      "guard.py": "212b18d1e6b185084d750ba4a63721b6e8e6b32f02c2ac047f72d5d1fc7d9a00",
+      "studio.py": "49f5d4d759bf5d0ae5b5a1fc2dd1e311977988edef319ae51b7b07cbdec0e321",
+      "reference.py": "ebf34778b8bbea1b1bfc9967fe591df9f16bb0773d01c2d1c37fa00d73912232"
     },
-    "economyCheck": "forage-checks.py",
-    "strideClip": false
+    "economyCheck": "audio-checks.py",
+    "strideClip": false,
+    "audioClip": true
   }
 }

@@ -123,9 +123,9 @@ function handMotion(s,dt){
         const tone=ctx.createOscillator(),gain=ctx.createGain();
         tone.frequency.value=hz;
         gain.gain.setValueAtTime(0,at);
-        gain.gain.linearRampToValueAtTime((pan?.024:.076)*el('volume').value/100+.00001,at+.004);
+        gain.gain.linearRampToValueAtTime((pan?.024:.076)+.00001,at+.004);
         gain.gain.exponentialRampToValueAtTime(.00001,at+span);
-        tone.connect(gain);gain.connect(ctx.destination);tone.start(at);tone.stop(at+span);
+        tone.connect(gain);gain.connect(sound.output);tone.start(at);tone.stop(at+span);
       }
     }
   }

@@ -174,7 +174,7 @@ function jump(hold=false){
     if(s.grace>0&&!s.glide){s.grace=0;s.vy=6.8;return}
     s.draft=null;
     if(!exhausted&&s.energy>.035){
-      s.glide=!s.glide;
+      s.glide=!s.glide;if(s.glide)sound.cue('wing');
       if(s.glide)s.vy=clamp(s.vy*.33,-1.35,2);
     }
   }else{
@@ -434,7 +434,6 @@ function move(dt){
       world.traces.step(s,stepKind,step,impact);
       if(!s.depth&&!(was!==s.swimming&&s.swimming)){
         sound.cue(stepKind);
-        world.wind.step(s,stepKind);
         if(stepKind==='grass'){
           const side=step%2?-.106:.106,lead=plant/rate;
           bootMark.x=nx+cos(s.face)*side+sin(s.face)*lead;
@@ -446,7 +445,7 @@ function move(dt){
     legs=step;
   }else if(rolling&&s.tumble<=rollTime*.58&&s.tumble+dt>rollTime*.58){
     const kind=road(nx,nz)<.91?'sand':'grass';
-    sound.cue(kind);world.wind.step(s,kind);
+    sound.cue(kind);
   }
   const drain=s.glide?(save.letter===2?.066:.085)*(1-.91*risingAir(nx,s.y,nz)):s.climb&&!exhausted?.125:s.running?.071:0;
   s.energy=clamp(s.energy+(drain?-drain*(fed>0&&!s.glide?.5:1):s.air||s.tumble?0:.226)*dt,0,1);
@@ -689,11 +688,11 @@ function hud(){
 let wetLens=0;
 function frame(dt){
   if(paused)return;
-  if(trip?.room)return trip.room(dt);
+  if(trip?.room){sound.mute();return trip.room(dt)}
   notice-=dt;
   for(let n=Math.ceil(dt*90),i=0;i<n;i++)move(dt/n);
   flightZoom+=(Number(s.glide)-flightZoom)*(1-exp(-dt*7));
-  const weather=world.climate.update(dt,scale);
+  world.climate.update(dt,scale);
   world.update(s.time,s,dt,scale);
   const focus=world.people.find(p=>hypot(p.x-s.x,p.z-s.z)<4.55)||world.deer.find(p=>hypot(p.x-s.x,p.z-s.z)<4.55);
   const gaze=focus?Math.atan2(focus.x-s.x,s.z-focus.z)-s.face:0;
@@ -724,7 +723,7 @@ function frame(dt){
     if(indoors||cavern)camera.layers.set(0);
   }
   hud();
-  sound.update(camera.position,weather,false,s);world.wind.listen(s,camera);
+  sound.listen(s,camera);
 }
 // Limit the number of frames in flight independently of resolution. Keep
 // sampling input at display rate. Never queue a backlog behind a slow GPU.
@@ -859,7 +858,7 @@ async function start(){
   el('load').hidden=true;
   const page=Number(args.get('play'))-27;
   if(args.has('learn'))openClass();else if(chapters[page])showBook(page);
-  if(args.has('inspect'))window.wv={journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  if(args.has('inspect'))window.wv={sound,journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){notice-=seconds;for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();clock.wake(last);clock.submitted(renderer.device?.queue);requestAnimationFrame(loop)}
@@ -873,9 +872,9 @@ function ringBell(i){
     for(const [ratio,amp,span] of [[1,.31,3],[2,.095,2.2],[2.72,.043,.9],[4.17,.023,.45]]){
       const at=ctx.currentTime+k*.26,o=ctx.createOscillator(),g=ctx.createGain();
       o.frequency.value=hz*ratio;g.gain.setValueAtTime(0,at);
-      g.gain.linearRampToValueAtTime(amp*el('volume').value/100+.00001,at+.013);
+      g.gain.linearRampToValueAtTime(amp+.00001,at+.013);
       g.gain.exponentialRampToValueAtTime(.00001,at+span);
-      o.connect(g);g.connect(ctx.destination);o.start(at);o.stop(at+span);
+      o.connect(g);g.connect(sound.output);o.start(at);o.stop(at+span);
     }
   });
 }
@@ -1112,7 +1111,7 @@ function controls(args){
     hush();
     if(panel.hidden)returnFocus=hudRoot.contains(document.activeElement)?document.activeElement:null;
     el('bookPage').hidden=tab!=='bookPage';
-    release();world.wind.mute();paused=true;panel.hidden=false;hudRoot.inert=true;
+    release();sound.mute();paused=true;panel.hidden=false;hudRoot.inert=true;
     el('chat').hidden=tab!=='chat';panel.classList.toggle('dialogue',tab==='chat');
     el('atlas').hidden=tab!=='atlas';el('config').hidden=tab!=='config';
     el('shelf').classList.toggle('ledger',tab==='bookPage');
@@ -1290,7 +1289,7 @@ function controls(args){
   };
   function enterPhoto(){
     panel.hidden=true;el('hud').hidden=true;el('studio').hidden=false;
-    release();world.wind.mute();paused=true;
+    release();sound.mute();paused=true;
     const center=new V(s.x,s.y+(s.swimming?.37:s.glide?1.33:1),s.z);
     photo={a:s.face+(s.braced?.62:PI+(s.glide?-.52:.35)),p:s.glide?-.147:.035,focus:new V(),center};
     photo.targets=submerged()?fishSubjects():nearbySubjects();

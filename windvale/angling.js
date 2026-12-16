@@ -193,6 +193,7 @@ function angleFish(site,lure,bank,practice=false){
   const oppose=()=>-Math.sign(dart)*lean;
   const reward=catches.filter((_,i)=>purse.released&1<<i).length>=3;
   function shorten(){
+    sound.cue('reel');
     const control=oppose();
     const surge=beat===2,tired=beat===3;
     tension+=(purse.rig===2?.18:.215)-.07*control+(surge?.102:tired?-.066:0)-(training===2?.028:0);rest=.14;
@@ -225,7 +226,7 @@ function angleFish(site,lure,bank,practice=false){
   let pulls=0;
   function tryReel(){
     if(beat===2||phase!==4)return;
-    hold=0;tension+=.22;left-=.19;
+    sound.cue('reel');hold=0;tension+=.22;left-=.19;
     if(++pulls===2)beat=2;
     if(pulls===5){end('钓到了！练习鱼游回家了');earnStar(0)}
   }
@@ -303,7 +304,7 @@ function angleFish(site,lure,bank,practice=false){
       t+=dt;rest-=dt;
       if(practice){
         if(phase===1)power=min(spot(),t*.4);
-        if(phase===2&&t>2){change(3);sound.cue('splash')}
+        if(phase===2&&t>2){change(3);sound.cue('bite')}
         if(phase===4){
           dart=.55*sin(4*t);
           if(hold&&(hold+=dt)>.36){tryReel();hold=beat===2||phase!==4?0:.01}
@@ -311,7 +312,7 @@ function angleFish(site,lure,bank,practice=false){
         return;
       }
       if(phase===1)power=.5-.5*cos(4*t);
-      if(phase===2&&t>delay){change(3);sound.cue('splash')}
+      if(phase===2&&t>delay){change(3);sound.cue('bite')}
       if(phase===3&&t>1.12+(mastery()?.18:0)+(training?.22:0))end('鱼跑了');
       if(phase===4){
         const [first,duration,breath,rate]=profile;

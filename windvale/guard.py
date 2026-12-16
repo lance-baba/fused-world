@@ -138,8 +138,12 @@ def media(q,out):
     if q['release'].get('economy'):
         names=[f'views/guild-{key}-{tag}.webp' for key in q['release']['economy']]
     if q['release'].get('strideClip'):names.append(f'views/stride-{tag}.mp4')
+    if q['release'].get('audioClip'):names.append(f'views/listen-{tag}.m4a')
     for name in names:
         data=(out/name).read_bytes()
+        if name.endswith('.m4a'):
+            probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(out/name)]))['streams'][0]
+            require(probe['channels']==2 and float(probe['duration'])>20,'stereo recording')
         require(data[8:12]==b'WEBP' if name.endswith('webp') else data[4:8]==b'ftyp',name)
         subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(out/name),'-f','null','-'],check=True)
     print('Decoded',len(names),'media files')
