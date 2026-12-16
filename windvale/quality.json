@@ -1,13 +1,13 @@
 {
-  "version": "0.1.89",
+  "version": "0.1.90",
   "standard": 1,
   "reference": {
-    "version": "0.1.88",
-    "sha256": "1d7b4e6845f3d4459b1cc78cbd2b63a3e02e6b76c1954d3b33086c4e8951fdc8",
+    "version": "0.1.89",
+    "sha256": "d36ef3cbb24601501b627d26f9847b532871d27c6c56bdac38fb291421fa5696",
     "mae": 2,
     "rms": 8,
-    "source": "8638b564c01e1924293cf7739d01a3f67fc494c17a0ff62fd016bb4c717656c8",
-    "commit": "72c58006ab601d7ea6d0ee1cd1ba9a1eba283c69"
+    "source": "132ae2bc7ab114f92188d3fa863b7f8e2e6e33c933cdd5183bca7fc605328624",
+    "commit": "88dc64a265b224773ea93dd1129857c3252b7d02"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,24 +365,21 @@
     ]
   ],
   "release": {
-    "title": "初来群岛",
-    "entry": "first=1",
+    "title": "行旅导师",
+    "entry": "learn=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "angling.js",
-          "companion.js",
-          "roam.js",
+          "voyage.js",
           "school.js",
           "wayfinder.js",
-          "adventure.js",
           "shell.html"
         ],
-        "source": "初来群岛",
+        "source": "行旅导师",
         "site": "启程坡、湖岸与旅行界面",
         "contact": "触摸、移动、重开",
-        "response": "跟小杏学会走路、环视、采果、查看背包、钓鱼、下厨和滑翔。轻点提示旁的叉可以自由探索。",
+        "response": "在旅记中选一项练习，或在旅途中跟随现场提示。",
         "cost": "复用场景与画布，按需计算",
         "proof": "guide-checks.py 与九机位"
       }
@@ -624,28 +621,25 @@
       ]
     ],
     "economy": {
-      "first": "初见",
-      "second": "沿坡采果",
-      "third": "小杏的课堂",
-      "fourth": "湖畔第一竿"
+      "first": "玩法指南",
+      "second": "村里生活",
+      "third": "跟着练习",
+      "fourth": "抛竿与收线"
     },
     "reviewed": {
-      "angling.js": "a17dcfc68137dd1956c6cf05a290d793591528e17c8aace4d455df9b7e073184",
-      "companion.js": "626d8a8c41d87916fa6db06539dbebda31220f37f245bf619d7bb2b5d5f6b3b6",
-      "roam.js": "2eb03c4e5aaa901de318697aab165b5e48d7707e0a08f97123aecc22e9da1230",
-      "school.js": "76343e1b9219f434e338e681a9e467dd7f9356664c35ea56997375e23135f9fe",
-      "wayfinder.js": "32d06cd9578b8fa52a589ff381210d3234225997b67f11a5e819546176c15f14",
-      "adventure.js": "48748cc6b206b05e001ddaa29b749e767c15aa6525221e4bdbee98e775518a56",
-      "shell.html": "eecadfba486473abf8c1f019c45803578455acccba2094fcca5623c5f07db615",
+      "voyage.js": "2249097ab284644b416cb8334f5618a04f6d26608d0ead8298650f8a73a2064b",
+      "school.js": "cbc4c6f9be0bdbb7601f0579718340f866accc3a8d589d1cd682cdce590033e9",
+      "wayfinder.js": "1ea3b38ca9ee6c78799ef86541fe3c9759f34be1791b1a3f5114fb28057846ea",
+      "shell.html": "3d05bac3d74f1275c35f90e127b45afb8f39342cf91c312baade48da1d381599",
       "build.py": "9a0691aaac5becdb4caf471f65b4b0fcec2444edbf1c4ecd612d82dd6a087387",
       "guard.py": "cf8243de0a4f9860d25dc1f61d711cb111569dffa7348792c95c36f4d55aa612",
-      "guide-checks.py": "b72ae893f92f0aa121b253fc2e6c6118b0ae4620d32c9a7691b7af6b2e853205",
+      "guide-checks.py": "53e8444b1de8e5291c306ba1da9ccd77df469c93ed0a5cf6141e342e5c0f31be",
       "school-checks.py": "02fd568a6d84cb72d8d7c605c4cdea554d80a1815bfdb0be07114467cb42ef87"
     },
     "economyCheck": "guide-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "跟小杏学会走路、环视、采果、查看背包、钓鱼、下厨和滑翔。轻点提示旁的叉可以自由探索。"
+    "intro": "在旅记中选一项练习，或在旅途中跟随现场提示。"
   },
   "life": {
     "village": {

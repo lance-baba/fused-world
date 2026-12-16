@@ -151,6 +151,7 @@ function pageOf(id=-1,text=''){
   label('bookNote',text);
   el('teach').hidden=id===-11;
   el('teach').onclick=()=>openClass(page?id:undefined);
+  label('teach','✦ 玩法指南');regionalClass(id);
   if(id===-11)return classroom();
   if(id===-10)return yearPage();
   if(id===-4)return villagePage();

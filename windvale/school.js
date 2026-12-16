@@ -205,7 +205,8 @@ function classroom(){
   };
   label('balance','★ '+(marks(purse.studyStars)+marks(purse.studyMore))+' / '+lessonsBook.length+'　练习星');
   if(!item){
-    label('bookTitle','小杏教我玩');
+    label('bookTitle','玩法指南');
+    guideShelf(list);
     if(!trip)entry(tour?'继续初来群岛':'重走初来群岛',()=>{backToWorld();if(!tour)beginTour();hud()});
     const tabs=document.createElement('div');tabs.className='satTabs';list.append(tabs);
     ['先学这些','村里生活','去探险','进阶'].forEach((name,j)=>packButton(tabs,name,()=>{lessonGroup=j;again('')},j===lessonGroup));
@@ -255,11 +256,15 @@ function classroom(){
       if(answer===right)b.className='showMe';
     }
   }
+  const lesson=document.createElement('details');
+  lesson.className='fieldNote';lesson.innerHTML='<summary>进阶 · '+(didStudy(i)?'已练习':'小杏的建议')+'</summary><p>'+hintsByLesson[i]+'</p>';
+  list.append(lesson);
   if(voiceOn)mute();
   entry('‹ 全部课程',()=>{lessonIndex=-1;again('')});
   speakHint(words,false);
 }
 function startLesson(i,id){
+  dismissTrailhead();
   endCoach();
   if(i===0){
     const from=trip;
