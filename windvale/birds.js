@@ -55,7 +55,7 @@ function dabblers(scene){
   rings.mesh.material=material('paddles',{transparent:true,depthWrite:false,forceSinglePass:true});
   rings.mesh.renderOrder=2;
   const spacing=[0,.345,.219,.387,.555,.723];
-  let angle=.14,alarm=0,dx=0,dz=0,speed=.17,last=-1;
+  let angle=.14,alarm=0,dx=0,dz=0,speed=.17,last=-1,quiet=0,gather=0;
   function update(p,t,dt,rain){
     const d=hypot(p.x-1,p.z+1.9,p.y);
     ducks.mesh.visible=rings.mesh.visible=d<56;
@@ -66,7 +66,14 @@ function dabblers(scene){
     if(close)alarm=2.54;
     alarm=max(0,alarm-step);
     const shelter=rain>.46&&!alarm;
-    const target=alarm?.43:shelter?-.42*Math.atan2(sin(angle),cos(angle)):.157+.045*sin(t*.46);
+    const night=uniforms.evening.value>.62&&!alarm&&!shelter;
+    quiet=alarm||shelter||night?0:(quiet+step)%15;
+    const feeding=quiet>5&&quiet<10.8;
+    // Keep the safe swimming corridor. Pull the brood into two staggered
+    // files at dusk, with one adult awake while the other tucks its bill.
+    gather=mix(gather,night?1:0,1-exp(-step*(night?.84:1.87)));
+    const target=alarm?.43:shelter?-.42*Math.atan2(sin(angle),cos(angle)):
+      night?.024:feeding?.041:.157+.045*sin(t*.46);
     speed+=(clamp(target,-.29,.44)-speed)*(1-exp(-step*2.8));
     angle+=step*speed;
     const away=close?bearing(p,family[0]):0;
@@ -75,16 +82,25 @@ function dabblers(scene){
     dz+=((close?min(.29,-1.9*cos(away)):0)-dz)*f;
     for(let i=0;i<family.length;i++){
       const a=family[i],small=i>1,delay=spacing[i];
-      const u=angle-delay*(1-.09*rain);
-      const offset=i===1?-1.37:small?.29*sin(i*3.87+t*.67):0;
+      const u=angle-delay*(1-.09*rain)*(1-.17*gather);
+      const offset=i===1?-1.37:small?mix(.29*sin(i*3.87+t*.67),i%2?.33:-.33,gather):0;
       const x=1+(5.28+offset)*sin(u)+dx,z=-2+(3.26+offset)*cos(u)+dz;
       const dir=!a.ready?PI/2-u:hypot(x-a.x,z-a.z)>.095*step?Math.atan2(x-a.x,a.z-z):a.face;
       a.face=a.ready?steer(a.face,dir,step*3.7):dir;
       a.x=x;a.z=z;a.ready=true;a.mode=alarm?'flee':shelter?'shelter':'paddle';
       const bob=.014*sin(3.54*t+i*1.83)+.008*sin(5.31*t+z);
-      const dip=alarm?0:sstepGL(.81,.997,sin(t*.94+i*1.22));
+      const guard=i===floor(t/7)%2;
+      const nap=night&&!guard;
+      a.rest=mix(a.rest||0,nap?1:0,1-exp(-step*(nap?2.4:6)));
+      a.activity=night?nap?'rest':'sentry':feeding?guard?'sentry':'feed':null;
+      const dip=alarm||night||feeding&&guard?0:feeding?sstepGL(-.46,.82,sin(t*2.93+i*1.86)):sstepGL(.81,.997,sin(t*.94+i*1.22));
+      a.dip=dip;
       a.body.position.set(x,bob,z);a.body.rotation.set(-.42*dip+.032*sin(5*t+i),-a.face,.046*sin(3*t+i),'YXZ');
-      a.neck.rotation.set(-.98*dip+.073*cos(6*t+i),.254*sin(2.5*t+i),0);
+      a.neck.rotation.set(-.98*dip+.073*cos(6*t+i),.254*sin(2.5*t+i),0,a.rest>.001?'YXZ':'XYZ');
+      a.neck.rotation.y=mix(a.neck.rotation.y,(i%2?1:-1)*2.43,a.rest);
+      a.neck.rotation.x-=.91*a.rest;
+      a.neck.position.z=-.18+.105*a.rest;
+      if(a.activity==='sentry')a.neck.rotation.y+=.69*sin(t*1.48);
       a.wake.position.set(x,0,z);a.wake.rotation.y=-a.face;
       a.wake.scale.set(a.size,1,a.size*(.75+min(.68,abs(speed)*2)));
     }

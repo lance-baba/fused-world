@@ -94,7 +94,7 @@ def plan():
         modules=q['modules']
         addition='encounters.js' if coast else None
         if economy:
-            addition={'trace-checks.py':'traces.js','stride-checks.py':'traveller.js','motion-checks.py':'snow.js','school-checks.py':'school.js','snow-checks.py':'snow.js','supper-checks.py':'supper.js','route-checks.py':'caravan.js','partner-checks.py':'partners.js','mist-checks.py':'outpost.js','catch-checks.py':'angling.js','home-checks.py':'cottage.js'}.get(economyCheck,'guild.js')
+            addition={'ecology-checks.py':'wildlife.js','trace-checks.py':'traces.js','stride-checks.py':'traveller.js','motion-checks.py':'snow.js','school-checks.py':'school.js','snow-checks.py':'snow.js','supper-checks.py':'supper.js','route-checks.py':'caravan.js','partner-checks.py':'partners.js','mist-checks.py':'outpost.js','catch-checks.py':'angling.js','home-checks.py':'cottage.js'}.get(economyCheck,'guild.js')
         if addition and all(m[0]!=addition for m in base['modules']):
             modules=[m for m in modules if m[0]!=addition]
         if modules!=base['modules']:raise ValueError('module order')
@@ -115,7 +115,7 @@ def plan():
         changed={k for k in files if a[k]!=b[k]}
         # Only the packaging, presentation and runner changed in the migration.
         tools={'guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
-        tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','reports.py'})
+        tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','ecology-checks.py','reports.py'})
         unknown=dirty-set(history)-{'windvale/'+k for k in files|tools}
         if unknown:raise ValueError('shared or unknown '+str(sorted(unknown)))
         for path in ('windvale/r170.min','src/sound.js','windvale/bank.json'):
@@ -146,6 +146,11 @@ def plan():
             # contact checks may accompany this isolated presentation layer.
             extras=dirty-{'windvale/'+k for k in changed|{'verify.py','pages.py','quality.json','README.md','STANDARD.md',economyCheck}}
             if not extras and isolated_traces(changed,a,b,reviewed):scope='traces'
+        if economyCheck=='ecology-checks.py':
+            scope='full'
+            extras=dirty-{'windvale/'+k for k in changed|{'verify.py','pages.py','quality.json','README.md','STANDARD.md',economyCheck}}
+            if not extras and changed and changed<={'wildlife.js','birds.js'} and all(hashlib.sha256(b[k].encode()).hexdigest()==reviewed.get(k) for k in changed):
+                scope='ecology'
         if oldPacks or not (views or coast or economy) or '--full' in sys.argv:scope='full'
         return scope,sorted(changed),oldPacks
     except (OSError,KeyError,IndexError,ValueError,subprocess.CalledProcessError,lzma.LZMAError,zipfile.BadZipFile) as e:
@@ -183,6 +188,8 @@ def main(dry=False):
     if scope=='traces':
         print('Included: contacts, grass, trees, snow, shallow water, GPU/GL startup, touch, budgets, save integrity, nine views, media')
         print('Unchanged outside contact hooks: skipping check.py and journeys.py --touch. Use --full for all suites.')
+    if scope=='ecology':
+        print('Wildlife: herd, spring, play, brood, rain, dusk, scare and recovery, photo, budgets and nine views. Unchanged: skip general and economy suites.')
     if dry:return
     stamp.unlink(missing_ok=True)
     times={}

@@ -126,12 +126,13 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     }
     return true;
   }
+  let calm=0,fold=0,look=0;
   deer.hide=()=>{shadow.visible=mesh.visible=false};
   deer.recall=(u,v)=>{deer.x=x=u;deer.z=z=v;alarm=speed=0};
   deer.update=(s,dt,herd)=>{
     const distance=hypot(s.x-x,s.z-z,s.y-bed(x,z)),t=s.time;
     shadow.visible=mesh.visible=distance<42;
-    if(!mesh.visible){deer.alert=0;return}
+    if(!mesh.visible){deer.alert=calm=0;return}
     const away=Math.atan2(x-s.x,s.z-z);
     // Only a direct fright is relayed, so the herd cannot keep amplifying
     // its own alarm. Calves follow a fixed adult, even after a chase.
@@ -147,18 +148,44 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     }
     alarm=max(0,alarm-dt);
     const dam=deer.dam,rain=uniforms.weather.value.x;
-    const follow=dam&&hypot(dam.x-x,dam.z-z)>(dam.scent?.63:2.04);
+    // Only animals registered in the wild herd share this routine.
+    const wild=deer.slot!==undefined;
+    const night=wild&&uniforms.evening.value>.62;
+    if(wild)calm=alarm||distance<9&&(s.running||s.motion>.16||s.air)?0:min(12,calm+min(.12,dt));
+    const follow=dam&&hypot(dam.x-x,dam.z-z)>(dam.scent?.63:night?1.52:2.04);
     const shelter=rain>.51&&deer.cover&&!dam;
     const browse=deer.range?.[gardenSeason()];
     const dest=follow?dam:shelter?deer.cover:browse||home;
     const gap=hypot(dest.x-x,dest.z-z);
     const returning=!dam&&distance>(deer.spring?5:8.1)&&gap>(deer.spring?.25:1.4);
-    const watch=distance<(deer.spring?4.25:6.3);
+    const watch=distance<(deer.spring?4.25:6.3)&&(!wild||calm<3.1+.32*deer.slot);
+    const settled=wild&&!alarm&&!watch&&!follow&&!returning&&!shelter&&calm>2.9;
+    // The doe stays up with her calf. The stag takes the other shift.
+    const shift=floor(t/8)%2;
+    const guard=settled&&!young&&deer.slot<2&&deer.slot===shift;
+    const resting=settled&&night&&!guard&&!deer.spring&&speed<.15;
+    const scan=guard||settled&&!night&&sin(t*.77+offset)>.86;
+    const forage=settled&&!scan&&!night&&!young&&!deer.spring&&calm>5&&sin(.94*t+offset)<-.68;
+    deer.activity=resting?'rest':scan?'sentry':forage?'browse':null;
     deer.mode=alarm?'flee':follow?'follow':watch?'watch':shelter?'shelter':returning?'return':'graze';
     const seek=follow||(!watch&&(shelter?gap>.8:returning));
     let wish=alarm?escape:seek?Math.atan2(dest.x-x,z-dest.z):face;
+    // Keep the calf on the dam's escape line even if the visitor
+    // approached from between them. Aim ahead while she is still bounding.
+    const family=wild&&dam&&dam.slot!==undefined;
+    if(family&&alarm&&dam.mode==='flee'){
+      wish=Math.atan2(dam.x+1.37*sin(dam.escape)-x,z-dam.z+1.37*cos(dam.escape));
+      if(distance<2.7&&cos(wish-away)<-.33)wish=away+Math.sign(sin(wish-away))*1.23;
+    }
     if(dam===deer&&!alarm)wish=away+PI;
     let target=alarm?4.96:seek?(follow?min(4.8,gap*.98):1.23):0;
+    if(family&&follow&&gap>3.4)target=max(target,min(5.64,gap*1.36));
+    if(forage){
+      // Take a few steps between mouthfuls without wandering out of the
+      // grazing patch or moving straight into a quiet observer.
+      wish=gap>1.27?bearing(deer,dest):face+.37*sin(t+offset);
+      if(distance>4.5||cos(wish-away)>.12)target=.54;
+    }
     const escort=deer.partner&&dam===s&&follow&&!alarm;
     if(escort)target=min(10.6,(gap-1.1)*3.2+2.3*s.gait);
     deer.escape=escape;
@@ -172,8 +199,11 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     }
     face+=clamp(turn(wish),-dt*5.8,dt*5.8);
     speed+=(target-speed)*(1-exp(-dt*6.1));
+    if(wild&&fold>.33)speed*=1-fold;
     const step=min(escort?.71:.21,dt*speed),nx=x+sin(face)*step,nz=z-cos(face)*step;
-    if(step>.00001&&clear(nx,nz)){x=nx;z=nz;cycle+=step/(size*(speed>2?2.04:1.21))}
+    const crowded=wild&&step>.00001&&herd?.some(d=>d!==deer&&
+      hypot(nx-d.x,nz-d.z)<.76*(size+d.size)&&hypot(nx-d.x,nz-d.z)<hypot(x-d.x,z-d.z));
+    if(!crowded&&step>.00001&&clear(nx,nz)){x=nx;z=nz;cycle+=step/(size*(speed>2?2.04:1.21))}
     deer.x=x;deer.z=z;deer.face=face;
     if(distance>17&&t-lastPose<.083)return;
     const elapsed=t-lastPose;lastPose=t;
@@ -181,16 +211,22 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     const terrain=(u,v)=>(bed(x+size*(u*c-v*a),z+size*(u*a+v*c))-y)/size;
     const slope=clamp((terrain(0,-.39)-terrain(0,.39))/.78,-.32,.32);
     const bounce=moving*(.021*sin(cycle*TAU*2)+.051*max(0,sin(cycle*TAU))*min(1,speed*.27));
-    body.position.y=.933+bounce+.009*sin(t*2.4+offset);body.rotation.x=slope;
-    if(deer.spring&&deer.mode==='graze'&&gap<.47){
+    const beat=min(.14,elapsed);
+    fold=mix(fold,+!!resting,1-exp(-beat*(resting?2.6:9)));
+    look=mix(look,+!!scan,1-exp(-beat*3.4));
+    deer.fold=fold;
+    body.position.y=.933-.552*fold+bounce+.009*sin(t*2.4+offset);body.rotation.x=slope;
+    if(deer.spring&&deer.mode==='graze'&&gap<.47&&!scan){
       face=steer(face,PI/2,dt*1.63);deer.mode='drink';
     }
-    const eat=deer.mode==='drink'?.97+.03*cos(t*5):deer.mode==='graze'?sstepGL(-.6,.16,sin(.88*t+offset)):0;
+    const eat=resting||scan?0:deer.mode==='drink'?.97+.03*cos(t*5):deer.mode==='graze'?sstepGL(-.6,.16,sin(.88*t+offset)):0;
     grazing+=(eat-grazing)*(1-exp(-elapsed*4.6));
-    neck.rotation.x=-1.985*grazing-.12*moving+.044*sin(t*2.1+offset);
-    head.rotation.x=-.22*rain+1.27*grazing+.075*sin(t*4.5+offset);
+    deer.grazing=grazing;
+    neck.rotation.x=-.74*fold+.139*look-1.985*grazing-.12*moving+.044*sin(t*2.1+offset);
+    head.rotation.x=-.24*fold+.075*look-.22*rain+1.27*grazing+.075*sin(t*4.5+offset);
     head.rotation.y=deer.mode==='watch'?clamp(turn(away+PI),-.97,.97):.184*sin(t*1.7+offset);
-    ears.forEach((e,i)=>{e.rotation.z=(i?1:-1)*(-.87+.44*rain+.37*max(0,cos(t*4+i+offset))**14)});
+    head.rotation.y+=.84*look*sin(t*1.24)+.63*fold;
+    ears.forEach((e,i)=>{e.rotation.z=(i?1:-1)*(-.87+.36*look-.24*fold+.44*rain+.37*max(0,cos(t*4+i+offset))**14)});
     if(deer.signal===1)head.rotation.x-=.34+.32*cos(9*t);
     if(deer.signal===2)ears.forEach((e,i)=>e.rotation.z=(i?1:-1)*(-.13+.09*sin(13*t)));
     tail.rotation.x=.35*sin(t*3+offset)+.73*moving;
@@ -199,9 +235,9 @@ function makeDeer(scene,x,z,size,face,stag,seed){
       const lift=max(0,sin(phase*TAU))*moving;
       const stride=.204*moving*cos(phase*TAU);
       const u=side*.134,v=end*.358+stride;
-      hip.position.y=.948+bounce-end*.358*slope;
-      const down=clamp(hip.position.y-terrain(u,v)-.059-lift*(.12+.023*speed),.52,.924);
-      const d=clamp(hypot(down,stride),.45,.931);
+      hip.position.y=.948-.552*fold+bounce-end*.358*slope;
+      const down=clamp(hip.position.y-terrain(u,v)-.059-lift*(.12+.023*speed),.52-.32*fold,.924);
+      const d=clamp(hypot(down,stride),.45-.24*fold,.931);
       const bend=end*Math.acos(clamp((d*d+.462**2-.47**2)/(.924*d),-1,1));
       hip.rotation.x=Math.atan2(-stride,down)+bend;
       shin.rotation.x=-end*Math.acos(clamp((d*d-.462**2-.47**2)/(2*.462*.47),-1,1));
@@ -220,6 +256,7 @@ function herd(scene,trees){
   const doe=makeDeer(scene,-42.89,-67.8,.81,PI/2,false,7317);
   doe.spring=true;deer.push(doe);
   deer[5].dam=deer[1];
+  deer.forEach((d,i)=>d.slot=i);
   for(const d of deer){
     let closest=15;
     for(const [x,z] of trees){
@@ -246,6 +283,8 @@ function steer(a,b,limit){
 }
 function warren(scene,x,z,coverX,coverZ,coats){
   const {root,part,finish}=animalRig(scene),ground=bed(x,z),cream=0xffebc8;
+  // A singleton belongs to the rescue quest. Only wild families play tag.
+  let quiet=0,round=0,warning=0;
   const rabbits=coats.map(([u,v,size,fur],i)=>{
     const a={x:x+u,z:z+v,face:2.3+i*.68,size,title:'棉尾兔',mode:'graze',lift:0};
     a.home={x:a.x,z:a.z};a.cover={x:coverX+u*.74,z:coverZ+v*.72};
@@ -293,21 +332,34 @@ function warren(scene,x,z,coverX,coverZ,coats){
       const d=hypot(a.x-p.x,a.z-p.z,bed(a.x,a.z)-p.y);
       const flee=!a.penned&&(alarm>0||d<(p.running?4.7:2.13));
       if(!oldPalette&&gardenSeason()===3)rain=max(rain,.5);
-      const goal=rain>.42?a.cover:a.home,gap=hypot(a.x-goal.x,a.z-goal.z);
+      const night=coats.length>1&&uniforms.evening.value>.62;
+      const den=rain>.42||night;
+      const chase=!den&&!flee&&quiet>4.5&&quiet<10.4;
+      const runner=round%coats.length,lead=i===runner;
+      const play=chase&&(lead||i===(runner+1)%coats.length);
+      const goal=den?a.cover:play&&!lead?rabbits[runner]:a.home;
+      const gap=hypot(a.x-goal.x,a.z-goal.z);
+      const restNow=night&&hop<=0&&gap<.85&&!flee&&rain<=.42;
+      const stamp=warning>0&&!den&&!flee&&i===0;
+      a.activity=stamp?'warn':restNow?'rest':play?lead?'lead':'chase':null;
       next-=dt;
       if(a.penned){hop=0;next=.58}
+      if(play&&hop<=0)next=min(next,.09);
+      if(stamp)next=.32;
       if(hop<=0&&(next<=0||flee)){
-        const seek=gap>(rain>.42?.57:1.22);
-        const az=flee?bearing(p,a):seek?bearing(a,goal):t*1.86+i*2.4;
-        const dist=flee?1.11:seek?.78:.39;
-        if(flee||seek||rain<.42)for(const offset of [0,.61,-.61,1.23,-1.23,1.95,-1.95]){
+        const seek=gap>(den?.57:play?(lead?2.38:1.04):1.22);
+        const az=flee?bearing(p,a):play&&lead?bearing(a,a.home)+1.51-.53*(gap-1.45):
+          seek?bearing(a,goal):t*1.86+i*2.4;
+        const dist=flee?1.11:play?.86:seek?.78:.39;
+        if(flee||seek||!den&&(!play||lead))for(const offset of [0,.61,-.61,1.23,-1.23,1.95,-1.95]){
           const angle=az+offset,bx=a.x+dist*sin(angle),bz=a.z-dist*cos(angle);
-          if(!free(bx,bz))continue;
+          if(!free(bx,bz)||play&&hypot(bx-p.x,bz-p.z)<2.52)continue;
+          if(play&&rabbits.some(b=>b!==a&&hypot((bx+a.x)*.5-b.x,(bz+a.z)*.5-b.z)<.5))continue;
           sx=a.x;sz=a.z;ex=bx;ez=bz;heading=angle;
-          flight=flee?.34:seek?.245:.16;span=hop=flee?.38:.455;
+          flight=flee?.34:play?.31:seek?.245:.16;span=hop=flee?.38:play?.405:.455;
           break;
         }
-        next=flee?.51:seek?.59:2.76+1.34*sin(t+i);
+        next=flee?.51:play?.49:seek?.59:2.76+1.34*sin(t+i);
       }
       if(hop>0){
         hop=max(0,hop-dt);
@@ -316,21 +368,21 @@ function warren(scene,x,z,coverX,coverZ,coats){
         a.x=mix(sx,ex,progress);a.z=mix(sz,ez,progress);
         a.lift=4*flight*progress*(1-progress);
       }
-      a.mode=hop>0?(flee?'flee':'hop'):rain>.42?'shelter':d<3.24?'watch':'graze';
+      a.mode=hop>0?(flee?'flee':'hop'):den?'shelter':d<3.24?'watch':'graze';
       const lift=a.lift/.34,phase=t*2.1+i*2.42;
       const nibble=a.mode==='graze'?sstepGL(.12,.74,sin(phase*.63)):0;
-      const rest=a.mode==='shelter'?.075:0;
+      const rest=restNow?.083:a.mode==='shelter'?.075:stamp?-.086:0;
       const tilt=hop>0?.36*sin(TAU*(1-hop/span)):0;
       const y=bed(a.x,a.z);
       a.y=y+size*(.215-rest)+a.lift;
       body.position.set(a.x-x,a.y-ground,a.z-z);
-      body.rotation.set(tilt-.19*nibble,-a.face,0,'YXZ');
+      body.rotation.set(tilt-.19*nibble+(stamp?.67:0),-a.face,0,'YXZ');
       head.rotation.set(.083*cos(phase)-.91*nibble+.044*sin(23*t)*nibble,
         a.mode==='watch'?clamp(steer(a.face,bearing(a,p),PI)-a.face,-.89,.89)*-1:.23*sin(phase*.7),.08*sin(phase));
       for(const {s,ear,leg,paw} of limbs){
-        ear.rotation.x=.22+.12*cos(phase+s)+.87*lift+.57*rain;
+        ear.rotation.x=(restNow?1.23:stamp?-.19:.22)+.12*cos(phase+s)+.87*lift+.57*rain;
         ear.rotation.z=-s*(.26+.31*max(0,cos(phase*2+s))**10);
-        leg.rotation.x=-.79*lift; paw.rotation.x=.87*lift+.32*nibble;
+        leg.rotation.x=-.79*lift+(stamp?.58*max(0,sin(t*26)):0); paw.rotation.x=.87*lift+.32*nibble;
       }
     };
     return a;
@@ -346,6 +398,13 @@ function warren(scene,x,z,coverX,coverZ,coats){
     const elapsed=min(.12,last<0?dt:t-last);last=t;
     alarm=max(0,alarm-elapsed);
     if(rabbits.some(a=>hypot(a.x-p.x,a.z-p.z,bed(a.x,a.z)-p.y)<(p.running?4.7:2.13)))alarm=.76;
+    if(coats.length>1){
+      const busy=alarm||rain>.42||uniforms.evening.value>.62||p.running&&distance<7;
+      warning=max(0,warning-elapsed);
+      if(!busy&&quiet>2&&distance<5.8&&p.motion>.3)warning=.59;
+      quiet=busy||warning?0:quiet+elapsed;
+      if(quiet>=13){quiet=3;round++}
+    }
     for(const a of rabbits)a.update(p,t,elapsed,rain,alarm);
     skin();
   }

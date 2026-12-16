@@ -1,13 +1,13 @@
 {
-  "version": "0.1.67",
+  "version": "0.1.68",
   "standard": 1,
   "reference": {
-    "version": "0.1.66",
-    "sha256": "f3d33d00c4579d474294922b7b9ab6915babd18de9de7f127da6ccbf1eef9cf5",
+    "version": "0.1.67",
+    "sha256": "c894858a6681b61be2a64d13fc1855a4f77001bebb076ac4c18786e4d5f702a9",
     "mae": 2,
     "rms": 8,
-    "source": "277bbdd2fc8ba0ef991fff80118abe3f4cd49ae3987c8d49531bf2c7ce36d555",
-    "commit": "9468fb07cd4cbe982507d01a959722d0f31b8da0"
+    "source": "c4d4abc2438353d97064daead5b8e81ce2c76f090c58e660eda8318bbeb5e1e2",
+    "commit": "80b5212591332531b44bf7902ba061c2c360432e"
   },
   "budget": {
     "vaultCalls": 18,
@@ -353,36 +353,44 @@
     ]
   ],
   "release": {
-    "title": "踏雪闻枝",
-    "entry": "snow=1",
+    "title": "林间作息",
+    "entry": "wild=1",
     "cards": [
       {
-        "id": "footprint",
+        "id": "deer",
         "files": [
-          "adventure.js",
-          "traces.js",
-          "valley.js"
+          "wildlife.js"
         ],
-        "source": "雪山与浅岸",
-        "site": "雪山与浅岸",
-        "contact": "足印贴坡、浅水波纹",
-        "response": "交替鞋印、涟漪与水珠",
-        "cost": "合批、过期隐藏",
-        "proof": "trace-checks.py · 双后端与实景"
+        "source": "启程坡和林泉",
+        "site": "启程坡和林泉",
+        "contact": "保持同伴间距、幼鹿跟随",
+        "response": "放松觅食、轮流警戒、卧息",
+        "cost": "复用骨架与远距降频",
+        "proof": "ecology-checks.py · 双后端与实景"
       },
       {
-        "id": "twig",
+        "id": "warren",
         "files": [
-          "snow.js",
-          "details.js",
-          "traces.js"
+          "wildlife.js"
         ],
-        "source": "松林与草坡",
-        "site": "松林与草坡",
-        "contact": "低枝接触与草地压痕",
-        "response": "抖落叶片、弹回与压草",
-        "cost": "近树索引、限量更新",
-        "proof": "trace-checks.py · 双后端与实景"
+        "source": "三处兔窝",
+        "site": "三处兔窝",
+        "contact": "落点避障、同伴保距",
+        "response": "追逐换位、跺脚示警、归窝",
+        "cost": "沿用兔群合批",
+        "proof": "ecology-checks.py · 双后端与实景"
+      },
+      {
+        "id": "brood",
+        "files": [
+          "birds.js"
+        ],
+        "source": "青岚湖南岸",
+        "site": "青岚湖南岸",
+        "contact": "避岸与雏鸭间距",
+        "response": "停游觅食、黄昏收队、轮哨",
+        "cost": "原有鸭群和尾波",
+        "proof": "ecology-checks.py · 双后端与实景"
       }
     ],
     "views": [
@@ -622,16 +630,17 @@
       ]
     ],
     "economy": {
-      "soles": "雪路足印",
-      "ford": "融雪涟漪",
-      "shore": "湖岸水花",
-      "sprig": "林间低枝",
-      "drift": "擦落叶片",
-      "rush": "草浪回弹"
+      "sent": "抬头听风",
+      "graze": "林边进食",
+      "sleep": "幼鹿卧息",
+      "tag": "棉尾追逐",
+      "dip": "湖面觅食",
+      "roost": "归队歇息"
     },
     "reviewed": {
-      "traces.js": "69477a401d2b777f51098a8e3070c56ce5eee843921b226faa33f4c319df9e02"
+      "wildlife.js": "f7fc885a4de3913eb34a25e9d4c042787abe620d26457baeda2fff7033f28765",
+      "birds.js": "7b946ba749b9770b3e2a30422885234abe623ee0595be4a4b9a0d24a44ec05fa"
     },
-    "economyCheck": "trace-checks.py"
+    "economyCheck": "ecology-checks.py"
   }
 }
