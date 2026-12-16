@@ -4,7 +4,7 @@ import base64, json, zipfile, io, sys
 base=Path(__file__).resolve().parents[1]
 out=base.parent/'docs/windvale'
 ver=json.loads((base/'quality.json').read_text())['version']
-clips='windward birds stream wind summer-night coffee-shop fireplace'.split()
+clips='windward snow village pines tide moon birds stream wind summer-night coffee-shop fireplace'.split()
 data={k:'data:audio/mpeg;base64,'+base64.b64encode((out/'audio'/(k+'.mp3')).read_bytes()).decode() for k in clips}
 payload=b'<script>window.windvaleAudio='+json.dumps(data).encode()+b';</script>'
 html=(out/'index.html').read_bytes()

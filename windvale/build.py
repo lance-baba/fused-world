@@ -291,7 +291,7 @@ def pack_words(text,wide=False,source_order=False):
     if web:
         for w in counts:counts[w]*=len(w.encode())
     words=[w for w,n in counts.most_common(len(tags)*width)]
-    if source_order:words.sort()
+    if source_order:words.sort(key=lambda w:(w.endswith('('),w))
     table={w:chr(tags[i//width])+chr((0 if source_order else 32)+i%width) for i,w in enumerate(words)}
     data=' '.join(words)+'\n'+token.sub(lambda m:table.get(m[0],m[0]),text)
     guard.require(guard.expand_words(data,wide,source_order)==text,'word dictionary round trip')
@@ -336,7 +336,7 @@ guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
 files=engine+local+([] if economy else [base/'AGENTS.md'])+[here/p for p in ('build.py','vendor.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
                                    'shell.html','README.md','capture.py','studio.py','measure.py','phone.html')+tuple(metrics)]
 files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
-guide=readme.split('## 开发'.encode(),1)[0]
+guide=readme.splitlines(keepends=True)[0]+b''.join(readme.splitlines(keepends=True)[3:]).split('## 开发'.encode())[0]
 offline=archive([(f'windvale-{version}.html',html),('README.md',guide)])
 def source_part(p):
     text=p.read_text()

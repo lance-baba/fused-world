@@ -1,13 +1,13 @@
 {
-  "version": "0.1.82",
+  "version": "0.1.83",
   "standard": 1,
   "reference": {
-    "version": "0.1.81",
-    "sha256": "8b2c439600c06fe5cbe61da7dcc49e59b12e58db0f361caff2901f31325c08c6",
+    "version": "0.1.82",
+    "sha256": "ad943e2cd63d4061f0613aedb55ffee03e7e767d2757c5aa35535d1a4b4e1575",
     "mae": 2,
     "rms": 8,
-    "source": "bcec309e429502cec8365e5426f0aece294b59a40b9096f8eb7ccf2b76e48072",
-    "commit": "2d46af19568274767e0b2d27149843e770841534"
+    "source": "35cf99ccd5beaac5c011e6e484fe1e1ae2336ddda5ecb21aed943e03b693555c",
+    "commit": "4b74c15d07a9cd8fee38037c04f8ebe24e4d195e"
   },
   "budget": {
     "vaultCalls": 18,
@@ -359,8 +359,8 @@
     ]
   ],
   "release": {
-    "title": "风停在你身旁",
-    "entry": "music=1",
+    "title": "群岛四时",
+    "entry": "album=1",
     "cards": [
       {
         "id": "score",
@@ -370,7 +370,7 @@
         "source": "群岛",
         "site": "群岛",
         "contact": "首次操作",
-        "response": "主题曲、分区实录与混响",
+        "response": "六首配乐与分区过渡",
         "cost": "沿用现有批次",
         "proof": "score-checks.py 双后端"
       }
@@ -617,8 +617,8 @@
       "woods": "树下听风"
     },
     "reviewed": {
-      "soundscape.js": "17d378b77bd4404efd2af3b4c175a1770d839fb9447ed0ef1b5a54d48dc675e4",
-      "build.py": "f079d0766a4351e9e237f238831d758e29f339f73ac04797cfc03d8f96b54c02",
+      "soundscape.js": "4fbd068af8f4dd75dc267e29658b863de354558c99353cde685b2d4c61ce500f",
+      "build.py": "802c3f481db7c04fcec228d52776b771b6dac394ae0679a3bb4d5def789194e4",
       "ui_checks.py": "46194a1b89c4c1b4c27cda35b8dcaac83235b91f9563263e65de139f290cfa1c",
       "guard.py": "212b18d1e6b185084d750ba4a63721b6e8e6b32f02c2ac047f72d5d1fc7d9a00",
       "studio.py": "49f5d4d759bf5d0ae5b5a1fc2dd1e311977988edef319ae51b7b07cbdec0e321",

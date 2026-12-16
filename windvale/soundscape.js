@@ -34,13 +34,36 @@ function createSoundscape(){
   }
   // Stream the score. Keep only the current field recording and its fading tail.
   const clip=k=>window.windvaleAudio?.[k]||'audio/'+k+'.mp3';
+  let spare,choice,after=0,until=0,busy=false;
+  function deck(v){
+    const a=new Audio(clip('windward'));
+    a.key='windward';a.loop=true;a.mix=gain(score,v);
+    ctx.createMediaElementSource(a).connect(a.mix);
+    return a;
+  }
   function music(){
-    if(!enabled.music||document.hidden){song?.pause();return}
+    if(!enabled.music||document.hidden){song?.pause();spare?.pause();return}
     if(!song){
-      song=new Audio(clip('windward'));song.loop=true;
-      ctx.createMediaElementSource(song).connect(score);
+      song=deck(1);spare=deck(0);
+      // Unlock both elements during the same gesture on mobile.
+      spare.play().then(()=>{if(!busy&&song.key==='windward')spare.pause()}).catch(()=>{});
     }
     song.play().catch(()=>{if(song.error&&enabled.music)toggle('music')});
+  }
+  async function arrange(k,t){
+    if(choice!==k){choice=k;after=t+3}
+    if(k===song.key||busy||t<after||t<until)return;
+    busy=true;
+    spare.key=k;spare.src=clip(k);
+    try{
+      await spare.play();
+      if(!enabled.music||document.hidden||choice!==k){spare.pause();return}
+      [song,spare]=[spare,song];
+      target(song.mix.gain,1,.85);target(spare.mix.gain,0,.85);
+      until=ctx.currentTime+9;
+      setTimeout(a=>a.pause(),4300,spare);
+    }catch{after=t+20}
+    finally{busy=false}
   }
   async function region(key){
     if(zone===key||pending)return;
@@ -114,7 +137,7 @@ function createSoundscape(){
   volume.onchange=()=>{try{localStorage.setItem('windvale-volume',volume.value)}catch{}};
   volume.oninput=()=>{if(ctx)target(master.gain,+volume.value/100,.025)};
   document.addEventListener('visibilitychange',sync);
-  window.addEventListener('pagehide',()=>{song?.pause();ctx?.suspend()});
+  window.addEventListener('pagehide',()=>{song?.pause();spare?.pause();ctx?.suspend()});
   window.addEventListener('pageshow',sync);
   function cue(kind){
     if(!enabled.effects||ctx.state!=='running')return;
@@ -136,12 +159,17 @@ function createSoundscape(){
     }
   }
   function listen(p,c){
-    if(ctx?.state!=='running'||!enabled.effects){mute();return}
+    if(ctx?.state!=='running')return;
     const t=ctx.currentTime;
     if(t-last<.068)return;
     last=t;
-    if(enabled.music)target(score.gain,t<duck?.17:.49);
     const {x,y,z}=p,r=uniforms.weather.value.x,night=uniforms.evening.value>.55;
+    if(enabled.music){
+      target(score.gain,t<duck?.17:.49);
+      arrange(night?'moon':z< -121&&abs(x+16)<36?'snow':hypot(x+8,z-18)<24?'village':
+        hypot(x+53,z+28)<24?'pines':hypot(x,z)>98&&y<12?'tide':'windward',t);
+    }
+    if(!enabled.effects)return;
     const cave=underHill(x,y,z)||underVault(x,z)&&y<vaultTop(z);
     const inn=atShop(),open=cave?.08:p.diving?.16:inn&&z<inn.z+2.08*inn.k?.24:1;
     target(filter.frequency,p.diving?630:16000);

@@ -76,48 +76,52 @@ def play(k,n,t,length,v,pan):
     stereo=(x[:,None]*np.sqrt([1-pan,1+pan])).astype(np.float32)
     m=min(len(x),len(mix)-start)
     mix[start:start+m]+=stereo[:m];mix[:len(x)-m]+=stereo[m:]
-for i,(h,m) in enumerate(bars):
-    j=i//8;t=times[i];b=(times[i+1]-t)/6
-    v=[.73,.87,.88,.95,.78,.92,1.,1.08,.92,.67][j]
-    # Felt piano, then a flute answer. Long notes have room to breathe.
-    lead='PFPFCFPPFP'[j]
-    for a,s in enumerate(m):
-        if s not in notes:continue
-        n=notes[s];dur=1+len(re.match('-*',m[a+1:])[0])
-        play(lead,n-(12 if lead=='C' else 0),t+b*a,b*dur*(.91 if lead!='P' else 1.14),v*(.87 if a%3 else 1)*(.91 if lead=='F' else 1),.15 if lead=='F' else -.07)
-        if j in (6,7) and a==0:play('H',n,t+.022,b*3,.33,.36)
-    # Bass pedal, harp arpeggios and inner suspensions.
-    play('P',h[0],t,b*5.2,.62*v,-.18)
-    pattern=[(1,1),(2,2),(3,3),(4,4),(5,2)] if j in (2,3,5,6,7) else [(1,1),(2,2),(3,3),(4.5,2)]
-    if i<4 or i>75:pattern=[(1.5,2),(3,3)]
-    for tick,k in pattern:
-        if tick>3 and i%4==3:continue
-        play('H' if j%2==0 or tick%3 else 'P',h[k],t+tick*b,b*3.2,v*(.43 if tick<4 else .31),-.36)
-    if i>=5 and i<76 and j!=4:
-        play('C',h[0]+12,t-.05,b*5.95,.29*v,.32)
-    if j in (1,2,3,5,6,7,8):
-        play('V',h[3],t,b*6,.184*v,-.31)
-        if j in (3,6,7,8):play('V',h[2],t+.09,b*5.8,.137*v,.24)
-    if j in (2,6,7) and i%4==3:
-        for step,n in enumerate([h[3]+12,h[2]+12,h[1]+12]):
-            play('F',n,t+b*(3+step),b*.84,.46*v,.33)
-    if i in (0,7,15,29,47,63,71,77):
-        for tick,n in [(0,h[2]+24),(1,h[3]+24)]:
-            play('H',n,t+tick*b,3,.184,.49)
-# Decorrelated reflections and a short diffuse tail. Wrap release tails at the seam.
-for c in range(2):
-    u=np.arange(rate*4)/rate
-    ir=tonefilter(rng.normal(size=len(u)),5100)*np.exp(-u*2.45)*(1-np.exp(-u*20))
-    ir*=.34/np.linalg.norm(ir)
-    for d,amp in [(.037,.106),(.083,.072),(.126,.05),(.332,.062)]:ir[int((d+.013*c)*rate)]+=amp
-    wet=oaconvolve(mix[:,c],ir.astype(np.float32))
-    mix[:,c]+=wet[:len(mix)];mix[:len(wet)-len(mix),c]+=wet[len(mix):]
-mix=.84*np.tanh(mix*.116/rms(mix))
-write('windward',mix,'160')
-for name in ['birds','summer-night','stream','wind','coffee-shop','fireplace']:
-    x=np.frombuffer(subprocess.check_output(['ffmpeg','-loglevel','error','-i',str(D/(name+'.ogg')),'-ar',str(rate),'-ac','1','-f','f32le','-']),'<f4')
-    x=tonefilter(x,120,'highpass')
-    x=x[:min(len(x),rate*22)]
-    f=np.linspace(0,np.pi/2,rate)
-    x[:rate]=x[:rate]*np.sin(f)+x[-rate:]*np.cos(f);x=x[:-rate]
-    write(name,np.tanh(x*.106/rms(x))[:,None],'64')
+def finish(name,space=.34):
+    global mix
+    # Decorrelated reflections and a short diffuse tail. Wrap release tails at the seam.
+    for c in range(2):
+        u=np.arange(rate*4)/rate
+        ir=tonefilter(rng.normal(size=len(u)),5100)*np.exp(-u*2.45)*(1-np.exp(-u*20))
+        ir*=space/np.linalg.norm(ir)
+        for d,amp in [(.037,.106),(.083,.072),(.126,.05),(.332,.062)]:ir[int((d+.013*c)*rate)]+=amp
+        wet=oaconvolve(mix[:,c],ir.astype(np.float32))
+        mix[:,c]+=wet[:len(mix)];mix[:len(wet)-len(mix),c]+=wet[len(mix):]
+    mix=.84*np.tanh(mix*.116/rms(mix))
+    write(name,mix,'160')
+if __name__=='__main__':
+    for i,(h,m) in enumerate(bars):
+        j=i//8;t=times[i];b=(times[i+1]-t)/6
+        v=[.73,.87,.88,.95,.78,.92,1.,1.08,.92,.67][j]
+        # Felt piano, then a flute answer. Long notes have room to breathe.
+        lead='PFPFCFPPFP'[j]
+        for a,s in enumerate(m):
+            if s not in notes:continue
+            n=notes[s];dur=1+len(re.match('-*',m[a+1:])[0])
+            play(lead,n-(12 if lead=='C' else 0),t+b*a,b*dur*(.91 if lead!='P' else 1.14),v*(.87 if a%3 else 1)*(.91 if lead=='F' else 1),.15 if lead=='F' else -.07)
+            if j in (6,7) and a==0:play('H',n,t+.022,b*3,.33,.36)
+        # Bass pedal, harp arpeggios and inner suspensions.
+        play('P',h[0],t,b*5.2,.62*v,-.18)
+        pattern=[(1,1),(2,2),(3,3),(4,4),(5,2)] if j in (2,3,5,6,7) else [(1,1),(2,2),(3,3),(4.5,2)]
+        if i<4 or i>75:pattern=[(1.5,2),(3,3)]
+        for tick,k in pattern:
+            if tick>3 and i%4==3:continue
+            play('H' if j%2==0 or tick%3 else 'P',h[k],t+tick*b,b*3.2,v*(.43 if tick<4 else .31),-.36)
+        if i>=5 and i<76 and j!=4:
+            play('C',h[0]+12,t-.05,b*5.95,.29*v,.32)
+        if j in (1,2,3,5,6,7,8):
+            play('V',h[3],t,b*6,.184*v,-.31)
+            if j in (3,6,7,8):play('V',h[2],t+.09,b*5.8,.137*v,.24)
+        if j in (2,6,7) and i%4==3:
+            for step,n in enumerate([h[3]+12,h[2]+12,h[1]+12]):
+                play('F',n,t+b*(3+step),b*.84,.46*v,.33)
+        if i in (0,7,15,29,47,63,71,77):
+            for tick,n in [(0,h[2]+24),(1,h[3]+24)]:
+                play('H',n,t+tick*b,3,.184,.49)
+    finish('windward')
+    for name in ['birds','summer-night','stream','wind','coffee-shop','fireplace']:
+        x=np.frombuffer(subprocess.check_output(['ffmpeg','-loglevel','error','-i',str(D/(name+'.ogg')),'-ar',str(rate),'-ac','1','-f','f32le','-']),'<f4')
+        x=tonefilter(x,120,'highpass')
+        x=x[:min(len(x),rate*22)]
+        f=np.linspace(0,np.pi/2,rate)
+        x[:rate]=x[:rate]*np.sin(f)+x[-rate:]*np.cos(f);x=x[:-rate]
+        write(name,np.tanh(x*.106/rms(x))[:,None],'64')

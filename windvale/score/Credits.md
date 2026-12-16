@@ -1,3 +1,7 @@
+# 群岛四时 · 六首原声曲
+
+新增五首各 48 小节，曲谱及演奏见 album.py。雪线以北 1:48、晴岬面包香 1:16、雾松的回信 1:34、潮水托起白帆 1:28、月亮睡在湖心 1:54。共用下列乐器采样。
+
 # 风停在你身旁 · Windvale
 
 原创配乐，D 大调，6/8 拍，80 小节。弱奏立式钢琴、竖琴、长笛、大提琴和小提琴分部。演奏的音高、时值、分部、混响和母带处理见 render.py。
@@ -14,5 +18,6 @@
 
     python3 score/fetch.py /tmp/windvale-samples
     python3 score/render.py /tmp/windvale-samples
+    python3 score/album.py /tmp/windvale-samples
     python3 build.py
     python3 score/pack.py
