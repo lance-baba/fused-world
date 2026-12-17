@@ -139,6 +139,33 @@ function lakeSchool(add,cover){
   group(4,1,.8,-7.57,-18.5,.81);
   group(6,2,5.6,-9.53,-30,.66);
   const mesh=add(g.geometry(),'shoal',{uniforms:{...uniforms,poses:{value:poses}}});
+  // Compact contiguous fish spans only when visibility changes. Keep all poses live.
+  const geo=mesh.geometry,index=geo.index,all=index.array.slice(),ids=geo.attributes.paint;
+  const clip=new THREE.Frustum(),vp=new THREE.Matrix4(),center=new V();
+  let mask=-1,end=0;
+  for(const a of pool){
+    a.first=end;
+    while(end<all.length&&ids.getX(all[end])===a.id)end+=3;
+    a.last=end;
+  }
+  function submit(){
+    camera.updateMatrixWorld();
+    clip.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    school.trim(clip.planes);
+    let next=0;
+    for(const a of pool){
+      center.fromArray(poses,a.id*16);
+      if(mesh.full||clip.planes.every(p=>p.distanceToPoint(center)>-1.25*a.size-.12))next|=1<<a.id;
+    }
+    if(mask===next)return;
+    mask=next;
+    let n=0;
+    for(const a of pool)if(mask&1<<a.id){
+      index.array.set(all.subarray(a.first,a.last),n);n+=a.last-a.first;
+    }
+    index.liveBytes=n*index.array.BYTES_PER_ELEMENT;
+    index.needsUpdate=true;geo.setDrawRange(0,n);
+  }
   let clock=0,owed=0,quiet=0;
   const drift=new THREE.Vector4(0,0,0,0);
   uniforms.whaleShift={value:drift};
@@ -290,7 +317,7 @@ function lakeSchool(add,cover){
   function update(dt,hero){
     if(dt>0)visit(min(.25,dt),hero);
     mesh.visible=hypot(hero.x-4,hero.z+25)<36;
-    if(!mesh.visible)return;
+    if(!mesh.visible){submit();return}
     owed+=min(dt,.25);
     while(owed>=1/30){step(1/30,hero);owed-=1/30}
     for(const a of pool){
@@ -304,6 +331,7 @@ function lakeSchool(add,cover){
       poses[j+11]=sin(clock*(4.4+a.size)+a.seed)+.35*a.alarm;
       poses[j+12]=a.bend||0;
     }
+    submit();
   }
   return {pool,update,mesh,poses};
 }

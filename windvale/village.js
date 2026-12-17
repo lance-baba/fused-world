@@ -16,6 +16,19 @@ for(const a of locals){
   field('help'+k);field('errand'+k,0,4);field('since'+k);field('trust'+k,0,9);
   field('stride'+k,0,4096);field('labour'+k,0,50);
 }
+field('rainEnd',0,864001000);
+const runoff=()=>purse.rainEnd>purse.townTick;
+function rainCycle(){
+  if(shower){
+    purse.rainEnd=purse.townTick+900;
+    if(purse.cabin&&purse.townTick%20===0)for(let i=0;i<6;i++){
+      const end='ripe'+i,wet='tend'+i;
+      if(openBed(i)&&purse['sown'+i]&&!purse[wet]&&purse[end]>purse.townTick){
+        purse[wet]=1;purse[end]=max(0,purse[end]-100);
+      }
+    }
+  }else if(purse.rainEnd===purse.townTick+899&&!trip&&!s.diving)message('雨歇 · 瀑上溪流有翡翠鳜');
+}
 let villageRemainder=0,shower=false;
 function townDay(){return floor(purse.townTick/laneTime)+1}
 function watchIndex(){return floor(purse.townTick/600)%4}
@@ -233,10 +246,11 @@ function villageStep(){
     }
   }
   const wet=uniforms.weather.value.x;
-  shower=wet>(shower?.28:.51);
+  const beforeRain=shower;
+  shower=wet>(shower?.28:.51);rainCycle();
   const inn=world.inns[0];
   (inn.street??=streetLife(inn)).step();
-  let saveNow=purse.townTick%200===0;
+  let saveNow=beforeRain!==shower||purse.townTick%200===0;
   for(const a of locals){
     chooseVisit(a);
     const k=a.bit,key='errand'+k;
@@ -697,6 +711,8 @@ function todayPageFair(){
     if(i===season)b.className='now';row.append(b);
   }
   el('entries').append(row);
+  if(runoff()&&gardenSeason()<3)note('水土湿润 · 野生红果恢复加快');
+  if(runoff())note(shower?'雨水浇灌彩田':'瀑上溪流 · 远投找翡翠鳜，余 '+Math.ceil((purse.rainEnd-purse.townTick)/10)+' 秒');
   const fish=localFish(zone,false);
   guildCard(name+'　·　'+townDate(),lit?'灯已亮。明天换季，灯印会留下。':ready?'礼物已挂好，巡访或晚归时来合灯。':
     (fairDay()?'今天':'再过 '+(3-day%3)+' 天')+'到松帆驿，带一份普通'+items[crop].name+'或'+fisheries[zone]+'浅钓的'+catches[fish][1]+'。');

@@ -1,13 +1,13 @@
 {
-  "version": "0.1.110",
+  "version": "0.1.111",
   "standard": 1,
   "reference": {
-    "version": "0.1.109",
-    "sha256": "a71721e8037ae9084503c0a812837974efd5c0654d279b1d1ac87961bfb3cfae",
+    "version": "0.1.110",
+    "sha256": "398f3cd8a5e57bfe7e0f72d54d68f6261c4afb75f79939deee07e62971760209",
     "mae": 2,
     "rms": 8,
-    "source": "35c4d4b4b0ee02a5678452d1df61d0f51a2ea3c029b87ef6e9ca447df1bd2220",
-    "commit": "4c62e6fda6de4e66f4b1765ab65cc77909a81d62"
+    "source": "6438f03698164c4377518627c7bc7bf8025f124916b55379b0948eb0d5f9d27b",
+    "commit": "812e9876bbd560919f2d22d2b4d26d52cb5b2e5d"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,20 +365,24 @@
     ]
   ],
   "release": {
-    "title": "群岛人生",
-    "entry": "farm=1",
+    "title": "世界的规律",
+    "entry": "whale=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "homestead.js"
+          "village.js",
+          "angling.js",
+          "shoal.js",
+          "diving.js",
+          "roam.js"
         ],
-        "source": "五项成长记录",
-        "site": "小屋前",
-        "contact": "靠近摇铃",
-        "response": "到风铃小屋查看群岛人生。五串风铃记录你的经历，走到门前摇响它们。",
-        "cost": "近景复用",
-        "proof": "season-checks.py、九机位"
+        "source": "水情与鱼群",
+        "site": "溪流与湖底",
+        "contact": "雨水浇田与鱼汛",
+        "response": "雨水浇灌彩田，雨后九十秒在瀑上溪流远投。潜水时只提交镜头可能看见的鱼。",
+        "cost": "按视野提交",
+        "proof": "season-checks.py、reef-checks.py、九机位"
       }
     ],
     "views": [
@@ -618,28 +622,31 @@
       ]
     ],
     "economy": {
-      "first": "初建",
-      "second": "五铃",
-      "third": "银铃",
-      "fourth": "金冠"
+      "first": "鱼群",
+      "second": "潮门",
+      "third": "东礁",
+      "fourth": "西礁"
     },
     "reviewed": {
-      "homestead.js": "7d80183a651f67ad3a6a899248e8d2cbfed12617233bc38edc8bbf8ed6d0c75d",
-      "build.py": "6966bfb7a37283c63a37918909eeb9793155bc14ba785163b89e72adfc631f82",
-      "guard.py": "8b4916f3856e51faf0a389e102519965f90b09876b0abd188875eaed4821981f",
-      "season-checks.py": "d481df8339657b119e84f86bf4fe8c0d8d3845f5728af9b88b3a6b16eb8aa758",
+      "village.js": "0d62c141556329252d74b2585f690fa82c82e9bf93c1cd225171ead1572efed6",
+      "angling.js": "0bea9b693d83b39f36f0ece3a39288f97a658774c973e36314c7ef5087c02405",
+      "shoal.js": "0d40dc600e5229b2074c61b3078ac2db25438e68beb1d20dbf35155cb9e71c0e",
+      "diving.js": "d782d94a7de2ecc70c6b882837de5a0cf020d08cab0e3ac17dc999f0cd4a7223",
+      "roam.js": "b8faf0cf965837f1c3158490b70c0027f69d0ffcae26a0a42c5d2b586e30569c",
+      "build.py": "fd1df457311781b2dc4a3aab6c5bc2b758b65f6867c4b6735a8bbf6c35fc8df7",
+      "guard.py": "89c7c8ccf0e047d3969ee9b997267becce8cc2548591819be9dc382c0b9d3dda",
+      "season-checks.py": "50fd3733a2e3d7e9e03e3fa72c7a4197ebafac044492c1b7b3135376799511c1",
       "school-checks.py": "c04aecb6cfa7b4ced1309471126f7c302b7e4c44e9b79fe1cb18ca4c7536363e",
       "journeys.py": "c5776880e3ab398cf8a8faa6adfd6a7808cdc2dccc8987d888a87300c61e6f53",
-      "score-checks.py": "b00dc79ac595cd9d2c21a3225f7a887572960d743ccfc76832940156d54a1d35",
-      "score/pack.py": "469339ad7eed44729b19527aa63e78b286cf4d51a1dbc47d468c7a79d2762df6",
-      "check.py": "fdff0ec06c5c605785320ac524729965481b5028d5d3125cf7ac7a20f555674e",
+      "check.py": "8923066c88a441bed534647995d22d980b4bb43277b6c096b827ff1066f9b62c",
+      "reef-checks.py": "3f0bd0fb8cc6b8bb587cf4f446c050c25365cde2d72e7f74db3b7c4c60e47119",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
       "pages.py": "cc06bdbb9d7b376deb0135937f116661f3fd25265f5c04ce60eafe2b9dbde729"
     },
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "到风铃小屋查看群岛人生。五串风铃记录你的经历，走到门前摇响它们。"
+    "intro": "雨水浇灌彩田，雨后九十秒在瀑上溪流远投。潜水时只提交镜头可能看见的鱼。"
   },
   "life": {
     "village": {

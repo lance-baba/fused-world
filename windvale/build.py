@@ -369,9 +369,9 @@ guard.require(bundleData.count('\0')==2*len(compressed)-1,'NUL in source bundle'
 # expands the rest using its registered file list.
 # Separate dictionaries leave all source bytes intact.
 split=bundleData.index('\0',len('windvale/r170.min')+1)
-def encode(part):return pack_words(part.replace('  ',chr(127)),True,True).encode('gb18030')
-lib=encode(bundleData[:split])
-encoded=b'WV5'+len(lib).to_bytes(4,'big')+lib+encode(bundleData[split:])
+def encode(part,w='  '):return pack_words(part.replace(w,chr(127)),True,True).encode('gb18030')
+lib=encode(bundleData[:split],'this')
+encoded=b'WV6'+len(lib).to_bytes(4,'big')+lib+encode(bundleData[split:])
 guard.require(guard.unpack5(encoded)==bundleData,'source encoding round trip')
 bootstrap=b"""import lzma, runpy
 from pathlib import Path
@@ -389,7 +389,7 @@ runpy.run_path(str(here/'build.py'),run_name='__main__')
 """
 source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed and (not economy or p.name not in ('measure.py','capture.py'))]+[
     ('windvale/build.py',bootstrap),
-    ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 、libdeflate 1.23 和 esbuild 0.25.12。重编引擎和着色器、发布页面、手机验收工具及测试脚本见 Git 仓库。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。历史制作卡全文见仓库或在线制作标准。\n').encode()),
+    ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 、libdeflate 1.23 和 esbuild 0.25.12。完整指南、历史制作卡、发布及验收工具见 Git 仓库。\n').encode()),
     ('windvale/sources.xz',lzma.compress(encoded,filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':128,'depth':190}]))])
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')

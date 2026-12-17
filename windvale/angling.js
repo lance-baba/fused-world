@@ -27,7 +27,7 @@ function goldLane(i){return !((watchIndex()+i+(purse.islandSeed>>>i))&1)}
 function localFish(i,deep,bait=false){
   if(deep&&i===runBank()&&watchIndex()===2&&!bait)return migrant();
   const rain=uniforms.weather.value.x>.42;
-  if(i===3)return deep?rain||bait?4:1:9;
+  if(i===3)return deep?rain||runoff()||bait?4:1:9;
   if(i===2)return deep?rain||dusk||bait?8:7:6;
   return !deep?0:rain?4:dusk?3:1+i;
 }
@@ -45,6 +45,7 @@ const fishing=chapter('湖畔垂钓','水情 · 金尾 · 鱼谱',()=>{
   },()=>{
     guildCard(periods[watchIndex()]+'　'+(uniforms.weather.value.x>.42?'雨':dusk?'黄昏':'晴')+' · '+Math.ceil((600-purse.townTick%600)/10)+' 秒后换层','普通钩预报 · 金尾只在标记水层出没。浅钓、深钓、放流各留一印。');
     note(runForecast());
+    if(runoff())note('瀑上溪流 · 远投找翡翠鳜，留意跃鱼和当季洄游');
     for(const [j,x,z] of [[10,-15.5,-69],[11,122,0]])if(!trip)
       entry(catches[j][1]+' · 普通钩深槽准投　指路 ›',()=>pointWalk({x,z},catches[j][1]));
     fisheries.forEach((title,i)=>{

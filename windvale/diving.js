@@ -70,8 +70,10 @@ function prepareLake(){
     anchors.push(0,0,0);
     if(x&&z&&(x-30.5)**2+(z-30.5)**2<29**2)g.quad(i-n-1,i-1,i,i-n);
   }
+  const reefs=[];
   for(let k=0;k<155;k++){
     const u=48*r()-24,v=48*r()-24;
+    reefs.push({u,v,first:g.count()});
     for(let j=0;j<6;j++){
       const x=u+(r()-.5)*3,z=v+(r()-.5)*3,w=.064+.41*r()**2;
       const plant=j<3?0:(k+2*j)%4;
@@ -101,6 +103,7 @@ function prepareLake(){
       while(anchors.length<g.count()*3)anchors.push(x,plant,z);
     }
   }
+  reefs.push({first:g.count()});
   // Star blossoms bend with their stems. All petal roots share the tip displacement.
   for(let i=0;i<12;i++){
     const x=5+1.28*sin(i*2.4),z=-22+.64*cos(i*1.7),h=.56+.19*sin(i*3.7);
@@ -136,6 +139,36 @@ function prepareLake(){
   }
   floorGeo.setDrawRange(0,used);
   school=lakeSchool(add,cover);
+  // Preserve triangle order. A wrapping cluster can straddle both edges.
+  const original=idx.slice(0,used);
+  let cursor=0;
+  for(const a of reefs){
+    while(cursor<used&&idx[cursor]<a.first)cursor+=3;
+    a.start=cursor;
+  }
+  const tail=reefs.pop().start;
+  school.trim=planes=>{
+    let dirty=false;
+    for(const a of reefs){
+      const {x,z}=camera.position,u=a.u+48*floor((x-a.u)/48+.5),v=a.v+48*floor((z-a.v)/48+.5);
+      const show=school.mesh.full||abs(u-x)>22||abs(v-z)>22||planes.every(p=>{
+        const n=p.normal;
+        return n.x*u+n.z*v+p.constant+max(4*n.y,-34*n.y)>-5;
+      });
+      if(show!==a.show){dirty=true;a.show=show}
+    }
+    if(!dirty)return;
+    let n=reefs[0].start;
+    reefs.forEach((a,i)=>{
+      if(!a.show)return;
+      const end=reefs[i+1]?.start??tail;
+      idx.set(original.subarray(a.start,end),n);n+=end-a.start;
+    });
+    idx.set(original.subarray(tail),n);n+=used-tail;
+    floorGeo.setDrawRange(0,n);
+    floorGeo.index.liveBytes=n*idx.BYTES_PER_ELEMENT;
+    floorGeo.index.needsUpdate=true;
+  };
   floorGeo.setAttribute('normal',new THREE.Float32BufferAttribute(anchors,3));
   add(floorGeo,'benthos').renderOrder=1;
   add(new THREE.SphereGeometry(1,24,16),'window',{depthWrite:false}).renderOrder=2;

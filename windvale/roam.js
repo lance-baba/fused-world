@@ -176,7 +176,8 @@ events.push({
     lastBeat--;
     let saveNow=false;
     for(const id in purse.regrow){
-      const n=--purse.regrow[id];
+      const lush=patches[id]?.kind==='berry'&&runoff()&&gardenSeason()<3;
+      const n=purse.regrow[id]=max(0,purse.regrow[id]-(lush?2:1));
       if(!n)delete purse.regrow[id];
       if(n%15===0)saveNow=true;
     }

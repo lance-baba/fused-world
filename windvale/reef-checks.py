@@ -31,7 +31,11 @@ def check(gl):
     start()
     js('wv.frame(.05)')
     print(js('[wv.renderer.info.render,document.querySelector("#dest").textContent,wv.s.depth]'),flush=True)
+    fast=js('wv.renderer.info.render.triangles')
+    assert js('wv.renderer.info.render.calls<=5') and 0<fast<64984
+    js('wv.school.mesh.full=true;wv.draw()')
     assert js("wv.renderer.info.render.triangles===64984 && wv.renderer.info.render.calls===5")
+    js('wv.school.mesh.full=false;wv.draw()')
     assert "点下潜" not in d.locator("#sayHint").text_content()
     shot('first')
     def portrait(n,id):
@@ -77,7 +81,11 @@ def check(gl):
         if not gl and n:im.save(root/'views'/f'guild-{n}-01{version}.webp',quality=95)
         return im
     js("wv.renderer.setSize(852,393);wv.camera.aspect=852/393")
-    for i,n in enumerate(['first','second','third','fourth']):portrait(n,i)
+    for i in [0,1,2,3,5,6,7]:
+        fast=portrait(["first","second","third","fourth"][i] if i<4 else None,i)
+        js('wv.school.mesh.full=true')
+        assert not ImageChops.difference(fast,portrait(None,i)).getbbox(),i
+        js('wv.school.mesh.full=false')
     # Keep geometry and time fixed while testing the daylight response.
     day=portrait('second',5)
     js("wv.uniforms.evening.value=1")

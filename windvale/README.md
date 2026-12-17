@@ -1,6 +1,6 @@
-# 风铃群岛 Windvale · v0.1.110
+# 风铃群岛 Windvale · v0.1.111
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01110) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01110.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.110.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.110.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01111) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01111.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.111.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.111.zip)
 
 ## 游玩入口
 
@@ -44,7 +44,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.110.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.111.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -114,3 +114,6 @@ Three.js 的版权归 Three.js Authors 所有，使用 MIT 许可。代码来源
 
 ### 群岛人生
 风铃小屋查看进度，走过门下摇铃。丰收、金尾、村庄人气、灯印和岁时册各三阶。
+
+### 世界的规律
+设置选雨天或自动天气。雨会浇灌彩田。雨后九十秒内到瀑上溪流远投，避开跃鱼的准投点。春夏秋湿润时，采过的野生红果恢复加快。

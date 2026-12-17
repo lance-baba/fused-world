@@ -60,6 +60,19 @@ def play(browser,url,gl):
         action(text)
         js('wv.advance(.42);wv.frame(.03)')
         assert not d.locator('#panel').is_visible()
+    load(dict(cabin=1,sown0=1,ripe0=360,regrow={'0':75,'1':75}))
+    js("document.querySelector('#rain').click();wv.frame(2);wv.advance(3)")
+    assert stock()['tend0']==1 and stock()['ripe0']==260 and stock()['regrow']['0']<stock()['regrow']['1']
+    js("document.querySelector('#clear').click();wv.frame(3);wv.advance(2)")
+    assert 850<stock()['rainEnd']-stock()['townTick']<900
+    calendar();assert '翡翠鳜' in sheet();close()
+    d.reload();ready()
+    assert stock()['rainEnd']>stock()['townTick']
+    js('wv.advance(92)');calendar();assert '远投找翡翠鳜' not in sheet();close()
+    load(dict(townTick=21600,rainEnd=22300,regrow={'0':75,'1':75}))
+    js('wv.advance(5)')
+    assert stock()['regrow']['0']==stock()['regrow']['1']
+    print('PASS rain',gl,flush=True)
     load(dict(cabin=1,wood=3,berry=3,seed=2,florist=2,fame=7,lamp0=4,tree1=2,rootDay1=1,townTick=3000))
     d.goto(url+'?inspect&farm=1'+('&backend=webgl2' if gl else ''));ready()
     with d.expect_navigation(timeout=65000):pick('搬到晴湾')
@@ -105,7 +118,7 @@ def play(browser,url,gl):
     print('PASS crew',gl,flush=True)
     for i,k in enumerate(['first','second','third','fourth']):
         load(dict(cabin=1,harvests=[0,1,12,50][i],goldFish=[0,1,15,1023][i],fame=[0,1,10,30][i],fairBook=[0,1,3,15][i],volumes=i))
-        perspective(-77,87.1,0,.13);snap(k)
+        perspective(-77,87.1,0,.13)
         chapter('风铃小屋');pick('群岛人生')
         assert str(i*5)+'/15' in d.locator('#bookTitle').text_content()
     load(dict(cabin=1,wood=3,berry=3,seed=2,florist=2,fame=7,lamp0=4,tree1=2,rootDay1=1,townTick=3000))
