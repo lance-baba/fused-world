@@ -390,7 +390,7 @@ events.push({
     villageRemainder+=dt;
     while(villageRemainder>=.1){villageRemainder-=.1;villageStep()}
   },
-  draw(dt){for(const a of locals)drawLocal(a,dt);drawLodge();drawFair();world.inns[0].street?.draw()},
+  draw(dt){for(const a of locals)drawLocal(a,dt);drawLodge();drawFair();drawParade();world.inns[0].street?.draw()},
   reset(){startVillage()}
 });
 
@@ -404,6 +404,7 @@ function villageActions(options,near){
   if(table&&fairDay()&&purse.fairLit!==townDay())options.unshift([todayFair()[0]+' · 灯会',()=>showBook(-10)]);
   const a=locals.filter(hereAt).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
   forestActions(options,a);
+  paradeAction(options);
   if(a)options.push(['交谈 · '+a.title,()=>talkTo(a)]);
 }
 function statusOf(a){
@@ -699,6 +700,7 @@ function todayPageFair(){
   const fish=localFish(zone,false);
   guildCard(name+'　·　'+townDate(),lit?'灯已亮。明天换季，灯印会留下。':ready?'礼物已挂好，巡访或晚归时来合灯。':
     (fairDay()?'今天':'再过 '+(3-day%3)+' 天')+'到松帆驿，带一份普通'+items[crop].name+'或'+fisheries[zone]+'浅钓的'+catches[fish][1]+'。');
+  if(fairDay())note(paradeStage()<3?'驿前循金星 · '+paradeNames[season].join(' → '):'今日巡游已完成');
   const valid=b=>b.isConnected&&paused&&hereAt(lodge)&&day===townDay()&&fairDay()&&purse.fairLit!==day;
   if(!at)entry('前往松帆驿 · 指路',()=>cornerRoute(lodge),'on');
   else if(fairDay()&&!lit){
@@ -760,4 +762,93 @@ function drawFair(){
     const m=fairArt[key]=g.mesh(scene);m.position.set(lodge.x,bed(lodge.x,lodge.z),lodge.z);
   }
   fairArt[key].visible=true;
+}
+
+field('parade',0,1600000);
+const paradeNames=['摘花 扎束 开市','拾贝 装筒 放烟花','割麦 捆麦 摆宴','团雪 堆雪人 点雪灯'].map(v=>v.split(' '));
+const fairStalls=[-9,-5,-1].map(x=>({x,z:28.5}));
+const paradeStage=()=>clamp(purse.parade-townDay()*4,0,3);
+let finale=-20;
+function paradeAction(options){
+  if(!fairDay())return;
+  const j=paradeStage(),a=fairStalls[j],day=townDay();
+  if(!a||!hereAt(a)||distanceTo(a)>1.9)return;
+  options.unshift(['✦ '+paradeNames[gardenSeason()][j],()=>{
+    if(day!==townDay()||paradeStage()!==j||!hereAt(a))return;
+    if(!exchange(j===2?{coins:8}:{},{parade:day*4+j+1}))return;
+    gesture(j?'build':'fruit',a);ringBell(j+1);
+    if(j===2){finale=s.time;message(todayFair()[0]+' · +8 风币')}
+    else message('向东 · '+paradeNames[gardenSeason()][j+1]);
+    hud();
+  }]);
+}
+const star={},showerBits={};
+function drawParade(){
+  const on=fairDay()&&distanceTo(lodge)<23&&s.depth<1;
+  if(!on&&!star.active)return;
+  star.active=on;
+  const k=gardenSeason(),c=todayFair()[4],j=paradeStage(),snow=k===3;
+  fairStalls.forEach((a,i)=>decorate(a,on?210+k*3+i+(i<j?30:0):0,()=>{
+    const g=batch(),wood=0x994824;
+    for(const x of [-.84,.84]){
+      g.box(x,.89,0,.09,2.79,.09,wood);
+      g.orb(x,1.9,.24,.16,.25,.16,i<j?0xffac45:c,i<j?18:0);
+    }
+    for(let n=-3;n<=3;n++){
+      const x=n*.31;
+      if((!snow||!i)&&!(k===1&&i===2)){
+        g.box(x,2.32,0,.31,.14,1.18,n%2?c:0xffecb5);
+        g.orb(x,2.23,.55,.16,.16,.05,n%2?c:0xffecb5);
+      }
+      if(snow){
+        if(n)continue;
+        g.orb(0,.54,0,.56,.63,.56,0xedfaff);
+        if(i){
+          g.orb(0,1.36,0,.4,.4,.4,0xffffff);
+          g.orb(0,1.06,0,.42,.11,.42,0xe84336);
+          for(const d of [-1,1])g.orb(.14*d,1.42,.37,.05,.05,.05,wood);
+          g.orb(0,1.32,.41,.06,.06,.16,0xff7733);
+        }
+      }else{
+        g.box(x,.29,0,.31,.92,.78,wood);
+        if(k===2&&i===2){
+          g.box(x,.76,0,.31,.07,1.04,0xffdf96);
+          if(j===3&&n%2){
+            g.orb(x,.82,0,.26,.045,.3,0xffffea);
+            for(let h=-1;h<=1;h++)g.orb(x+.08*h,.97,.13*h,.14,.15,.15,h?0xcf4224:0xea983c);
+          }
+        }else if(k===1&&!i)g.orb(x,.81,0,.14,.09,.21,n%2?0xffbaa3:0xffedcd);
+        else if(k===1)g.lathe(x,.75,0,[[0,.1],[.32+.14*cos(n),.12]],8,n%2?0xe55639:c);
+        else for(let l=-1;l<=1;l++){
+          const y=1.17+.12*sin(n*7+l);
+          g.rod([x,.73,l*.16],[x,y,l*.2],.025,k?c:0x578940);
+          g.orb(x,y,l*.2,.105,k?.22:.11,.11,(l+n)%2?c:0xffdf72);
+        }
+      }
+    }
+    return g.mesh(scene);
+  }));
+  Object.assign(star,fairStalls[j]?{x:fairStalls[j].x,z:29}:{x:0,z:0});
+  const m=decorate(star,on&&j<3?225:0,()=>{
+    const g=batch();
+    for(let i=0;i<2;i++)g.orb(0,0,0,i?.09:.27,i?.35:.08,.09,0xffdc43,18);
+    return g.mesh(scene);
+  });
+  if(m)m.position.y+=1.65+.13*sin(s.time*4);
+  const t=s.time-finale;
+  showerBits.x=-1;showerBits.z=27;
+  const b=decorate(showerBits,on&&t>=0&&t<6&&j===3?226+k:0,()=>{
+    const g=batch();
+    for(let i=0;i<52;i++){
+      const r=.55+.45*cos(i*53);
+      g.orb(r*cos(i*8),r*sin(i*8),.35*sin(i*19),.034,.052,.033,i%2?c:0xffda64,18,5);
+    }
+    return g.mesh(scene);
+  });
+  if(b){
+    const u=t%1.5/1.5;
+    b.position.y+=k===1?4.4-u*u:3-u*2;
+    b.position.x+=sin(floor(t/1.5)*4);
+    b.scale.setScalar(.1+2.2*sin(u*PI));b.rotation.y=t;
+  }
 }

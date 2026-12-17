@@ -1,13 +1,13 @@
 {
-  "version": "0.1.108",
+  "version": "0.1.109",
   "standard": 1,
   "reference": {
-    "version": "0.1.107.2",
-    "sha256": "27b2acd81fab387933ca31d95ac9eac34c4abd787af1bae2e6550f9feba7b2ec",
+    "version": "0.1.108",
+    "sha256": "114f812375027970ba45fd40d161b4695873585f8e47827693510564bf987b13",
     "mae": 2,
     "rms": 8,
-    "source": "8bf7055101bbb8238a2c4525f1f8926b363a21b403c149bc2e9d339f4256b7e1",
-    "commit": "1495833b10c359ae0c5b86cf9bf8e74a575695c4"
+    "source": "364ac46c2c617028daf95d0a27e4ac275da20a8e75ded21b8eec5036b70800fb",
+    "commit": "677460b8e42e834181769784e205eb4bad967113"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,23 +365,19 @@
     ]
   ],
   "release": {
-    "title": "晴湾共作",
-    "entry": "farm=1",
+    "title": "四季节庆",
+    "entry": "calendar=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "homestead.js",
-          "garden.js",
-          "valley.js",
-          "companion.js",
-          "partners.js"
+          "village.js"
         ],
-        "source": "同行伙伴与晴湾扩建",
-        "site": "西园、荷塘、南岸",
-        "contact": "现场动工、伙伴到达与收获",
-        "response": "迁到晴湾后，在小屋选择扩建地点，再到木牌前施工。建好荷塘，带上同行伙伴在塘边开工，走到彩田或西园旁看它们帮忙。",
-        "cost": "近景批次与同行复用",
+        "source": "四时历与灯会",
+        "site": "松帆驿前",
+        "contact": "依次靠近三个摊位",
+        "response": "每季第三天，沿松帆驿前的金星从西往东逛三个摊位，完成当季巡游。",
+        "cost": "节日近景批次复用",
         "proof": "season-checks.py、九机位"
       }
     ],
@@ -622,20 +618,16 @@
       ]
     ],
     "economy": {
-      "first": "西园菜畦",
-      "second": "荷塘",
-      "third": "伙伴共作",
-      "fourth": "临海栈桥"
+      "first": "春花市",
+      "second": "夏烟花",
+      "third": "秋收宴",
+      "fourth": "雪灯会"
     },
     "reviewed": {
-      "homestead.js": "cd3c5f8628432e5e78d34312f44767642ea0db18148ae3ce46d569cc6970a1f2",
-      "garden.js": "999bc71ca532469400d884a0c9f0b62d3cac661ea11340fa230cacaaac5b093c",
-      "valley.js": "e0fba0c7ff90af292f3f2981d3dea4dadbcb0a89a33293c8444a9f4bd1773982",
-      "companion.js": "b878a031c0a814d064dac0c20eb4ba4238ffb1e640aab0cd6689e38995349c28",
-      "partners.js": "881598bf67d7fb1c06839699bed53d699b360e1c93a66d0953d5c71e7e8912d6",
+      "village.js": "c975552f02f143878ec1b26efc3be16a2c9d24e0dab4fa4af1b8b146e389309c",
       "build.py": "6966bfb7a37283c63a37918909eeb9793155bc14ba785163b89e72adfc631f82",
       "guard.py": "8b4916f3856e51faf0a389e102519965f90b09876b0abd188875eaed4821981f",
-      "season-checks.py": "2b7d33e10a5a419680118fb648cacbe2f55d5db67649e0d287c907757e5873a2",
+      "season-checks.py": "92f30f59090343a806d2e020b57c2f95cfb646f45fdae3c296cb8695689c6a76",
       "school-checks.py": "c04aecb6cfa7b4ced1309471126f7c302b7e4c44e9b79fe1cb18ca4c7536363e",
       "journeys.py": "c5776880e3ab398cf8a8faa6adfd6a7808cdc2dccc8987d888a87300c61e6f53",
       "score-checks.py": "b00dc79ac595cd9d2c21a3225f7a887572960d743ccfc76832940156d54a1d35",
@@ -647,7 +639,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "迁到晴湾后，在小屋选择扩建地点，再到木牌前施工。建好荷塘，带上同行伙伴在塘边开工，走到彩田或西园旁看它们帮忙。"
+    "intro": "每季第三天，沿松帆驿前的金星从西往东逛三个摊位，完成当季巡游。"
   },
   "life": {
     "village": {

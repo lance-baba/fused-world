@@ -76,13 +76,13 @@ def play(browser,url,gl):
     load(dict(cabin=1,wood=10,annex=1,bond=4,along=1,metPets=3,escorts=2,birdCatch=7,birdFree=3))
     field(-80,86.1);touch('西园')
     assert stock()['bayWorks']==1
-    field(-69,88.65);touch('荷塘');snap('second')
+    field(-69,88.65);touch('荷塘')
     touch('伙伴开工')
     field(-73,97.02);touch('露台')
     assert stock()['bayWorks']==7 and stock()['shift'] and not stock()['wood']
     d.reload();ready()
     assert stock()['bayWorks']==7 and stock()['annex']==1
-    perspective(-73,106.8,3.14159,.43);snap('fourth')
+    perspective(-73,106.8,3.14159,.43)
     perspective(-73,98,3.14159,.36)
     print('walk',js("""()=>{wv.steer(0,1);wv.advance(2.6);wv.steer(0,0);return [wv.s.x,wv.s.y,wv.s.z,wv.s.swimming]}"""),flush=True)
     assert js("wv.s.z>106&&!wv.s.swimming")
@@ -94,9 +94,9 @@ def play(browser,url,gl):
     crew(85)
     print('duty',js('[wv.purse.sown3,wv.purse.tend3,wv.purse.pollen3,wv.pal?.x,wv.pal?.z,wv.purse.escorts]'),flush=True)
     assert stock()['tend3']==stock()['pollen3']==1
-    snap('third')
+
     js('wv.advance(40)');frame()
-    perspective(-78.4,89.6,-.35,.42);snap('first')
+    perspective(-78.4,89.6,-.35,.42)
     field(-69,88.65);touch('伙伴收工')
     assert not stock()['shift']
     load(dict(cabin=1,bayWorks=7,shift=1,sown3=1,tend3=1,pollen3=1,metPets=1,escorts=1))
@@ -259,6 +259,16 @@ def play(browser,url,gl):
     calendar();pick('查看水情');assert '外海沙滩鱼汛' in sheet();snap('fish')
     load(dict(islandSeed=2346,townTick=14400))
     calendar();pick('异地售');assert '陶壶每件多 2' in sheet();snap('prices')
+    for i,k in enumerate(['first','second','third','fourth']):
+        load(dict(townTick=6200+i*7200))
+        start=stock()['coins']
+        for j,name in enumerate(['摘花 扎束 开市','拾贝 装筒 放烟花','割麦 捆麦 摆宴','团雪 堆雪人 点雪灯'][i].split()):
+            perspective(-9+4*j,29.5,0,.06)
+            touch(name)
+            assert stock()['parade']==12*(i+1)+j+1
+        assert stock()['coins']==start+8
+        js('wv.advance(.56);wv.frame(.06)');snap(k)
+    d.reload();ready();assert stock()['parade']==51
     load(dict(islandSeed=2346,townTick=26400+1180,wheat=2,q_wheat=1,loach=1,q_loach=1,fairBook=7))
     field(-5.5,27.6);calendar()
     assert button('挂礼 · 溪花鳅').is_disabled()

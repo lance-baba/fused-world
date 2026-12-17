@@ -1,6 +1,6 @@
-# 风铃群岛 Windvale · v0.1.108
+# 风铃群岛 Windvale · v0.1.109
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01108) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01108.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.108.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.108.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01109) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01109.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.109.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.109.zip)
 
 ## 游玩入口
 
@@ -44,7 +44,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.108.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.109.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -108,3 +108,6 @@ Three.js 的版权归 Three.js Authors 所有，使用 MIT 许可。代码来源
 ## 晴湾共作
 
 西园 3 木增加三畦，荷塘 2 木开启分工，南岸 5 木搭建露台和栈桥。带上同行伙伴，在荷塘开工。靠近彩田或西园慢走，小杏浇水，蓝哨授粉再多一份精选，栗团收熟果进背包。再到塘边收工。
+
+### 四季节庆
+每季第三天到松帆驿前从西往东跟金星逛三摊。进度按游戏日保存，完成得八币。
