@@ -1,13 +1,13 @@
 {
-  "version": "0.1.113",
+  "version": "0.1.114",
   "standard": 1,
   "reference": {
-    "version": "0.1.112",
-    "sha256": "7f061befbac7a2e028dbf59eb07f6809fab85f428d8c5f0b8f3c2ef6786eadf9",
+    "version": "0.1.113",
+    "sha256": "d9db9676bad9eef9a3b26f1eb2baedb18dcada22b26b1907df35f5651ce4093d",
     "mae": 2,
     "rms": 8,
-    "source": "ba13fd75dc776f8f52abae56419a63515ce68150e83642188a89f8a0b674e98b",
-    "commit": "76d93cbc5a1289b1a6897a7b70131329d9f73f73"
+    "source": "56e11444fa3ba0c84bc687d9548ed2081bfb9cbfdee09b2b082c5ea9f6d8bf7f",
+    "commit": "11ddcfa0327db6996c886a38a1e6e74bbaffcc4d"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,28 +365,28 @@
     ]
   ],
   "release": {
-    "title": "世界的记忆",
+    "title": "松帆有约",
     "entry": "shore=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "encounters.js"
+          "village.js"
         ],
-        "source": "沿岸花圃",
-        "site": "南坡与东湾",
-        "contact": "种植与收获",
-        "response": "玩法试玩 · 跟着幼鹿的脚印，或修好渡台。南坡和东湾的石圈可以种花或红果，四季收获点亮长明灯。",
-        "cost": "近景复用",
-        "proof": "encounter-checks.py",
+        "source": "村民",
+        "site": "松帆驿",
+        "contact": "相约",
+        "response": "试玩 · 替清梨和汐生各跑一次腿，领回礼后再交谈。带金麦或木材约好明早在松帆驿见。",
+        "cost": "复用",
+        "proof": "life-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "触屏播种采收",
-            "花色、动作、铃音",
-            "花饵或红果",
-            "四季长明灯与雾珠"
+            "相约",
+            "提篮",
+            "两种回礼",
+            "四季之约"
           ]
         }
       }
@@ -628,27 +628,26 @@
       ]
     ],
     "economy": {
-      "first": "播种",
-      "second": "春花",
-      "third": "秋色",
-      "fourth": "长明灯"
+      "first": "清梨",
+      "second": "汐生",
+      "third": "赴约",
+      "fourth": "相聚"
     },
     "reviewed": {
-      "encounters.js": "b00ce7459ef5ac84e6c458f3f46e66947c4cf1a9090946f5d2cafd14fc1ca573",
+      "village.js": "ca3f9f8a122108699770a1dc2f08d0cbbe6b2f8685ee6ff1191bc4f231d3e34a",
       "build.py": "46bdb8c06152605f4f499fe4b76f6b17ce772f2c6627e196dce3677eeec646ac",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
       "season-checks.py": "50fd3733a2e3d7e9e03e3fa72c7a4197ebafac044492c1b7b3135376799511c1",
-      "encounter-checks.py": "6db2468b06f008cc1f394e9566d8d36eec4ad029a70e0fc0d313d6de7eaf72b9",
+      "life-checks.py": "fec3c7239aeafc50d86e550f9431e70e05e4e613a50435422d28a88344bcf165",
       "journeys.py": "c5776880e3ab398cf8a8faa6adfd6a7808cdc2dccc8987d888a87300c61e6f53",
       "check.py": "8923066c88a441bed534647995d22d980b4bb43277b6c096b827ff1066f9b62c",
-      "reef-checks.py": "b71e8d92ed2f4f389b27dd51c1abd49336f1d93dc88be8279bd0eae164f60928",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
       "pages.py": "782ee35f98e6c3ff49293084b2f3e6132af1b9b1419741eef90d1fc3d822ce82"
     },
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "玩法试玩 · 跟着幼鹿的脚印，或修好渡台。南坡和东湾的石圈可以种花或红果，四季收获点亮长明灯。"
+    "intro": "试玩 · 替清梨和汐生各跑一次腿，领回礼后再交谈。带金麦或木材约好明早在松帆驿见。"
   },
   "life": {
     "village": {

@@ -60,6 +60,44 @@ def play(gl):
       return [roofs.length,workers.length]
     }""",q['life']),flush=True)
     assert js('wv.place({x:0,z:50.4});wv.frame(.04);!w.snow.pikas&&w.traces.roofEdges.size===initialRoofs')
+    js("localStorage.setItem('windvale-voyage',JSON.stringify({schema:1,trust1:1,trust2:1,wood:4,wheat:4}))")
+    def restart():
+        d.reload();d.wait_for_function('window.wv',timeout=90000)
+    def approach(i,name=None,take=False):
+        js("""i=>{let a=wv.locals[i];wv.place({x:a.x,z:a.z-2.65});wv.orbit(0,.24);wv.frame(.14)}""",i)
+        if name and not gl:
+            js('''i=>{let a=wv.locals[i],c=wv.camera;c.position.set(a.x+2.5,a.y+1.48,a.z+1.85);c.lookAt(a.x,a.y+1,a.z);c.updateMatrixWorld();wv.draw()}''',i)
+            data=js('wv.renderer.domElement.toDataURL()')
+            image=Image.open(io.BytesIO(base64.b64decode(data.split(',')[1]))).convert('RGB')
+            image.save(root/'views'/('guild-'+name+'-'+q['version'].replace('.','')+'.webp'),quality=94)
+        if take:
+            d.locator('#action:visible,#extra:visible',has_text='收下 ·').first.tap()
+            return
+        action=d.locator('#action:visible,#extra:visible',has_text=['清梨','汐生'][i])
+        assert action.count(),d.locator('#action,#extra').all_text_contents()
+        action.first.tap()
+    def pick(name):d.locator('#entries button',has_text=name).first.tap()
+    restart()
+    for j in range(4):
+        js("j=>{wv.purse.townTick=j*7200;wv.place({x:0,z:50});wv.advance(.2)}",j)
+        for i in range(2):
+            approach(i,['first','second'][i] if not j else None)
+            pick([['留种 ·','编饵笼 ·'],['烤面包 ·','捞雾珠 ·']][j%2][i])
+            assert js('wv.purse.promise'+str(i+1))==1+j%2
+        if not j:restart()
+        js("wv.place({x:0,z:50});wv.advance(269);wv.frame(.06)")
+        assert js("wv.locals.every(a=>a.position===a.shelter)")
+        for i in range(2):
+            if not i and not j:js('wv.purse.berry=42')
+            approach(i,['third','fourth'][i] if not j else None,True)
+            if not i and not j:
+                assert js('wv.purse.promise1===1&&!wv.purse.seed')
+                js('wv.purse.berry=0')
+                pick('收下')
+            assert not js('wv.purse.promise'+str(i+1))
+    restart()
+    assert js('wv.purse.gem0===2&&wv.purse.kept1===15&&wv.purse.kept2===15&&wv.purse.seed===8&&wv.purse.bait===8&&wv.purse.loaf===2&&wv.purse.pearl===2')
+    print('PASS promise',gl,flush=True)
     assert not errors,errors
     d.close()
 with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=root)) as server,sync_playwright() as pw:

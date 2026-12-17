@@ -66,10 +66,41 @@ function startVillage(){
     const n=a.position=purse['stride'+a.bit]=min(d.at(-1),purse['stride'+a.bit]);
     locateLocal(a,n);
     Object.assign(a,{oldX:a.x,oldZ:a.z,oldY:a.y,bank:0,land:0,ring:0,phase:0,motion:0,
-      visit:0,work:0,face:PI,glance:0,wave:0,heading:PI,speed:0,greet:0,chatting:false,phaseName:'',last:-1});
+      invited:0,visit:0,work:0,face:PI,glance:0,wave:0,heading:PI,speed:0,greet:0,chatting:false,phaseName:'',last:-1});
     chooseVisit(a);
   }
   lanternTime();
+}
+for(const k of [1,2]){
+  field('promise'+k,0,2);field('metDay'+k,0,360001);field('kept'+k,0,15);
+}
+const promised=a=>purse['promise'+a.bit]&&purse['metDay'+a.bit]<townDay();
+function promisePage(a,direct=false){
+  const k=a.bit,day='metDay'+k,key='promise'+k,log='kept'+k,n=purse[key],mask=purse[log];
+  if(!known(a))return;
+  const labels=k===1?['留种','烤面包']:['编饵笼','捞雾珠'];
+  const pay=k===1?'wheat':'wood';
+  const goods=k===1?['seed','loaf']:['bait','pearl'];
+  const tales=k===1?['我娘出海前，总在窗台留一把麦穗。','她说，肯分一半的人，明春就有邻居。','汐生小时候，总偷拿麦粒喂鱼。','今年我也想替渡口留一畦。']:
+    ['我爹教我认潮，先教我听木板响。','从前夜里迷航，全靠东田窗前那点灯。','清梨送的麦子，引来第一群鱼。','等她家麦熟，我去接她娘回来。'];
+  if(!direct)note(tales[min(3,marks(mask))]+'　四季之约 '+marks(mask)+'/4');
+  if(n){
+    if(!promised(a)||a.position!==a.shelter)return note(labels[n-1]+' · '+(promised(a)?'到松帆驿见':'明早带到松帆驿'));
+    const id=goods[n-1],count=n===1?4:1,next=mask|1<<gardenSeason();
+    const take=()=>{
+      if(!hereAt(a)||!promised(a)||a.position!==a.shelter)return;
+      if(!exchange({[id]:count,...next===15&&mask!==15?{gem0:1}:{}},{[key]:0,[log]:next,[day]:townDay(),['trust'+k]:min(9,known(a)+1)}))return talkTo(a,'腾出背包再来，我替你留着');
+      if(!direct)backToWorld();gesture('fruit',a);ringBell(2);message(a.title+' · '+(next===15&&mask!==15?'四季之约 · '+items.gem0.name:items[id].name+' ×'+count));
+    };
+    if(direct)return take();
+    entry('收下'+items[id].name+' ×'+count,take,'on');
+  }else if(purse[day]!==townDay()&&!jobState(a)){
+    labels.forEach((label,i)=>entry(label+' · '+items[pay].name+' ×1 → '+items[goods[i]].name+' ×'+(i?1:4),()=>{
+      if(!hereAt(a)||purse[key]||purse[day]===townDay())return;
+      if(!exchange({[pay]:-1},{[key]:i+1,[day]:townDay()}))return talkTo(a,'带一份'+items[pay].name+'来吧');
+      backToWorld();gesture('give',a);ringBell(1);message('明早松帆驿见');
+    }));
+  }
 }
 function chooseVisit(a){
   const shift=watchIndex(),order=jobState(a);
@@ -77,6 +108,7 @@ function chooseVisit(a){
   if(shower){stop=a.shelter;name='避雨'}
   else if(order===1)name='备货 · '+a.dest;
   else if(order===2){stop=a.shelter;name='送回驿站'}
+  else if(promised(a)&&shift<2){stop=a.shelter;name='赴约'}
   else if(!shift&&a.bit===2&&!dusk&&purse.townTick%600<145){stop=a.distances[3];name='串门'}
   else if(!shift&&purse.townTick%600>285-60*a.bit){stop=a.market;name='赶集'}
   else if(fairDay()&&shift>=2){stop=a.shelter;name='赴灯会'}
@@ -254,9 +286,13 @@ function villageStep(){
   for(const a of locals){
     chooseVisit(a);
     const k=a.bit,key='errand'+k;
+    if(!shower&&!a.position&&a.goal&&morningHelp(a))saveNow=true;
     const near=!s.air&&!s.swimming&&hypot(s.x-a.x,s.z-a.z,s.y-a.y)<2.37;
     a.greet=max(0,a.greet-.1);
     if(near&&!a.chatting)a.greet=1.8;
+    if(near&&!a.chatting&&!trip&&!shower&&known(a)&&!jobState(a)&&a.invited!==townDay()&&(promised(a)||purse['metDay'+k]!==townDay())){
+      a.invited=townDay();message(a.title+' · '+(promised(a)?'东西备好了，来驿站吧':k===1?'带麦子来，一起留种吧':'带木头来，我教你编饵笼'));
+    }
     a.chatting=near;
     const pace=shower||a.phaseName==='串门'&&a.position>a.goal?2:1,dx=clamp(a.goal-a.position,-pace,pace);
     const before=a.position;
@@ -336,7 +372,7 @@ function drawLocal(a,dt){
   a.glance=meet?.22*sin(s.time*1.3+a.bit):0;
   Object.assign(v,{x:mix(a.oldX,a.x,u),z:mix(a.oldZ,a.z,u),y:mix(a.oldY,a.y,u),time:s.time,phase:a.phase-(1-u)*a.speed*.47});
   // Put the goods down when the two neighbours meet.
-  const laden=a.phaseName==='赶集'||jobState(a)===2;
+  const laden=a.phaseName==='赴约'||a.phaseName==='赶集'||jobState(a)===2;
   if(laden&&!a.basket){
     const b=batch();
     b.lathe(0,0,0,[[-.13,.17],[.07,.26],[.1,.26],[.1,0]],9,0xb5692d);
@@ -419,7 +455,10 @@ function villageActions(options,near){
   const a=locals.filter(hereAt).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
   forestActions(options,a);
   paradeAction(options);
-  if(a)options.push(['交谈 · '+a.title,()=>talkTo(a)]);
+  if(a){
+    options.push(['交谈 · '+a.title,()=>talkTo(a)]);
+    if(promised(a)&&a.position===a.shelter)options.unshift(['收下 · '+a.title,()=>{if(promised(a)&&hereAt(a)&&a.position===a.shelter)promisePage(a,true)}]);
+  }
 }
 function statusOf(a){
   if(shower)return a.position===a.shelter?'在驿站避雨':'正赶去避雨';
@@ -456,6 +495,7 @@ function localStory(a){
   if(jobReady(a))return '我把东西留在松帆驿了，看见桌边那只系着缎带的木箱了吗？';
   if(shower)return a.bit===1?'这场雨能浇透田了。等雨小一点，我再带着种子出门。':'山雨一来，木板就滑。我先把货放在棚下，晴了再走。';
   if(jobState(a))return jobState(a)===1?'等我五秒，把手头的活干完。':'正要去松帆驿，顺路一起走吧。';
+  if(purse['kept'+a.bit]===15)return a.bit===1?'渡口那畦麦子发芽了。等麦熟，咱们三个一起烤面包。':'清梨在渡口种了麦。船一靠岸，我就知道到家了。';
   if(a.visit)return '我来看看兄妹俩。今天潮低，捡了两枚一样大的贝壳。';
   if(sharedDay===townDay()&&watchIndex()!==3)return a.bit===1?'汐生拿鱼干换了一碗红果。晚上去驿站尝尝吧。':'今晚的鱼干配清梨的红果，酸甜的，正好。';
   if(watchIndex()===3&&busyMarket())return purse.lastDinner===townDay()?'吃饱了。明天也想在这里见到你。':'我留了座，带两道不同的菜来吧。';
@@ -477,6 +517,7 @@ function talkTo(a,msg=''){
   label('bookTitle',a.title+' · '+a.job);
   note('第 '+townDay()+' 日 · '+statusOf(a)+'　亲近 '+known(a)+'/9');
   note('“'+localStory(a)+'”');
+  promisePage(a);
   if(!jobState(a)&&purse['since'+a.bit]!==townDay()){
     entry('交给'+a.title+' · '+items[a.pay].name+' ×1',()=>dispatchLocal(a),'on');
     note('每天一次。备好货后会送到松帆驿。亲近达到 2 会多带一份。');

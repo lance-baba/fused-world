@@ -157,9 +157,9 @@ def plan():
                 return 'narration',sorted(changed),oldPacks
         if economyCheck=='season-checks.py' and '--full' not in sys.argv and not oldPacks:
             pins=q['release']['reviewed']
-            pinned=changed|{'build.py','guard.py','pages.py','bank.json','check.py','journeys.py','reef-checks.py','encounter-checks.py',economyCheck}
+            pinned=changed|{'build.py','guard.py','pages.py','bank.json','check.py','journeys.py','life-checks.py',economyCheck}
             extra=dirty-{'windvale/'+k for k in pinned|{'verify.py','README.md','STANDARD.md','quality.json'}}
-            if not extra and changed=={'encounters.js'} and all(sha(here/k)==pins.get(k) for k in pinned):
+            if not extra and changed=={'village.js'} and all(sha(here/k)==pins.get(k) for k in pinned):
                 return 'shore',sorted(changed),oldPacks
         if economyCheck=='reef-checks.py':
             pins=q['release']['reviewed']
@@ -319,7 +319,7 @@ def main(dry=False):
     tasks=['encounter-checks.py'] if coast else [economyCheck] if economy else []
     if scope in ('full','calendar') or set(changed)&{'shaders.js','traveller.js','traces.js','wildlife.js','companion.js','village-life.js','village.js','snow.js','valley.js','details.js','adventure.js'} or 'stretch' in economy:tasks.insert(0,'life-checks.py')
     if economyCheck=='guide-checks.py':tasks.append('school-checks.py')
-    if scope=='shore':tasks=['life-checks.py','encounter-checks.py','school-checks.py']
+    if scope=='shore':tasks=['life-checks.py','journeys.py --village','school-checks.py']
     if scope=='calendar':tasks+=['school-checks.py','journeys.py --supper','reef-checks.py','check.py --lake']
     if scope=='reef':tasks+=['check.py --lake','school-checks.py']
     if scope in ('falls','narration'):tasks.append('score-checks.py')
