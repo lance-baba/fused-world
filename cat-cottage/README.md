@@ -1,6 +1,31 @@
-# 猫猫又忘了 · 窗边小屋 v0.5.0
+# 猫猫又忘了 · 窗边小屋 v0.7.0
 
 [打开 GitHub Pages 玩一会儿](https://lance-baba.github.io/fused-world/cat-cottage/) · [WebGL 2 兼容入口](https://lance-baba.github.io/fused-world/cat-cottage/?backend=webgl2) · [栗子挠下巴短片](evidence/scratch.mp4) · [年糕洗脸短片](evidence/lick.mp4)
+
+## 跟猫散步
+
+[直接进木廊](https://lance-baba.github.io/fused-world/cat-cottage/?roam=1) · [12.5 秒侧拍与跟随](https://lance-baba.github.io/fused-world/cat-cottage/roam.mp4?v=0.7.0) · [触屏界面](evidence/webgpu-gallery.webp)
+
+先在小屋选一只猫，再点「跟猫散步」。它会沿窗边木廊走进和室、穿过门洞去茶室，也会自己跳上矮榻。在榻边等一会儿，可以看到它转身再跳下来。
+
+点「快跑」能看见猫从四拍慢走换成对角小跑，再伸腰疾驰。点「跳上榻」观察前脚搭上榻面、后脚跟进。短片里的直线加速和上跳放慢至半速，游戏里按正常速度播放。
+
+[侧面对照图，左为 v0.6.0，右为 v0.7.0](evidence/profile.webp) · [真猫动作参考和程序动画参数](RELEASE.md)
+
+![木廊与和室之间的散步、奔跑与起跳](evidence/roam.webp)
+
+| 想做什么 | 操作 |
+| --- | --- |
+| 跟在猫后面 | 默认自动跟随。拖动画面调整观察方向。 |
+| 自己去别处 | 按 WASD 或拖左下摇杆。桌面按住 Shift 加速，触屏把摇杆向前推到底。拖动画面转头。 |
+| 找猫 | 名字前的箭头提示转向。点「跟上猫」恢复跟随。 |
+| 让猫来找你 | 点「呼唤」，猫会绕开家具去附近的空地。走动后它会继续探索。 |
+| 看跑跳 | 点「快跑」让猫奔向远处。点「跳上榻」让猫找路到榻边起跳。蓄力、腾空和落地期间先让它完成动作。 |
+| 留影或换猫 | 右上相机保存到「猫册 → 我的照片」。点「回小屋」或按 Esc 返回，再选择另一只猫。 |
+
+每次进入从木廊开始。一次跟一只猫，庭院只可透过窗户看。原有养成、表情、存档与照片共用同一份进度。
+
+## 在窗边小屋互动
 
 点「摸摸」，等它靠近，点「看全身」，再轻点嘴巴下面。注意看，栗子会先扬起下巴，眼睛慢慢眯成一条缝，接着往你手里蹭。
 
@@ -8,7 +33,7 @@
 
 ![窗边小屋横屏实景](evidence/home.webp)
 
-本版参考 [Ueda 的猫咪视频](https://x.com/megyo9/status/2132977155051319334)，调整头肩比例、耳根、胸毛和前腿。窗光在猫、玩具和地毯上投下实时阴影。[坐姿变化](evidence/stance.webp) · [脸部对比](evidence/comparison.webp) · [手机全身照](evidence/seated.webp)。看年糕洗脸时，可以留意它怎样把一只爪子从嘴边抬到耳根，另一只稳稳撑地。[九帧动作对照](evidence/grooming.webp) · [参考来源与制作过程](RELEASE.md)
+坐姿参考 [Ueda 的猫咪视频](https://x.com/megyo9/status/2132977155051319334)，调整头肩比例、耳根、胸毛和前腿。窗光在猫、玩具和地毯上投下实时阴影。[坐姿变化](evidence/stance.webp) · [脸部对比](evidence/comparison.webp) · [手机全身照](evidence/seated.webp)。看年糕洗脸时，可以留意它怎样把一只爪子从嘴边抬到耳根，另一只稳稳撑地。[九帧动作对照](evidence/grooming.webp) · [参考来源与制作过程](RELEASE.md)
 
 ## 来试试三只猫的反应
 
@@ -36,10 +61,15 @@
 
 ## 项目结构
 
-独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v0.5.0 交付记录](RELEASE.md)。
+独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v0.7.0 交付记录](RELEASE.md)。
 
 | 层 | 责任与扩展位置 |
 | --- | --- |
+| `src/quadruped.ts` | 与物种无关的步态混合、世界坐标支撑锁定和关节求解。 |
+| `src/feline.ts` | 猫的骨长、步幅、支撑相位、换步速度和跳跃足迹。 |
+| `src/roam.ts` | 共享房间平面、路径搜索、步态相位、跳跃和巡游。 |
+| `src/stride.ts` | 四足姿态、截面网格、随动毛束和尾巴。 |
+| `src/house.ts`、`src/trail.ts` | 木廊、家具、日光、玩家碰撞、自由观察和跟拍。 |
 | `src/acting.ts` | 三份角色资料控制脸宽、耳朵、毛色、节奏和性格。动作曲线以 0 到 1 表示进度，输出眼鼻口、左右耳、身体、爪和尾部通道。 |
 | `src/coat.ts` | 解码两张本地毛色图，生成独立的脸部、耳廓、虹膜和短毛材质，按眼睑开度更新眼睛可见曲面。 |
 | `src/anatomy.ts` | 躯干截面曲线与前腿连续曲面，局部坐标随肩肘腕更新。 |
@@ -64,4 +94,4 @@ npm run dev
 
 WebGPU 需要 HTTPS 或 localhost。发布包内置 Three.js 0.187.0 和 MIT 许可证。默认采用 WebGPURenderer，无法获取适配器时回退到 WebGL 2。设置页显示实际后端。也可以从仓库根运行 `python3 -m http.server 3000 --directory docs/cat-cottage` 复查静态包。
 
-灵感来自龙馍馍的[《猫咪代码解析》](https://www.bilibili.com/video/BV1AECxzTEbv/)与纸箱、踩奶等猫咪日常。毛色、远墙窗景和木地板素材由图像生成工具为本作生成，几何、关节动画、图标和合成音效独立制作。
+灵感来自龙馍馍的[《猫咪代码解析》](https://www.bilibili.com/video/BV1AECxzTEbv/)与纸箱、踩奶等猫咪日常。毛色、远墙窗景、庭院和木地板素材由图像生成工具为本作生成，几何、关节动画、图标和合成音效独立制作。
