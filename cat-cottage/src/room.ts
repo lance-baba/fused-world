@@ -378,9 +378,9 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(32, 1, 0.1, 60);
   scene.background = new T.Color("#ffe5ae");
-  scene.add(new T.HemisphereLight("#fffaf0", "#ffc1a0", 1.65));
-  atSun(-4, 7, 4, 1.84, "#fff9ec");
-  atSun(2, 4, -6, 3.3, "#ffdf92");
+  scene.add(new T.HemisphereLight("#e7efff", "#bc9b83", 1.36));
+  atSun(-4, 7, 4, 1.52, "#fffaf3");
+  atSun(2, 4, -6, 2.47, "#ffe7bf");
   function atSun(x: number, y: number, z: number, k: number, color: string) {
     const l = new T.DirectionalLight(color, k);
     l.position.set(x, y, z);
@@ -535,9 +535,15 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
     camera.position.lerpVectors(home, near, zoom);
     camera.lookAt(0, (mobile ? 1.17 : 1) * (1 - zoom) + 2.21 * zoom, 0);
     camera.updateMatrixWorld();
-    const love = ["nose", "cheek", "pet", "chin", "snack", "knead"].includes(
-      move,
-    );
+    const love = [
+      "scratch",
+      "nose",
+      "cheek",
+      "pet",
+      "chin",
+      "snack",
+      "knead",
+    ].includes(move);
     hearts.forEach((heart, j) => {
       const pct = (f - 0.22 - j * 0.108) * 2.22;
       heart.visible = love && !s.calm && pct > 0 && pct < 1;
@@ -787,6 +793,7 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
     const local = head.worldToLocal(result.point);
     if (local.y > 0.08) return "pet";
     if (Math.abs(local.x) < 0.276 && local.y > -0.46) return "nose";
+    if (local.y < -0.51 && Math.abs(local.x) < 0.43) return "scratch";
     return "cheek";
   }
   function hit(x: number, y: number) {

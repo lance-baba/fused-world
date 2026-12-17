@@ -1,7 +1,7 @@
 {
-  "version": "0.3.0",
-  "baseline": "4289f72",
-  "reference": "v0.2.0 · 6845a97 · cat-cottage/evidence/",
+  "version": "0.4.0",
+  "baseline": "11ddcfa",
+  "reference": "v0.3.0 · 1fb5f80 · cat-cottage/evidence/",
   "modules": [
     [
       "src/acting.ts",
@@ -16,6 +16,12 @@
       "新旧档、异常输入与恢复"
     ],
     ["src/game.ts", "规则与关系", "事件与持久进度", "npm test"],
+    [
+      "src/coat.ts",
+      "短毛与眼耳",
+      "毛色分区、眼眶、角膜与耳廓",
+      "眼睑间距、三猫闭眼与抬头"
+    ],
     [
       "src/kitten.ts",
       "幼猫与表情绑定",
@@ -65,14 +71,21 @@
     ],
     "cards": [
       {
-        "id": "plush-kittens",
-        "files": ["art.ts", "kitten.ts", "room.ts", "acting.ts"],
-        "source": "原创模型和程序化毛纹。观察真实橘猫坐姿照、梳毛和踩奶视频，来源见 RELEASE.md。",
+        "id": "natural-coat",
+        "files": [
+          "coat.ts",
+          "kitten.ts",
+          "room.ts",
+          "acting.ts",
+          "public/coat.webp",
+          "public/masks.webp"
+        ],
+        "source": "原创几何与生成式毛色素材。Ueda 的视频提供抬头动作和观察角度，时间段见 RELEASE.md。",
         "site": "独立 docs/cat-cottage，Y 向上，窗前地毯",
-        "contact": "抬爪时从头部局部坐标求接触点，另一爪着地。按压时展爪，肘部随肩爪位置弯曲。",
-        "response": "低头舔爪、向上擦眼、经耳根外侧回落。视线、耳朵和尾巴保留性格差异。",
-        "cost": "初始横屏从 135 次绘制和 171655 个三角形变为 147 次和 176923 个。新增轮廓毛和虹膜，减少毛线球圆环细分。沿用 150 次和 180000 个三角形的警戒线。",
-        "proof": "test.mjs、check.py full、poses.py movie、evidence/grooming.webp 和 evidence/lick.mp4"
+        "contact": "射线落在下巴时触发挠下巴，头部仰起，双耳错时外展，眼睑逐渐合拢。",
+        "response": "眼睑边缘沿弧线移动，眼睛闭合时遮住高光。尾巴与身体复用短毛纹理。",
+        "cost": "横屏从 147 次绘制和 176923 个三角形降至 102 次和 149143 个。两张 WebP 共 970788 字节。沿用 150 次和 180000 个三角形的警戒线。",
+        "proof": "test.mjs、poses.py movie、evidence/comparison.webp、evidence/scratch.webp 和 evidence/lick.mp4"
       },
       {
         "id": "faces",
@@ -80,8 +93,8 @@
         "source": "原创玩法与界面",
         "site": "独立入口与存档",
         "contact": "鼠标与触控，演出互斥",
-        "response": "低头时镜头随头部下降，方形照片保留下巴。",
-        "cost": "照片按需保存",
+        "response": "近景按钮和下巴拾取触发相同动作，保留九格手帐与旧存档。",
+        "cost": "复用摸摸的关系记录，挠下巴不写入表情照片",
         "proof": "check.py full、check.py closeup webgpu、evidence/expressions.webp"
       },
       {

@@ -113,6 +113,8 @@ export function plan(s: State, i: number, a: string): Result {
       );
     case "blink":
       return act(a, "慢慢眨眼 → 收到一枚困困的回应");
+    case "scratch":
+      return act(a, "扬起下巴 → 眯起眼睛 → 再蹭一下");
     case "pet":
     case "nose":
     case "cheek": {
@@ -179,7 +181,11 @@ export function finish(s: State, e: Result) {
     if (rank(s, i) >= 2) s.slept[i] = true;
   } else {
     const kind =
-      id === 0 ? "feather" : touches.some((a) => a === move) ? "pet" : move;
+      id === 0
+        ? "feather"
+        : move === "scratch" || touches.some((a) => a === move)
+          ? "pet"
+          : move;
     if (!s.likes[i].includes(kind)) s.likes[i].push(kind);
   }
   if (

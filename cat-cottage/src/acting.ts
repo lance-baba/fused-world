@@ -44,6 +44,7 @@ export const profiles = [
 export const touches = ["pet", "cheek", "nose"] as const;
 export function duration(i: number, move: string) {
   const seconds: Record<string, number> = {
+    scratch: 4.1,
     blink: 2.35,
     welcome: 2.2,
     call: 2.15,
@@ -154,6 +155,18 @@ export function sample(
       p.earR += 0.24 * look + 0.5 * p.wipe;
       p.tongue *= 1 - p.wipe;
       p.jaw *= 1 - p.wipe;
+      break;
+    }
+    case "scratch": {
+      const lift = wave(0.02, 0.29, 0.72, 0.98);
+      const rub = Math.sin(f * 24 + i) * r;
+      p.pitch -= lift * (0.44 + 0.035 * rub);
+      p.lean += 0.055 * rub;
+      p.tilt += 0.098 * rub;
+      smile(wave(0.18, 0.39, 0.68, 0.91));
+      p.earL += 0.19 * lift;
+      p.earR += 0.23 * wave(0.11, 0.36, 0.69, 0.96);
+      p.tail += 0.28 * lift * Math.sin(f * 8);
       break;
     }
     case "cheek":
