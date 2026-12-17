@@ -103,6 +103,11 @@ def play(browser,url,gl):
     field(-80,86);crew(65)
     assert stock()['bud0']==stock()['q_bud0']==2 and not stock()['sown3']
     print('PASS crew',gl,flush=True)
+    for i,k in enumerate(['first','second','third','fourth']):
+        load(dict(cabin=1,harvests=[0,1,12,50][i],goldFish=[0,1,15,1023][i],fame=[0,1,10,30][i],fairBook=[0,1,3,15][i],volumes=i))
+        perspective(-77,87.1,0,.13);snap(k)
+        chapter('风铃小屋');pick('群岛人生')
+        assert str(i*5)+'/15' in d.locator('#bookTitle').text_content()
     load(dict(cabin=1,wood=3,berry=3,seed=2,florist=2,fame=7,lamp0=4,tree1=2,rootDay1=1,townTick=3000))
     perspective(-71.2,81.24,0,.57)
     d.mouse.move(195,430);d.mouse.down();d.mouse.move(235,430);d.mouse.up()
@@ -267,7 +272,7 @@ def play(browser,url,gl):
             touch(name)
             assert stock()['parade']==12*(i+1)+j+1
         assert stock()['coins']==start+8
-        js('wv.advance(.56);wv.frame(.06)');snap(k)
+        js('wv.advance(.56);wv.frame(.06)')
     d.reload();ready();assert stock()['parade']==51
     load(dict(islandSeed=2346,townTick=26400+1180,wheat=2,q_wheat=1,loach=1,q_loach=1,fairBook=7))
     field(-5.5,27.6);calendar()

@@ -1,13 +1,13 @@
 {
-  "version": "0.1.109",
+  "version": "0.1.110",
   "standard": 1,
   "reference": {
-    "version": "0.1.108",
-    "sha256": "114f812375027970ba45fd40d161b4695873585f8e47827693510564bf987b13",
+    "version": "0.1.109",
+    "sha256": "a71721e8037ae9084503c0a812837974efd5c0654d279b1d1ac87961bfb3cfae",
     "mae": 2,
     "rms": 8,
-    "source": "364ac46c2c617028daf95d0a27e4ac275da20a8e75ded21b8eec5036b70800fb",
-    "commit": "677460b8e42e834181769784e205eb4bad967113"
+    "source": "35c4d4b4b0ee02a5678452d1df61d0f51a2ea3c029b87ef6e9ca447df1bd2220",
+    "commit": "4c62e6fda6de4e66f4b1765ab65cc77909a81d62"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,19 +365,19 @@
     ]
   ],
   "release": {
-    "title": "四季节庆",
-    "entry": "calendar=1",
+    "title": "群岛人生",
+    "entry": "farm=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "village.js"
+          "homestead.js"
         ],
-        "source": "四时历与灯会",
-        "site": "松帆驿前",
-        "contact": "依次靠近三个摊位",
-        "response": "每季第三天，沿松帆驿前的金星从西往东逛三个摊位，完成当季巡游。",
-        "cost": "节日近景批次复用",
+        "source": "五项成长记录",
+        "site": "小屋前",
+        "contact": "靠近摇铃",
+        "response": "到风铃小屋查看群岛人生。五串风铃记录你的经历，走到门前摇响它们。",
+        "cost": "近景复用",
         "proof": "season-checks.py、九机位"
       }
     ],
@@ -618,16 +618,16 @@
       ]
     ],
     "economy": {
-      "first": "春花市",
-      "second": "夏烟花",
-      "third": "秋收宴",
-      "fourth": "雪灯会"
+      "first": "初建",
+      "second": "五铃",
+      "third": "银铃",
+      "fourth": "金冠"
     },
     "reviewed": {
-      "village.js": "c975552f02f143878ec1b26efc3be16a2c9d24e0dab4fa4af1b8b146e389309c",
+      "homestead.js": "7d80183a651f67ad3a6a899248e8d2cbfed12617233bc38edc8bbf8ed6d0c75d",
       "build.py": "6966bfb7a37283c63a37918909eeb9793155bc14ba785163b89e72adfc631f82",
       "guard.py": "8b4916f3856e51faf0a389e102519965f90b09876b0abd188875eaed4821981f",
-      "season-checks.py": "92f30f59090343a806d2e020b57c2f95cfb646f45fdae3c296cb8695689c6a76",
+      "season-checks.py": "d481df8339657b119e84f86bf4fe8c0d8d3845f5728af9b88b3a6b16eb8aa758",
       "school-checks.py": "c04aecb6cfa7b4ced1309471126f7c302b7e4c44e9b79fe1cb18ca4c7536363e",
       "journeys.py": "c5776880e3ab398cf8a8faa6adfd6a7808cdc2dccc8987d888a87300c61e6f53",
       "score-checks.py": "b00dc79ac595cd9d2c21a3225f7a887572960d743ccfc76832940156d54a1d35",
@@ -639,7 +639,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "每季第三天，沿松帆驿前的金星从西往东逛三个摊位，完成当季巡游。"
+    "intro": "到风铃小屋查看群岛人生。五串风铃记录你的经历，走到门前摇响它们。"
   },
   "life": {
     "village": {

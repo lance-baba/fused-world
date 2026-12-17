@@ -24,6 +24,7 @@ function goField(a){
 let estate,seasonTime=0;
 const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
   const near=distanceTo(plot)<10;
+  entry("群岛人生 · "+bellCount()+"/15",lifeBells);
   entry(bay?'搬回风车村 · 保留家当':'搬到晴湾平原 · 免费保留家当',moveYard);
   if(purse.cabin)entry('到田里 · 轻触泥土或作物',()=>goField(plots[0]),'on');
   entry('回到小院',()=>travel(()=>{
@@ -242,4 +243,70 @@ events.push({draw(){
   const show=purse.facade&&purse.cabin&&distanceTo(plot)<34;
   if(show||outdoor.active)dressHouse(scene,outdoor,readTrim(purse.facade),show);
   outdoor.active=show;
+}});
+
+const keepsake={x:plot.x,z:plot.z+5};
+const lifeGoals=[[1,12,50],[1,4,10],[1,10,30],[1,2,4],[1,2,3]];
+const lifeScore=i=>[purse.harvests,marks(purse.goldFish),purse.fame,marks(purse.fairBook),purse.volumes][i];
+const bellRank=i=>lifeGoals[i].filter(n=>lifeScore(i)>=n).length;
+const bellCount=()=>lifeGoals.reduce((v,_,i)=>v+bellRank(i),0);
+function lifeBells(){
+  spread(villageHome,'群岛人生 · '+bellCount()+'/15');
+  if(purse.cabin)entry('去纪念门',()=>travel(()=>{arrive(plot.x,plot.z+7);pitch=.17;return null}),'on');
+  note('从左到右，铜、银、金各一阶。十五阶集齐，门上开出金冠。');
+  lifeGoals.forEach((row,i)=>{
+    const r=bellRank(i);
+    guildCard(['丰收次数','金尾鱼种','村庄人气','四季灯印','岁时册卷数'][i]+'　'+lifeScore(i),['未点亮','铜铃','银铃','金铃'][r]+(r<3?' · 下一阶 '+row[r]:' · 已圆满'));
+  });
+}
+const pendants=lifeGoals.map((_,i)=>({x:plot.x+(i-2)*.66,z:keepsake.z}));
+let chimeAt=-8;
+events.push({draw(){
+  const on=purse.cabin&&distanceTo(keepsake)<24;
+  if(!on&&!keepsake.active)return;
+  keepsake.active=on;
+  if(on&&(!keepsake.ranks||abs(s.time-keepsake.tick)>.4)){
+    keepsake.tick=s.time;
+    keepsake.ranks=pendants.map((_,i)=>bellRank(i));
+    keepsake.total=keepsake.ranks.reduce((a,b)=>a+b,0);
+  }
+  const top=on&&keepsake.total===15;
+  decorate(keepsake,on?260+Number(top):0,()=>{
+    const g=batch(),oak=0x8e4525;
+    for(const d of [-1,1]){
+      g.box(d*1.72,1.25,0,.2,3.94,.2,oak);
+      g.box(d*1.72,2.8,0,.27,.24,.26,0xffbd52);
+    }
+    g.box(0,3,0,4,.19,.29,oak);
+    g.box(0,3.17,0,4.26,.17,.58,0x287476);
+    if(top)for(let n=-3;n<=3;n++)g.orb(n*.22,3.32,0,.16,.58-abs(n)*.11,.14,0xffb829,18);
+    return g.mesh(scene);
+  });
+  pendants.forEach((a,i)=>{
+    const r=keepsake.ranks[i];
+    const m=decorate(a,on?270+4*i+r:0,()=>{
+      const g=batch();
+      g.rod([0,0,0],[0,-.42,0],.022,0x783325);
+      g.orb(0,-.35,0,.078,.078,.078,0xffad47);
+      if(r){
+        g.lathe(0,-.74,0,[[0,.24],[.09,.19],[.3,.15],[.38,0]],12,[0,0xcd7338,0xc2ecff,0xffbf22][r]);
+        g.orb(0,-.78,0,.08,.09,.08,0x844421);
+        const ribbon=[0x77bf42,0x35bbdf,0xff7231,0xed405d,0xa178ee][i];
+        g.box(0,-.99,0,.14,.29,.025,ribbon);
+        for(let h=0;h<r;h++)g.box(0,-.92-.07*h,.016,.11,.025,.01,0xffefb2);
+      }
+      return g.mesh(scene);
+    });
+    if(m){
+      m.position.y=bed(keepsake.x,keepsake.z)+3;
+      m.rotation.z=sin(s.time*4+i)*(.08+.5*clamp(1-(s.time-chimeAt)/2,0,1));
+    }
+  });
+  if(on&&distanceTo(keepsake)<1.24&&!trip&&!s.air){
+    if(!keepsake.inside&&keepsake.total){
+      chimeAt=s.time;ringBell(min(3,floor(keepsake.total/5)));
+    }
+    keepsake.inside=true;
+  }else keepsake.inside=false;
+  if(!on)keepsake.ranks=null;
 }});
