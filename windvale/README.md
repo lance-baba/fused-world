@@ -1,6 +1,8 @@
-# 风铃群岛 Windvale · v0.1.117
+# 风铃群岛 Windvale · v0.1.118
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01117) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01117.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.117.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.117.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01118) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01118.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.118.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.118.zip)
+
+轻点同行伙伴即可互动。穗禾和陶伯的图样在街上交接，面包房首次点单也能花 10 币买一份带走。回家点「打理小院」可以做饭、存物或进入管理。
 
 晴天早晨去东田看清梨育苗、去渡口看汐生修船，跟着他们去集市。建好小院后，亲近达到 2 点的朋友会在非节庆的晴天下午轮流到访，靠近就能接礼。
 
@@ -50,7 +52,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.117.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.118.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

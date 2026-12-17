@@ -75,31 +75,49 @@ function innActions(options,a){
   options.unshift(['供货 · '+items[k].name+' +'+pay,()=>{
     if(!hereAt(a)||supplyKey(a)!==k)return;
     if(!exchange({[k]:-1,coins:pay},{cargoMask:purse.cargoMask|a.bit,[a.bit===1?'soldGrain':'soldFish']:townDay()}))return;
-    a.greet=0;chooseVisit(a);ringBell(1);message(a.title+' · 一起去松帆驿吧，今晚加菜！');
+    gesture('give',a);a.greet=0;chooseVisit(a);ringBell(1);message(a.title+' · 一起去松帆驿吧，今晚加菜！');
   }]);
 }
 // Conversations stay in the live world. Only an explicit request opens the ledger.
 let streetTalk,windSteps,steamPlume,nextSimmer=0;
 const groveLift={x:-38,z:-68.8,y:3.37,title:'林庭 · 金色风阶'};
 function endStreet(){
-  streetTalk?.node.remove();streetTalk=null;
+  if(!streetTalk)return;
+  const {node,restore}=streetTalk;
+  streetTalk=null;
+  if(restore)restore();else node.remove();
 }
-function streetLine(a){
+function stayClose(){
+  return streetTalk&&!paused&&!photo&&(streetTalk.near?streetTalk.near():hereAt(streetTalk.a));
+}
+function petMoment(i){
+  const f=i?friends[i]:pal;
+  if(!f?.mesh.visible||distanceTo(f)>2.68)return message('再靠近'+petNames[i]+'一点');
+  if(!joined(i))return seePet(i);
+  gesture('pet',f);
+  streetLine(f,petNames[i]+'　'+(i===2?'歪着头望向你。':i?'在你身边停下来。':'凑过来让你摸摸。'),choice=>{
+    choice('再摸摸',()=>gesture('pet',f));
+    choice('回家等我',()=>{if(joined(i))partySet(i,false,true)});
+    choice('伙伴手册',()=>seePet(i),'petDetails');
+  },()=>!trip&&joined(i)&&f.mesh.visible&&!s.air&&!s.swimming&&distanceTo(f)<2.75);
+}
+function streetLine(a,text,custom,near){
   endStreet();
   const node=document.createElement('div'),line=document.createElement('div');
   node.id='streetLine';
   node.style.cssText='position:fixed;z-index:18;left:50%;transform:translateX(-50%);top:18%;width:min(94vw,440px);text-align:center;pointer-events:none;color:#fff7d6;font:600 15px/1.6 system-ui;text-shadow:0 2px 5px #102c31,0 0 3px #092122';
   line.style.cssText='padding:5px 18px;background:linear-gradient(90deg,transparent,#112b31b8 16% 84%,transparent)';
-  line.textContent=a.title+'　'+(a===lodge?seasonLine():localStory(a));
+  line.textContent=text||a.title+'　'+(a===lodge?seasonLine():localStory(a));
   node.append(line);document.body.append(node);
-  streetTalk={node,a,until:s.time+12};
+  streetTalk={node,a,near,until:s.time+12};
   function choice(text,fn,id){
     const b=document.createElement('button');b.textContent=text;
     if(id)b.id=id;
     b.style.cssText='pointer-events:auto;min-height:43px;margin:5px 3px;padding:0 13px;border:1px solid #e9d9a677;border-radius:23px;background:#123436e6;color:#fff2ca;font-size:14px';
-    b.onclick=()=>{endStreet();if(!paused&&hereAt(a))fn()};
+    b.onclick=()=>{if(streetTalk?.node!==node)return;const ok=stayClose();endStreet();if(ok)fn()};
     node.append(b);
   }
+  if(custom)return custom(choice);
   if(a===lodge){
     const parcel=locals.find(jobReady);
     if(parcel)choice('取'+parcel.title+'的回礼',()=>{
@@ -764,7 +782,7 @@ function villageGreeting(i){
 }
 events.push({
   step(dt){
-    if(streetTalk&&(s.time>streetTalk.until||!hereAt(streetTalk.a)))endStreet();
+    if(streetTalk&&(s.time>streetTalk.until||!stayClose()))endStreet();
     villageRemainder+=dt;
     while(villageRemainder>=.1){villageRemainder-=.1;villageStep()}
   },
@@ -776,8 +794,24 @@ function manualSun(){
   if(purse.sunClock)exchange({},{sunClock:0});
 }
 function hereAt(a){return !trip&&!s.air&&!s.swimming&&!s.climb&&hypot(distanceTo(a),s.y-(a.y??bed(a.x,a.z)))<2.68}
+function tendYard(){
+  const door={x:plot.x,z:plot.z+2.45};
+  const near=()=>!trip&&!s.air&&!s.swimming&&purse.cabin&&distanceTo(plot)<4.75;
+  streetLine(door,'风铃小院　金麦 '+purse.wheat+' · 红果 '+purse.berry,(choice)=>{
+    for(const [k,out,label] of [['wheat','loaf','烤面包'],['berry','jam','熬果酱']]){
+      if(purse[k]>=2)choice(label+' · 2'+items[k].name,()=>farmWork(door,'pan',{[k]:-2,[out]:1},{}));
+    }
+    const k=['wood','sand','wheat','berry'].find(id=>purse[id]&&purse['box_'+id]<999);
+    if(k)choice('存一份'+items[k].name,()=>{
+      const box='box_'+k;
+      if(!exchange({[k]:-1,[box]:1}))return message('仓箱放不下了');
+      gesture('give',door);sound.cue('wood');message('已收好'+items[k].name);
+    });
+    choice('小院管理',()=>showBook(villageHome));
+  },near);
+}
 function villageActions(options,near){
-  if(streetTalk&&(!hereAt(streetTalk.a)||paused))endStreet();
+  if(streetTalk&&!stayClose())endStreet();
   if(canRide())options.unshift(['乘风 · 云樱台',takeLift]);
   const table=near(lodge,2.64)&&hereAt(lodge);
   if(table)options.unshift([locals.some(jobReady)?'松帆驿 · 取件':watchIndex()===3&&busyMarket()?'驿站晚餐':'松帆驿',()=>streetLine(lodge)]);
@@ -791,9 +825,10 @@ function villageActions(options,near){
     if(ready())options.unshift(['接礼 · '+a.title,()=>{
       if(!ready())return;
       if(!exchange({[a.gift]:1},{guestDay:townDay()}))return message('背包满了，腾个位置再来吧');
-      a.greet=1.8;ringBell(2);message(a.title+'送来了'+items[a.gift].name);
+      gesture('give',a);a.greet=1.8;ringBell(2);message(a.title+'送来了'+items[a.gift].name);
     }]);
-    options.push(['交谈 · '+a.title,()=>streetLine(a)]);
+    const greet=['交谈 · '+a.title,()=>streetLine(a)];
+    if(options[0]?.[0].startsWith('供货 · '))options.splice(1,0,greet);else options.push(greet);
     if(promised(a)&&a.position===a.shelter)options.unshift(['收下 · '+a.title,()=>{if(promised(a)&&hereAt(a)&&a.position===a.shelter)promisePage(a,true)}]);
   }
 }
@@ -818,7 +853,7 @@ function dispatchLocal(a){
   if(!hereAt(a)||purse.cargoMask&k||jobState(a)||purse['since'+k]===townDay())return;
   if(!exchange({[a.pay]:-1},{['errand'+k]:1,['since'+k]:townDay(),['labour'+k]:0}))
     return talkTo(a,'还缺一份'+items[a.pay].name);
-  if(paused)backToWorld();a.greet=0;chooseVisit(a);
+  if(paused)backToWorld();gesture('give',a);a.greet=0;chooseVisit(a);
   sound.cue('wood');message(shower?'雨停后就去':'去'+a.dest+'备货了');hud();
 }
 function receiveLocal(a){

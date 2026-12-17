@@ -48,7 +48,8 @@ function delivery(local=false){
       if(!near())return;
       const pay=value+(uniforms.weather.value.x>.45?6:0);
       if(!exchange({[meal]:-1,coins:pay},{orders:purse.orders+1,[key]:min(10,purse[key]+1)}))return message('还缺'+items[meal].name);
-      stopTrip();gesture('give',guest);ringBell(2);showBook(hearthBook,guest.title+'收下了料理 · +'+pay+' 风币');
+      stopTrip();gesture('give',guest);ringBell(2);const thanks=guest.title+'收下了料理 · +'+pay+' 风币';
+      if(local)message(thanks);else showBook(hearthBook,thanks);
     }
   };
 }

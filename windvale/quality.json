@@ -1,13 +1,13 @@
 {
-  "version": "0.1.117",
+  "version": "0.1.118",
   "standard": 1,
   "reference": {
-    "version": "0.1.116",
-    "sha256": "951809c1d07570fe22db8251b410ced598c9280a1b98bc5ba9b3ad31a2f18072",
+    "version": "0.1.117",
+    "sha256": "e93a14bed0e87657c8a6619a2bc6e26f214d0582935439de1003a5ef262d7cd5",
     "mae": 2,
     "rms": 8,
-    "source": "a52316bfc38466df508426b5dcbe24ed4465cf3305a5b5c63f26bd4132d77efa",
-    "commit": "bd74b3c5123def4e3777b0a688d446e04f9e711b"
+    "source": "bebd6aca6a4da0c51731a7abae91fa354dc70bea3dab0cea422ed57a712303f1",
+    "commit": "35ac106a3cd15e4a6b95f1d0aaf990097e4e6146"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,18 +365,24 @@
     ]
   ],
   "release": {
-    "title": "村庄的烟火",
+    "title": "沉浸式世界交互",
     "entry": "shore=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "village.js"
+          "village.js",
+          "adventure.js",
+          "partners.js",
+          "hearth.js",
+          "roam.js",
+          "traveller.js",
+          "shell.html"
         ],
         "source": "村民",
-        "site": "松帆驿",
+        "site": "风车村",
         "contact": "交谈",
-        "response": "试玩 · 靠近清梨或汐生交谈，走开即收起。午后跟着炊烟去松帆驿，晚归看客人用餐。林庭的金色风阶可直接乘风登岛。",
+        "response": "试玩 · 走近穗禾接图样，去赤陶岭找陶伯。进店看店主备餐，轻点伙伴互动，回家在门前动手做饭。",
         "cost": "复用",
         "proof": "life-checks.py",
         "maturity": {
@@ -384,9 +390,9 @@
           "status": "trial",
           "levels": [
             "交谈",
-            "时令需求",
-            "食客",
-            "乘风登岛"
+            "交接",
+            "生活",
+            "同行"
           ]
         }
       }
@@ -628,18 +634,24 @@
       ]
     ],
     "economy": {
-      "first": "炊烟",
-      "second": "用餐",
-      "third": "风阶",
-      "fourth": "云樱台"
+      "first": "穗禾",
+      "second": "陶伯",
+      "third": "面包房",
+      "fourth": "茶屋"
     },
     "reviewed": {
-      "village.js": "9866d81fadbbe6bdd887b1c30f26af5e4f10e4c9f08f64b830d4cf7a292fcbdf",
+      "village.js": "7eb6fdcb869a196a535742ea6a9ec76493fcf7c39af65e74daa0078df6c66ccc",
+      "adventure.js": "c61c7252c6c5666d56e7b36a01ff3bf0f8a720d1eb7abf6548c47a888fca8c70",
+      "partners.js": "1efaa3ff57cdaaaacec8736bd4ff4a03f9c98490f195aaa36a4e66b2022adbd6",
+      "hearth.js": "3807e8adf514e4cce67a2b2fac0d06995288bdc957a6481a5e8d5f401097f67d",
+      "roam.js": "1fc6b232337e90af202310ae7b8eea4b608ffd90881c35323ef402c2a447493a",
+      "traveller.js": "b44f01de543e9b3f2df46a3d21883923330ac03405ef13f29e390dc20decac50",
+      "shell.html": "3bec7296da79d90a6e16e5b300dc6b40f72ca7d33908357608109cf44dbf5c11",
       "build.py": "21f9ad777dcb563296721977c52cd87bb5124e50862d7f18781030037a708bc8",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
       "season-checks.py": "50fd3733a2e3d7e9e03e3fa72c7a4197ebafac044492c1b7b3135376799511c1",
-      "life-checks.py": "33a4d0086040215fcb9fa43185ae32ebdb6a9e53e0b883d83a37cb2758c18803",
-      "journeys.py": "71a5de0ed4ce1cc8865551bfab59e5e11c2e6c600ceec0bc54442190dc70c86f",
+      "life-checks.py": "508fd1ca3d844be5bdd9dcbc8f0a06f42c009782fe4fe69b497ce7bffee09a88",
+      "journeys.py": "19fc2ea615dacd476bd6bb5ec29b0e71edc8e1289d0ddebabd8885dbe6e51956",
       "check.py": "8923066c88a441bed534647995d22d980b4bb43277b6c096b827ff1066f9b62c",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
       "pages.py": "782ee35f98e6c3ff49293084b2f3e6132af1b9b1419741eef90d1fc3d822ce82"
@@ -647,7 +659,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "试玩 · 靠近清梨或汐生交谈，走开即收起。午后跟着炊烟去松帆驿，晚归看客人用餐。林庭的金色风阶可直接乘风登岛。"
+    "intro": "试玩 · 走近穗禾接图样，去赤陶岭找陶伯。进店看店主备餐，轻点伙伴互动，回家在门前动手做饭。"
   },
   "life": {
     "village": {

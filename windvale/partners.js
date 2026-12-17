@@ -31,7 +31,7 @@ function cleanParty(){
   }
   for(const i of [1,2])if(heart(i)<5&&!bornRare(i))purse.petCoats&=~i;
 }
-function partySet(i,add=false){
+function partySet(i,add=false,live=false){
   if(trip||heart(i)<(i?1:3))return;
   const old=team(),out=joined(i);
   if(add&&(out||old.length!==1||heart(old[0])<3||heart(i)<3))return;
@@ -41,7 +41,7 @@ function partySet(i,add=false){
   if(!exchange({},{along,escorts}))return;
   if(!(escorts&1))trailTime=trailKinds=0;
   footprint=null;
-  again(out?petNames[i]+'回小院了':team().map(k=>petNames[k]).join('和')+'一起出发');
+  (live?message:again)(out?petNames[i]+'回小院了':team().map(k=>petNames[k]).join('和')+'一起出发');
 }
 function partyControl(i){
   if(trip)return;

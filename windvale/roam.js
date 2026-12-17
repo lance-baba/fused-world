@@ -283,7 +283,7 @@ function approach(){
       sound.cue('grass');message(ripe?'金麦 ×3':growing?'麦苗长高了':'种下金麦');
     }]);
   }
-  if(nearAt(plot,4.75))options.push([purse.cabin?'打理小院':'勘察地基',()=>showBook(villageHome)]);
+  if(nearAt(plot,4.75))options.push([purse.cabin?'打理小院':'勘察地基',purse.cabin?tendYard:()=>showBook(villageHome)]);
   if(nearAt(scrollSite,2.25))options.push(['读残卷',()=>travel(()=>seekGem(chartFor(purse.maps),true))],['星盘解谜',()=>travel(()=>starHunt(true))]);
   for(const [j,a] of walkFlags.entries())if(nearAt(a,2.05))options.push(['试飞 · '+circuits[j].name,()=>travel(()=>startCircuit(j,true))],['逐风技巧赛',()=>travel(()=>startCircuit(j,true,true))]);
   if(nearAt(ferry,2.25))options.unshift(['出航 · 迷雾岛',()=>travel(()=>landfall(false,true))],['浓雾 · 双倍运费',()=>travel(()=>landfall(true,true))]);

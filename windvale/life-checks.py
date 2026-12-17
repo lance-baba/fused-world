@@ -221,6 +221,40 @@ def play(gl):
     assert js('!wv.s.air&&wv.s.y===53&&!wv.save.echo'),js('[wv.s.x,wv.s.y,wv.s.z,wv.s.air,wv.save.echo]')
     scene117('fourth',[-42,56,-110],[-46,55,-119])
     print('PASS live village, diners and cloud ride',gl,flush=True)
+    loadInn(cabin=1,wheat=2)
+    js("wv.save.letter=0;wv.save.tastes=0")
+    for i,name in enumerate(['first','second','third','fourth']):
+        js("""i=>{const a=i<2?wv.world.people[i]:wv.world.inns[i-2];
+            wv.place({x:a.x,z:a.z+(i<2?1.94:1.31)-3.6});if(i>=2)wv.s.y=a.H;
+            wv.frame(.12);wv.action()}""",i)
+        assert d.locator('body>#chat').is_visible(),(i,errors,d.locator('#action').text_content())
+        assert d.locator('#panel').is_hidden()
+        stamp=js('wv.purse.townTick')
+        js("wv.advance(.3);wv.frame(.04)")
+        assert js("wv.purse.townTick")>stamp
+        d.locator('#reply').tap()
+        assert d.locator('#chat').is_hidden()
+        if i<2:
+            assert js("wv.save.letter")==i+1
+            js("wv.advance(.44);wv.frame(.05)")
+            x,y,z=js('i=>{let a=wv.world.people[i];return [a.x,a.y,a.z]}',i)
+            scene117(name,[x+1.28,y+1.58,z+3.46],[x,y+1.16,z+.81])
+        else:
+            js("wv.advance(4.5);wv.frame(.06)")
+            assert js("i=>wv.world.inns[i].plate.visible",i-2)
+            if not gl:
+                data=js('wv.renderer.domElement.toDataURL()')
+                image=Image.open(io.BytesIO(base64.b64decode(data.split(',')[1]))).convert('RGB')
+                image.save(root/'views'/('guild-'+name+'-'+q['version'].replace('.','')+'.webp'),quality=94)
+    js("wv.place({x:-13,z:18.51});wv.frame(.15)")
+    tapInn('打理小院')
+    d.locator('#streetLine button',has_text='烤面包').tap()
+    assert js("!wv.purse.wheat&&wv.purse.loaf===1&&wv.s.gesture?.kind==='pan'")
+    loadInn(coins=10)
+    js("const a=wv.world.inns[0];wv.save.tastes=0;wv.place({x:a.x,z:a.z+1.31-3.6});wv.s.y=a.H;wv.frame(.12);wv.action()")
+    d.locator('#takeLoaf').tap()
+    assert js("wv.purse.loaf===1&&!wv.purse.coins&&document.getElementById('panel').hidden")
+    print('PASS live mail, shops and home',gl,flush=True)
     assert not errors,errors
     d.close()
 with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=root)) as server,sync_playwright() as pw:

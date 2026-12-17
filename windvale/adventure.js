@@ -1016,7 +1016,7 @@ function controls(args){
       const d=hypot(e.clientX-b.left-(1+p.x)*b.width/2,e.clientY-b.top-(1-p.y)*b.height/2);
       if(abs(p.z)<1&&d<best){pick=i;best=d}
     }
-    if(pick>=0)seePet(pick);
+    if(pick>=0)petMoment(pick);
   };
   canvas.onwheel=e=>{if(photo)magnify(exp(e.deltaY*.0017));else zoom=clamp(zoom+e.deltaY*.006,3,11);e.preventDefault()};
   const hudRoot=el('hud'),scroll=el('sheetBody');
@@ -1071,6 +1071,7 @@ function controls(args){
   el('bag').onclick=()=>{if(tour===4)tourSet(5);showBook(-2)};
   el('extra').onclick=()=>useField(true);
   function open(tab){
+    endStreet();
     hush();
     if(panel.hidden)returnFocus=hudRoot.contains(document.activeElement)?document.activeElement:null;
     el('bookPage').hidden=tab!=='bookPage';
@@ -1138,8 +1139,34 @@ function controls(args){
       label('backend','切换到 '+(renderer.isWebGPU?'WebGL2':'WebGPU'));
     }
   }
+  // Keep a single set of accessible reply controls. Restore it to the
+  // paused journal for longer encounters when this conversation ends.
+  const speech=el('chat'),dock=speech.parentNode,anchor=speech.nextSibling;
+  const css=document.createElement('style');
+  css.textContent=`
+    body>#chat{position:fixed;top:12%;left:50%;transform:translateX(-50%);width:min(94vw,450px);z-index:18;pointer-events:none;text-align:center;color:#fff6de;text-shadow:0 2px 4px #071c25}
+    body>#chat h2{font-size:16px;margin:0;color:#ffde92}
+    body>#chat p{margin:4px 0;padding:5px 15px;font-size:15px;line-height:1.48;background:linear-gradient(90deg,transparent,#0b262bc9 13% 87%,transparent)}
+    body>#chat .row{display:flex;justify-content:center;gap:8px}
+    body>#chat button{pointer-events:auto;min-height:44px;flex:none;border-radius:24px;background:#143830ed;padding:5px 16px;border:1px solid #ffdfa279;color:#fff4ce}
+    @media(max-height:480px){body>#chat{top:4%;width:56vw}body>#chat p{font-size:13px}}
+  `;
+  document.head.append(css);
   chat=p=>{
-    open('chat');
+    endStreet();
+    const live=p===world.people[0]||p===world.people[1]||p===world.inns[0]||p===world.inns[1];
+    if(!live)open('chat');
+    else{
+      document.body.append(speech);speech.hidden=false;
+      const near=()=>!trip&&(p.rig?atShop()===p&&s.z<p.z+2.32*p.k:hereAt(p));
+      streetTalk={node:speech,a:p,near,until:s.time+18,restore(){
+        document.getElementById('takeLoaf')?.remove();
+        speech.hidden=true;dock.insertBefore(speech,anchor);
+        el('later').onclick=close;el('reply').onclick=null;
+      }};
+      el('later').onclick=endStreet;
+      s.face=bearing(s,p);
+    }
     if(p===coastActor||p===shoreTales.ruin){coastTalk(p,close);return}
     if(p===world.fair.trader){barter(close);return}
     if(p.rig){
@@ -1147,7 +1174,22 @@ function controls(args){
       label('speaker',p.name+' · '+p.title);
       label('words',line+(p.tea?'我用山泉泡了今年的头茬茶，尝一盏吗？':'穗禾捎来了新磨的麦粉，给你烤一个脆皮圆包吧。'));
       label('reply',p.tea?'请沏茶':'请烤面包');el('later').hidden=false;
-      el('reply').onclick=()=>{p.started=s.time;sound.cue('wood');close();hud()};
+      if(live&&!p.tea){
+        const buy=document.createElement('button');
+        buy.textContent='带走 · 10币';buy.id='takeLoaf';
+        buy.onclick=()=>{
+          if(!stayClose())return endStreet();
+          if(!exchange({coins:-10,loaf:1}))return label('words',purse.coins<10?'一份面包要 10 风币。':'行囊满了，先腾个位置吧。');
+          endStreet();gesture('give',p);sound.cue('wood');message('收好一份麦香面包');
+        };
+        el('reply').after(buy);
+      }
+      el('reply').onclick=()=>{
+        if(live&&!stayClose())return endStreet();
+        p.started=s.time;sound.cue('wood');
+        if(live){endStreet();s.ring=1}else close();
+        hud();
+      };
       return;
     }
     const giving=save.letter===0&&p===world.people[0];
@@ -1164,13 +1206,15 @@ function controls(args){
     label('reply',giving?'收下图样':receiving?'交付图样':'告别');
     el('later').hidden=!(giving||receiving);
     el('reply').onclick=()=>{
+      if(live&&!stayClose())return endStreet();
       if(giving||receiving){
+        gesture('give',p);s.gesture.pattern=giving?'take':'send';
         save.letter=giving?1:2;write();walkingTo=null;followLetter=giving;
         if(giving){const target=world.people[1];yaw=Math.atan2(target.x-s.x,s.z-target.z)}
         if(receiving){s.energy=1;ringBell(2)}
         message(giving?'收到麦穗图样 · 前往赤陶岭':'青瓷翼 · 滑翔更省体力');
       }
-      close();
+      if(live)endStreet();else close();
     };
   };
   el('later').onclick=close;

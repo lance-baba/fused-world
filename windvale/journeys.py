@@ -201,7 +201,7 @@ $('bag').click();press('果酱');press('存一件');press('打开仓箱');
 ok(!p.jam&&p.box_jam,'store');press('取回一件');ok(p.jam&&!p.box_jam,'take');
 press('查看背包');leave();
 at(-16.6,22.2);interact('开摊');press('上桌');ok(!p.suppers&&p.soup,'no partial');leave();
-at(-13,22);interact('打理');press('买麦种');leave();
+at(-13,22);interact('打理');if($('streetLine'))[...$('streetLine').querySelectorAll('button')].find(b=>b.textContent==='小院管理').click();press('买麦种');leave();
 at(-9.3,20);interact('播种');ok(p.crop===1,'field sow');
 interact('施肥');tick(41);interact('收割');ok(p.wheat===3&&!p.crop,'field harvest');
 $('bag').click();press('金麦');press('做麦香面包');leave();
@@ -446,7 +446,7 @@ for(let n=0;n<3000;n++){
 console.log('PASS 2187 start/target combinations on three matrices, 3000 rolls, 16 distances');
 """,text=True,cwd=here,check=True)
 
-def satchel(d,ready,record,errors):
+def satchel(d,ready,record,errors,n):
     original=d.viewport_size
     d.set_viewport_size({'width':393,'height':852})
     def play(code):d.evaluate(run,advanced_helpers+code)
@@ -475,6 +475,9 @@ def satchel(d,ready,record,errors):
     d.mouse.move(x,y);d.mouse.down();d.mouse.move(x-22,y);d.mouse.move(x,y);d.mouse.up()
     assert d.locator('#panel').is_hidden()
     d.touchscreen.tap(x,y)
+    if n>=118:
+        assert d.locator('#panel').is_hidden() and d.evaluate("wv.s.gesture?.kind==='pet'")
+        d.locator('#petDetails').tap()
     assert d.locator('#bookTitle').text_content()=='森林伙伴' and d.locator('#panel').is_visible(),(errors,x,y)
     play("""
       leave();at(1.24,49.6);frame(.05);tick(.1);
@@ -926,6 +929,9 @@ def verify(d,base,n,gl,record):
             # The low fence runs along the bank. Round its southern end.
             d.evaluate(run,"go({x:-10,z:12.85},.38);go({x:-12.65,z:12.88},.35);go(wv.locals[1],1.55);tick(.05);frame(.04)")
             d.locator('main button:visible',has_text='交谈 · 汐生').tap(timeout=8000)
+            if n>=117:
+                assert d.locator('#panel').is_hidden()
+                d.locator('#streetDetails').tap()
             d.locator('#entries button',has_text='交给汐生').tap()
             assert d.evaluate('wv.purse.wood===1&&wv.purse.errand2===1')
             print('PASS shoreline to ferry on touch',flush=True)
@@ -944,7 +950,7 @@ def verify(d,base,n,gl,record):
         assert '0.1.'+str(n) in d.title()
     ready()
     if n>=42:
-        satchel(d,ready,record,errors)
+        satchel(d,ready,record,errors,n)
         if '--bag' in sys.argv:return
     if n>=41:
         trio(d,ready,record,errors,n)
@@ -992,7 +998,17 @@ def verify(d,base,n,gl,record):
           at(0,52);
           const pin=()=>{
             $('chart').click();const m=$('map'),r=m.getBoundingClientRect();
-            m.dispatchEvent(new MouseEvent('click',{clientX:r.x+r.width*.53,clientY:r.y+r.height*.45}));
+            // A newly registered landmark can cover the old fixed hit point.
+            let u=.53,v=.45;
+            if(wv.chartState){
+              const c=wv.chartState;
+              outer:for(let dx=-120;dx<=120;dx+=15)for(let dz=-120;dz<=120;dz+=15){
+                const a=.5+(dx-c.x)*c.k/m.width,b=.5+(dz-c.z)*c.k/m.height;
+                if(a<.14||a>.8||b<.14||b>.82||c.points.some(p=>Math.hypot(dx-p.x,dz-p.z)*c.k<44))continue;
+                u=a;v=b;break outer;
+              }
+            }
+            m.dispatchEvent(new MouseEvent('click',{clientX:r.x+r.width*u,clientY:r.y+r.height*v}));
             leave();tick(.04);
           };
           pin();ok($('dest').textContent==='我的路标'&&s.x===0&&s.z===52,'pin no warp');

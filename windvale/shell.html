@@ -367,8 +367,8 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 #findGuide::placeholder{color:#abcbc0}#findGuide+div:not(:empty){display:grid;gap:5px;margin:9px 0}
 .fieldNote{margin-top:12px;line-height:1.8;color:#cee5ce}.fieldNote summary{cursor:pointer;padding:9px 0;color:#f6d796}
 #panel #map{aspect-ratio:780/700;touch-action:none;background:#164550}
-#paper{position:relative}#panel #lens{position:absolute;right:7px;bottom:8px;display:grid;gap:5px}
-#panel #lens button{width:42px;min-height:42px;color:#ffdf9c;border:1px solid #e7c98385;background:#0c2d33df;font-size:21px;border-radius:14px}
+#paper{position:relative}#panel #mapZoom{position:absolute;right:7px;bottom:8px;display:grid;gap:5px}
+#panel #mapZoom button{width:42px;min-height:42px;color:#ffdf9c;border:1px solid #e7c98385;background:#0c2d33df;font-size:21px;border-radius:14px}
 #landInfo{padding:12px 14px;border-left:3px solid #f0c778;border-radius:4px 15px 15px 4px;background:#183f43;font-size:14px;line-height:1.75}
 #landInfo strong{color:#ffe4aa;font-size:17px;display:block}
 #panel #landInfo button{min-height:44px;background:#102f34;color:#fbe6b9;border-radius:12px;padding:4px 11px;margin:6px 5px 0 0;border:1px solid #a896635c}
@@ -423,7 +423,7 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 <div class="satTabs switcher" role="group" aria-label="地图分类"><button data-show="mapView">地形</button><button data-show="taskView">任务</button><button data-show="placeView">地点</button></div>
 <div id="mapView"><div class="mapGrid"><div><div id="layers" class="satTabs"><button>地表</button><button>洞穴</button><button>水下</button></div>
 <div id="paper"><canvas id="map" width="780" height="700" aria-label="群岛地形图"></canvas>
-<div id="lens"><button id="inMap" aria-label="放大">＋</button><button id="outMap" aria-label="缩小">−</button><button id="locate" aria-label="回到我">◎</button></div></div>
+<div id="mapZoom"><button id="inMap" aria-label="放大">＋</button><button id="outMap" aria-label="缩小">−</button><button id="locate" aria-label="回到我">◎</button></div></div>
 <div id="filters" class="satTabs"><button>全部</button><button>生活</button><button>居民</button><button>冒险</button><button>资源</button></div>
 <div id="landInfo" aria-live="polite"></div>
 </div><div id="pins"></div></div></div>

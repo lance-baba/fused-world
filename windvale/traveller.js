@@ -77,8 +77,13 @@ function handMotion(s,dt){
     box.visible=true;box.children[0].rotation.x=-1.84*sstepGL(.12,.42,t)-.14*sin(28*(t-.42))*exp(-10*max(0,t-.42))*Number(t>.42);
   }
   if(!pet){
-    const m=a.tool=handProp(gem?ink:k,g=>{
-      if(k==='water'){
+    const m=a.tool=handProp(a.pattern?'wheatLetter':gem?ink:k,g=>{
+      if(a.pattern){
+        g.box(0,0,0,.36,.026,.23,0xffedba);
+        for(const j of [-1,1])g.rod([-.2,.01,j*.115],[.2,.01,j*.115],.025,0xb96c39);
+        g.box(0,0,0,.039,.032,.24,0x9c4329);
+        g.orb(0,.022,0,.04,.016,.04,0xd74320);
+      }else if(k==='water'){
         g.lathe(0,-.12,0,[[0,.13],[.25,.13],[.26,0]],10,0x41a4ab);
         g.rod([0,0,0],[0,.04,-.34],.04,0x62ced4);
         for(let j=-2;j<=2;j++)g.rod([0,.04,-.34],[.06*j,-.36,-.62],.013,0x8adeff);
@@ -113,7 +118,7 @@ function handMotion(s,dt){
     m.position.set(build?.25:pan?.17:0,height,-z);
     m.rotation.x=k==='water'||k==='sow'?-.46*strike:k==='wool'?.53*strike:build?.46-1.95*strike:pan?.36*sin(TAU*t):0;
     m.rotation.y=gem?t*5:0;
-    m.scale.setScalar(w*(gem?lift:k==='give'?1-sstepGL(.65,.82,t):1));
+    m.scale.setScalar(w*(gem?lift:a.pattern==='take'?sstepGL(.22,.45,t):k==='give'?1-sstepGL(.65,.82,t):1));
   }
   if(build){
     const bench=a.trestle=handProp('trestle',g=>{
