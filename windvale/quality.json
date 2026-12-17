@@ -1,13 +1,13 @@
 {
-  "version": "0.1.116",
+  "version": "0.1.117",
   "standard": 1,
   "reference": {
-    "version": "0.1.115",
-    "sha256": "14af684d8acbdd370620622ebf3e1b6d722184f01165776deb51eb39009b922f",
+    "version": "0.1.116",
+    "sha256": "951809c1d07570fe22db8251b410ced598c9280a1b98bc5ba9b3ad31a2f18072",
     "mae": 2,
     "rms": 8,
-    "source": "1fc9ddabbc48d0c5077129d712dc856b70c678fd1c24d8c0e997894e144a83a0",
-    "commit": "f98ee08cdcc4217ce341ddbf35949f6c8033e7c1"
+    "source": "a52316bfc38466df508426b5dcbe24ed4465cf3305a5b5c63f26bd4132d77efa",
+    "commit": "bd74b3c5123def4e3777b0a688d446e04f9e711b"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,7 +365,7 @@
     ]
   ],
   "release": {
-    "title": "村庄的生计",
+    "title": "村庄的烟火",
     "entry": "shore=1",
     "cards": [
       {
@@ -375,18 +375,18 @@
         ],
         "source": "村民",
         "site": "松帆驿",
-        "contact": "供货",
-        "response": "试玩 · 晴天早市把普通鱼卖给汐生、金麦卖给清梨。跟去松帆驿看备菜，晚归时开席，隔天回来尝新菜。",
+        "contact": "交谈",
+        "response": "试玩 · 靠近清梨或汐生交谈，走开即收起。午后跟着炊烟去松帆驿，晚归看客人用餐。林庭的金色风阶可直接乘风登岛。",
         "cost": "复用",
         "proof": "life-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "供货",
-            "送达",
-            "搭配晚餐",
-            "扩建与行商"
+            "交谈",
+            "时令需求",
+            "食客",
+            "乘风登岛"
           ]
         }
       }
@@ -628,18 +628,18 @@
       ]
     ],
     "economy": {
-      "first": "送鱼",
-      "second": "备菜",
-      "third": "开席",
-      "fourth": "扩建"
+      "first": "炊烟",
+      "second": "用餐",
+      "third": "风阶",
+      "fourth": "云樱台"
     },
     "reviewed": {
-      "village.js": "8d5953549f8a7714679d5cae1db8d2ff277f3f93e1852212f9ba79d11e348b05",
+      "village.js": "9866d81fadbbe6bdd887b1c30f26af5e4f10e4c9f08f64b830d4cf7a292fcbdf",
       "build.py": "21f9ad777dcb563296721977c52cd87bb5124e50862d7f18781030037a708bc8",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
       "season-checks.py": "50fd3733a2e3d7e9e03e3fa72c7a4197ebafac044492c1b7b3135376799511c1",
-      "life-checks.py": "224df71bba9fa886903acc60bd666f0d0576a8b1759e5ff65b04428a4f0346b7",
-      "journeys.py": "c5776880e3ab398cf8a8faa6adfd6a7808cdc2dccc8987d888a87300c61e6f53",
+      "life-checks.py": "33a4d0086040215fcb9fa43185ae32ebdb6a9e53e0b883d83a37cb2758c18803",
+      "journeys.py": "71a5de0ed4ce1cc8865551bfab59e5e11c2e6c600ceec0bc54442190dc70c86f",
       "check.py": "8923066c88a441bed534647995d22d980b4bb43277b6c096b827ff1066f9b62c",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
       "pages.py": "782ee35f98e6c3ff49293084b2f3e6132af1b9b1419741eef90d1fc3d822ce82"
@@ -647,7 +647,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "试玩 · 晴天早市把普通鱼卖给汐生、金麦卖给清梨。跟去松帆驿看备菜，晚归时开席，隔天回来尝新菜。"
+    "intro": "试玩 · 靠近清梨或汐生交谈，走开即收起。午后跟着炊烟去松帆驿，晚归看客人用餐。林庭的金色风阶可直接乘风登岛。"
   },
   "life": {
     "village": {

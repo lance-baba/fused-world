@@ -820,19 +820,19 @@ def village(d,ready,record,errors,n):
     load(dict(schema=1,wood=1,berry=1,loaf=1,jam=1,coins=80,pearl=36 if n>=42 else 0))
     play("""
       ok(!p.townTick&&!p.dinners&&!gardener.rig&&!sailor.rig,'lazy village');
-      placeAt(gardener);frame(.05);interact('清梨');
+      placeAt(gardener);frame(.05);interact('清梨');ok($('panel').hidden&&$('streetDetails'),'live dialogue');$('streetDetails').click();
       const n=clock();frame(3);ok(clock()===n,'paused');
       press('交给清梨');ok(p.errand1===1&&!p.berry,'first job');
       at(0,52);tick(6);ok(p.errand1===2,'working off screen');
       atHome();tick(12);frame(.05);ok(p.errand1===3,'drop off');
       town();press('取清梨');ok(p.seed===2&&p.trust1===1&&!p.errand1,'first claim');
-      leave();placeAt(gardener);interact('清梨');ok(!$('entries').textContent.includes('交给清梨'),'one job a day');leave();
+      leave();placeAt(gardener);interact('清梨');ok($('panel').hidden&&$('streetDetails'),'live dialogue');$('streetDetails').click();ok(!$('entries').textContent.includes('交给清梨'),'one job a day');leave();
       at(sailor.x+1,sailor.z+1.35);tick(4);wv.orbit(.17,.24);frame(.36);
       ok(sailor.rig.mesh.visible&&sailor.rig.contact.visible,'visible courier');
     """)
     picture('ferry')
     play("""
-      interact('汐生');press('交给汐生');at(0,52);
+      interact('汐生');ok($('panel').hidden&&$('streetDetails'),'live dialogue');$('streetDetails').click();press('交给汐生');at(0,52);
       $('rain').click();wv.world.climate.update(7,1);
       tick(38);
       ok(p.errand2===1&&p.labour2<5&&sailor.position===sailor.shelter,'rain suspends');
@@ -862,8 +862,8 @@ def village(d,ready,record,errors,n):
     # The final fixture owns two waterworks and restored the ancient chart.
     load(dict(schema=1,berry=1,wood=1,loaf=1,jam=1,orders=1,works=3,beams=3,spire=2,dig=3,maps=3,cabin=1))
     play("""
-      placeAt(gardener);interact('清梨');press('交给清梨');
-      placeAt(sailor,1.3);interact('汐生');press('交给汐生');
+      placeAt(gardener);interact('清梨');ok($('panel').hidden&&$('streetDetails'),'live dialogue');$('streetDetails').click();press('交给清梨');
+      placeAt(sailor,1.3);interact('汐生');ok($('panel').hidden&&$('streetDetails'),'live dialogue');$('streetDetails').click();press('交给汐生');
       at(0,52);tick(34);
       ok(p.errand1===4&&p.errand2===4,'waterworks '+[p.errand1,p.errand2,sailor.position,sailor.shelter]);
       atHome();town();press('取清梨');press('取汐生');ok(p.wheat===2&&p.pearl===1,'upgraded gifts');
