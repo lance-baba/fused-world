@@ -102,14 +102,10 @@ test("箱沿不穿爪，所有组合在横竖屏的关键帧位置有效", async
         c.position.y > 0 &&
         c.position.z < 0,
     );
-    const right = guest.children
-      .find((x) => x.isGroup)
-      .children.filter((c) => c.isGroup)
-      .at(-1);
-    assert.ok(right, "guest arm");
-    const point = right.localToWorld(
-      right.position.clone().set(0, -0.69, 0.61),
-    );
+    const right = guest.getObjectByName("right-arm");
+    const paw = right.children.find((o) => o.isGroup);
+    assert.ok(paw, "guest paw");
+    const point = paw.localToWorld(paw.position.clone().set(0, 0, 0.28));
     assert.ok(
       point.z < box.position.z + box.scale.z * 0.76,
       "front paw protrudes from box",
@@ -374,6 +370,105 @@ test("羽毛拾取与投影可往返，合批后初始视角仍在绘制预算�
         draws <= 150 && triangles <= 180000,
         JSON.stringify({ draws, triangles }),
       );
+    }
+  } finally {
+    delete globalThis.document;
+  }
+});
+
+test("坐姿收窄头身比，洗脸时支撑爪着地、抬爪擦过眼侧", async () => {
+  const { cat } = await import("./src/kitten.ts");
+  const T = await import("three/webgpu");
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  try {
+    for (let i = 0; i < 3; i++) {
+      const c = cat(new T.Group(), i);
+      const pos = (o) => o.getWorldPosition(new T.Vector3());
+      c.pose(0, "", 0, false);
+      assert.ok(c.head.scale.x < 0.7 && pos(c.head).y > 2.1);
+      const support = pos(c.paws[0]);
+      for (let k = 0; k <= 100; k++) {
+        c.pose(1, "lick", k / 100, false);
+        assert.ok(pos(c.paws[0]).distanceTo(support) < 0.03);
+      }
+      c.pose(1, "lick", 0.65, false);
+      assert.ok(pos(c.paws[1]).y > pos(c.head).y);
+    }
+  } finally {
+    delete globalThis.document;
+  }
+});
+
+test("三猫舔爪、擦眼及耳边回落的接触点跟着头部转动", async () => {
+  const T = await import("three/webgpu");
+  const { cat } = await import("./src/kitten.ts");
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  try {
+    for (let i = 0; i < 3; i++) {
+      const c = cat(new T.Group(), i);
+      for (const t of [0, 1.7, 5.1])
+        for (const move of ["water", "lick"]) {
+          for (const f of [0.44, 0.5, 0.53, 0.65, 0.7]) {
+            c.pose(t, move, f, false);
+            const paw = c.head.worldToLocal(
+              c.paws[1].getWorldPosition(new T.Vector3()),
+            );
+            if (f < 0.54) {
+              assert.ok(paw.distanceTo(new T.Vector3(0, -0.48, 1.02)) < 0.33);
+              assert.ok(paw.z > 1.17);
+            } else {
+              assert.ok(paw.x > 0.42 && paw.x < 0.78);
+              assert.ok(paw.y > 0 && paw.y < 0.78);
+              assert.ok(
+                Math.abs(
+                  paw.z -
+                    0.843 * Math.sqrt(1 - paw.x ** 2 - (paw.y / 0.895) ** 2) -
+                    0.21,
+                ) < 0.08,
+              );
+            }
+          }
+        }
+    }
+  } finally {
+    delete globalThis.document;
+  }
+});
+
+test("低头时下巴仍在方形手帐画面内", async () => {
+  const { stage } = await import("./src/room.ts");
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  try {
+    const s = fresh();
+    s.selected = 2;
+    const vp = { clientWidth: 384, clientHeight: 384 };
+    const room = stage(s, vp);
+    const head = room.scene.children
+      .find((o) => o.userData.cat === 2)
+      .getObjectByName("head");
+    for (const [w, h] of [
+      [384, 384],
+      [960, 600],
+      [393, 852],
+    ]) {
+      vp.clientWidth = w;
+      vp.clientHeight = h;
+      room.resize();
+      for (const move of ["pet", "nose", "cheek"]) {
+        for (const f of [0.42, 0.5, 0.58]) {
+          room.draw(1.35 + f, move, f, { close: 1, x: 0, y: 0 });
+          const chin = head
+            .localToWorld(head.position.clone().set(0, -0.65, 0.88))
+            .project(room.camera);
+          assert.ok(
+            (Math.abs(chin.y) * h) / Math.min(w, h) < 0.78,
+            move + " " + chin.y,
+          );
+        }
+      }
     }
   } finally {
     delete globalThis.document;

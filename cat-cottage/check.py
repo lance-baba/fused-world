@@ -22,8 +22,49 @@ with sync_playwright() as pw:
         p.wait_for_selector('[data-backend="'+backend+'"]',state="attached",timeout=60000)
         def capture(name):
             p.screenshot(timeout=60000,path=f'/tmp/{backend}-{name}.png')
-        capture('home')
+        if 'closeup' not in sys.argv: capture('home')
         print(p.locator('body').get_attribute('data-stats'),flush=True)
+        if 'closeup' in sys.argv:
+            p.set_default_timeout(70000)
+            def tap_action(name):
+                p.get_by_role('button',name=name,exact=True).first.tap()
+                p.wait_for_selector('[data-playing="no"]',state='attached')
+            tap_action('猫咪伙伴')
+            p.locator('[data-do=choose2]').tap()
+            p.wait_for_selector('[data-playing="no"]',state='attached')
+            tap_action('摸摸')
+            tap_action('挠脸颊')
+            tap_action('表情手帐')
+            pic=p.locator('[data-do="face-2-cheek"] img')
+            assert pic.evaluate('im=>im.naturalHeight===320')
+            pic.scroll_into_view_if_needed()
+            capture('chestnut')
+            tap_action('关闭')
+            tap_action('设置')
+            with p.expect_download() as download:
+                tap_action('导出存档')
+            save=json.loads(download.value.path().read_text())
+            save['names'][2]='不应写入'
+            with p.expect_file_chooser() as request:
+                tap_action('导入存档')
+            request.value.set_files({'name':'backup.json','mimeType':'application/json','buffer':json.dumps(save).encode()})
+            # Abort a real transaction in the isolated test profile.
+            p.evaluate("""()=>{
+              const original=IDBObjectStore.prototype.put
+              IDBObjectStore.prototype.put=function(...args){
+                const result=original.apply(this,args)
+                IDBObjectStore.prototype.put=original
+                this.transaction.abort()
+                return result
+              }
+            }""")
+            tap_action('确认替换')
+            p.get_by_text('未能导入',exact=False).first.wait_for()
+            assert '栗子' in p.locator('#cat').inner_text()
+            p.reload()
+            p.wait_for_selector('[data-backend="'+backend+'"]',state='attached')
+            assert '栗子' in p.locator('#cat').inner_text()
+            assert '2 / 9' in p.locator('#faceCount').text_content()
         if 'faces' in sys.argv or 'full' in sys.argv:
             p.set_default_timeout(70000)
             def tap2(name):
@@ -45,7 +86,7 @@ with sync_playwright() as pw:
             assert p.locator('#faceCount').inner_text()=='3 / 9'
 
             tap2("回小屋")
-        if 'shots' not in sys.argv and 'faces' not in sys.argv:
+        if not set(sys.argv) & {'shots','faces','closeup'}:
             p.set_default_timeout(45000)
             def tap(name):
                 p.get_by_role('button',name=name,exact=True).first.tap(timeout=70000)
@@ -104,13 +145,15 @@ with sync_playwright() as pw:
                 assert '年糕' in p.locator('#cat').inner_text()
                 upload()
                 tap('确认替换')
+                p.wait_for_selector('#panel',state='hidden')
+                assert '小红豆' in p.locator('#cat').inner_text()
                 p.reload()
                 p.wait_for_selector('[data-backend="'+backend+'"]',state="attached",timeout=60000)
                 assert '小红豆' in p.locator('#cat').inner_text()
                 assert '1 / 12' in p.locator('#album').inner_text()
                 assert '0 / 9' in p.locator('#faceCount').text_content()
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        assert "0.2.0" in p.locator("body").get_attribute("data-version")
+        assert "0.3.0" in p.locator("body").get_attribute("data-version")
         assert not errors, errors
         p.close()
     b.close()

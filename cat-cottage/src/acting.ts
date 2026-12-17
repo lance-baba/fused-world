@@ -3,12 +3,12 @@
 export const profiles = [
   {
     name: "年糕",
-    coat: "#ffad50",
-    stripe: "#e36723",
-    iris: "#be7233",
+    coat: "#d99052",
+    stripe: "#94481f",
+    iris: "#a8bc78",
     accent: "#e85543",
-    width: 1.08,
-    height: 0.92,
+    width: 0.653,
+    height: 0.565,
     ear: 0.88,
     tempo: 0.93,
     temper: "圆脸慢性子，常常洗到忘记羽毛。",
@@ -16,12 +16,12 @@ export const profiles = [
   },
   {
     name: "墨点",
-    coat: "#403745",
+    coat: "#322f32",
     stripe: "#24232d",
-    iris: "#6eb8aa",
+    iris: "#99c7a4",
     accent: "#399f8d",
-    width: 0.985,
-    height: 0.934,
+    width: 0.6,
+    height: 0.564,
     ear: 1.06,
     tempo: 1.14,
     temper: "白袜小机灵，总要两只爪一起上。",
@@ -29,12 +29,12 @@ export const profiles = [
   },
   {
     name: "栗子",
-    coat: "#b9a99d",
-    stripe: "#675650",
+    coat: "#aa9681",
+    stripe: "#443931",
     iris: "#83a65b",
     accent: "#ef9942",
-    width: 1.055,
-    height: 0.88,
+    width: 0.632,
+    height: 0.54,
     ear: 0.81,
     tempo: 1,
     temper: "慢热小探险家，最爱从箱子里偷看。",
@@ -103,6 +103,9 @@ export function sample(
     left: 0,
     right: 0,
     reach: 0,
+    wipe: 0,
+    contact: 0,
+    spread: 0,
     step: 0,
     lean: 0,
     tail: 0.15 * idle * Math.sin(phase * 1.9),
@@ -140,7 +143,17 @@ export function sample(
       p.tongue = wash * (0.23 + 0.77 * chew(f * 8));
       p.jaw = 0.54 * wash;
       p.yaw += look * Math.sin(f * 23) * 0.32;
-      p.earR += 0.24 * look;
+      // Wet the paw, sweep up over the cheek, then brush down and release.
+      p.wipe = wave(0.535, 0.643, 0.66, 0.786);
+      p.contact = wave(0.315, 0.419, 0.705, 0.792);
+      p.down += 0.22 * wash + 0.18 * p.wipe;
+      p.pitch += 0.19 * wash + 0.11 * chew(f * 9) * wash;
+      p.yaw += 0.19 * wash - 0.32 * p.wipe;
+      p.tilt -= 0.23 * p.wipe;
+      p.lean += 0.093 * wash - 0.09 * p.wipe;
+      p.earR += 0.24 * look + 0.5 * p.wipe;
+      p.tongue *= 1 - p.wipe;
+      p.jaw *= 1 - p.wipe;
       break;
     }
     case "cheek":
@@ -250,9 +263,11 @@ export function sample(
     case "knead":
       p.down = 0.59 * h;
       smile(r);
-      p.left = r * 0.29 * chew(f * 6);
-      p.right = r * 0.29 * (1 - chew(f * 6));
-      p.tilt += r * 0.12 * Math.sin(f * 36);
+      p.left = h * 0.135 * chew(f * 4);
+      p.right = h * 0.135 * (1 - chew(f * 4));
+      p.spread = h;
+      p.lean = 0.048 * h * Math.cos(f * 8 * Math.PI);
+      p.tilt += h * 0.05 * Math.sin(f * 8 * Math.PI);
       break;
     case "box":
       p.earL += 0.2 * h;

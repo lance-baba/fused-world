@@ -1,10 +1,12 @@
-# 猫猫又忘了 · 窗边小屋 v0.2.0
+# 猫猫又忘了 · 窗边小屋 v0.3.0
 
 [打开 GitHub Pages 玩一会儿](https://lance-baba.github.io/fused-world/cat-cottage/) · [WebGL 2 兼容入口](https://lance-baba.github.io/fused-world/cat-cottage/?backend=webgl2) · [年糕洗脸短片](evidence/lick.mp4)
 
 年糕举起爪子准备扑羽毛。爪尖刚好碰到嘴边，它决定先洗个脸。等它洗完，还记得自己要做什么吗？
 
 ![窗边小屋横屏实景](evidence/home.webp)
+
+这一版参考真实短毛猫的坐姿和梳毛动作。看年糕洗脸时，可以留意它怎样把一只爪子从嘴边抬到耳根，另一只稳稳撑地。[九帧动作对照](evidence/grooming.webp) · [参考来源与制作过程](RELEASE.md)
 
 ## 来试试三只猫的反应
 
@@ -32,12 +34,12 @@
 
 ## 项目结构
 
-独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。完整的玩法与验收记录见 [v0.2.0 交付记录](RELEASE.md)。
+独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v0.3.0 交付记录](RELEASE.md)。
 
 | 层 | 责任与扩展位置 |
 | --- | --- |
 | `src/acting.ts` | 三份角色资料控制脸宽、耳朵、毛色、节奏和性格。动作曲线以 0 到 1 表示进度，输出眼鼻口、左右耳、身体、爪和尾部通道。 |
-| `src/kitten.ts` | 将通道绑定到局部关节。程序化脸部纹样、瞳孔和眼睑分开，身体压低时保持头部比例，尾巴逐环更新。 |
+| `src/kitten.ts` | 将通道绑定到局部关节。虎斑、轮廓短毛、瞳孔和眼睑分开绘制，前腿分段连接肩、肘和爪，身体压低时保持头部比例，尾巴逐环更新。 |
 | `src/art.ts`、`src/room.ts` | 共享几何材质，合并同一关节上的固定部件。小屋处理相机、位置、道具轨迹、镜中动作和射线拾取。 |
 | `src/game.ts` | 由伙伴、操作、布置和关系决定演出。计划阶段只读，完成时结算进度与笔记。重复发现不重复计数。 |
 | `src/main.ts`、`src/save.ts` | 同时只播一个动作，弹窗或切后台暂停。管理触控、照片、合成喵声与呼噜声、存档校验和迁移。 |
