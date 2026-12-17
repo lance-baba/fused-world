@@ -49,7 +49,7 @@ async function restore() {
   returnHome(s, Date.now());
 }
 function save() {
-  if (!db) return;
+  if (!db || importing) return;
   s.last = Math.max(s.last, Date.now());
   const tx = db.transaction("home", "readwrite");
   tx.onabort = () => {
@@ -78,6 +78,43 @@ function backup() {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 let pending: State | undefined;
+let importing = false;
+function replaceHome(next: State) {
+  const apply = () => {
+    Object.assign(s, next);
+    importing = false;
+    panel.oncancel = null;
+    closeUp = false;
+    panel.close();
+    hud();
+    say(db ? "小屋搬过来啦！" : "已在当前页面载入，本地存储不可用");
+  };
+  if (!db) return apply();
+  // Do not announce a successful replacement before the write commits.
+  // An aborted transaction leaves the current home and its photos intact.
+  importing = true;
+  panel.oncancel = (e) => e.preventDefault();
+  show("正在导入", "<p>正在保存猫咪和照片…</p>");
+  panel.querySelector("button")!.hidden = true;
+  function failed() {
+    importing = false;
+    panel.oncancel = null;
+    show(
+      "未能导入",
+      "<p>无法保存新存档。原来的小屋已保留，请检查存储空间。</p>" +
+        button("settings", "返回设置"),
+    );
+  }
+  try {
+    next.last = Math.max(next.last, Date.now());
+    const tx = db.transaction("home", "readwrite");
+    tx.oncomplete = apply;
+    tx.onabort = failed;
+    tx.objectStore("home").put(next, "v1");
+  } catch {
+    failed();
+  }
+}
 function pickBackup() {
   const picker = document.createElement("input");
   picker.type = "file";
@@ -451,13 +488,9 @@ function menu(a: string) {
     return pickBackup();
   }
   if (a === "replace" && pending && !action) {
-    Object.assign(s, pending);
+    const next = pending;
     pending = undefined;
-    closeUp = false;
-    panel.close();
-    hud();
-    save();
-    say("小屋搬过来啦！");
+    replaceHome(next);
     return;
   }
 
@@ -700,6 +733,7 @@ function wire(room: ReturnType<typeof stage>) {
   panel.addEventListener("click", (e) => {
     const r = panel.getBoundingClientRect();
     if (
+      !importing &&
       e.target === panel &&
       (e.clientX < r.left ||
         e.clientX > r.right ||

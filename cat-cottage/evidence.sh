@@ -11,8 +11,10 @@ shot webgpu-home mobile
 shot webgpu-portrait portrait
 shot webgpu-faces faces
 shot webgpu-pair pair
+shot webgpu-chestnut chestnut
 ffmpeg -y -v error -i /tmp/cat-review/%03d.png -vf 'tile=4x3' -frames:v 1 -quality 92 "$out/expressions.webp"
 ffmpeg -y -v error -start_number 12 -i /tmp/cat-review/%03d.png -vf 'tile=3x3' -frames:v 1 -quality 92 "$out/actions.webp"
+ffmpeg -y -v error -start_number 21 -i /tmp/cat-review/%03d.png -vf 'crop=224:256:80:20,tile=3x3' -frames:v 1 -quality 92 "$out/grooming.webp"
 ffmpeg -y -v error -framerate 24 -start_number 100 -i /tmp/cat-review/%03d.png -frames:v 108 -pix_fmt yuv420p -vcodec libx264 -crf 19 -movflags +faststart "$out/lick.mp4"
 test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$out/lick.mp4")" = 108
 echo "$out"

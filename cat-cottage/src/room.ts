@@ -300,7 +300,7 @@ function room(scene: T.Scene) {
     for (let j = 0; j < 17; j++) {
       const ring = mesh(
         g,
-        new T.TorusGeometry(k, 0.012, 5, 40),
+        new T.TorusGeometry(k, 0.012, 4, 32),
         "#ffcb98",
         x,
         k,
@@ -486,6 +486,7 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
     span = 2.48;
   const home = new T.Vector3();
   const near = new T.Vector3();
+  const focalPoint = new T.Vector3();
   function resize() {
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
     mobile = camera.aspect < 1.05;
@@ -496,8 +497,8 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
       dist * (mobile ? 0.872 : 0.933),
     );
     home.copy(camera.position);
-    const nearDistance = Math.max(6.38, 6.47 / camera.aspect);
-    near.set(0, 1.79 + nearDistance * 0.22, nearDistance * 0.976);
+    const nearDistance = Math.max(4.86, 4.83 / camera.aspect);
+    near.set(0, 2.21 + nearDistance * 0.22, nearDistance * 0.976);
     camera.lookAt(0, mobile ? 1.17 : 1, 0);
     camera.updateProjectionMatrix();
     span = mobile ? 1.88 : 2.56;
@@ -532,7 +533,7 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
   ) {
     const zoom = input.close;
     camera.position.lerpVectors(home, near, zoom);
-    camera.lookAt(0, (mobile ? 1.17 : 1) * (1 - zoom) + 1.79 * zoom, 0);
+    camera.lookAt(0, (mobile ? 1.17 : 1) * (1 - zoom) + 2.21 * zoom, 0);
     camera.updateMatrixWorld();
     const love = ["nose", "cheek", "pet", "chin", "snack", "knead"].includes(
       move,
@@ -557,8 +558,8 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
       const chew = ease(0.37, 0.765, f);
       snack.position.set(
         1.12 * (1 - approach),
-        0.28 + approach * 1.08 - 0.043 * Math.sin(f * 62),
-        1.39 - 0.18 * approach,
+        0.28 + approach * 1.39 - 0.043 * Math.sin(f * 62),
+        1.39 - 0.245 * approach,
       );
       snack.rotation.z = 0.4 * Math.cos(f * 11);
       snack.scale.setScalar(1.12 * (1 - chew));
@@ -644,7 +645,7 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
             ? 0.64
             : 0.76,
       );
-      const pairX = (active ? 1 : -1) * (move === "sun" ? 0.799 : 1.084);
+      const pairX = (active ? 1 : -1) * (move === "sun" ? 0.644 : 1.084);
       const step = move === "welcome" ? (i === 1 ? -1 : 1) * (1 - f) * 1.88 : 0;
       c.root.position.set(
         lead ? (duo ? pairX : step) : x * span,
@@ -717,6 +718,13 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
         sync(c.head, copy);
       }
     });
+    // Keep the chin inside square photos as the cat settles into a crouch.
+    // Translate without pitching the lens, ignoring small breathing motion.
+    if (zoom && move) {
+      cats[a].head.getWorldPosition(focalPoint);
+      camera.position.y -= zoom * Math.max(0, 2.16 - focalPoint.y);
+      camera.updateMatrixWorld();
+    }
     if (move === "sun") {
       cats[0].tail.rotation.y = -0.82;
       cats[2].tail.rotation.y = 0.15;
