@@ -13,20 +13,21 @@ import sys
 entry = """
 import {WebGPURenderer} from 'three/webgpu'
 import {duration} from './acting.ts'
-import {stage} from './room.ts'
+import {stage,loadInterior} from './room.ts'
 import {fresh} from './game.ts'
 const canvas=document.querySelector('canvas')
 import {loadCoat} from './coat.ts'
-await loadCoat()
+await Promise.all([loadCoat(),loadInterior()])
 const state=fresh()
 const room=stage(state,canvas)
 const renderer=new WebGPURenderer({canvas, antialias:true,alpha:false,forceWebGL:location.search.includes('compat')})
+renderer.shadowMap.enabled=true
 await renderer.init()
 renderer.setSize(384,384)
 room.resize()
-window.capture=([i,move,f,close])=>{
+window.capture=([i,move,f,close,full])=>{
   state.selected=i
-  room.draw(1.35+f*(move==='lick'||move==='scratch'?duration(i,move):1),move,f,{close,x:0,y:0})
+  room.draw(1.35+f*(move==='lick'||move==='scratch'?duration(i,move):1),move,f,{close,full,x:0,y:0})
   renderer.render(room.scene,room.camera)
   return canvas.toDataURL()
 }
@@ -43,7 +44,7 @@ out=Path('/tmp/cat-review')
 out.mkdir(exist_ok=True)
 with TemporaryDirectory() as directory, sync_playwright() as pw:
     subprocess.run(['node','--input-type=module','-e',build,directory,entry],cwd=root,check=True)
-    for atlas in ['coat.webp','masks.webp']: shutil.copy(root/'public'/atlas,directory)
+    for atlas in ['coat.webp','masks.webp','oak.webp','window.webp']: shutil.copy(root/'public'/atlas,directory)
     Path(directory,'index.html').write_text('<canvas width="384" height="384"></canvas><script type="module" src="poses.js"></script>')
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=directory))
     Thread(target=server.serve_forever,daemon=True).start()
@@ -52,10 +53,18 @@ with TemporaryDirectory() as directory, sync_playwright() as pw:
     page.on('pageerror',lambda error:print(error,flush=True))
     page.goto('http://127.0.0.1:%s/'%server.server_port+('?compat' if 'compat' in sys.argv else ''))
     page.wait_for_function("!!window.capture",timeout=120000)
-    def expose(index,actor,move,progress,close=1):
-        data=page.evaluate('value=>capture(value)', [actor,move,progress,close])
+    def expose(index,actor,move,progress,close=1,full=0):
+        data=page.evaluate('value=>capture(value)', [actor,move,progress,close,full])
         Path(out,f'{index:03}.png').write_bytes(base64.b64decode(data.split(',')[1]))
         print(index,actor,move,progress,flush=True)
+    for i in range(3):
+        expose(40+i,i,'',0,0)
+        expose(43+i,i,'',0,1,1)
+    if 'quick' in sys.argv:
+        expose(0,0,'',.5)
+        expose(1,2,'scratch',.5)
+        browser.close()
+        sys.exit()
     for i in range(3):
         for j,action in enumerate(['','pet','cheek','nose']):
             expose(i*4+j,i,action,.5)

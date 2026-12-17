@@ -1,10 +1,11 @@
-import { faceMap, ear, eye, fibers } from "./coat.ts";
+import { torso, foreleg } from "./anatomy.ts";
+import { chestMap, faceMap, ear, eye, fibers } from "./coat.ts";
 import * as T from "three/webgpu";
 import { color, normalView } from "three/tsl";
 import { batch, group, mesh, ball, line, shadow, type Parent } from "./art.ts";
 import { eyeOpen, profiles, sample } from "./acting.ts";
 
-const milk = "#fff4e4";
+const milk = "#cdc5bd";
 const plushes = new Map<string, T.MeshLambertNodeMaterial>();
 function plush(tint: string, map?: T.Texture) {
   if (!map && plushes.has(tint)) return plushes.get(tint)!;
@@ -14,7 +15,7 @@ function plush(tint: string, map?: T.Texture) {
     .clamp(0, 1)
     .oneMinus()
     .pow(3)
-    .mul(normalView.y.add(1).mul(0.105));
+    .mul(normalView.y.add(1).mul(0.045));
   m.emissiveNode = color("#ffd89c").mul(rim);
   if (!map) plushes.set(tint, m);
   return m;
@@ -28,8 +29,8 @@ function skull(head: Parent, i: number) {
       w = a.getZ(j);
     const cheek =
       1 -
-      0.15 * Math.max(0, -v - 0.16) +
-      0.035 * Math.exp(-24 * (v + 0.09) ** 2);
+      0.205 * Math.max(0, -v - 0.16) -
+      0.017 * Math.exp(-24 * (v + 0.09) ** 2);
     g.attributes.uv.setXY(j, 0.5 + 0.5 * u, 0.5 + 0.5 * v);
     a.setXYZ(
       j,
@@ -38,10 +39,8 @@ function skull(head: Parent, i: number) {
       w * 0.845 * (1 - 0.055 * v) +
         Math.max(0, w) *
           (0.155 * Math.exp(-9 * (v + 0.3) ** 2 - 25 * u * u) +
-            0.304 *
-              Math.exp(
-                -15 * (v + 0.52) ** 2 - 18 * (Math.abs(u) - 0.167) ** 2,
-              ) +
+            0.34 *
+              Math.exp(-15 * (v + 0.52) ** 2 - 18 * (Math.abs(u) - 0.19) ** 2) +
             0.17 * Math.exp(-38 * (v + 0.779) ** 2 - 20 * u * u) -
             0.084 *
               Math.exp(-44 * (v - 0.04) ** 2 - 46 * (Math.abs(u) - 0.39) ** 2) +
@@ -70,8 +69,8 @@ function skull(head: Parent, i: number) {
     const length = 0.009 + random() * 0.027;
     const cheek =
       1 -
-      0.15 * Math.max(0, -y - 0.16) +
-      0.035 * Math.exp(-24 * (y + 0.09) ** 2);
+      0.205 * Math.max(0, -y - 0.16) -
+      0.017 * Math.exp(-24 * (y + 0.09) ** 2);
     for (const side of [-1, 1, 0]) {
       const l = side ? -0.013 : length;
       positions.push(
@@ -128,7 +127,7 @@ function snout(head: Parent) {
   };
 }
 function tailRig(root: Parent, map: T.Texture) {
-  const tail = group(root, 0.43, 0.162, -0.27),
+  const tail = group(root, 0.36, 0.162, -0.47),
     n = 32,
     rings = 12;
   const g = new T.BufferGeometry();
@@ -163,9 +162,9 @@ function tailRig(root: Parent, map: T.Texture) {
   function update(t: number, swing: number, lift: number) {
     for (let k = 0; k <= n; k++) {
       const f = k / n,
-        theta = f * 2.95 - 0.19;
-      const x = 1.067 * (Math.sin(theta) + 0.177),
-        z = 0.85 * (1 - Math.cos(theta));
+        theta = f * 3.55 - 0.19;
+      const x = 0.95 * (Math.sin(theta) + 0.177),
+        z = 0.74 * (1 - Math.cos(theta));
       const y =
         0.035 +
         0.12 * Math.sin(f * 4) +
@@ -199,31 +198,29 @@ export function cat(parent: Parent, i: number) {
   const { tail, update } = tailRig(root, hair);
   shadow(root, 0, 0.08, 3.02, 2.12, 0.021);
   shadow(root, 0, 0.57, 1.78, 0.88, 0.026);
-  const tailShade = shadow(root, 1.17, 0.47, 1.5, 2.34, 0.022);
+  const tailShade = shadow(root, 1.069, 0.364, 1.17, 2.31, 0.022);
   const tabby = plush("#ffffff", hair),
-    bib = plush("#ffffff", fibers(3));
-  ball(body, tabby, 0, 0.98, -0.09, 0.589, 1.01, 0.635);
-  ball(body, bib, 0, 1.237, 0.219, 0.464, 0.786, 0.453);
+    bib = plush("#ffffff", chestMap(i));
+  torso(body, bib);
   const head = group(body, 0, 1.87, 0.153);
   head.name = "head";
   skull(head, i);
   const expression = snout(head);
 
-  const segments: T.Mesh[][] = [];
+  const legs: ReturnType<typeof foreleg>[] = [];
   const arms: T.Group[] = [],
     ears: T.Group[] = [],
     eyes: ReturnType<typeof eye>[] = [],
     paws: T.Group[] = [];
+  const whiskers = group(head);
   for (const s of [-1, 1]) {
-    ball(body, tabby, s * 0.476, 0.554, -0.182, 0.298, 0.548, 0.535);
-    ball(body, cream, s * 0.498, 0.139, 0.246, 0.169, 0.135, 0.245);
+    ball(body, tabby, s * 0.414, 0.542, -0.233, 0.261, 0.562, 0.55);
+    ball(body, cream, s * 0.469, 0.115, 0.234, 0.133, 0.113, 0.208);
     const arm = group(body, 0.268 * s, 1.409, 0.29);
     arm.name = s === 1 ? "right-arm" : "left-arm";
-    const upper = ball(arm, tabby, 0, 0, 0, 0.19, 0.4, 0.2);
-    const lower = ball(arm, tabby, 0, 0, 0, 0.147, 0.4, 0.15);
-    segments.push([upper, lower]);
+    legs.push(foreleg(arm, tabby));
     const paw = group(arm, 0, -0.69, 0.321);
-    ball(paw, cream, 0, 0, 0, 0.245, 0.216, 0.254);
+    ball(paw, cream, 0, 0, 0, 0.236, 0.22, 0.242);
     for (const d of [-1, 0, 1]) {
       ball(
         paw,
@@ -247,23 +244,23 @@ export function cat(parent: Parent, i: number) {
       );
     }
     ball(paw, "#ffae9d", 0, -0.2, -0.009, 0.103, 0.025, 0.078);
-    shadow(root, 0.212 * s, 0.737, 0.636, 0.702, 0.037);
+    shadow(root, 0.246 * s, 0.737, 0.636, 0.702, 0.037);
     ears.push(ear(head, s, i));
     eyes.push(eye(head, s, i));
     arms.push(arm);
     paws.push(paw);
-    const whiskers = group(head);
+
     for (let j = 0; j < 4; j++)
       line(
         whiskers,
         j % 2 ? milk : "#bfa28a",
-        0.003,
+        0.0042,
         [s * 0.242, -0.397 - j * 0.039, 1.039],
         [s * 0.739, -0.25 - j * 0.091, 1.066],
         [s * (1.32 - 0.044 * j), -0.235 - j * 0.159, 0.74],
       );
-    batch(whiskers);
   }
+  batch(whiskers);
   batch(body);
   for (const paw of paws) batch(paw);
   const hand = group(root, 0, 0.68, 1.43);
@@ -272,16 +269,17 @@ export function cat(parent: Parent, i: number) {
     ball(hand, "#ffcab0", j * 0.17, 0.03, -0.29, 0.105, 0.096, 0.22);
   batch(hand);
   const target = new T.Vector3();
-  const axis = new T.Vector3(0, 1, 0),
-    direction = new T.Vector3(),
-    elbow = new T.Vector3(),
-    origin = new T.Vector3();
-  function limb(m: T.Mesh, from: T.Vector3, to: T.Vector3) {
-    m.position.lerpVectors(from, to, 0.5);
-    direction.subVectors(to, from);
-    m.scale.y = direction.length() * 0.5 + 0.128;
-    m.quaternion.setFromUnitVectors(axis, direction.normalize());
-  }
+  const elbow = new T.Vector3();
+  root.traverse((o) => {
+    if (
+      o instanceof T.Mesh &&
+      !o.material.transparent &&
+      !o.material.isMeshBasicMaterial
+    ) {
+      o.castShadow = o.parent !== whiskers;
+      o.receiveShadow = true;
+    }
+  });
   function pose(
     t: number,
     a: string,
@@ -296,13 +294,13 @@ export function cat(parent: Parent, i: number) {
     const x = activeLook ? lookX : p.gazeX,
       y = activeLook ? lookY : p.gazeY;
     body.scale.y = 1 + 0.007 * p.breath - 0.494 * p.down;
-    head.scale.set(cfg.width, cfg.height / 0.895 / body.scale.y, 0.668);
+    head.scale.set(cfg.width * 0.89, cfg.height / 0.895 / body.scale.y, 0.631);
     head.position.set(
       p.lean,
       2.22 - 0.12 * p.down + 0.012 * p.breath,
       0.289 + 0.325 * p.down,
     );
-    head.rotation.set(-0.235 + p.pitch - y * 0.12, p.yaw + 0.25 * x, p.tilt);
+    head.rotation.set(-0.323 + p.pitch - y * 0.12, p.yaw + 0.25 * x, p.tilt);
     for (let j = 0; j < 2; j++) {
       const s = j ? 1 : -1;
       eyes[j](open[j], p.pupil, p.smile, x, y);
@@ -319,7 +317,7 @@ export function cat(parent: Parent, i: number) {
       const up = lift * (1 - p.spread);
       const forward = up * (1 - up) * 1.65;
       paw.position.set(
-        s * (-0.075 - 0.11 * up + 0.254 * wipe),
+        s * (-0.022 - 0.11 * up + 0.254 * wipe),
         (0.15 + 0.167 * step + (0.132 * p.spread * lift) / 0.135) /
           body.scale.y -
           arm.position.y +
@@ -350,10 +348,10 @@ export function cat(parent: Parent, i: number) {
           .sub(arm.position);
         paw.position.lerp(target, p.contact);
       }
-      paw.scale.set(0.747 + 0.084 * pad, 0.676 / body.scale.y ** 0.65, 0.84);
+      paw.scale.set(0.671 + 0.084 * pad, 0.676 / body.scale.y ** 0.65, 0.84);
       paw.rotation.set(-1.14 * up, -s * 0.44 * up, s * 0.41 * wipe);
       elbow.set(
-        0.048 * s + 0.13 * s * up,
+        -0.004 * s + 0.17 * s * up,
         -0.62 + 0.44 * up + 0.31 * wipe,
         0.124 + 0.433 * up + 0.175 * reach,
       );
@@ -361,12 +359,13 @@ export function cat(parent: Parent, i: number) {
         elbow.x += 0.12 * p.contact;
         elbow.z += 0.11 * p.contact;
       }
-      limb(segments[j][0], origin, elbow);
-      limb(segments[j][1], elbow, paw.position);
+      legs[j](elbow, paw.position);
     }
     expression(p.jaw, p.tongue);
     hand.visible = (a === "chin" || a === "return") && f > 0.14 && f < 0.87;
     tailShade.visible = tail.visible;
+    tailShade.rotation.z = -p.tail;
+    tailShade.position.x = 1.055 + 0.75 * p.tail;
     if (tail.visible)
       update(calm ? 0 : t, p.tail, a === "tunnel" ? p.down * 0.8 : 0);
   }

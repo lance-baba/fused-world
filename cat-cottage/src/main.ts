@@ -5,7 +5,7 @@ import { readState, parseBackup, fileLimit } from "./save";
 import { version } from "../package.json";
 
 import { WebGPURenderer } from "three/webgpu";
-import { stage } from "./room";
+import { stage, loadInterior } from "./room";
 import {
   fresh,
   releaseToy,
@@ -205,7 +205,9 @@ function voice(cat: number, soft: boolean) {
   osc.start();
   osc.stop(start + end + 0.01);
 }
-let closeUp = false,
+let fullBody = false,
+  framing = 0,
+  closeUp = false,
   zoom = 0,
   lookX = 0,
   lookY = 0,
@@ -238,6 +240,8 @@ function hud() {
   el("album").innerHTML =
     icon("book") + "猫册 <span>" + s.found.length + " / 12</span>";
   doc.playing = action ? "yes" : "no";
+  if (!closeUp) fullBody = false;
+  el("frame").textContent = fullBody ? "看近景" : "看全身";
   doc.view = closeUp ? "portrait" : "room";
   el("react").hidden = !closeUp;
   document.querySelector("nav")!.hidden = closeUp;
@@ -557,6 +561,12 @@ function menu(a: string) {
     return;
   }
   if (a === "cat") return pets();
+  if (a === "frame") {
+    fullBody = !fullBody;
+    hud();
+    say("");
+    return;
+  }
   if (a === "wide") {
     closeUp = false;
     hud();
@@ -808,7 +818,7 @@ async function start() {
   } catch {
     db = undefined;
   }
-  await loadCoat();
+  await Promise.all([loadCoat(), loadInterior()]);
   const room = stage(s, canvas);
   wire(room);
   const renderer = new WebGPURenderer({
@@ -818,6 +828,7 @@ async function start() {
     forceWebGL:
       new URLSearchParams(location.search).get("backend") === "webgl2",
   });
+  renderer.shadowMap.enabled = true;
   await renderer.init();
   renderer.onDeviceLost = () => {
     void renderer.setAnimationLoop(null);
@@ -869,6 +880,9 @@ async function start() {
     lookX += ((attention > 0 ? aimX : 0) - lookX) * smooth;
     lookY += ((attention > 0 ? aimY : 0) - lookY) * smooth;
     zoom = s.calm ? Number(closeUp) : zoom + (Number(closeUp) - zoom) * smooth;
+    framing = s.calm
+      ? Number(fullBody)
+      : framing + (Number(fullBody) - framing) * smooth;
     const f = action
       ? Math.min(1, (elapsed += dt) / duration(action.cat, action.move))
       : 0;
@@ -877,7 +891,7 @@ async function start() {
       clock,
       action?.move || (daydream ? ["lick", "blink", "pet"][s.selected] : ""),
       daydream ? (idle - 26) / 4 : f,
-      { close: zoom, x: lookX, y: lookY, toy },
+      { close: zoom, full: framing, x: lookX, y: lookY, toy },
     );
     renderer.render(room.scene, room.camera);
     if (action && !photo && f >= 0.5 && touches.some((v) => v === action!.move))

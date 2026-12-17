@@ -23,7 +23,10 @@ with sync_playwright() as pw:
         def capture(name):
             p.screenshot(timeout=60000,path=f'/tmp/{backend}-{name}.png')
         if 'closeup' not in sys.argv: capture('home')
-        print(p.locator('body').get_attribute('data-stats'),flush=True)
+        stats=p.locator('body').get_attribute('data-stats')
+        print(stats,flush=True)
+        draws,_,triangles,_=stats.split()
+        assert int(draws)<=150 and int(triangles)<=180000,stats
         if 'closeup' in sys.argv:
             p.set_default_timeout(70000)
             def tap_action(name):
@@ -34,7 +37,10 @@ with sync_playwright() as pw:
             p.wait_for_selector('[data-playing="no"]',state='attached')
             tap_action('摸摸')
             tap_action('挠脸颊')
+            tap_action('看全身')
             tap_action('挠下巴')
+            capture('seated')
+            tap_action('看近景')
             assert p.locator('#faceCount').inner_text()=='2 / 9'
             tap_action('表情手帐')
             pic=p.locator('[data-do="face-2-cheek"] img')
@@ -155,7 +161,7 @@ with sync_playwright() as pw:
                 assert '1 / 12' in p.locator('#album').inner_text()
                 assert '0 / 9' in p.locator('#faceCount').text_content()
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        assert "0.4.0" in p.locator("body").get_attribute("data-version")
+        assert "0.5.0" in p.locator("body").get_attribute("data-version")
         assert not errors, errors
         p.close()
     b.close()
