@@ -39,8 +39,8 @@ def play(browser,url,gl):
         js('([x,z,a])=>{wv.place({x,z:z-3.6});wv.orbit(a,.22);wv.frame(.095)}',[x,z,a])
         assert not js('wv.s.swimming'),(x,z,'no dry approach')
     def scene(name):
-        if gl:return
-        path=root/'views'/f'coast-{name}-{tag}.webp'
+        if gl or name not in ('first','second','third','fourth'):return
+        path=root/'views'/f'guild-{name}-{tag}.webp'
         path.parent.mkdir(exist_ok=True)
         subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','94',str(path)],
                        input=page.screenshot(),check=True)
@@ -61,7 +61,7 @@ def play(browser,url,gl):
     assert js('!wv.purse.encFawn')
     stand(7.1,36.3,.61)
     js('wv.orbit(.61,.52);for(let i=0;i<8;i++)wv.frame(.21)')
-    scene('fawn');act('解开藤绳');assert js('wv.purse.encFawn===1')
+    scene('first');act('解开藤绳');assert js('wv.purse.encFawn===1')
     js('wv.advance(26)')
     stand(7.7,33.7,.1)
     act('幼鹿留下的脚印');assert js('wv.purse.encFawn===2')
@@ -95,6 +95,26 @@ def play(browser,url,gl):
     assert page.locator('.paper:visible').count()==5
     tap('#close');page.reload();ready()
     assert js('wv.purse.encKeeper===1&&wv.purse.encSeen===31&&wv.purse.coins===42')
+    for day,(x,z,u,v) in enumerate([(7.4,39.6,8,35),(33.1,13.9,37.7,13.4),(5.2,30.5,7.8,32.7)],3):
+        js('d=>{wv.purse.islandSeed=2346;wv.purse.townTick=(d-1)*2400}',day)
+        stand(x,z)
+        if day==3:stand(x-.95,z+1.65,.45);scene('second');stand(x,z)
+        act('跟上幼鹿')
+        if day==3:page.reload();ready()
+        assert js('wv.purse.leadDeer')==day-2
+        stand(u,v+.8)
+        if day==4:stand(u-1,v+1.55,.6);scene('third')
+        act('拾起渡灯')
+        assert js('wv.purse.wick')==(1<<(day-2))-1
+    stand(36.1,33.55);act('挂上三盏渡灯')
+    page.reload();ready()
+    js('wv.purse.townTick=11400')
+    stand(36.1,33.55);act('回应鹿铃')
+    js('wv.frame(.71)')
+    assert js('wv.purse.answered===1')
+    stand(36.1,35.1);scene('fourth')
+    assert js('wv.purse.beacon===1&&wv.purse.coins===60')
+    assert not page.get_by_text('挂上三盏渡灯',exact=True).is_visible()
     js("localStorage.setItem('windvale-voyage',JSON.stringify({schema:1,townTick:1300,wood:48}))")
     page.reload();ready()
     stand(29.6,10.2,-1.85)

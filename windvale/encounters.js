@@ -90,6 +90,37 @@ function coatOf(site,mesh,y=bed(site.x,site.z)){
 function setCoastSite(current,sites,index){
   return current&&closeCoast(current,8)?current:sites[index];
 }
+field('wick',0,7);field('wickDay',0,360001);field('leadDeer',0,3);field('beacon',0,1);
+const walks=[[7.4,39.6,8,35,'南坡'],[33.1,13.9,37.7,13.4,'东湾'],[5.2,30.5,7.8,32.7,'芦岸']].map(([x,z,u,v,name])=>({x,z,name,end:{x:u,z:v,scent:true}}));
+function lostLamp(){
+  if(purse.leadDeer)return walks[purse.leadDeer-1];
+  if(purse.encFawn<2||townDay()<=max(purse.wickDay,1+floor(purse.encRelease/2400)))return;
+  for(let j=0;j<3;j++){
+    const i=(townDay()+purse.islandSeed+j)%3;
+    if(!(purse.wick&1<<i))return walks[i];
+  }
+}
+let wickArt,garland,glow,echoAt=-20;
+field('answered',0,1);
+function mothLights(){
+  const g=batch();
+  for(let j=0;j<55;j++){
+    const r=1.4+1.5*sin(j*71)**2;
+    g.orb(r*cos(j*5),.7*sin(j*17),r*sin(j*5),.034,.049,.034,j%3?0xffda57:0x78ffee,18,5);
+  }
+  return g.mesh(scene);
+}
+function lamps(n){
+  const g=batch();
+  for(let i=0;i<n;i++){
+    const x=(i-(n-1)/2)*.68;
+    g.orb(x,0,0,.17,.25,.17,[0xffb74c,0x6afae0,0xff8181][i],18);
+    for(const y of [-.22,.22])g.box(x,y,0,.24,.06,.24,0x814833);
+    g.ring(x,.34,0,.1,.02,0xebaa48);
+    g.rod([x,-.26,0],[x,-.47,0],.03,0xc84225);
+  }
+  return g.mesh(scene);
+}
 function drawCoast(dt){
   const t=s.time;
   if(t-lastCoast<.08)return;
@@ -100,7 +131,30 @@ function drawCoast(dt){
   if(soakedBank&&rain<.14){lightUntil=t+72;soakedBank=false}
   const clearWater=rain<.16&&(t<lightUntil||fog>.64);
   const {fawn,refuge,drift,trader,light,ruin}=shoreTales;
-  const young=purse.encFawn?refuge:fawn;
+  const path=lostLamp(),target=purse.leadDeer?path.end:path;
+  const night=purse.beacon&&(dusk||watchIndex()===3);
+  const young=night?trader[2]:target||(purse.encFawn?refuge:fawn);
+  if(glow)glow.visible=false;
+  if(night&&!s.depth&&closeCoast(ruin,16)){
+    const burst=max(0,1-(t-echoAt)/6);
+    glow??=mothLights();coatOf(ruin,glow);
+    glow.rotation.set(.18*sin(t),.36*t,.14*cos(t));
+    glow.position.y+=1.56+.16*sin(2*t)+burst;
+    glow.scale.setScalar(1+.36*burst);
+    if(t-echoAt>.64&&t-echoAt<.84&&!glow.replied){glow.replied=true;ringBell(3)}
+  }
+  if(wickArt)wickArt.visible=false;
+  if(garland)garland.visible=false;
+  if(!s.depth&&target&&closeCoast(target,16)){
+    wickArt??=lamps(1);coatOf(target,wickArt);
+    wickArt.position.y+=.84+.07*sin(3*t);
+    wickArt.position.x+=.57;
+  }
+  if(!s.depth&&purse.beacon&&closeCoast(ruin,25)){
+    garland??=lamps(3);coatOf(ruin,garland);
+    garland.position.y+=2.19;garland.position.z-=2;
+    garland.rotation.z=.05*sin(t*2);
+  }
   const moving=t-freedAt<6;
   if(netMesh)netMesh.visible=false;
   if(!s.depth&&closeCoast(moving?fawn:young,14)){
@@ -112,9 +166,10 @@ function drawCoast(dt){
       netMesh??=coastArt('net');coatOf(fawn,netMesh);
       fawnRig.recall(fawn.x,fawn.z);
     }else if(!moving&&!closeCoast(fawnRig,18)){
-      fawnRig.recall(refuge.x,refuge.z);
+      fawnRig.recall(young.x,young.z);
     }
-    fawnRig.dam=purse.encFawn?refuge:null;
+    if(!moving&&hypot(fawnRig.x-young.x,fawnRig.z-young.z)>9)fawnRig.recall(young.x,young.z);
+    fawnRig.dam=purse.encFawn?young:null;
     fawnRig.update(s,elapsed);
   }else fawnRig?.hide();
   calmFawn=!purse.encFawn&&closeCoast(fawn,2.75)&&!s.air&&!s.swimming&&s.motion<.13?
@@ -169,7 +224,28 @@ function coastOptions(list,near){
   if(lightMesh?.visible&&near(light,3.35)&&!purse.encLight)list.unshift(['静看潮纹',()=>{
     coastRemember(8);coastPlay(light,'三道光弧像是芦叶、船和灯',{}, {encLight:1});
   }]);
+  const path=lostLamp();
+  if(path){
+    const i=walks.indexOf(path);
+    if(!purse.leadDeer&&near(path,2.4))list.unshift(['跟上幼鹿',()=>{
+      if(lostLamp()===path&&!purse.leadDeer)coastPlay(path,'跟着幼鹿去找渡灯',{}, {leadDeer:i+1});
+    }]);
+    if(purse.leadDeer&&near(path.end,2))list.unshift(['拾起渡灯',()=>{
+      if(purse.leadDeer!==i+1)return;
+      gesture('fruit',path.end);
+      const wick=purse.wick|1<<i;
+      coastPlay(path.end,wick===7?'带三盏灯回旧渡台':'渡灯 '+marks(wick)+'/3 · 明日再见',{}, {wick,wickDay:townDay(),leadDeer:0});
+    }]);
+  }
   if(!near(ruin,4.15))return;
+  if(purse.wick===7&&!purse.beacon&&purse.encRuin===4)list.unshift(['挂上三盏渡灯',()=>{
+    if(!purse.beacon)coastPlay(ruin,'旧渡台 · 三灯归航',{coins:18},{beacon:1});
+  }]);
+  if(glow?.visible&&s.time-echoAt>6)list.unshift(['回应鹿铃',()=>{
+    echoAt=s.time;glow.replied=false;
+    gesture('build',ruin);
+    coastPlay(ruin,'萤火随铃声升起。幼鹿还记得你。',{}, {answered:1});
+  }]);
   if(!purse.encRuin)list.unshift(['拂去渡台石碑的泥沙',()=>{
     coastRemember(16);exchange({},{encRuin:1});chat(shoreTales.ruin);
   }]);
@@ -195,6 +271,7 @@ function coastTalk(actor,close){
     '灯暖了碑上的字。「给赶夜路的人留盏灯。」旧渡台现在又能望见归舟。':
     returned?'这只匣子是我父亲留的。他以前在东湾守渡台。麻烦你把它交给我，我想把灯绳挂回去。':
     epilogue?'你看到了雨歇时的三道潮纹，也点亮了旧渡灯。父亲的渡口又有了归船的灯。':
+    purse.encKeeper&&purse.answered?'每次你一敲铃，那孩子都会竖起耳朵。父亲以前也这样叫它。':
     purse.encKeeper?'渡台入夜就会亮。以后上岸，我在那一带歇脚。':
     traded?'今天交换过物资了。阵雨来时我去旧渡台。':
     '我沿水边走，晨间歇在南坡，午市到浅湾。愿用三份钓饵，换两根香杉木。');
@@ -210,6 +287,10 @@ function coastTalk(actor,close){
 }
 function coastJournal(){
   entry('‹  全部玩法',()=>showBook(),'indexLink');
+  if(purse.encFawn===2){
+    const a=lostLamp();
+    note(purse.beacon?purse.answered?'幼鹿每晚回来陪守灯人。':'黄昏去旧渡台听听鹿铃。':purse.wick===7?'修好旧渡台，挂上三盏灯。':a?a.name+'有鹿铃声，沿金灯找幼鹿。':'明日沿岸再会。');
+  }
   const rows=[
     [1,'芦岸幼鹿',purse.encFawn===2?'幼鹿已能自由跑动，沿岸脚印通往旧渡台。':
       purse.encFawn?'藤绳已经解开。过一会儿沿岸向北看看。':'靠近后停一会儿，再松开藤绳。'],
@@ -225,7 +306,7 @@ function coastJournal(){
   if(!purse.encSeen)note('散步时留心藤绳、浅滩浮木和雾里的灯光。靠近后，线索会记在这里。');
 }
 events.push({draw:drawCoast,reset(){
-  lastCoast=-1;calmFawn=lightUntil=0;freedAt=-20;soakedBank=false;driftSite=tradeSite=null;
+  echoAt=-20;lastCoast=-1;calmFawn=lightUntil=0;freedAt=-20;soakedBank=false;driftSite=tradeSite=null;
   fawnRig?.recall(shoreTales.fawn.x,shoreTales.fawn.z);
   if(seamMesh)seamMesh.visible=false;
 }});

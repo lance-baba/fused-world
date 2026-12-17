@@ -112,6 +112,9 @@ def plan():
         files={row[0] for row in q['modules']}|{'shell.html'}
         a={k:old.get('windvale/'+k,'') for k in files}
         b={k:(here/k).read_text() for k in files}
+        if a['shaders.js']==guard.shader_text(here):
+            prior=subprocess.check_output(['git','show',commit+':windvale/shaders.js'],cwd=root,text=True)
+            if prior==b['shaders.js']:a['shaders.js']=prior
         changed={k for k in files if a[k]!=b[k]}
         # Only the packaging, presentation and runner changed in the migration.
         tools={'reef-checks.py','guide-checks.py','score-checks.py','falls-checks.py','delivery.py','life-checks.py','ENGINE.md','bank.json','guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
@@ -154,10 +157,10 @@ def plan():
                 return 'narration',sorted(changed),oldPacks
         if economyCheck=='season-checks.py' and '--full' not in sys.argv and not oldPacks:
             pins=q['release']['reviewed']
-            pinned=changed|{'build.py','guard.py','pages.py','bank.json','check.py','journeys.py','reef-checks.py',economyCheck}
+            pinned=changed|{'build.py','guard.py','pages.py','bank.json','check.py','journeys.py','reef-checks.py','encounter-checks.py',economyCheck}
             extra=dirty-{'windvale/'+k for k in pinned|{'verify.py','README.md','STANDARD.md','quality.json'}}
-            if not extra and changed=={'village.js','angling.js','shoal.js','diving.js','roam.js'} and all(sha(here/k)==pins.get(k) for k in pinned):
-                return 'calendar',sorted(changed),oldPacks
+            if not extra and changed=={'encounters.js','diving.js'} and all(sha(here/k)==pins.get(k) for k in pinned):
+                return 'shore',sorted(changed),oldPacks
         if economyCheck=='reef-checks.py':
             pins=q['release']['reviewed']
             pinned=changed|{'guard.py','build.py','pages.py','bank.json','check.py',economyCheck}
@@ -316,6 +319,7 @@ def main(dry=False):
     tasks=['encounter-checks.py'] if coast else [economyCheck] if economy else []
     if scope in ('full','calendar') or set(changed)&{'shaders.js','traveller.js','traces.js','wildlife.js','companion.js','village-life.js','village.js','snow.js','valley.js','details.js','adventure.js'} or 'stretch' in economy:tasks.insert(0,'life-checks.py')
     if economyCheck=='guide-checks.py':tasks.append('school-checks.py')
+    if scope=='shore':tasks=['life-checks.py','encounter-checks.py','reef-checks.py','check.py --lake','school-checks.py']
     if scope=='calendar':tasks+=['school-checks.py','journeys.py --supper','reef-checks.py','check.py --lake']
     if scope=='reef':tasks+=['check.py --lake','school-checks.py']
     if scope in ('falls','narration'):tasks.append('score-checks.py')
@@ -342,7 +346,7 @@ def main(dry=False):
     if views:
         from ui_checks import ui
         run('ui',lambda:ui(out,tag,q))
-    if scope in ('narration','calendar'):
+    if scope in ('narration','calendar','shore'):
         run('offline archive',lambda:subprocess.run([sys.executable,'score/pack.py','--check'],cwd=here,check=True))
     if economyCheck in ('score-checks.py','falls-checks.py'):
         run('offline archive',lambda:subprocess.run([sys.executable,'score/pack.py','--check'],cwd=here,check=True))

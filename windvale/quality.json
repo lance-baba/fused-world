@@ -1,13 +1,13 @@
 {
-  "version": "0.1.111",
+  "version": "0.1.112",
   "standard": 1,
   "reference": {
-    "version": "0.1.110",
-    "sha256": "398f3cd8a5e57bfe7e0f72d54d68f6261c4afb75f79939deee07e62971760209",
+    "version": "0.1.111",
+    "sha256": "5bbef475dd2a73d0d0b045d7c57e4dc1ed9049b30bb62b69acb2f3e8527e8385",
     "mae": 2,
     "rms": 8,
-    "source": "6438f03698164c4377518627c7bc7bf8025f124916b55379b0948eb0d5f9d27b",
-    "commit": "812e9876bbd560919f2d22d2b4d26d52cb5b2e5d"
+    "source": "0beea5867d05c50de712ad1f2a9af783b4a063fd593771d1559367b3f21109a5",
+    "commit": "4289f7205f4bc8cd3b5920439e6925285b2c8b21"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,24 +365,21 @@
     ]
   ],
   "release": {
-    "title": "世界的规律",
-    "entry": "whale=1",
+    "title": "意外的相遇",
+    "entry": "shore=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "village.js",
-          "angling.js",
-          "shoal.js",
-          "diving.js",
-          "roam.js"
+          "encounters.js",
+          "diving.js"
         ],
-        "source": "水情与鱼群",
-        "site": "溪流与湖底",
-        "contact": "雨水浇田与鱼汛",
-        "response": "雨水浇灌彩田，雨后九十秒在瀑上溪流远投。潜水时只提交镜头可能看见的鱼。",
-        "cost": "按视野提交",
-        "proof": "season-checks.py、reef-checks.py、九机位"
+        "source": "幼鹿与湖底",
+        "site": "沿岸与湖底",
+        "contact": "跟随幼鹿",
+        "response": "救出幼鹿并看过脚印后，隔天沿岸寻找金灯。三盏灯可挂回修好的旧渡台，黄昏再来回应鹿铃。",
+        "cost": "局部上传",
+        "proof": "encounter-checks.py、reef-checks.py"
       }
     ],
     "views": [
@@ -622,31 +619,28 @@
       ]
     ],
     "economy": {
-      "first": "鱼群",
-      "second": "潮门",
-      "third": "东礁",
-      "fourth": "西礁"
+      "first": "初遇",
+      "second": "重逢",
+      "third": "寻灯",
+      "fourth": "归航"
     },
     "reviewed": {
-      "village.js": "0d62c141556329252d74b2585f690fa82c82e9bf93c1cd225171ead1572efed6",
-      "angling.js": "0bea9b693d83b39f36f0ece3a39288f97a658774c973e36314c7ef5087c02405",
-      "shoal.js": "0d40dc600e5229b2074c61b3078ac2db25438e68beb1d20dbf35155cb9e71c0e",
-      "diving.js": "d782d94a7de2ecc70c6b882837de5a0cf020d08cab0e3ac17dc999f0cd4a7223",
-      "roam.js": "b8faf0cf965837f1c3158490b70c0027f69d0ffcae26a0a42c5d2b586e30569c",
-      "build.py": "fd1df457311781b2dc4a3aab6c5bc2b758b65f6867c4b6735a8bbf6c35fc8df7",
+      "encounters.js": "102df2973433e4763734457e6cedf6d6ff88aa9c6b89eacec96ff1cdba1009f3",
+      "diving.js": "affe7c98fcbc12216596cc45e1a44266216aa85fbd862753b5d5f8e045a0d8ee",
+      "build.py": "46bdb8c06152605f4f499fe4b76f6b17ce772f2c6627e196dce3677eeec646ac",
       "guard.py": "89c7c8ccf0e047d3969ee9b997267becce8cc2548591819be9dc382c0b9d3dda",
       "season-checks.py": "50fd3733a2e3d7e9e03e3fa72c7a4197ebafac044492c1b7b3135376799511c1",
-      "school-checks.py": "c04aecb6cfa7b4ced1309471126f7c302b7e4c44e9b79fe1cb18ca4c7536363e",
+      "encounter-checks.py": "fd2722ee65b1fadc447eca2202f4e8ddf0680f7351fe9a8d6f0a4cb9996e30a0",
       "journeys.py": "c5776880e3ab398cf8a8faa6adfd6a7808cdc2dccc8987d888a87300c61e6f53",
       "check.py": "8923066c88a441bed534647995d22d980b4bb43277b6c096b827ff1066f9b62c",
-      "reef-checks.py": "3f0bd0fb8cc6b8bb587cf4f446c050c25365cde2d72e7f74db3b7c4c60e47119",
+      "reef-checks.py": "b71e8d92ed2f4f389b27dd51c1abd49336f1d93dc88be8279bd0eae164f60928",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
       "pages.py": "cc06bdbb9d7b376deb0135937f116661f3fd25265f5c04ce60eafe2b9dbde729"
     },
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "雨水浇灌彩田，雨后九十秒在瀑上溪流远投。潜水时只提交镜头可能看见的鱼。"
+    "intro": "救出幼鹿并看过脚印后，隔天沿岸寻找金灯。三盏灯可挂回修好的旧渡台，黄昏再来回应鹿铃。"
   },
   "life": {
     "village": {

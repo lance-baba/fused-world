@@ -354,6 +354,7 @@ guide=readme.splitlines(keepends=True)[0]+'''轻量版另需 audio 目录。
 offline=archive([(f'windvale-{version}.html',html),('README.md',guide)])
 def source_part(p):
     text=p.read_text()
+    if p.name=='shaders.js':text=guard.shader_text(here)
     if p.name=='README.md':
         text=text.splitlines(keepends=True)[0]+'完整指南 https://github.com/lance-baba/fused-world/tree/main/windvale\n'
     if p.name=='STANDARD.md' and '<!-- archive -->' in text:

@@ -148,25 +148,31 @@ function prepareLake(){
   }
   const tail=reefs.pop().start;
   school.trim=planes=>{
-    let dirty=false;
+    let first=Infinity;
     for(const a of reefs){
       const {x,z}=camera.position,u=a.u+48*floor((x-a.u)/48+.5),v=a.v+48*floor((z-a.v)/48+.5);
       const show=school.mesh.full||abs(u-x)>22||abs(v-z)>22||planes.every(p=>{
         const n=p.normal;
         return n.x*u+n.z*v+p.constant+max(4*n.y,-34*n.y)>-5;
       });
-      if(show!==a.show){dirty=true;a.show=show}
+      if(show!==a.show){first=min(first,a.start);a.show=show}
     }
-    if(!dirty)return;
+    if(first===Infinity)return;
     let n=reefs[0].start;
+    let start=-1;
     reefs.forEach((a,i)=>{
+      if(a.start===first)start=n;
       if(!a.show)return;
       const end=reefs[i+1]?.start??tail;
-      idx.set(original.subarray(a.start,end),n);n+=end-a.start;
+      if(start>=0)idx.set(original.subarray(a.start,end),n);
+      n+=end-a.start;
     });
     idx.set(original.subarray(tail),n);n+=used-tail;
     floorGeo.setDrawRange(0,n);
-    floorGeo.index.liveBytes=n*idx.BYTES_PER_ELEMENT;
+    const attr=floorGeo.index;
+    attr.liveBytes=n*idx.BYTES_PER_ELEMENT;
+    attr.liveStart=start*idx.BYTES_PER_ELEMENT;
+    attr.clearUpdateRanges();attr.addUpdateRange(start,n-start);
     floorGeo.index.needsUpdate=true;
   };
   floorGeo.setAttribute('normal',new THREE.Float32BufferAttribute(anchors,3));

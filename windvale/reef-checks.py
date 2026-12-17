@@ -78,7 +78,7 @@ def check(gl):
         }""",id)
         im=Image.open(io.BytesIO(base64.b64decode(uri.split(',')[1]))).convert('RGB')
         assert min(ImageStat.Stat(im).stddev)>9
-        if not gl and n:im.save(root/'views'/f'guild-{n}-01{version}.webp',quality=95)
+        if not gl and n and q['release']['economyCheck']=='reef-checks.py':im.save(root/'views'/f'guild-{n}-01{version}.webp',quality=95)
         return im
     js("wv.renderer.setSize(852,393);wv.camera.aspect=852/393")
     for i in [0,1,2,3,5,6,7]:
