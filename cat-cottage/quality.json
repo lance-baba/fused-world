@@ -1,7 +1,7 @@
 {
-  "version": "0.4.0",
-  "baseline": "11ddcfa",
-  "reference": "v0.3.0 · 1fb5f80 · cat-cottage/evidence/",
+  "version": "0.5.0",
+  "baseline": "47e3bc1",
+  "reference": "v0.4.0 · cc93663 · cat-cottage/evidence/",
   "modules": [
     [
       "src/acting.ts",
@@ -23,16 +23,22 @@
       "眼睑间距、三猫闭眼与抬头"
     ],
     [
+      "src/anatomy.ts",
+      "肩胸与前腿",
+      "躯干截面、肩肘腕路径和环形截面",
+      "前爪支撑、洗脸、整身构图"
+    ],
+    [
       "src/kitten.ts",
       "幼猫与表情绑定",
-      "短毛轮廓、脸部比例、分段前腿与头部局部坐标",
+      "体型、肢体绑定、朝向、接触阴影",
       "眨眼、擦脸接触点、箱沿和前爪"
     ],
     ["src/art.ts", "造型", "共享材质和关节", "三猫正面与夹爪"],
     [
       "src/room.ts",
       "舞台",
-      "主镜头、近景、双猫相对位置和饼干高度",
+      "窗光、阴影、近景与全身机位、双猫站位、道具拾取",
       "两种比例下的脸部拾取和动作回放"
     ],
     [
@@ -67,35 +73,41 @@
         "动作关键帧",
         "384 × 384，动作进度 0.53",
         [0, 6.2724, 9.38272, 0, 1.17, 0, 32, 0, 0]
+      ],
+      [
+        "seated",
+        "三猫全身",
+        "384 × 384，t=1.35，close=full=1",
+        [0, 4.5495, 7.7273, 0, 1.52, 0, 32, 0, 0]
       ]
     ],
     "cards": [
       {
-        "id": "natural-coat",
-        "files": [
-          "coat.ts",
-          "kitten.ts",
-          "room.ts",
-          "acting.ts",
-          "public/coat.webp",
-          "public/masks.webp"
-        ],
-        "source": "原创几何与生成式毛色素材。Ueda 的视频提供抬头动作和观察角度，时间段见 RELEASE.md。",
+        "id": "silhouette",
+        "files": ["anatomy.ts", "kitten.ts", "coat.ts"],
+        "source": "Ueda 视频 18 至 20 秒抬头坐姿与旧版同机位，原创几何和毛色分区。",
         "site": "独立 docs/cat-cottage，Y 向上，窗前地毯",
-        "contact": "射线落在下巴时触发挠下巴，头部仰起，双耳错时外展，眼睑逐渐合拢。",
-        "response": "眼睑边缘沿弧线移动，眼睛闭合时遮住高光。尾巴与身体复用短毛纹理。",
-        "cost": "横屏从 147 次绘制和 176923 个三角形降至 102 次和 149143 个。两张 WebP 共 970788 字节。沿用 150 次和 180000 个三角形的警戒线。",
-        "proof": "test.mjs、poses.py movie、evidence/comparison.webp、evidence/scratch.webp 和 evidence/lick.mp4"
+        "contact": "肩、肘、腕驱动连续蒙皮，前爪支撑与擦脸仍沿用手部接触曲线。",
+        "response": "胸毛按躯干 UV 分区，调整耳根、头宽、髋部、脚掌、眼睑与尾巴。",
+        "cost": "每条前腿一张 24 × 18 曲面，更新顶点、法线和包围球，胡须合批。",
+        "proof": "test.mjs、poses.py movie、evidence/stance.webp、evidence/trio.webp、evidence/lick.mp4"
       },
       {
-        "id": "faces",
-        "files": ["game.ts", "main.ts", "index.html", "style.css", "save.ts"],
-        "source": "原创玩法与界面",
-        "site": "独立入口与存档",
-        "contact": "鼠标与触控，演出互斥",
-        "response": "近景按钮和下巴拾取触发相同动作，保留九格手帐与旧存档。",
-        "cost": "复用摸摸的关系记录，挠下巴不写入表情照片",
-        "proof": "check.py full、check.py closeup webgpu、evidence/expressions.webp"
+        "id": "window-light",
+        "files": [
+          "room.ts",
+          "main.ts",
+          "index.html",
+          "style.css",
+          "public/window.webp",
+          "public/oak.webp"
+        ],
+        "source": "本作生成的室内窗景和橡木贴图，侧窗光采用 Three.js 方向光。",
+        "site": "独立小屋地面与远墙",
+        "contact": "地板和地毯接收实时投影，按钮切换全身和近景，保留触摸拾取。",
+        "response": "全身构图保留耳尖和前爪，单猫拍照时隐藏两侧猫与纸箱。",
+        "cost": "1024 方形阴影图，合并窗框，初始横屏 138 次绘制，164863 个三角形，警戒线维持 150 次和 180000 个三角形。",
+        "proof": "check.py full、check.py closeup webgpu、evidence/home.webp、evidence/seated.webp"
       },
       {
         "id": "migration",

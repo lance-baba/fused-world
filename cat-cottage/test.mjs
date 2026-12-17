@@ -518,3 +518,72 @@ test("挠下巴先抬头再合眼，不重复计数或覆盖手帐", async () =>
     assert.deepEqual(pose(1), sample(i, 1, "", 1, true));
   }
 });
+test("肩胸共用连续网格，移动的猫和道具在同一块地面投影", async () => {
+  const { stage } = await import("./src/room.ts");
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  try {
+    const room = stage(fresh(), { clientWidth: 960, clientHeight: 600 });
+    room.draw(0, "", 0);
+    assert.ok(room.scene.getObjectByName("oak")?.receiveShadow);
+    assert.ok(
+      room.scene.children.some((x) => x.isDirectionalLight && x.castShadow),
+    );
+    for (const c of room.scene.children.filter(
+      (x) => x.userData.cat !== undefined,
+    )) {
+      const torso = c.getObjectByName("torso");
+      assert.ok(torso?.castShadow && torso.receiveShadow);
+      torso.geometry.computeBoundingBox();
+      assert.ok(torso.geometry.boundingBox.max.x >= 0.61);
+      assert.ok(
+        c.getObjectByName("left-arm").getObjectByName("foreleg")?.castShadow,
+      );
+    }
+  } finally {
+    delete globalThis.document;
+  }
+});
+test("全身机位在横屏、竖屏与方形手帐留出耳尖和前爪", async () => {
+  const { stage } = await import("./src/room.ts");
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  try {
+    const s = fresh(),
+      vp = { clientWidth: 384, clientHeight: 384 };
+    const room = stage(s, vp);
+    for (const [w, h] of [
+      [960, 600],
+      [393, 852],
+      [384, 384],
+    ]) {
+      vp.clientWidth = w;
+      vp.clientHeight = h;
+      room.resize();
+      for (s.selected = 0; s.selected < 3; s.selected++) {
+        room.draw(0.6, "", 0, { close: 1, full: 1, x: 0, y: 0 });
+        room.scene.updateMatrixWorld();
+        const shown = room.scene.children.filter(
+          (o) => o.userData.cat !== undefined && o.visible,
+        );
+        assert.equal(shown.length, 1);
+        const head = shown[0].getObjectByName("head");
+        for (const part of ["ear", "foreleg"]) {
+          const m = head.parent.getObjectByName(part);
+          const pos = m.geometry.attributes.position;
+          for (let j = 0; j < pos.count; j++) {
+            const point = m
+              .localToWorld(m.position.clone().fromBufferAttribute(pos, j))
+              .project(room.camera);
+            assert.ok(
+              (Math.abs(point.y) * h) / Math.min(w, h) < 0.92,
+              part + " " + point.y,
+            );
+          }
+        }
+      }
+    }
+  } finally {
+    delete globalThis.document;
+  }
+});

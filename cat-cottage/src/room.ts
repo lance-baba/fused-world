@@ -43,45 +43,74 @@ function plane(
   if (flat) m.rotation.x = -Math.PI / 2;
   return m;
 }
-function floor() {
-  return surface(2048, 1536, (c) => {
-    c.fillStyle = "#b56e40";
-    c.fillRect(0, 0, 2048, 1536);
-    for (let r = 0; r < 19; r++)
-      for (let j = -1; j < 4; j++) {
-        const x = j * 615 + ((r * 229) % 615),
-          y = r * 84;
-        c.fillStyle = ["#e7ad77", "#e9b47e", "#e3a36c", "#efb782", "#edb17a"][
-          Math.floor(rand() * 5)
-        ];
-        c.fillRect(x, y, 613, 82);
-        c.fillStyle = "#fff4cd80";
-        c.fillRect(x, y, 613, 3);
-        for (let k = 0; k < 32; k++) {
-          c.beginPath();
-          let a = x + rand() * 500,
-            b = y + rand() * 82;
-          c.moveTo(a, b);
-          c.bezierCurveTo(a + 29, b + 7, a + 74, b - 6, a + 110, b);
-          c.strokeStyle = rand() < 0.65 ? "#a763362b" : "#fff8d649";
-          c.lineWidth = 1 + rand() * 1.6;
-          c.stroke();
-        }
-      }
-    c.save();
-    c.transform(1, 0, -0.65, 1, 210, 0);
-    c.filter = "blur(13px)";
-    c.fillStyle = "#fff7c957";
-    for (let i = 0; i < 4; i++)
-      for (let j = 0; j < 3; j++)
-        c.fillRect(737 + 205 * i, 198 + j * 260, 189, 242);
-    c.restore();
-    const grad = c.createLinearGradient(0, 0, 0, 460);
-    grad.addColorStop(0, "#54220098");
-    grad.addColorStop(1, "#73260800");
-    c.fillStyle = grad;
-    c.fillRect(0, 0, 2048, 500);
+// The window is a distant set flat. Keep the floor, shadows and action in world space.
+let wall: T.Texture | undefined, wood: T.Texture | undefined;
+export async function loadInterior() {
+  const loader = new T.TextureLoader();
+  [wall, wood] = await Promise.all(
+    ["window", "oak"].map(async (name) => {
+      const texture = await loader.loadAsync("./" + name + ".webp");
+      texture.colorSpace = T.SRGBColorSpace;
+      texture.anisotropy = 4;
+      return texture;
+    }),
+  );
+  wood.wrapS = wood.wrapT = T.MirroredRepeatWrapping;
+  wood.repeat.set(3, 2);
+}
+function room(scene: T.Scene) {
+  const wallMaterial = new T.MeshBasicMaterial({
+    map: wall ?? null,
+    color: "#efeae6",
   });
+  mesh(scene, new T.PlaneGeometry(18, 6.93), wallMaterial, 0, 3.46, -4.48);
+  const ground = mesh(
+    scene,
+    new T.PlaneGeometry(45, 26),
+    new T.MeshStandardMaterial({
+      map: wood ?? null,
+      roughness: 0.74,
+      color: "#b19d93",
+    }),
+    0,
+    0,
+    8.52,
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  ground.name = "oak";
+  const sill = surface(16, 128, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, "#130b07db");
+    g.addColorStop(0.2, "#130b0760");
+    g.addColorStop(1, "#130b0700");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 16, 128);
+  });
+  mesh(
+    scene,
+    new T.PlaneGeometry(19, 1.3),
+    new T.MeshBasicMaterial({
+      map: sill,
+      transparent: true,
+      depthWrite: false,
+    }),
+    0,
+    0.005,
+    -3.83,
+  ).rotation.x = -Math.PI / 2;
+  // Slats outside the visible room cast the broad diagonal bands of window light.
+  const frame = group(scene, -5.2, 0, 0);
+  for (const z of [-3.7, -1.32, 1.22, 3.6]) {
+    box(frame, "#000000", 0, 4, z, 0.12, 8, 0.18);
+  }
+  batch(frame);
+  const bars = frame.children[0] as T.Mesh;
+  bars.material = new T.MeshBasicMaterial({
+    colorWrite: false,
+    depthWrite: false,
+  });
+  bars.castShadow = true;
 }
 function weave(col: string) {
   return surface(1024, 1024, (c) => {
@@ -97,235 +126,20 @@ function weave(col: string) {
       c.lineWidth = 1.4;
       c.stroke();
     }
-    for (const r of [422, 464, 490]) {
+    for (let i = 0; i < 18000; i++) {
+      const a = i * 2.4,
+        r = Math.sqrt(((i * 1237) % 18000) / 18000) * 505;
+      c.fillStyle = i % 2 ? "#422b182e" : "#fff3de38";
+      c.fillRect(Math.sin(a) * r, Math.cos(a) * r, 3, 1.6);
+    }
+    for (const r of [452, 464, 496]) {
       c.beginPath();
       c.arc(0, 0, r, 0, tau);
-      c.lineWidth = r === 464 ? 12 : 5;
-      c.strokeStyle = "#fff3caaa";
-      c.setLineDash(r === 464 ? [21, 10] : []);
+      c.lineWidth = 6;
+      c.strokeStyle = "#ece2ce88";
       c.stroke();
     }
-    for (let i = 0; i < 13; i++) {
-      c.rotate(tau / 13);
-      c.save();
-      c.translate(0, 371);
-      for (let j = 0; j < 6; j++) {
-        c.rotate(tau / 6);
-        c.fillStyle = "#fff4d8";
-        c.beginPath();
-        c.ellipse(0, 15, 7, 13, 0, 0, tau);
-        c.fill();
-      }
-      c.fillStyle = "#edb152";
-      c.beginPath();
-      c.arc(0, 0, 9, 0, tau);
-      c.fill();
-      c.restore();
-    }
   });
-}
-function outdoors() {
-  return surface(1200, 600, (c) => {
-    const g = c.createLinearGradient(0, 0, 0, 600);
-    g.addColorStop(0, "#83d6ed");
-    g.addColorStop(0.69, "#fff9d4");
-    g.addColorStop(1, "#ffdb9a");
-    c.fillStyle = g;
-    c.fillRect(0, 0, 1200, 600);
-    for (let i = 0; i < 10; i++) {
-      const x = i * 142,
-        y = 425 + rand() * 80;
-      c.fillStyle = "#ffe4bc";
-      c.fillRect(x - 62, y, 125, 170);
-      c.fillStyle = i % 2 ? "#e99e79" : "#94bbc1";
-      c.beginPath();
-      c.moveTo(x - 82, y);
-      c.lineTo(x, y - 76);
-      c.lineTo(x + 82, y);
-      c.fill();
-      c.fillStyle = "#ba937a";
-      c.fillRect(x - 13, y + 14, 27, 47);
-    }
-    for (let k = 0; k < 25; k++) {
-      const x = rand() * 1200,
-        y = 540 + rand() * 80 - Math.pow(Math.abs(x - 600) / 605, 3) * 360;
-      for (let j = 0; j < 45; j++) {
-        c.fillStyle = ["#c4db82", "#93c68c", "#b0d886", "#e0ee9c"][j % 4];
-        c.beginPath();
-        c.arc(
-          x + rand() * 240 - 120,
-          y - rand() * 105,
-          rand() * 48 + 8,
-          0,
-          tau,
-        );
-        c.fill();
-      }
-    }
-  });
-}
-function pot(p: Parent, x: number, y: number, z: number, size: number) {
-  const g = group(p, x, y, z);
-  g.scale.setScalar(size);
-  rod(g, "#e78d58", 0, 0.34, 0, 0.395, 0.64, 0.28);
-  rod(g, "#ffcb85", 0, 0.625, 0, 0.427, 0.16);
-  rod(g, "#744329", 0, 0.712, 0, 0.364, 0.02);
-  for (let j = 0; j < 12; j++) {
-    const stem = group(g, 0, 0.68, 0);
-    stem.rotation.y = j * 2.4;
-    const leaf = ball(
-      stem,
-      ["#569a69", "#85ac50", "#90be5b", "#578460"][j % 4],
-      0.32,
-      rand() * 0.47 + 0.27,
-      0,
-      0.223,
-      0.57,
-      0.107,
-    );
-    leaf.rotation.z = -0.47 - rand() * 0.9;
-  }
-}
-function room(scene: T.Scene) {
-  const g = group(scene),
-    wood = "#b4693c",
-    light = "#edab67",
-    trim = "#ffe3a5";
-  plane(g, floor(), 22, 16, 0, 0, 3.5, true);
-  box(g, "#ffdfad", 0, 3, -4.7, 24, 9, 0.3);
-  for (let i = -12; i < 12; i++)
-    box(g, "#e9995a", i + 0.5, 0.52, -4.48, 0.98, 1, 0.09, 0.025);
-  box(g, wood, 0, 0.066, -4.35, 24, 0.13, 0.23);
-  plane(g, outdoors(), 7.6, 3.8, -0.82, 3.07, -4.49);
-  for (const x of [-4.66, -2.76, -0.82, 1.12, 3.02]) {
-    box(g, trim, x, 3, -4.34, 0.13, 4, 0.23, 0.03);
-  }
-  for (const y of [1.19, 3.24, 4.98])
-    box(g, trim, -0.82, y, -4.32, 7.77, 0.125, 0.22, 0.025);
-  box(g, wood, -0.82, 1.09, -4.17, 8.31, 0.27, 0.76, 0.07);
-  box(g, light, -0.82, 1.2, -4.16, 8.46, 0.145, 0.82, 0.07);
-  box(g, wood, -0.82, 5.25, -3.89, 9.4, 0.14, 0.16, 0.05);
-  line(
-    g,
-    wood,
-    0.018,
-    [-4.5, 5.12, -3.91],
-    [-2, 4.48, -3.91],
-    [0, 4.28, -3.91],
-    [2, 4.52, -3.91],
-    [3.2, 5.1, -3.91],
-  );
-  for (let j = -5; j <= 5; j++) {
-    const x = j * 0.56,
-      y = 4.26 + 0.061 * x * x;
-    const ornament = group(g, x, y, -3.91);
-    rod(
-      ornament,
-      ["#eb975f", "#ffdc80", "#8fba98"][Math.abs(j) % 3],
-      0,
-      -0.206,
-      0,
-      0.206,
-      0.392,
-      0.004,
-    ).rotation.y = 0.2;
-  }
-  for (const s of [-1, 1]) {
-    const x = s * 3.79 - 0.82;
-    for (let j = 0; j < 8; j++) {
-      const a = x - s * j * 0.115;
-      line(
-        g,
-        j % 2 ? "#ffebc5" : "#fff8dc",
-        0.23,
-        [a, 0.9 + rand() * 0.12, -3.89],
-        [x + 0.18 * s - j * 0.05 * s, 2.06, -3.91],
-        [a - j * 0.07 * s, 3.7, -3.88],
-        [a - j * 0.088 * s, 5.56, -3.89],
-      );
-    }
-    box(g, "#f79361", x, 2.07, -3.88, 0.882, 0.223, 0.59, 0.106);
-  }
-  pot(g, -3.1, 1.28, -3.91, 0.74);
-  pot(g, 2.01, 1.28, -3.91, 0.65);
-  pot(g, -4.67, 0, -2.21, 1.6);
-  shadow(g, -4.67, -2.21, 2.55, 1.45);
-  // Shelf with books, photo frame and a potted plant.
-  box(g, wood, 4.61, 1.13, -3.39, 2.88, 2.24, 1.19, 0.08);
-  for (const y of [0.23, 1.23]) {
-    box(g, "#87452c", 4.61, y + 0.432, -2.787, 2.54, 0.89, 0.056);
-    let x = 3.49;
-    for (let j = 0; j < 9; j++) {
-      const h = 0.45 + 0.37 * rand(),
-        b = 0.13 + rand() * 0.128;
-      box(
-        g,
-        ["#76988a", "#ebbe78", "#e88061", "#bdd1ac", "#ffedca"][j % 5],
-        x,
-        y + h / 2,
-        -2.67,
-        b,
-        h,
-        0.42,
-        0.02,
-      );
-      box(g, trim, x, y + h * 0.68, -2.452, b, 0.035, 0.012);
-      x += b + 0.062;
-    }
-  }
-  box(g, light, 4.61, 2.25, -3.4, 3.1, 0.18, 1.55, 0.056);
-  pot(g, 4.99, 2.36, -3.2, 0.92);
-  box(g, wood, 3.84, 2.763, -3.21, 0.82, 0.89, 0.14, 0.06);
-  box(g, trim, 3.84, 2.763, -3.12, 0.68, 0.75, 0.04);
-  ball(g, "#f69545", 3.84, 2.78, -3.09, 0.162, 0.162, 0.04);
-  for (let j = 0; j < 7; j++)
-    ball(
-      g,
-      "#fffdf3",
-      3.84 + 0.17 * Math.sin((j * tau) / 7),
-      2.78 + 0.17 * Math.cos((j * tau) / 7),
-      -3.1,
-      0.076,
-      0.076,
-      0.03,
-    );
-  // Knitted toy and striped scratching post.
-  for (const [x, z, k] of [
-    [-3.16, 1.1, 0.43],
-    [3.54, 0.81, 0.32],
-  ]) {
-    shadow(g, x, z, 1.46, 0.91);
-    const color = x < 0 ? "#ed7364" : "#f0ae50";
-    ball(g, color, x, k, z, k);
-    for (let j = 0; j < 17; j++) {
-      const ring = mesh(
-        g,
-        new T.TorusGeometry(k, 0.012, 4, 32),
-        "#ffcb98",
-        x,
-        k,
-        z,
-      );
-      ring.rotation.set(0.22 * j, 0.29 * j, 0.36);
-    }
-    line(
-      g,
-      color,
-      0.026,
-      [x, 0.06, z],
-      [x - 0.45, 0.06, z + 0.27],
-      [x - 0.63, 0.06, z + 0.8],
-      [x - 0.17, 0.06, z + 1],
-      [x - 0.07, 0.06, z + 0.86],
-    );
-  }
-  rod(g, "#bb774a", -3.45, 0.1, -2.78, 0.78, 0.19);
-  rod(g, trim, -3.45, 0.78, -2.78, 0.28, 1.46);
-  for (let j = 0; j < 12; j++)
-    rod(g, "#db9d59", -3.45, 0.25 + j * 0.115, -2.78, 0.287, 0.04);
-  rod(g, "#e88d53", -3.45, 1.61, -2.78, 0.85, 0.26);
-  ball(g, "#ffc873", -3.45, 1.74, -2.78, 0.816, 0.14, 0.816);
-  batch(g, true);
 }
 function carton(p: Parent) {
   const g = group(p);
@@ -378,17 +192,37 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(32, 1, 0.1, 60);
   scene.background = new T.Color("#ffe5ae");
-  scene.add(new T.HemisphereLight("#e7efff", "#bc9b83", 1.36));
-  atSun(-4, 7, 4, 1.52, "#fffaf3");
-  atSun(2, 4, -6, 2.47, "#ffe7bf");
+  scene.add(new T.HemisphereLight("#e5ecff", "#c7a997", 1.14));
+  const key = atSun(-8, 6, -3.3, 2.95, "#fff1d6");
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  Object.assign(key.shadow.camera, {
+    left: -5,
+    right: 5,
+    top: 5,
+    bottom: -5,
+    near: 0.1,
+    far: 24,
+  });
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.bias = -0.00035;
+  key.shadow.normalBias = 0.011;
+  key.shadow.radius = 3;
+
+  atSun(-3, 4, 6, 1.16, "#f5f7ff");
   function atSun(x: number, y: number, z: number, k: number, color: string) {
     const l = new T.DirectionalLight(color, k);
     l.position.set(x, y, z);
     scene.add(l);
+    return l;
   }
   room(scene);
-  const mat = plane(scene, weave("#91b6a0"), 6.15, 5.5, 0, 0.018, 0.03, true);
-  const colors = ["#91b6a0", "#edaaa0", "#92bbda", "#edc469", "#bba7ce"];
+  const mat = plane(scene, weave("#a49e88"), 6.15, 5.5, 0, 0.018, 0.03, true);
+  const old = mat.material as T.MeshBasicMaterial;
+  mat.material = new T.MeshLambertMaterial({ map: old.map, alphaTest: 0.4 });
+  old.dispose();
+  mat.receiveShadow = true;
+  const colors = ["#a49e88", "#bc8b7a", "#829aa8", "#bb9957", "#988698"];
   let fabric = 0;
   shadow(scene, 0, 0.04, 6.98, 6.26, 0.009);
   const cats = [0, 1, 2].map((i) => cat(scene, i));
@@ -427,8 +261,8 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
   toy.userData.toy = true;
   const guestBox = carton(scene);
   const bed = group(scene);
-  ball(bed, "#d47958", 0, 0.135, 0, 1.23, 0.225, 0.976);
-  ball(bed, "#ffbb7f", 0, 0.255, 0, 1.19, 0.19, 0.95);
+  ball(bed, "#724d38", 0, 0.135, 0, 1.23, 0.225, 0.976);
+  ball(bed, "#bba285", 0, 0.255, 0, 1.19, 0.19, 0.95);
   shadow(bed, 0, 0, 3.76, 3.31, 0.023);
   shadow(bed, 0, 0.08, 1.83, 1.24, 0.46);
   batch(bed);
@@ -470,6 +304,16 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
   for (let j = -6; j <= 6; j++)
     box(props.sleep, "#ffdda3", j * 0.249, 0.151, 0, 0.06, 0.009, 1.93);
   for (const p of Object.values(props)) batch(p);
+  for (const object of [bed, guestBox, toy, ...Object.values(props)]) {
+    object.traverse((m) => {
+      if (
+        m instanceof T.Mesh &&
+        !m.material.transparent &&
+        !m.material.isMeshBasicMaterial
+      )
+        m.castShadow = m.receiveShadow = true;
+    });
+  }
   const motes = group(scene);
   const fleck = new T.MeshBasicMaterial({ color: 0xfff7bb });
   for (let i = 0; i < 17; i++)
@@ -479,13 +323,14 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
       rand() * 10 - 5,
       rand() * 5,
       rand() * 4 - 3,
-      0.009 + rand() * 0.016,
+      0.003 + rand() * 0.007,
     );
   batch(motes);
   let mobile = false,
     span = 2.48;
   const home = new T.Vector3();
-  const near = new T.Vector3();
+  const near = new T.Vector3(),
+    seated = new T.Vector3();
   const focalPoint = new T.Vector3();
   function resize() {
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
@@ -498,6 +343,8 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
     );
     home.copy(camera.position);
     const nearDistance = Math.max(4.86, 4.83 / camera.aspect);
+    const viewDistance = Math.max(8.3, 6.4 / camera.aspect);
+    seated.set(0, 1.52 + 0.365 * viewDistance, viewDistance * 0.931);
     near.set(0, 2.21 + nearDistance * 0.22, nearDistance * 0.976);
     camera.lookAt(0, mobile ? 1.17 : 1, 0);
     camera.updateProjectionMatrix();
@@ -521,6 +368,7 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
   }
   type Input = {
     close: number;
+    full?: number;
     x: number;
     y: number;
     toy?: { x: number; y: number };
@@ -532,8 +380,13 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
     input: Input = { close: 0, x: 0, y: 0 },
   ) {
     const zoom = input.close;
-    camera.position.lerpVectors(home, near, zoom);
-    camera.lookAt(0, (mobile ? 1.17 : 1) * (1 - zoom) + 2.21 * zoom, 0);
+    const framed = (input.full ?? 0) * zoom;
+    camera.position.lerpVectors(home, near, zoom).lerp(seated, framed);
+    camera.lookAt(
+      0,
+      (mobile ? 1.17 : 1) * (1 - zoom) + 2.21 * zoom - 0.69 * framed,
+      0,
+    );
     camera.updateMatrixWorld();
     const love = [
       "scratch",
@@ -546,7 +399,7 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
     ].includes(move);
     hearts.forEach((heart, j) => {
       const pct = (f - 0.22 - j * 0.108) * 2.22;
-      heart.visible = love && !s.calm && pct > 0 && pct < 1;
+      heart.visible = zoom < 0.45 && love && !s.calm && pct > 0 && pct < 1;
       if (!heart.visible) return;
       heart.position.set(
         (j === 1 ? -1 : 1) * (0.954 + 0.268 * pct),
@@ -573,7 +426,7 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
 
     if (fabric !== s.fabric) {
       fabric = s.fabric;
-      const m = mat.material as T.MeshBasicMaterial;
+      const m = mat.material as T.MeshLambertMaterial;
       m.map?.dispose();
       m.map = weave(colors[fabric]);
     }
@@ -632,8 +485,8 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
     bed.position.set(-span, 0.03, z);
     guestBox.scale.setScalar(mobile ? 0.77 : 0.96);
     bed.scale.setScalar(mobile ? 0.76 : 0.98);
-    guestBox.visible = !duo;
-    bed.visible = !duo;
+    guestBox.visible = !duo && zoom < 0.55;
+    bed.visible = guestBox.visible;
     const rest = [0, 1, 2].filter((i) => i !== a);
     cats.forEach((c, i) => {
       const active = i === a,
@@ -641,7 +494,7 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
       const x = rest.indexOf(i) === 0 ? -1 : 1;
       c.tail.visible =
         active || other ? !["box", "mail"].includes(prop) : false;
-      c.root.visible = active || other || !duo;
+      c.root.visible = active || other || (!duo && zoom < 0.55);
       const lead = active || other;
       const scale = duo ? 0.79 : mobile ? 0.99 : 1.018;
       c.root.scale.setScalar(
@@ -728,7 +581,8 @@ export function stage(s: State, canvas: HTMLCanvasElement) {
     // Translate without pitching the lens, ignoring small breathing motion.
     if (zoom && move) {
       cats[a].head.getWorldPosition(focalPoint);
-      camera.position.y -= zoom * Math.max(0, 2.16 - focalPoint.y);
+      camera.position.y -=
+        zoom * (1 - framed) * Math.max(0, 2.16 - focalPoint.y);
       camera.updateMatrixWorld();
     }
     if (move === "sun") {
