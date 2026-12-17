@@ -102,7 +102,7 @@ events.push({
       else{pal.hide();return}
     }
     if(walking){pal.home.x=s.x;pal.home.z=s.z}
-    pal.dam=walking?(trip?.scent||s):null;pal.shy=taming&&!trip?.scent;
+    pal.dam=walking?(trip?.scent||farmDuty(0,pal,dt)||s):null;pal.shy=taming&&!trip?.scent;
     if(!trip?.scent)pal.update(s,dt);
   },
   reset(){pal?.hide();footprint=null}

@@ -225,6 +225,7 @@ function grazer(a){
 
 function yardOptions(nearAt,list){
   if(!purse.cabin)return;
+  if(bay)siteActions(nearAt,list);
   pastureActions(nearAt,list);
   marketActions(nearAt,list);
   if(nearAt({x:plot.x,z:plot.z+3.11},1.08))list.unshift(['进屋 · 风铃小屋',()=>travel(openLoft)]);
@@ -488,9 +489,10 @@ function yardPlan(i){
 }
 // Three beds keep their planted species through a season change.
 const petals=[0xff8953,0x91bc49,0xf88319,0xfff8dc,0xed3841,0x8bcc63,0x884dba,0xffa12f,0xfffaf1,0xffca24,0xf87798,0xd82e55];
-const marketBeds=[0,1,2].map(i=>{
+const marketBeds=[0,1,2,3,4,5].map(i=>{
+  field('pollen'+i,0,1);
   field('sown'+i,0,12);field('ripe'+i,0,864000400);field('tend'+i,0,1);
-  return {x:-12.7+i*2.55,z:34};
+  return i<3?{x:-12.7+i*2.55,z:34}:{x:-16,z:23+(i-3)*2.4};
 });
 const stand={x:-4.7,z:34},arch={x:-5.4,z:24.2};
 field('fame');field('florist',0,2);field('offer',0,12);field('ask',0,1);field('visitor',0,864000040);
@@ -499,12 +501,12 @@ const buyer={x:-3.52,z:34,phase:0,face:-1.57,glance:0,land:0,bank:0,ring:0};
 const wants=()=>townDay()%3;
 const wanted=()=>['时蔬','鲜果','花卉'][wants()];
 function marketActions(near,list){
-  for(const [i,a] of marketBeds.entries())if(near(a,1.23)){
-    const plant='sown'+i,end='ripe'+i,care='tend'+i,n=purse[plant],id=n?n-1:i*4+gardenSeason(),key='bud'+id;
-    const name=varieties[id],left=purse[end]-purse.townTick,q=purse[care];
-    if(!n)list.unshift([bay?'🌱':'种'+name,()=>farmWork(a,'sow',{},{[plant]:id+1,[end]:purse.townTick+360,[care]:0})]);
+  for(const [i,a] of marketBeds.entries())if(openBed(i)&&near(a,1.19)){
+    const plant='sown'+i,end='ripe'+i,care='tend'+i,n=purse[plant],id=n?n-1:i%3*4+gardenSeason(),key='bud'+id;
+    const name=varieties[id],left=purse[end]-purse.townTick,q=purse[care]+purse['pollen'+i];
+    if(!n)list.unshift([bay?'🌱':'种'+name,()=>farmWork(a,'sow',{},{[plant]:id+1,['pollen'+i]:0,[end]:purse.townTick+360,[care]:0})]);
     else if(left<=0)list.unshift([bay?'🧺':'收'+(q?'★':'')+name,()=>farmWork(a,'fruit',{[key]:2},{[plant]:0,['q_'+key]:prime(key)+q,harvests:purse.harvests+1})]);
-    else if(!q)list.unshift([bay?'💧':'浇水育优 · '+name,()=>farmWork(a,'water',{},{[care]:1,[end]:purse[end]-100})]);
+    else if(!purse[care])list.unshift([bay?'💧':'浇水育优 · '+name,()=>farmWork(a,'water',{},{[care]:1,[end]:purse[end]-100})]);
     else if(!bay)list.unshift([name+' · '+Math.ceil(left/10)+'秒',()=>message('等到结出果实或开花再来')]);
   }
   if(!near(stand,1.6))return;
@@ -588,7 +590,7 @@ events.push({
     if(!show&&!stand.mesh?.visible&&!arch.mesh?.visible&&!(purse.florist===2&&distanceTo(arch)<22))return;
     for(const [i,a] of marketBeds.entries()){
       const n=purse['sown'+i],left=purse['ripe'+i]-purse.townTick;
-      const m=decorate(a,!show?0:n?50+n+12*(left<=0?2+purse['tend'+i]:left<100?5:left<215?4:purse['tend'+i]):50,k=>{
+      const m=decorate(a,!show||!openBed(i)?0:n?50+n+12*(left<=0?2+purse['tend'+i]:left<100?5:left<215?4:purse['tend'+i]):50,k=>{
         if(k!==50)return patchArt(k);
         const g=batch();
         for(let j=-1;j<=1;j++)g.box(0,-.24,j*.47,1.83,.72,.43,0x9f5632);
@@ -679,7 +681,8 @@ function tapField(e,b){
       if(tree)test(a.sap,stage===1?.84:1.54,pick);
     }
   }
-  for(const a of marketBeds){
+  for(const [i,a] of marketBeds.entries()){
+    if(!openBed(i))continue;
     const work=()=>{
       const options=[];
       marketActions(p=>p===a,options);
@@ -693,7 +696,110 @@ function tapField(e,b){
     farmWork({x:plot.x+3.7,z:plot.z+1},n?'grain':'sow',n?{wheat:3}:{seed:-1},
       n?{crop:0,harvests:purse.harvests+1}:{crop:1});
   });
+  if(bay)for(const site of worksites)if(!built(site)||site.bit===2)test(site,.65,()=>siteWork(site));
   if(!hit)return false;
   if(trip)stopTrip();
   hit();return true;
 }
+
+// Permanent additions belong to the estate. Leaving the bay pauses their use.
+field('bayWorks',0,7);field('shift',0,1);
+const worksites=[
+  {x:-80,z:85,bit:1,title:'西园',wood:3},
+  {x:-69,z:87,bit:2,title:'荷塘',wood:2},
+  {x:-73,z:98,bit:4,title:'露台与码头',wood:5}
+];
+const built=a=>purse.cabin&&(purse.bayWorks&a.bit);
+const openBed=i=>i<3||bay&&built(worksites[0]);
+const pierY=z=>4.69-.44*clamp(z-101,0,8);
+function siteWork(a){
+  if(!built(a)){
+    if(!exchange({wood:-a.wood},{bayWorks:purse.bayWorks|a.bit}))return message(a.title+'需要 '+a.wood+' 份木料');
+    gesture('build',a);ringBell(2);message(a.title+'建好了');
+  }else if(a.bit===2){
+    if(!purse.shift&&!team().length)return message('先在伙伴页邀请一位同行');
+    exchange({},{shift:1-purse.shift});
+    message(purse.shift?'小杏浇水 · 栗团采收 · 蓝哨授粉':'伙伴收工');
+  }
+  hud();
+}
+function siteActions(near,list){
+  for(const a of worksites)if(near(a,2.15)&&(!built(a)||a.bit===2))
+    list.unshift([built(a)?purse.shift?'伙伴收工':'伙伴开工':a.title+' · '+a.wood+'木',()=>siteWork(a)]);
+}
+function farmDuty(role,f,dt){
+  if(!bay||!purse.shift||!built(worksites[1])||trip||s.air||s.swimming||s.running||distanceTo(stand)>21){
+    f.job=null;return;
+  }
+  for(const [i,a] of marketBeds.entries()){
+    const n=purse['sown'+i],end='ripe'+i,wet='tend'+i,pollen='pollen'+i;
+    if(!openBed(i)||!n||distanceTo(a)>6)continue;
+    const ripe=purse[end]<=purse.townTick;
+    if(role===1?!ripe||packLoad()+2>packLimit():ripe||purse[role?pollen:wet])continue;
+    if(f.job!==a){f.job=a;f.wait=0}
+    if(hypot(f.x-a.x,f.z-a.z)<1.02){
+      f.wait+=min(dt,.12);
+      if(f.wait>.74){
+        const key='bud'+(n-1);
+        const change=role===0?{[wet]:1,[end]:purse[end]-100}:role===2?{[pollen]:1}:
+          {['sown'+i]:0,['q_'+key]:prime(key)+purse[wet]+purse[pollen],harvests:purse.harvests+1};
+        if(exchange(role===1?{[key]:2}:{},change)){
+          fieldBurst={a,k:['water','fruit','sow'][role],start:s.time};
+          sound.cue(role?'grass':'water');
+          if(role===1)message('栗团收好'+items[key].name+' ×2');
+        }
+        f.job=null;
+      }
+    }else f.wait=0;
+    a.scent=true;return a;
+  }
+  f.job=null;
+}
+function annexArt(a,done){
+  const g=batch(),oak=0x874525,honey=0xce8544,leaf=0x609440;
+  if(!done){
+    g.box(0,.55,0,.12,1.28,.12,oak);
+    g.box(0,.96,0,1,.48,.1,honey);
+    g.box(0,.99,.06,.48,.08,.04,0xffedab,.0);
+    g.box(0,.99,.06,.08,.37,.04,0xffedab);
+  }else if(a.bit===1){
+    for(const d of [-1,1])for(let i=0;i<22;i++){
+      const z=-1+i*.33,x=d*1.31;
+      g.orb(x,.19,z,.24,.26,.22,leaf,0,5);
+      g.orb(x,.43+.08*sin(i*5),z,.126,.12,.12,petals[8+i%4],0,5);
+    }
+  }else if(a.bit===2){
+    g.lathe(0,0,0,[[0,1.7],[.15,1.62],[.16,0]],28,0x2abbb0);
+    for(let i=0;i<20;i++){
+      const x=sin(i*PI/10),z=cos(i*PI/10);
+      g.orb(x*1.64,.11,z*1.64,.34,.22+.06*sin(i),.31,i%2?0x91897b:0x827362,0,6);
+      if(i%3)continue;
+      g.orb(x,.19,z,.32,.038,.27,0x468345);
+      for(let j=0;j<5;j++)g.orb(x+.108*sin(j*1.257),.29,z+.108*cos(j*1.257),.083,.099,.083,0xffbacc,0,5);
+      g.orb(x,.34,z,.08,.08,.08,0xffcb43);
+    }
+  }else{
+    for(let i=0;i<30;i++){
+      const z=.25+i*.5,y=pierY(98+z)-bed(a.x,a.z),w=z<3?3:z>12?1.8:1.18;
+      g.box(0,y-.13,z,w*2,.26,.484,i%2?honey:0xb66a38);
+      if(i%4===1)for(const d of [-1,1]){
+        const x=d*(w-.09);
+        g.box(x,y-2,z,.19,5.42,.19,oak);
+        g.box(x,y+.59,z,.215,.13,.215,0xffc462);
+        if(i%8===1)g.orb(x,y+.87,z,.145,.225,.145,0xffe193);
+      }
+    }
+    for(const x of [-2.22,2.22]){
+      g.box(x,.64,1.45,.61,.14,1.89,honey);
+      for(const z of [.75,2.15])g.box(x,.36,z,.4,.59,.17,oak);
+    }
+  }
+  return g.mesh(scene);
+}
+events.push({draw(){
+  if(!bay)return;
+  for(const a of worksites){
+    const done=built(a);
+    decorate(a,purse.cabin&&distanceTo(a)<(a.bit===4?48:28)?170+a.bit+(done?8:0):0,()=>annexArt(a,done));
+  }
+}});

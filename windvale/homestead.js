@@ -19,7 +19,7 @@ function moveYard(){
   }catch{again('无法保存选址')}
 }
 function goField(a){
-  travel(()=>{arrive(a.x,a.z+1.14);pitch=.58;zoom=4.2;return null});
+  travel(()=>{arrive(a.x,a.z+(a===worksites[1]?1.98:1.14));pitch=.58;zoom=4.2;return null});
 }
 let estate,seasonTime=0;
 const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
@@ -34,6 +34,7 @@ const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
   }),'on');
   note('物资　'+stock());
   if(purse.cabin)entry('去彩田 · '+seasonName()+' · 村庄人气 '+purse.fame,()=>goField(marketBeds[0]));
+  if(bay&&purse.cabin)for(const a of worksites)entry((built(a)?'去':'扩建 · ')+a.title,()=>goField(a));
   if(bay)entry('回风车村集市',()=>travel(()=>{arrive(-7,23);return null}));
   if(purse.cabin)entry('去牧场 · 抚摸幼崽，隔天收获',()=>pointWalk(flock[1],'小院牧场'));
   if(!near){note('到小院后可动工。木料可在行囊采购或采集。');return}

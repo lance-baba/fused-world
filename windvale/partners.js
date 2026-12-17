@@ -271,6 +271,8 @@ function stepFriend(i,dt){
     const side=bird?-1.05:1.14;
     x=s.x+side*cos(s.face)-.8*sin(s.face);z=s.z+side*sin(s.face)+.8*cos(s.face);
   }else if(shy){x+=.9;z-=1}
+  const duty=active&&farmDuty(i,f,dt);
+  if(duty){x=duty.x;z=duty.z}
   if(bird){
     const diving=active&&s.fishing&&tackle?.[1].visible;
     const float=diving?tackle[1].position:null;
@@ -287,7 +289,7 @@ function stepFriend(i,dt){
     const lead=s.motion*(1.1+.56*s.gait);
     x+=lead*sin(s.face);z-=lead*cos(s.face);
   }
-  if(active&&!trip&&!s.running&&!onDuty(1)){
+  if(active&&!duty&&!trip&&!s.running&&!onDuty(1)){
     if(t>=f.scan){f.seek=seekPatch();f.scan=t+.38}
     const near=f.seek;
     if(near&&!purse.regrow[near.id]&&(s.motion<.25||distanceTo(near)<5&&cos(bearing(s,near)-s.face)>.3)){

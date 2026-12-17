@@ -1,13 +1,13 @@
 {
-  "version": "0.1.107.2",
+  "version": "0.1.108",
   "standard": 1,
   "reference": {
-    "version": "0.1.107.1",
-    "sha256": "e3e94676d528ed0123f0dd10ddd1f99227ce3fd583f39f821add1dc359ad30d7",
+    "version": "0.1.107.2",
+    "sha256": "27b2acd81fab387933ca31d95ac9eac34c4abd787af1bae2e6550f9feba7b2ec",
     "mae": 2,
     "rms": 8,
-    "source": "e2aadbc1bedeae83e00e9bac77f53e837b73f460957d4ae4a455dc26e3915ebe",
-    "commit": "969ae83f26d14506d43676eed5d5954ed3196353"
+    "source": "8bf7055101bbb8238a2c4525f1f8926b363a21b403c149bc2e9d339f4256b7e1",
+    "commit": "1495833b10c359ae0c5b86cf9bf8e74a575695c4"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,7 +365,7 @@
     ]
   ],
   "release": {
-    "title": "晴湾小院",
+    "title": "晴湾共作",
     "entry": "farm=1",
     "cards": [
       {
@@ -374,13 +374,14 @@
           "homestead.js",
           "garden.js",
           "valley.js",
-          "adventure.js"
+          "companion.js",
+          "partners.js"
         ],
-        "source": "西南海湾与田间交互",
-        "site": "晴湾小院",
-        "contact": "触摸田地、果树与作物",
-        "response": "打开风铃小屋，选搬到晴湾平原。走近后轻触泥土播种，再触幼苗浇水，麦穗变黄或果实变红后直接点它收获。彩田在牧场南边。",
-        "cost": "只在点击时投影，近景合批",
+        "source": "同行伙伴与晴湾扩建",
+        "site": "西园、荷塘、南岸",
+        "contact": "现场动工、伙伴到达与收获",
+        "response": "迁到晴湾后，在小屋选择扩建地点，再到木牌前施工。建好荷塘，带上同行伙伴在塘边开工，走到彩田或西园旁看它们帮忙。",
+        "cost": "近景批次与同行复用",
         "proof": "season-checks.py、九机位"
       }
     ],
@@ -621,19 +622,20 @@
       ]
     ],
     "economy": {
-      "first": "晴湾新居",
-      "second": "田间幼苗",
-      "third": "麦熟果红",
-      "fourth": "海湾花田"
+      "first": "西园菜畦",
+      "second": "荷塘",
+      "third": "伙伴共作",
+      "fourth": "临海栈桥"
     },
     "reviewed": {
-      "homestead.js": "19818ec154225a0850e39c9af63a706b8f1e4d39edc940f513433b4c2f02c7dd",
-      "garden.js": "42f8937e2fea03e5a3d83a38bfa5dffd5cb265e9eb7d3bf5c66625a4ea1c3eb8",
-      "valley.js": "0c4a2a0b1a07d780ef5c93ea684c78418b368bfb45abe8d86084ba5df3c124de",
-      "adventure.js": "619eee8d22783b8b76fb308ea3a1d5bab3129274fc1dc32439d79f55a6cd6e44",
-      "build.py": "fedfac0b8765653be6a088a52f6789e770d976214095aacd4c38b9fabd2e1dd3",
+      "homestead.js": "cd3c5f8628432e5e78d34312f44767642ea0db18148ae3ce46d569cc6970a1f2",
+      "garden.js": "999bc71ca532469400d884a0c9f0b62d3cac661ea11340fa230cacaaac5b093c",
+      "valley.js": "e0fba0c7ff90af292f3f2981d3dea4dadbcb0a89a33293c8444a9f4bd1773982",
+      "companion.js": "b878a031c0a814d064dac0c20eb4ba4238ffb1e640aab0cd6689e38995349c28",
+      "partners.js": "881598bf67d7fb1c06839699bed53d699b360e1c93a66d0953d5c71e7e8912d6",
+      "build.py": "6966bfb7a37283c63a37918909eeb9793155bc14ba785163b89e72adfc631f82",
       "guard.py": "8b4916f3856e51faf0a389e102519965f90b09876b0abd188875eaed4821981f",
-      "season-checks.py": "2bd2507ea54de6fec838187139e1baaa08ddde4ed9c63c7648c8faf291056d07",
+      "season-checks.py": "2b7d33e10a5a419680118fb648cacbe2f55d5db67649e0d287c907757e5873a2",
       "school-checks.py": "c04aecb6cfa7b4ced1309471126f7c302b7e4c44e9b79fe1cb18ca4c7536363e",
       "journeys.py": "c5776880e3ab398cf8a8faa6adfd6a7808cdc2dccc8987d888a87300c61e6f53",
       "score-checks.py": "b00dc79ac595cd9d2c21a3225f7a887572960d743ccfc76832940156d54a1d35",
@@ -645,7 +647,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "打开风铃小屋，选搬到晴湾平原。走近后轻触泥土播种，再触幼苗浇水，麦穗变黄或果实变红后直接点它收获。彩田在牧场南边。"
+    "intro": "迁到晴湾后，在小屋选择扩建地点，再到木牌前施工。建好荷塘，带上同行伙伴在塘边开工，走到彩田或西园旁看它们帮忙。"
   },
   "life": {
     "village": {

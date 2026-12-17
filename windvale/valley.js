@@ -143,6 +143,7 @@ function surface(x,z,y){
     const lip=x< -100?-109:-82;
     return mix(soffit(lip,z),bed(lip+(lip===-109?1:-1),z),abs(x-lip));
   }
+  if(bay&&z>=98&&z<113&&built(worksites[2])&&abs(x+73)<(z<101?3:z>110?1.8:1.18)&&y>pierY(z)-.84)return pierY(z);
   const ground=rockFloor(x,z,bed(x,z));
   if(x< -13&&z>5&&z<14){
     const h=shopFloor(x,z,y);
@@ -242,6 +243,7 @@ function land(scene){
     const y=(h+32)*255/128;
     map[4*at]=floor(y);map[4*at+1]=Math.round(255*(y%1));
     map[4*at+2]=255*verge*(1-sstepGL(.58,1.51,slope))*sstepGL(.27,1,h);
+    if(bay&&x>=-81&&x<=-79&&z>=84&&z<=90)map[4*at+2]=0;
     if(bay&&x>=-82&&x<=-66&&z>=77&&z<=98){
       if(x>=-75&&z<=84||x>=-78&&z>=95||abs(x+77)<3&&z<=84)map[4*at+2]=0;
       if(z===85&&x>=-78&&x<=-70||x===-72&&z>85)map[4*at+2]*=.08;
