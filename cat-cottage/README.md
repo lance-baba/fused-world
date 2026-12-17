@@ -1,12 +1,16 @@
-# 猫猫又忘了 · 窗边小屋 v0.6.0
+# 猫猫又忘了 · 窗边小屋 v0.7.0
 
 [打开 GitHub Pages 玩一会儿](https://lance-baba.github.io/fused-world/cat-cottage/) · [WebGL 2 兼容入口](https://lance-baba.github.io/fused-world/cat-cottage/?backend=webgl2) · [栗子挠下巴短片](evidence/scratch.mp4) · [年糕洗脸短片](evidence/lick.mp4)
 
 ## 跟猫散步
 
-[直接进木廊](https://lance-baba.github.io/fused-world/cat-cottage/?roam=1) · [12.5 秒跟拍](https://lance-baba.github.io/fused-world/cat-cottage/roam.mp4) · [触屏界面](evidence/webgpu-gallery.webp)
+[直接进木廊](https://lance-baba.github.io/fused-world/cat-cottage/?roam=1) · [12.5 秒侧拍与跟随](https://lance-baba.github.io/fused-world/cat-cottage/roam.mp4?v=0.7.0) · [触屏界面](evidence/webgpu-gallery.webp)
 
 先在小屋选一只猫，再点「跟猫散步」。它会沿窗边木廊走进和室、穿过门洞去茶室，也会自己跳上矮榻。在榻边等一会儿，可以看到它转身再跳下来。
+
+点「快跑」能看见猫从四拍慢走换成对角小跑，再伸腰疾驰。点「跳上榻」观察前脚搭上榻面、后脚跟进。短片里的直线加速和上跳放慢至半速，游戏里按正常速度播放。
+
+[侧面对照图，左为 v0.6.0，右为 v0.7.0](evidence/profile.webp) · [真猫动作参考和程序动画参数](RELEASE.md)
 
 ![木廊与和室之间的散步、奔跑与起跳](evidence/roam.webp)
 
@@ -57,10 +61,12 @@
 
 ## 项目结构
 
-独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v0.6.0 交付记录](RELEASE.md)。
+独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v0.7.0 交付记录](RELEASE.md)。
 
 | 层 | 责任与扩展位置 |
 | --- | --- |
+| `src/quadruped.ts` | 与物种无关的步态混合、世界坐标支撑锁定和关节求解。 |
+| `src/feline.ts` | 猫的骨长、步幅、支撑相位、换步速度和跳跃足迹。 |
 | `src/roam.ts` | 共享房间平面、路径搜索、步态相位、跳跃和巡游。 |
 | `src/stride.ts` | 四足姿态、截面网格、随动毛束和尾巴。 |
 | `src/house.ts`、`src/trail.ts` | 木廊、家具、日光、玩家碰撞、自由观察和跟拍。 |

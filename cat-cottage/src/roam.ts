@@ -1,3 +1,5 @@
+import { cat, leap } from "./feline.ts";
+import { neutral, rhythm, sample, support } from "./quadruped.ts";
 export type Point = { x: number; z: number };
 export const pt = (x: number, z: number): Point => ({ x, z });
 export const clamp = (x: number, a: number, b: number) =>
@@ -106,22 +108,14 @@ export function route(a: Point, b: Point) {
   for (let i = 1; i > 0; i = prev[i]) path.unshift(nodes[i]);
   return path;
 }
-export const stride = (run: boolean) => (run ? 3.45 : 2.34);
 export function foot(phase: number, index: number, run: boolean) {
-  // Ipsilateral rear foot precedes the forefoot. At speed the pelvis
-  // leads, the forefeet catch, then all four gather under the belly.
-  const offset = (run ? [0.35, 0.44, 0, 0.09] : [0.22, 0.72, 0, 0.5])[index];
-  const u = (phase - offset + 1) % 1,
-    stance = run ? 0.32 : 0.62;
-  const f = clamp((u - stance) / (1 - stance), 0, 1);
-  const z = u < stance ? stance / 2 - u : stance * (f * f * (3 - 2 * f) - 0.5);
-  return {
-    z: z * stride(run),
-    lift: Math.sin(Math.PI * f) ** 2 * (run ? 0.48 : 0.257),
-    curl: Math.sin(2 * Math.PI * f) * 0.46,
-  };
+  return sample(phase, index, run ? cat.gallop : cat.walk);
 }
 export class Rover {
+  paws = [0, 1, 2, 3].map((k) => neutral(cat, k));
+  gait = "walk";
+  gallop = 0;
+  steer = 0;
   x = -8.5;
   z = 6;
   y = 0;
@@ -196,15 +190,72 @@ export class Rover {
     );
   }
   step(dt: number) {
-    for (let left = dt; left > 0; left -= 1 / 90) {
+    for (let left = dt; left > 1e-9; left -= 1 / 90) {
       const h = Math.min(left, 1 / 90),
-        before = this.heading;
+        before = this.heading,
+        x = this.x,
+        z = this.z;
       this.tick(h);
       const shift = Math.abs(this.heading - before);
       this.turnPhase += shift * 5.6;
       this.turnWeight +=
         (Math.min(1, (shift / h) * 0.45) - this.turnWeight) *
         (1 - Math.exp(-18 * h));
+
+      const yaw = this.heading - before;
+      this.steer +=
+        (clamp(yaw / h / 5, -1, 1) - this.steer) * (1 - Math.exp(-h * 12));
+      const dx = this.x - x,
+        dz = this.z - z,
+        dist = Math.hypot(dx, dz);
+      const r = rhythm(cat, this.busy ? 0 : dist / h);
+      if (!this.busy) this.phase = (this.phase + dist / r.stride) % 1;
+      this.gait = r.gait;
+      this.gallop += (r.gallop - this.gallop) * (1 - Math.exp(-h * 16));
+      const sin = Math.sin(this.heading),
+        cos = Math.cos(this.heading);
+      this.paws.forEach((paw, k) => {
+        if (this.busy) {
+          const target = leap(
+            k,
+            this.air,
+            this.squat,
+            this.mode === "land" ? 1 - this.wait / 0.31 : 0,
+          );
+          if (this.mode !== "gather") {
+            Object.assign(paw, target);
+            return;
+          }
+          support(paw, target, 0, 0, yaw, h, false);
+          return;
+        }
+        const target = neutral(cat, k),
+          q = sample(this.phase, k, r);
+        const move = clamp(dist / h / 2, 0, 1);
+        const pivot =
+          this.turnWeight *
+          (1 - move) *
+          Math.sin(this.turnPhase + Math.PI * (k === 0 || k === 3 ? 1 : 0));
+        // In suspension the paws reach beyond the stance envelope.
+        const direction = k < 2 ? 1 : -1;
+        target.z +=
+          move *
+          (q.z -
+            direction * 0.395 * r.gallop * Math.sin(2 * Math.PI * q.swing));
+        target.lift =
+          move * q.lift +
+          (this.turnWeight > 0.02 ? 0.16 * Math.max(0, pivot) : 0);
+        target.curl = move * q.curl;
+        support(
+          paw,
+          target,
+          dx * cos - dz * sin,
+          dx * sin + dz * cos,
+          yaw,
+          h,
+          move > 0.98 && !q.swing,
+        );
+      });
     }
   }
   private tick(dt: number) {
@@ -228,11 +279,12 @@ export class Rover {
     }
     if (this.mode === "jump") {
       const down = this.onBench,
-        f = (this.air = Math.min(1, this.air + dt / (down ? 0.62 : 0.69)));
+        f = (this.air = Math.min(1, this.air + dt / (down ? 0.37 : 0.39)));
       this.x = takeoff.x + (bench.x - takeoff.x) * (down ? 1 - f : f);
       this.y =
-        height * (down ? 1 - f : f) + 4 * (down ? 0.71 : 1.36) * f * (1 - f);
-      this.pitch = (down ? 0.18 : -0.19) + 0.42 * (2 * f - 1);
+        height * (down ? 1 - f : f) + 4 * (down ? 1.02 : 1.45) * f * (1 - f);
+      this.pitch =
+        (down ? -0.08 : -0.34) * Math.sin(Math.PI * f) + 0.32 * f * f;
       this.squat = Math.max(0, 1 - 6 * f);
       if (f === 1) {
         this.onBench = !down;
@@ -244,7 +296,7 @@ export class Rover {
     if (this.mode === "land") {
       const f = Math.min(1, 1 - this.wait / 0.31);
       this.squat = Math.sin(Math.PI * f) ** 2 * 0.83;
-      this.pitch *= Math.exp(-dt * 13);
+      this.pitch *= Math.exp(-dt * 18);
       if (this.wait <= 0) {
         this.mode = this.onBench ? "perch" : "rest";
         this.wait = this.onBench ? 2.5 : 1;
@@ -271,23 +323,36 @@ export class Rover {
       if (this.wait <= 0) this.choose();
       return;
     }
+    while (
+      this.path.length > 1 &&
+      distance(this, this.path[0]) < 1.55 &&
+      clear(this, this.path[1], clearance)
+    )
+      this.path.shift();
     const p = this.path[0],
       d = distance(this, p);
     const turn = angle(Math.atan2(p.x - this.x, p.z - this.z) - this.heading);
-    if (d > 0.001) this.heading += clamp(turn, -dt * 4.4, dt * 4.4);
-    const cruise = (this.fast ? 7.5 : 2.43) * [0.94, 1.08, 1][this.id];
+    if (d > 0.001) this.heading += clamp(turn, -dt * 6.4, dt * 6.4);
+    const cruise = (this.fast ? 14.4 : 4.02) * [0.94, 1.08, 1][this.id];
     const desired =
-      Math.abs(turn) > 0.22 ? 0 : Math.min(cruise, Math.sqrt(24 * d));
-    this.speed += clamp(desired - this.speed, -17 * dt, 11 * dt);
-    const advance = Math.abs(turn) > 0.22 ? 0 : Math.min(d, this.speed * dt);
+      Math.abs(turn) > 0.68
+        ? 0
+        : Math.min(
+            cruise,
+            Math.sqrt(62 * d + (this.path.length > 1 ? 16 : 0)),
+            cruise / (1 + Math.abs(turn) * 3),
+          );
+    this.speed += clamp(desired - this.speed, -39 * dt, 32 * dt);
+    const advance = Math.abs(turn) > 0.68 ? 0 : Math.min(d, this.speed * dt);
     if (d > 0) {
       this.x += ((p.x - this.x) * advance) / d;
       this.z += ((p.z - this.z) * advance) / d;
     }
-    this.phase = (this.phase + advance / stride(this.fast)) % 1;
+
     this.mode = advance === 0 ? "rest" : this.fast ? "run" : "walk";
     if (d <= advance + 0.00001) {
       this.path.shift();
+      if (this.path.length) return;
       this.speed = 0;
       this.mode = "rest";
       if (!this.path.length) {

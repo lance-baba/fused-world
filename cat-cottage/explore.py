@@ -27,13 +27,27 @@ let previous=-1
 window.capture=n=>{
  let result
  for(let i=previous+1;i<=n;i++){
- if(i===65)trip.command("hop")
- if(i===242)trip.command("hop")
- result=trip.draw(1/24,16/9)
+ if(i===50)trip.draw(0,16/9).c.go({x:-8.5,z:-9},true)
+ if(i===100)trip.command("hop")
+ result=trip.draw(i>=50&&i<100||i>=173&&i<201?1/48:1/24,16/9)
  }
  previous=n
- renderer.render(trip.scene,trip.camera)
  const {c,player}=result
+ const camera=trip.camera.clone()
+ if(n<100){
+ camera.position.set(-10.88,1.55,c.z-.72)
+ camera.lookAt(c.x,1.37,c.z-.09)
+ camera.fov=74
+ camera.updateProjectionMatrix()
+ }else if(n>=162&&n<215||n>=265){
+ camera.position.set(1.36,2.54,10.12)
+ camera.fov=72
+ camera.updateProjectionMatrix()
+ // Keep the nose and tail in frame while the pelvis crosses the bench.
+ const u=Math.min(1,Math.max(0,(c.x+.2)/3.2))
+ camera.lookAt(.53+.91*u*u*(3-2*u),2.23,6)
+ }
+ renderer.render(trip.scene,camera)
  return [canvas.toDataURL(),c.mode,c.x,c.z,c.y,player.x,player.z,renderer.info.render.drawCalls,renderer.info.render.triangles]
 }
 """
@@ -45,7 +59,7 @@ await build({publicDir:false,build:{outDir:process.argv[1],emptyOutDir:false,lib
 """
 root = Path(__file__).resolve().parent
 flags = ['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan','--disable-gpu-watchdog']
-out=Path('/tmp/cat-review')
+out=Path('/tmp/cat-bench' if 'bench' in sys.argv else '/tmp/cat-review')
 out.mkdir(exist_ok=True)
 with TemporaryDirectory() as directory, sync_playwright() as pw:
     subprocess.run(['node','--input-type=module','-e',build,directory,entry],cwd=root,check=True)
@@ -58,7 +72,11 @@ with TemporaryDirectory() as directory, sync_playwright() as pw:
     page.on('pageerror',lambda error:print(error,flush=True))
     page.goto('http://127.0.0.1:%s/'%server.server_port+('?compat' if 'compat' in sys.argv else ''))
     page.wait_for_function("!!window.capture",timeout=120000)
-    for n in (range(300) if 'movie' in sys.argv else range(0,300,10)):
+    frames=range(0,300,10)
+    if 'movie' in sys.argv: frames=range(300)
+    if 'sample' in sys.argv: frames=[0,31,62,65,69,173,180,184,191,280]
+    if 'bench' in sys.argv: frames=[*range(180,215),*range(265,281)]
+    for n in frames:
         data,*metrics=page.evaluate('n=>capture(n)',n)
         Path(out,f'trail{n:03}.png').write_bytes(base64.b64decode(data.split(',')[1]))
         print(n,*[round(x,2) if isinstance(x,float) else x for x in metrics],flush=True)
