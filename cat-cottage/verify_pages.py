@@ -23,6 +23,8 @@ if __name__ == "__main__":
     version = json.loads((ROOT / "package.json").read_text())["version"]
     suffix = "" if "--bare" in sys.argv else "?v=" + version
     check(SITE + suffix, PUBLIC / "index.html")
+    if suffix:
+        check(SITE + suffix + "&roam=1", PUBLIC / "index.html")
     for asset in sorted(PUBLIC.rglob("*")):
         if asset.is_file() and asset != PUBLIC / "index.html":
             check(SITE + asset.relative_to(PUBLIC).as_posix() + suffix, asset)
