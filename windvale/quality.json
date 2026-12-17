@@ -1,13 +1,13 @@
 {
-  "version": "0.1.107",
+  "version": "0.1.107.1",
   "standard": 1,
   "reference": {
-    "version": "0.1.106",
-    "sha256": "49741d95e5cf3e0f994a9d3848241f97df61d0c0f10dbb2ecfd4b597ff7ac41f",
+    "version": "0.1.107",
+    "sha256": "4d137838dcce400a525da99ceacda945237b0d87f2fc8764b522ec5886131d03",
     "mae": 2,
     "rms": 8,
-    "source": "67704f50128e1c522fe9e20e16a5c21507151bbfdfeb015cb488e5ad908ab59a",
-    "commit": "56dae7cff20d076f7452d47a35cd6ecc12b004e7"
+    "source": "1e9a98b9d523097e37eb29cb3ab93ca4436320a952735eb2a7dfcb2ccb2cb5d1",
+    "commit": "46e296075a950ee6f55e287bf54d690f6fc7be8d"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,22 +365,21 @@
     ]
   ],
   "release": {
-    "title": "百种田园",
-    "entry": "farm=1",
+    "title": "听一听 · 教程语音修复",
+    "entry": "learn=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "homestead.js",
-          "pack.js",
-          "garden.js"
+          "school.js",
+          "soundscape.js"
         ],
-        "source": "百种田园",
-        "site": "小屋牧场南侧彩田",
-        "contact": "四季种植、定价与建设",
-        "response": "建好小屋，沿指引到牧场南侧彩田。种时蔬、鲜果、花卉，浇水育优。到东边摊位听客人需求，卖货攒人气，亲手修建花市。",
-        "cost": "近院合批，复用手持动作",
-        "proof": "season-checks.py 牧场与田畦、九机位"
+        "source": "教程朗读与游戏混音",
+        "site": "玩法指南及现场教学",
+        "contact": "播放、重播、停止与故障恢复",
+        "response": "在玩法指南点开一课，点「听一听」朗读。再点可重播，点「关闭朗读」停下。首次联网载入普通话语音包，含音乐离线版已内置。",
+        "cost": "首次点击才加载，每次解码一句",
+        "proof": "school-checks.py、score-checks.py、九机位"
       }
     ],
     "views": [
@@ -620,26 +619,27 @@
       ]
     ],
     "economy": {
-      "first": "春日播种",
-      "second": "花果成熟",
-      "third": "开市迎客",
-      "fourth": "花廊落成"
+      "learn": "玩法指南",
+      "cast": "蓄力",
+      "bite": "提竿",
+      "win": "练习完成"
     },
     "reviewed": {
-      "homestead.js": "d839530367ce8bf0400c216b6b611022e688a466502d5fda21edf9a79b4b764d",
-      "pack.js": "ee5d2e1ddad528c5d92640af33335929841178aeddc1f1d698cc3c71f8e9092c",
-      "garden.js": "1ab4a7f0f3ea0f2eb6fba9343146530cbef6c5115bf89750a71c582082acdb3e",
-      "build.py": "b35fbe50e0a34d5c6944e10695cd7dc5052ec2194e0cd03eb488b46e815e6802",
-      "guard.py": "ce5b43ba4fdd739373c54a58d3a3d96bbb36e9bc4f25f08da455b2f9e1e91f67",
-      "season-checks.py": "ea2ee186356681e0c2f15678d617bbc82a48dce1766af41d43609548ca789770",
+      "school.js": "b0a8d8575f784a095d5226bdeb6d5ec1643533dc9f2175847e77aced482512f9",
+      "soundscape.js": "f065645c6b48c7254464f5c6d61a4ef4b8a22e8a7eb7447d86969f7796dcb14e",
+      "build.py": "fedfac0b8765653be6a088a52f6789e770d976214095aacd4c38b9fabd2e1dd3",
+      "guard.py": "8b4916f3856e51faf0a389e102519965f90b09876b0abd188875eaed4821981f",
+      "school-checks.py": "c04aecb6cfa7b4ced1309471126f7c302b7e4c44e9b79fe1cb18ca4c7536363e",
+      "score-checks.py": "b00dc79ac595cd9d2c21a3225f7a887572960d743ccfc76832940156d54a1d35",
+      "score/pack.py": "469339ad7eed44729b19527aa63e78b286cf4d51a1dbc47d468c7a79d2762df6",
       "check.py": "fdff0ec06c5c605785320ac524729965481b5028d5d3125cf7ac7a20f555674e",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
       "pages.py": "cc06bdbb9d7b376deb0135937f116661f3fd25265f5c04ce60eafe2b9dbde729"
     },
-    "economyCheck": "season-checks.py",
+    "economyCheck": "school-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "建好小屋，沿指引到牧场南侧彩田。种时蔬、鲜果、花卉，浇水育优。到东边摊位听客人需求，卖货攒人气，亲手修建花市。"
+    "intro": "在玩法指南点开一课，点「听一听」朗读。再点可重播，点「关闭朗读」停下。首次联网载入普通话语音包，含音乐离线版已内置。"
   },
   "life": {
     "village": {

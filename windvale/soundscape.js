@@ -152,7 +152,9 @@ function createSoundscape(){
     try{localStorage.setItem('windvale-fx',enabled.effects?'on':'off')}catch{}
   };
   function unlock(e){
-    if(paused||document.hidden||e.type==='keydown'&&!/^(Key[WASD]|Arrow.+|Space)$/.test(e.code))return;
+    if(document.hidden)return;
+    if(paused){if(ctx&&(ctx.state!=='running'||enabled.music&&song?.paused))restore();return}
+    if(e.type==='keydown'&&!/^(Key[WASD]|Arrow.+|Space)$/.test(e.code))return;
     if(theme){theme=false;toggle('music')}
     if(auto){auto=false;toggle('effects')}
     else if(ctx&&ctx.state!=='running'&&(enabled.effects||enabled.music))sync();
@@ -380,5 +382,20 @@ function createSoundscape(){
     }
     call=t+(night?1.2:3.7)+random()*(night?1.7:4);
   }
-  return {enabled,listen,mute,cue,get song(){return song},get recording(){return source?.buffer},get context(){return ctx},get output(){return fx}};
+  function restore(){
+    if(!ctx||document.hidden)return;
+    if(!enabled.music&&!enabled.effects){ctx.suspend().catch(()=>{});return}
+    if(ctx.state!=='running')ctx.resume().catch(()=>{});
+    if(enabled.music){
+      quiet=0;
+      target(score.gain,.49,.16);
+      if(!song||song.paused)music();
+    }
+  }
+  function prepareLesson(){
+    if(!ctx)init();
+    if(ctx.state!=='running')ctx.resume().catch(()=>{});
+    return ctx;
+  }
+  return {enabled,listen,mute,cue,prepareLesson,restore,get narration(){return master},get song(){return song},get recording(){return source?.buffer},get context(){return ctx},get output(){return fx}};
 }

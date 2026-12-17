@@ -169,26 +169,80 @@ const schoolGroups=[[0,1,2,3,4,5,6,7,8,9,10,11],[12,13,14,15,16,17,18,19,20,21,2
 function earnStar(i){
   if(!didStudy(i)){purse[starKey(i)]|=1<<(i%31);bank()}
 }
+// Lesson clips share the game graph. iOS system speech can take audio focus
+// without ever reporting start/end, so reserve it for uncatalogued prompts.
+const lessonAudio=[];
 function hush(){
-  if(reading){reading=null;window.speechSynthesis?.cancel()}
+  const r=reading;
+  if(!r)return;
+  reading=null;
+  clearTimeout(r.timer);
+  if(r.node){r.node.onended=null;try{r.node.stop()}catch{}r.node.disconnect()}
+  if(r.system)try{window.speechSynthesis.cancel()}catch{}
+  sound.restore();
 }
-function speakHint(text,manual=true){
+function loadLessons(key){
+  let id=0;
+  for(const c of key)id=(id+c.charCodeAt(0))%12;
+  if(!lessonAudio[id]){
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);
+    lessonAudio[id]=fetch('audio/lesson-1071-'+id+'.json',{signal:ctl.signal})
+      .then(r=>{if(!r.ok)throw Error();return r.json()})
+      .catch(()=>lessonAudio[id]=null).finally(()=>clearTimeout(timer));
+  }
+  return lessonAudio[id];
+}
+async function speakHint(text,manual=true){
   if(manual)voiceOn=true;
-  if(!voiceOn)return;
+  if(!voiceOn||!text||document.hidden)return;
   hush();
-  const fail=()=>{
+  const r=reading={};
+  function finish(failed=false){
+    if(reading!==r)return;
+    hush();
+    if(!failed)return;
     voiceOn=false;
-    if(bookPage===-11&&!el('panel').hidden)label('bookNote','这里听不到声音，跟着金边做吧');
+    el('muteLesson')?.remove();
+    if(bookPage===-11&&!el('panel').hidden)label('bookNote','暂时听不到声音，跟着金边做吧。可再点一次重试');
     else message('跟着金边做吧');
-  };
+  }
+  function watch(ms){
+    clearTimeout(r.timer);
+    r.timer=setTimeout(()=>finish(true),ms);
+  }
   try{
-    const line=new SpeechSynthesisUtterance(text);
-    reading=line;line.lang='zh-CN';line.rate=.86;
-    line.onerror=()=>{if(reading===line)fail()};
-    line.onend=()=>{if(reading===line)reading=null};
-    window.speechSynthesis.speak(line);
-  }catch{fail()}
+    watch(15000);
+    const ctx=sound.prepareLesson();
+    const key=text.replace(/^没关系。/,'').replace(/[^一-鿿0-9]/g,'');
+    const clips=window.windvaleLessons||await loadLessons(key);
+    if(reading!==r)return;
+    if(clips?.[key]){
+      const bytes=Uint8Array.from(atob(clips[key]),c=>c.charCodeAt(0));
+      const buffer=await ctx.decodeAudioData(bytes.buffer);
+      if(reading!==r)return;
+      if(ctx.state!=='running')await ctx.resume();
+      if(reading!==r)return;
+      const node=r.node=ctx.createBufferSource();
+      node.buffer=buffer;node.connect(sound.narration);
+      node.onended=()=>finish();
+      node.start();watch(buffer.duration*1000+2000);
+      return;
+    }
+    const synth=window.speechSynthesis,line=new SpeechSynthesisUtterance(text);
+    line.lang='zh-CN';line.rate=.91;
+    const voice=synth.getVoices().find(v=>/^zh[-_]CN/i.test(v.lang));
+    if(voice)line.voice=voice;
+    r.system=line;
+    line.onerror=()=>finish(true);
+    line.onend=()=>finish();
+    line.onstart=()=>{if(reading===r)watch(20000)};
+    watch(3200);
+    if(synth.paused)synth.resume();
+    synth.speak(line);
+  }catch{finish(true)}
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
+window.addEventListener('pagehide',hush);
 function openClass(id){
   lessonIndex=id===undefined?-1:lessonsBook.findIndex(a=>a[2]===id);
   lessonStep=0;

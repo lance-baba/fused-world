@@ -20,9 +20,44 @@ def test(gl):
     before=state()
     shot('learn')
     tap('.lessonGrid button')
-    js("Object.defineProperty(window,'speechSynthesis',{value:undefined,configurable:true})")
+    # Mobile: no OS voice, one failed download, then a real clip with music.
+    js("""()=>{
+      Object.defineProperty(window,'speechSynthesis',{value:undefined,configurable:true});
+      window.windvaleLessons={};
+      if(!wv.sound.enabled.music)document.querySelector('#music').click();
+      const play=AudioBufferSourceNode.prototype.start;
+      window.clips=[];
+      AudioBufferSourceNode.prototype.start=function(...args){
+        if(!this.loop&&this.buffer?.duration>2){
+          const a=this.context.createAnalyser();this.connect(a);
+          window.clips.push({node:this,meter:a});
+          this.addEventListener('ended',()=>window.clips.find(c=>c.node===this).done=true)
+        }
+        return play.apply(this,args)
+      };
+    }""")
     tap('.chalk button')
     assert '金边' in d.locator('#bookNote').inner_text()
+    js("delete window.windvaleLessons")
+    tap('.chalk button')
+    d.wait_for_function("""()=>{const a=clips.at(-1)?.meter;if(!a)return false;
+      const v=new Float32Array(1024);a.getFloatTimeDomainData(v);return v.some(n=>Math.abs(n)>.01)}""",timeout=16000)
+    js("wv.sound.song.pause()")
+    d.wait_for_function("clips.at(-1).done&&!wv.sound.song.paused&&wv.sound.context.state==='running'",timeout=12000)
+    tap('.chalk button')
+    d.wait_for_function('clips.length>=2')
+    tap('#muteLesson')
+    d.wait_for_function("clips.at(-1).done&&!wv.sound.song.paused")
+    js("""()=>{
+      window.windvaleLessons={};
+      Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
+        getVoices:()=>[],speak(){wv.sound.song.pause()},cancel(){window.cancelled=true}
+      }})
+    }""")
+    tap('.chalk button')
+    d.wait_for_function("window.cancelled&&!wv.sound.song.paused",timeout=9000)
+    js("delete window.windvaleLessons;delete window.speechSynthesis")
+    print('PASS Mandarin, replay, stop, stalled speech and music recovery',gl,flush=True)
     tap('#entries .showMe')
     js('wv.frame(.04)')
     assert js('wv.trip.practice')

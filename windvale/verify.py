@@ -118,6 +118,7 @@ def plan():
         tools.update({'route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','ecology-checks.py','hands-checks.py','street-checks.py','nature-checks.py','tackle-checks.py','vista-checks.py','chord-checks.py','bloom-checks.py','habitat-checks.py','orchard-checks.py','forage-checks.py','audio-checks.py','studio.py','reference.py','ui_checks.py','reports.py'})
         if economyCheck=='score-checks.py':
             tools.update({'score-checks.py','score/regions.py','score/moments.py','score/album.py','score/render.py','score/pack.py','score/fetch.py','score/Credits.md'})
+        if economyCheck=='school-checks.py':tools.add('score/pack.py')
         unknown=dirty-set(history)-{'windvale/'+k for k in files|tools}
         if unknown:raise ValueError('shared or unknown '+str(sorted(unknown)))
         for path in ('windvale/r170.min','src/sound.js','windvale/bank.json'):
@@ -145,6 +146,12 @@ def plan():
                 part=re.sub(r'^digits=bytes.*?(?=^html=)', '',part,flags=re.M|re.S)
             # guard.materials checks the decoded WGSL byte for byte.
             return re.sub(r'^def pack\(bank\):\n(?:[ \t][^\n]*\n)+','',part,flags=re.M)
+        if economyCheck=='school-checks.py' and '--full' not in sys.argv and not oldPacks:
+            pins=q['release']['reviewed']
+            pinned=changed|{'build.py','guard.py','pages.py','bank.json','check.py',economyCheck,'score/pack.py','score-checks.py'}
+            extra=dirty-{'windvale/'+k for k in pinned|{'verify.py','README.md','STANDARD.md','quality.json'}}
+            if not extra and changed=={'school.js','soundscape.js'} and all(sha(here/k)==pins.get(k) for k in pinned):
+                return 'narration',sorted(changed),oldPacks
         if economyCheck=='season-checks.py' and '--full' not in sys.argv and not oldPacks:
             pins=q['release']['reviewed']
             pinned=changed|{'build.py','guard.py','pages.py','bank.json','check.py',economyCheck}
@@ -280,6 +287,7 @@ def plan():
 
 def soundtrack():
     files=['audio/'+key+'.mp3' for key in 'windward dawn ember soar stars shower crown reed patina snow village pines tide moon birds summer-night stream wind coffee-shop fireplace'.split()]
+    if economyCheck=='school-checks.py':files.extend(f'audio/lesson-1071-{i}.json' for i in range(12))
     return files+[f'album-{tag}.html',f'windvale-music-{ver}.zip']
 
 def signature():
@@ -289,7 +297,7 @@ def signature():
     files+=[f'views/guild-{key}-{tag}.webp' for key in economy]
     if q['release'].get('strideClip'):files.append(f'views/stride-{tag}.mp4')
     if q['release'].get('audioClip'):files.append(f'views/listen-{tag}.m4a')
-    if economyCheck=='score-checks.py' or economyCheck in ('street-checks.py','falls-checks.py','guide-checks.py','reef-checks.py','season-checks.py'):files+=soundtrack()
+    if economyCheck=='score-checks.py' or economyCheck in ('street-checks.py','falls-checks.py','guide-checks.py','reef-checks.py','season-checks.py','school-checks.py'):files+=soundtrack()
     sig={f:sha(out/f) for f in files}
     if economyCheck=='falls-checks.py':sig['test/score-checks.py']=sha(here/'score-checks.py')
     for path in ('school-checks.py','verify.py','delivery.py','life-checks.py','score/regions.py','studio.py','ui_checks.py','reference.py','guard.py','build.py','quality.json',economyCheck,'journeys.py','check.py'):
@@ -310,7 +318,7 @@ def main(dry=False):
     if economyCheck=='guide-checks.py':tasks.append('school-checks.py')
     if scope=='calendar':tasks+=['school-checks.py','journeys.py --supper']
     if scope=='reef':tasks+=['check.py --lake','school-checks.py']
-    if scope=='falls':tasks.append('score-checks.py')
+    if scope in ('falls','narration'):tasks.append('score-checks.py')
     if scope=='economy':
         if economyCheck in ('route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py'):tasks+=['check.py','journeys.py --touch']
         else:tasks.insert(0,'journeys.py --supper')
@@ -334,6 +342,8 @@ def main(dry=False):
     if views:
         from ui_checks import ui
         run('ui',lambda:ui(out,tag,q))
+    if scope=='narration':
+        run('offline archive',lambda:subprocess.run([sys.executable,'score/pack.py','--check'],cwd=here,check=True))
     if economyCheck in ('score-checks.py','falls-checks.py'):
         run('offline archive',lambda:subprocess.run([sys.executable,'score/pack.py','--check'],cwd=here,check=True))
         for path in soundtrack()[:-2]:

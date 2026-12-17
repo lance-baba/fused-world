@@ -44,7 +44,7 @@ def sources(data):
     return result
 
 def manifest(here,q):
-    require(q['standard']==1 and re.fullmatch(r'\d+\.\d+\.\d+',q['version']),'standard / version')
+    require(q['standard']==1 and re.fullmatch(r'\d+\.\d+\.\d+(?:\.[1-9]\d*)?',q['version']),'standard / version')
     modules=[m[0] for m in q['modules']]
     require(sorted(modules)==sorted(p.name for p in here.glob('*.js')),'quality.json must cover each JS module exactly once')
     require(modules[0]=='shaders.js' and modules[-1]=='adventure.js','module order')
