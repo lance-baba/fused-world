@@ -33,7 +33,87 @@ function rainCycle(){
 let villageRemainder=0,shower=false;
 function townDay(){return floor(purse.townTick/laneTime)+1}
 function watchIndex(){return floor(purse.townTick/600)%4}
-function busyMarket(){return purse.suppers||purse.tables||purse.orders||purse.shipments}
+// Keep paid loads on the courier until arrival. Supper consumes both lots
+// together, never on opening a panel or advancing the calendar offline.
+for(const id of ['cargoMask','counterMask','innDish'])field(id,0,3);
+for(const id of ['soldGrain','soldFish','innDay','heldloaf','heldsoup','heldgrill','localTrade','innRank','traderDay'])field(id);
+const kitchenHand={phase:0,face:PI,glance:0,land:0,bank:0,ring:0};
+const innGuest={...kitchenHand,x:lodge.x+1.36,z:lodge.z+1.94,face:0};
+const guestOpen=()=>purse.innRank>=5&&watchIndex()===3&&!shower;
+const dishOf=()=>dishes[[0,0,2,4][purse.innDish]];
+function supplyKey(a){
+  if(shower||watchIndex()>1||a.guest||a.visit||jobState(a)||promised(a)||
+     (purse.cargoMask|purse.counterMask)&a.bit||purse[a.bit===1?'soldGrain':'soldFish']===townDay())return;
+  if(a.bit===1)return purse.wheat>prime('wheat')?'wheat':null;
+  return fishList.find(k=>purse[k]>prime(k));
+}
+function heldDish(){
+  return purse['held'+dishOf()]?dishOf():['loaf','soup','grill'].find(k=>purse['held'+k]);
+}
+function innActions(options,a){
+  if(guestOpen()&&purse.townTick%600>=40&&hereAt(innGuest)&&purse.traderDay!==townDay()){
+    const k=dishOf();
+    if(purse[k]>prime(k))options.unshift(['行商收'+items[k].name+' +'+(items[k].value+9),()=>{
+      if(guestOpen()&&purse.townTick%600>=40&&hereAt(innGuest)&&purse.traderDay!==townDay()&&purse[k]>prime(k)&&
+        exchange({[k]:-1,coins:items[k].value+9},{traderDay:townDay()})){
+        ringBell(3);message('行商带走了松帆驿的招牌菜');
+      }
+    }]);
+  }
+  if(hereAt(lodge)&&heldDish()){
+    const k=heldDish(),key='held'+k;
+    options.unshift(['盛一份 · '+items[k].name,()=>{
+      if(!hereAt(lodge)||!purse[key])return;
+      if(!exchange({[k]:1},{[key]:purse[key]-1}))return message('腾出一格，饭菜替你留着');
+      ringBell(2);message('收好'+items[k].name+'，路上吃');
+    }]);
+  }
+  if(!a)return;
+  const k=supplyKey(a);
+  if(!k)return;
+  const pay=items[k].value+2+min(3,purse.innRank);
+  options.unshift(['供货 · '+items[k].name+' +'+pay,()=>{
+    if(!hereAt(a)||supplyKey(a)!==k)return;
+    if(!exchange({[k]:-1,coins:pay},{cargoMask:purse.cargoMask|a.bit,[a.bit===1?'soldGrain':'soldFish']:townDay()}))return;
+    a.greet=0;chooseVisit(a);ringBell(1);message(a.title+' · 一起去松帆驿吧，今晚加菜！');
+  }]);
+}
+function innStep(){
+  let changed=false;
+  for(const a of locals)if(purse.cargoMask&a.bit&&a.position===a.shelter&&!a.speed&&!a.guest&&!a.visit){
+    purse.cargoMask^=a.bit;purse.counterMask|=a.bit;changed=true;
+    if(!trip&&distanceTo(lodge)<10)message(a.title+'把'+(a.bit===1?'麦子':'鲜鱼')+'送到了灶边');
+  }
+  if(!shower&&purse.counterMask&&!purse.cargoMask&&supperBeat>=40&&purse.innDay!==townDay()){
+    purse.innDay=townDay();purse.innDish=purse.counterMask;purse.counterMask=0;
+    purse.innRank+=purse.innDish===3?2:1;
+    purse['held'+dishOf()]+=purse.innDish===3?2:1;
+    if(!trip&&distanceTo(lodge)<14){ringBell(3);message('开饭啦 · '+items[dishOf()].name+'，来桌边盛一份')}
+    changed=true;
+  }
+  return changed;
+}
+function innArt(near,dt){
+  const t=purse.townTick%600;
+  const cooking=near&&!!(purse.counterMask||sharedDay===townDay()&&watchIndex()===2&&!shower);
+  for(const a of [kitchenHand,innGuest]){
+    const cook=a===kitchenHand;
+    const active=cook?cooking:near&&guestOpen();
+    if(active&&!a.rig)a.rig=makeTraveller(scene,bed,cook?1:2,false,!cook,cook);
+    if(!a.rig)continue;
+    a.rig.mesh.visible=!!active;
+    if(!active){a.rig.contact.visible=false;continue}
+    if(cook){
+      a.x=lodge.x;a.z=lodge.z-.24;a.work=.94;
+    }else{
+      a.x=lodge.x+1.36+max(0,40-t)*.083;
+      a.motion=t<40?.83:0;a.phase=t*.42;a.face=t<40?-PI/2:0;
+      a.wave=t>=40&&t<64?.65*sin((t-40)*PI/24):0;
+    }
+    a.y=bed(a.x,a.z);a.time=s.time;if(cook)a.motion=0;a.rig.pose(a,dt);
+  }
+}
+function busyMarket(){return purse.innRank||purse.counterMask||purse.suppers||purse.tables||purse.orders||purse.shipments}
 function jobState(a){return purse['errand'+a.bit]}
 function jobReady(a){return jobState(a)>=3}
 function known(a){return purse['trust'+a.bit]}
@@ -53,7 +133,7 @@ function locateLocal(a,n){
 }
 let tradeBeat=0,sharedDay=0,supperBeat=0;
 function startVillage(){
-  tradeBeat=sharedDay=supperBeat=0;
+  tradeBeat=supperBeat=0;sharedDay=purse.localTrade;
   villageRemainder=0;shower=false;dinnerSong=-30;
   for(const a of locals){
     const d=[0];
@@ -110,6 +190,7 @@ function chooseVisit(a){
   else if(order===1)name='备货 · '+a.dest;
   else if(order===2){stop=a.shelter;name='送回驿站'}
   else if(promised(a)&&shift<2){stop=a.shelter;name='赴约'}
+  else if(purse.cargoMask&a.bit){stop=a.shelter;name=a.bit===1?'送麦':'送鱼'}
   else if(!shift&&a.bit===2&&townDay()%3===2&&!dusk&&purse.townTick%600<145){stop=a.distances[3];name='串门'}
   else if(!shift&&purse.townTick%600>330){stop=a.market;name='赶集'}
   else if(fairDay()&&shift>=2){stop=a.shelter;name='赴灯会'}
@@ -338,7 +419,7 @@ function villageStep(){
       a.phase+=a.speed*.47;
       continue;
     }
-    if(dx&&(!a.greet||shower||jobState(a)===1||jobState(a)===2||watchIndex()===3)){
+    if(dx&&(purse.cargoMask&k||!a.greet||shower||jobState(a)===1||jobState(a)===2||watchIndex()===3)){
       a.position+=dx;purse['stride'+k]=a.position;
       locateLocal(a,a.position);
       a.heading=Math.atan2(a.x-a.oldX,a.oldZ-a.z);
@@ -361,8 +442,9 @@ function villageStep(){
   const meeting=still&&!a.guest&&!b.guest&&a.position===a.market&&b.position===b.market&&!shower;
   if(watchIndex()!==3)supperBeat=0;
   else if(!shower&&a.position===a.shelter&&b.position===b.shelter&&!a.speed&&!b.speed)supperBeat++;
+  if(innStep())saveNow=true;
   if(!meeting)tradeBeat=0;
-  else if(++tradeBeat===65)sharedDay=townDay();
+  else if(++tradeBeat===65){sharedDay=purse.localTrade=townDay();saveNow=true}
   if(meeting&&!trip&&sharedDay!==townDay()&&distanceTo(a)<8){
     if(tradeBeat===6)message('清梨 · 刚摘的红果，留给你啦。');
     if(tradeBeat===36)message('汐生 · 那你尝尝新晒的鱼干！');
@@ -491,7 +573,7 @@ function drawLocal(a,dt){
   a.glance=meet?.22*sin(s.time*1.3+a.bit):0;
   Object.assign(v,{x:mix(a.oldX,a.x,u),z:mix(a.oldZ,a.z,u),y:mix(a.oldY,a.y,u),time:s.time,phase:a.phase-(1-u)*a.speed*.47});
   // Put the goods down when the two neighbours meet.
-  const laden=a.phaseName==='访友'&&purse.guestDay!==townDay()||a.phaseName==='赴约'||a.phaseName==='赶集'||jobState(a)===2;
+  const laden=!!(purse.cargoMask&a.bit)||a.phaseName==='访友'&&purse.guestDay!==townDay()||a.phaseName==='赴约'||a.phaseName==='赶集'||jobState(a)===2;
   if(laden&&!a.basket){
     const b=batch();
     b.lathe(0,0,0,[[-.13,.17],[.07,.26],[.1,.26],[.1,0]],9,0xb5692d);
@@ -559,7 +641,7 @@ events.push({
     villageRemainder+=dt;
     while(villageRemainder>=.1){villageRemainder-=.1;villageStep()}
   },
-  draw(dt){for(const a of locals)drawLocal(a,dt);drawLodge();drawFair();drawParade();world.inns[0].street?.draw()},
+  draw(dt){for(const a of locals)drawLocal(a,dt);drawLodge(dt);drawFair();drawParade();world.inns[0].street?.draw()},
   reset(){startVillage()}
 });
 
@@ -573,6 +655,7 @@ function villageActions(options,near){
   if(table&&fairDay()&&purse.fairLit!==townDay())options.unshift([todayFair()[0]+' · 灯会',()=>showBook(-10)]);
   const a=locals.filter(hereAt).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
   forestActions(options,a);
+  innActions(options,table?null:a);
   paradeAction(options);
   if(a){
     const ready=()=>a.phaseName==='访友'&&a.guest&&!a.speed&&purse.guestDay!==townDay()&&hereAt(a);
@@ -603,7 +686,7 @@ function goodsFor(a){
 }
 function dispatchLocal(a){
   const k=a.bit;
-  if(!hereAt(a)||jobState(a)||purse['since'+k]===townDay())return;
+  if(!hereAt(a)||purse.cargoMask&k||jobState(a)||purse['since'+k]===townDay())return;
   if(!exchange({[a.pay]:-1},{['errand'+k]:1,['since'+k]:townDay(),['labour'+k]:0}))
     return talkTo(a,'还缺一份'+items[a.pay].name);
   backToWorld();a.greet=0;chooseVisit(a);
@@ -643,7 +726,12 @@ function talkTo(a,msg=''){
   note('第 '+townDay()+' 日 · '+statusOf(a)+'　亲近 '+known(a)+'/9');
   note('“'+localStory(a)+'”');
   promisePage(a);
-  if(!jobState(a)&&purse['since'+a.bit]!==townDay()){
+  if(hereAt(lodge)&&supplyKey(a)){
+    const deals=[];innActions(deals,a);
+    for(const [title,act] of deals)if(title.startsWith('供货'))entry(title,()=>{backToWorld();act()});
+  }
+  if(purse.cargoMask&a.bit)note('正往松帆驿送食材，送到后再来托付吧。');
+  else if(!jobState(a)&&purse['since'+a.bit]!==townDay()){
     entry('交给'+a.title+' · '+items[a.pay].name+' ×1',()=>dispatchLocal(a),'on');
     note('每天一次。备好货后会送到松帆驿。亲近达到 2 会多带一份。');
   }else note(parcelText(a));
@@ -699,6 +787,8 @@ function villagePage(){
     if(watchIndex()===j)n.className='now';row.append(n);
   });
   el('entries').append(row);
+  note('松帆小灶 · '+purse.innRank+' 点烟火。早午市找汐生卖普通鱼、清梨卖普通金麦。单送加 1 点，合送加 2 点。3 点添长凳，5 点晴晚行商收招牌菜。');
+  if(purse.cargoMask||purse.counterMask||purse.innDish)note((purse.cargoMask?'送货途中 · ':'')+(purse.counterMask?'正在备菜 · ':'')+(purse.innDish?'招牌 '+items[dishOf()].name+' · 留饭 '+(purse.heldloaf+purse.heldsoup+purse.heldgrill)+' 份':'晚归来尝鲜'));
   if(!at)entry('前往松帆驿 · 指路'+(locals.some(jobReady)?' · 有回礼':''),()=>cornerRoute(lodge),'on');
   for(const a of locals){
     const near=hereAt(a);
@@ -775,7 +865,22 @@ function lodgeArt(){
     const u=j*2.4,d=.18+(j%6)*.24;
     glint.orb(d*sin(u),.042*j,d*cos(u),.022,.039,.022,gold,4,4);
   }
-  const parts=[frame,roof,post,ribbons,meal,chart,lights,cargo,glint].map(g=>g.mesh(scene));
+  const pot=batch(),grain=batch(),fish=batch(),terrace=batch(),sign=batch();
+  pot.lathe(0,.89,.35,[[0,.15],[.12,.28],[.23,.29],[.24,.24],[.21,0]],12,0x34414a);
+  pot.orb(0,1.112,.35,.237,.018,.237,0xffbc52);
+  for(let i=-1;i<=1;i++){
+    grain.orb(-.67,.983,.47+i*.17,.19,.09,.085,0xf5ab49,0,7);
+    fish.orb(.67,.955,.47+i*.17,.18,.068,.08,0x6baabb,0,7);
+    fish.orb(.87,.955,.47+i*.17,.05,.024,.089,0x286c89,0,5);
+    sign.lathe(i*.65,2.06,1.59,[[0,.068],[.13,.15],[.26,.12],[.3,.05]],8,i?red:gold);
+    sign.rod([i*.65,1.94,1.59],[i*.65,2.58,1.59],.022,gold);
+  }
+  for(const i of [-1,1]){
+    terrace.box(i*.63,.46,1.36,.86,.09,.32,pine);
+    for(const j of [-1,1])terrace.box(i*.63+.32*j,.14,1.36,.075,.64,.18,wood);
+    terrace.box(i*.63,.52,1.36,.56,.045,.31,tile);
+  }
+  const parts=[frame,roof,post,ribbons,meal,chart,lights,cargo,glint,pot,grain,fish,terrace,sign].map(g=>g.mesh(scene));
   const h=bed(lodge.x,lodge.z);
   for(const m of parts)m.position.set(lodge.x,h,lodge.z);
   return parts;
@@ -783,24 +888,30 @@ function lodgeArt(){
 function lodgeBlock(x,z){
   const u=x-lodge.x,v=z-lodge.z;
   if(abs(u)>2.34||abs(v)>1.72)return false;
+  if(purse.innRank>=3&&abs(v-1.36)<.27&&abs(abs(u)-.63)<.48)return true;
   return abs(abs(u)-1.88)<.4&&abs(abs(v)-1.26)<.4||
     abs(v-.49)<.65&&(u>=-1.29&&u<=2.06||u< -1.29&&u> -2.1&&(purse.relics||purse.dig>=3));
 }
-function drawLodge(){
+function drawLodge(dt){
   const near=distanceTo(lodge)<18&&s.depth<1;
+  if(near||kitchenHand.rig?.mesh.visible||innGuest.rig?.mesh.visible)innArt(near,dt);
   if(!near){
     if(lodgeParts?.[0].visible)for(const m of lodgeParts)m.visible=false;
     return;
   }
   lodgeParts??=lodgeArt();
-  const [frame,roof,box,banner,meal,art,lights,cargo,glow]=lodgeParts;
+  const [frame,roof,box,banner,meal,art,lights,cargo,glow,pot,grain,fish,terrace,sign]=lodgeParts;
+  pot.visible=!!kitchenHand.rig?.mesh.visible;
+  grain.visible=!!(purse.counterMask&1);
+  fish.visible=!!(purse.counterMask&2);
+  terrace.visible=purse.innRank>=3;sign.visible=purse.innRank>=1;
   frame.visible=box.visible=true;
   roof.visible=distanceTo(lodge)>3.5||camera.position.y<roof.position.y+2.51;
   lights.visible=watchIndex()===3||dusk;
   banner.visible=!!purse.dinners;
   cargo.visible=locals.some(jobReady);
   art.visible=!!purse.relics||purse.dig>=3;
-  meal.visible=locals.some(a=>a.dish?.visible&&a.position===a.shelter)||!!purse.courses||purse.lastDinner===townDay()&&watchIndex()===3;
+  meal.visible=!pot.visible&&(purse.innDay===townDay()||locals.some(a=>a.dish?.visible&&a.position===a.shelter)||!!purse.courses||purse.lastDinner===townDay()&&watchIndex()===3);
   const age=s.time-dinnerSong;
   glow.visible=age>=0&&age<7;
   if(glow.visible){glow.rotation.y=age;glow.position.y=frame.position.y+.86+.16*age}
