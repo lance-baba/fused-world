@@ -260,6 +260,7 @@ test("互动镜头在两种比例下都能从屏幕点中额头、脸颊和鼻�
       assert.ok(head);
       for (const [zone, x, y, z] of [
         ["nose", 0, -0.18, 0.89],
+        ["scratch", 0, -0.68, 0.68],
         ["pet", 0, 0.41, 0.72],
         ["cheek", 0.59, -0.28, 0.65],
       ]) {
@@ -472,5 +473,48 @@ test("低头时下巴仍在方形手帐画面内", async () => {
     }
   } finally {
     delete globalThis.document;
+  }
+});
+
+test("眼睑遮挡角膜，眨眼不压扁眼球，短毛猫眼窝有深度", async () => {
+  const T = await import("three/webgpu");
+  const { cat } = await import("./src/kitten.ts");
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  try {
+    const c = cat(new T.Group(), 0);
+    const cornea = c.head.getObjectByName("cornea");
+    assert.ok(cornea);
+    const gap = () => {
+      const pos = cornea.geometry.attributes.position;
+      const n = cornea.geometry.parameters.widthSegments + 1;
+      return Math.max(
+        ...Array.from({ length: n }, (_, i) =>
+          Math.abs(pos.getY(i) - pos.getY(pos.count - n + i)),
+        ),
+      );
+    };
+    c.pose(1, "", 0, false);
+    const full = gap();
+    assert.ok(full > 0.22);
+    c.pose(1, "blink", 0.45, false);
+    assert.ok(gap() < full * 0.12);
+    assert.equal(cornea.scale.y, 1);
+  } finally {
+    delete globalThis.document;
+  }
+});
+test("挠下巴先抬头再合眼，不重复计数或覆盖手帐", async () => {
+  const { sample } = await import("./src/acting.ts");
+  const s = fresh();
+  play(s, 0, "pet");
+  play(s, 0, "scratch");
+  assert.equal(rank(s, 0), 1);
+  assert.deepEqual(s.expressions[0], ["pet"]);
+  for (let i = 0; i < 3; i++) {
+    const pose = (f) => sample(i, 1, "scratch", f, true);
+    assert.ok(pose(0.2).pitch < -0.22 && pose(0.2).eyes > 0.5);
+    assert.ok(pose(0.5).eyes < 0.05 && pose(0.5).pitch < -0.35);
+    assert.deepEqual(pose(1), sample(i, 1, "", 1, true));
   }
 });

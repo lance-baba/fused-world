@@ -1,3 +1,4 @@
+import { loadCoat } from "./coat";
 import "./style.css";
 import { duration, profiles, touches } from "./acting";
 import { readState, parseBackup, fileLimit } from "./save";
@@ -258,7 +259,7 @@ function play(a: string, i = s.selected) {
     say(e.hint);
     return;
   }
-  if (touches.some((v) => v === e.move)) closeUp = true;
+  if (e.move === "scratch" || touches.some((v) => v === e.move)) closeUp = true;
   else if (e.move !== "snack") closeUp = false;
   panel.close();
   action = e;
@@ -267,7 +268,8 @@ function play(a: string, i = s.selected) {
   photo = "";
   s.selected = e.cat;
   sound(416);
-  if (touches.some((v) => v === a) || a === "chin") voice(e.cat, true);
+  if (touches.some((v) => v === a) || a === "scratch" || a === "chin")
+    voice(e.cat, true);
   if (a === "welcome" || a === "call") voice(e.cat, false);
   hud();
   say(a === "welcome" ? "有新朋友来啦！" : e.line.split(" → ")[0] + "…", 0);
@@ -762,7 +764,7 @@ function wire(room: ReturnType<typeof stage>) {
         if (zone) play(zone);
         else if (typeof obj === "number" && obj !== s.selected)
           menu("choose" + obj);
-        else say("点一下它的额头、脸颊或鼻尖");
+        else say("点一下它的额头、脸颊、鼻尖或下巴");
         return;
       }
       if (obj === "toy") play("high");
@@ -806,6 +808,7 @@ async function start() {
   } catch {
     db = undefined;
   }
+  await loadCoat();
   const room = stage(s, canvas);
   wire(room);
   const renderer = new WebGPURenderer({
