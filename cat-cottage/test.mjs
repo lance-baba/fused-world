@@ -587,3 +587,112 @@ test("全身机位在横屏、竖屏与方形手帐留出耳尖和前爪", async
     delete globalThis.document;
   }
 });
+test("两道门可通行，任意目的地之间的猫路线都留有肩宽", async () => {
+  const { route, places, clear } = await import("./src/roam.ts");
+  for (const a of places)
+    for (const b of places) {
+      let last = a;
+      const path = route(a, b);
+      assert.ok(path.length > 0);
+      for (const point of path) {
+        assert.ok(clear(last, point, 1.21));
+        last = point;
+      }
+      assert.deepEqual(last, b);
+    }
+  assert.equal(clear({ x: 6, z: 5 }, { x: 6, z: -5 }, 0.25), false);
+});
+test("自由巡游包括走、跑、跃上和跳下，起落完整且不会穿墙", async () => {
+  const { Rover, free } = await import("./src/roam.ts");
+  const c = new Rover(0, () => 0.25);
+  const states = new Set();
+  let highest = 0;
+  for (let i = 0; i < 7200; i++) {
+    c.step(1 / 60);
+    states.add(c.mode);
+    highest = Math.max(highest, c.y);
+    if (!c.onBench && c.mode !== "jump") assert.ok(free(c, 1.21));
+    assert.ok(c.y >= 0 && Number.isFinite(c.heading));
+  }
+  assert.ok(highest > 1.6);
+  for (const mode of ["walk", "run", "jump", "rest", "perch"])
+    assert.ok(states.has(mode), mode);
+});
+test("行走时支撑爪的世界落点固定，跑动有腾空期", async () => {
+  const { foot } = await import("./src/roam.ts");
+  const x = foot(0.34, 0, false),
+    y = foot(0.46, 0, false);
+  assert.equal(x.lift, 0);
+  assert.ok(Math.abs(x.z - y.z - 0.12 * 2.34) < 1e-6);
+  assert.ok(
+    Array.from({ length: 100 }, (_, i) =>
+      [0, 1, 2, 3].every((k) => foot(i / 100, k, true).lift > 0),
+    ).some(Boolean),
+  );
+});
+test("三只猫都能从木廊中途改道，起跳时蓄力，着地后恢复站立", async () => {
+  const { Rover, bench, takeoff, distance, height } =
+    await import("./src/roam.ts");
+  for (let i = 0; i < 3; i++)
+    for (const dt of [1 / 60, 0.115, 0.25]) {
+      const c = new Rover(i);
+      c.step(2.625);
+      assert.ok(c.hop());
+      const seen = new Set();
+      for (let n = 0; n < 1800; n++) {
+        c.step(dt);
+        seen.add(c.mode);
+        assert.ok(c.squat >= 0 && c.squat <= 1);
+        if (c.busy) assert.equal(c.hop(), false);
+        if (c.mode === "perch") {
+          assert.equal(c.y, height);
+          assert.ok(distance(c, bench) < 1e-6);
+        }
+        if (seen.has("perch") && c.mode === "rest") break;
+      }
+      assert.ok(
+        seen.has("perch") &&
+          seen.has("jump") &&
+          seen.has("gather") &&
+          seen.has("land"),
+      );
+      assert.equal(c.y, 0);
+      assert.ok(distance(c, takeoff) < 1e-6);
+    }
+});
+test("自由视角被木廊边界拦住，跟随恢复后可以呼唤和拍照", async () => {
+  const T = await import("three/webgpu");
+  const { trail } = await import("./src/trail.ts");
+  const { free } = await import("./src/roam.ts");
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  try {
+    const trip = trail({ oak: new T.Texture(), garden: new T.Texture() });
+    trip.enter(1);
+    trip.draw(0.01, 1.6);
+    trip.keys.add("KeyA");
+    for (let n = 0; n < 12; n++) {
+      const { auto, player } = trip.draw(0.25, 1.6);
+      assert.equal(auto, false);
+      assert.ok(free(player, 0.28));
+    }
+    trip.reset();
+    trip.command("follow");
+    assert.ok(trip.draw(0.1, 0.46).auto);
+    trip.command("call");
+    trip.command("photo");
+    const frame = trip.draw(0.1, 0.46);
+    assert.equal(frame.auto, false);
+    assert.ok(frame.take);
+    assert.equal(trip.draw(0.1, 0.46).take, false);
+    trip.scene.traverseVisible((o) => {
+      if (o.isMesh)
+        assert.ok(
+          o.geometry.attributes.position.array.every(Number.isFinite),
+          o.name,
+        );
+    });
+  } finally {
+    delete globalThis.document;
+  }
+});

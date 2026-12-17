@@ -562,3 +562,140 @@ dialog h3 {
     bottom: 71px;
   }
 }
+
+#explore {
+  position: absolute;
+  top: calc(max(env(safe-area-inset-top), 20px) + 88px);
+  left: max(3vw, 20px);
+  background: #345f54;
+  color: #fff9e9;
+  box-shadow:
+    0 3px 0 #1c4039,
+    0 6px 16px #30231642;
+}
+body[data-view="portrait"] #explore {
+  display: none;
+}
+#walk {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  --mist: rgba(34, 31, 23, 0.69);
+  color: #fff9ee;
+  background: linear-gradient(
+    #23190d43,
+    transparent 18%,
+    transparent 75%,
+    #24160a39
+  );
+}
+.walk-top,
+.commands {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.walk-top {
+  top: max(18px, env(safe-area-inset-top));
+  left: 4vw;
+  right: 4vw;
+  justify-content: space-between;
+}
+#walk button,
+#where,
+#guide {
+  background: var(--mist);
+  color: inherit;
+  border: 1px solid #fff3d342;
+  backdrop-filter: blur(12px);
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  border-radius: 25px;
+}
+#where,
+#guide {
+  padding: 9px 17px;
+  text-align: center;
+}
+#walk #capture {
+  padding: 6px 10px;
+}
+#capture svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+#guide {
+  position: absolute;
+  top: calc(max(18px, env(safe-area-inset-top)) + 60px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  font-size: 13px;
+}
+#guide:empty {
+  display: none;
+}
+.commands {
+  bottom: calc(var(--safe) + 12px);
+  right: 4vw;
+}
+#walk #follow {
+  background: #f9e8c9;
+  color: #442f1c;
+}
+#joystick {
+  touch-action: none;
+  pointer-events: auto;
+  width: 106px;
+  height: 106px;
+  border: 1px solid #fff8e996;
+  position: absolute;
+  left: 5vw;
+  bottom: calc(var(--safe) + 10px);
+  background: #241f1955;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+#joystick i {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff8eaed;
+  box-shadow: 0 3px 15px #15090067;
+}
+@media (max-width: 660px), (max-height: 560px) {
+  #explore {
+    left: 12px;
+    top: calc(max(env(safe-area-inset-top), 12px) + 66px);
+    padding: 5px 14px;
+    font-size: 14px;
+  }
+  .commands {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  #walk button,
+  #where {
+    font-size: 13px;
+    padding: 7px 12px;
+  }
+  #where {
+    max-width: 44%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  #joystick {
+    width: 94px;
+    height: 94px;
+  }
+}
+#walk button:disabled {
+  opacity: 0.52;
+  cursor: wait;
+}

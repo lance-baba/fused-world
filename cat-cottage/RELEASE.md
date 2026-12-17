@@ -1,22 +1,46 @@
-# 窗边小屋 v0.5.0 · 肩胸轮廓与窗光
+# 窗边小屋 v0.6.0 · 跟猫散步
 
-[游戏入口](https://lance-baba.github.io/fused-world/cat-cottage/?v=0.5.0) · [上一版](https://github.com/lance-baba/fused-world/tree/cc93663/cat-cottage) · [本版横屏](evidence/home.webp) · [竖屏](evidence/mobile.webp) · [三猫表情](evidence/expressions.webp)
+[进入木廊](https://lance-baba.github.io/fused-world/cat-cottage/?v=0.6.0&roam=1) · [跟拍短片](https://lance-baba.github.io/fused-world/cat-cottage/roam.mp4) · [桌面界面](evidence/webgl2-gallery.webp) · [竖屏界面](evidence/webgpu-gallery.webp) · [上一版](https://github.com/lance-baba/fused-world/tree/bae6239/cat-cottage)
 
-![同一横屏相机的中央区域，左为 0.4.0，右为 0.5.0](evidence/stance.webp)
+![散步、过门、跑跳与回望](evidence/roam.webp)
 
-## 从坐姿找差异
+## 场景与观察
 
-参考 [Ueda 的视频](https://x.com/megyo9/status/2132977155051319334) 约 18 至 20 秒。白胸虎斑停下来仰头时，肩部宽度接近脸宽，前爪并列，耳根连入颅骨。沿用上版主相机和表情机位，单独增加「摸摸 → 看全身」机位。这个视角可拍照，也可触摸额头、脸颊、鼻尖和下巴。
+[Ueda 的「にゃんこ待て〜」](https://x.com/megyo9/status/2132977155051319334) 前半段能看到人从斜上方跟猫走过木廊，玻璃窗旁的日光带与移门后的阴影交替。猫转弯常比镜头更早，室内外也有明显的明暗差。取这些观察做了新的平面布置和两种操作方式。未使用视频帧、原模型或声音。
 
-![三只猫全身机位，年糕、墨点、栗子](evidence/trio.webp)
-
-| 上版观察 | 本版实现 | 复查 |
+| 观察与目标 | 处理 | 可复查点 |
 | --- | --- | --- |
-| 胸口和肩部边界生硬，前腿弯折时上下两段分明 | 按高度、长短半径和前后偏移生成躯干截面。浅色胸毛与肩膀共用曲面。每条前腿沿肩肘腕曲线更新 25 圈顶点，脚掌独立旋转 | [洗脸短片](evidence/lick.mp4) |
-| 脸偏宽，耳根外侧有硬边 | 调窄头宽、收进耳根，调整眼睑轮廓和角膜高光，拉开前爪间距 | [同机位脸部对照](evidence/comparison.webp) · [挠下巴](evidence/scratch.mp4) |
-| 室内背景过亮，爪和道具缺少随动作变化的投影 | 远墙贴图、独立木地面和织毯，窗框在 1024 × 1024 方向光阴影图中投影。两侧伙伴在近景和全身视角中隐藏 | [竖屏全身](evidence/seated.webp) · [双猫](evidence/pair.webp) |
+| 在狭长木廊追上猫 | 木廊连接茶室和和室，两处隔扇留出通道。按视线连通关系查找绕行路径，玩家按更小的半径分步移动 | [移动视角](evidence/webgl2-manual.webp) |
+| 转弯时能看见猫 | 按猫的行进方向和下一段路径挑选机位，在门洞处缩短跟随距离，跳跃段保持朝向稳定 | [矮榻视角](evidence/webgl2-perch.webp) |
+| 背毛能随动作弯曲 | 后脑与脸部分开采样，截面网格连接颈、胸、脊背和骨盆。躯干、胸、四肢和尾巴共 25,364 束锥形三角短毛，根部在网格内插值，随截面切线与法线更新 | [竖屏近看](evidence/webgpu-perch.webp) |
+| 降低滑步与起落僵硬 | 按行进距离更新四肢相位，走路采用四拍，奔跑前后组错相、有腾空段。前肘和后膝反向求解，后腿另设飞节。转身交替抬爪。上榻与下榻使用不同的抛物线，蓄力和着地压低肩髋 | [动作视频](https://lance-baba.github.io/fused-world/cat-cottage/roam.mp4) |
 
-室内窗景和木地板为本作生成的静态纹理，合计 608408 字节。猫是独立 3D 网格，保留贴图与轮廓短毛。参考视频仅用于观察。远处庭院和柜子画在墙面上，无法走进去。当前以坐姿互动为主，尚未实现自由穿房追跑、逐根毛发或肌肉模拟。
+## 适用范围
+
+- 每次带当前伙伴进入，伙伴自主选择目的地。矮榻有固定的起跳点和落点，尚不能跳上任意家具。按程序驱动的动作在急转、加减速时仍可能有滑步，细长的尾巴和耳尖没有逐点碰撞。
+- 使用生成式毛色、木纹和庭院素材。窗外用远景贴图、近处草地与石块表现纵深。庭院没有开放行走。毛束有几何高度，没有独立毛发物理。与参考视频在肌肉形变、转身、光照和场景细节上仍有差距。
+- 默认 Three.js 0.187.0 WebGPU，支持 WebGL 2。散步场景按需初始化，新增庭院贴图 573662 字节。切回小屋可继续养成。散步照片和原相册共用最近 12 张名额，路线与相机位置不写入存档。
+
+## 验证与复现
+
+在本目录使用 Node.js 24、Chromium、Playwright 和 FFmpeg。
+
+```sh
+npm ci
+npm test
+npm run build
+python3 check.py walk
+python3 check.py direct webgpu
+python3 check.py full
+python3 explore.py movie
+sh roam-evidence.sh
+```
+
+- 32 项测试覆盖目的地间可达性、跨帧率起跳、支撑爪、腾空期、玩家碰撞、呼唤、照片请求与关节坐标，包含原有养成与存档测试。
+- 浏览器回放分别使用 WebGL 2 横屏 960 × 600 和 WebGPU 竖屏 393 × 852。自动化使用 Chromium 软件渲染，未测手机硬件帧率。主场景初始 138 次绘制、164863 个三角形。新场景采用 1536 × 1536 方向光阴影贴图，300 帧跟拍中最多 68 次绘制，108831 个三角形。
+- 短片来自同一跟随控制器和渲染器。固定栗子为主角，按 24 Hz 推进 300 帧，在第 65、242 帧调用跳榻指令。704 × 396，无声，时长 12.5 秒。采样帧率不表示设备能实时达到这个速度。导出脚本将审核文件写入临时目录。将短片复制到 public/roam.mp4，其余散步截图复制到 evidence/，再执行一次 npm run build。短片从独立链接打开，游戏不预加载。
+- 根目录运行 `python3 windvale/build.py` 和 `python3 windvale/build.py --check --play --reference --media`。基线 f98ee08 的九个机位通过，最大通道 MAE 0.0137、RMS 0.3635。Windvale v0.1.115 的按钮和地图都使用了 `#lens`，导致其游玩回归在拍照步骤中断。单独运行 `python3 windvale/build.py --check --media` 成功，解码四个文件。此次没有改动 Windvale。
+- 发布后用 `python3 verify_pages.py` 和 `python3 verify_pages.py --bare` 逐字节比对站点文件。需要回退时先在设置中导出存档，仅恢复 [bae6239](https://github.com/lance-baba/fused-world/tree/bae6239/cat-cottage) 的 cat-cottage 和 docs/cat-cottage 两个目录。
 
 ## 保留的真实猫咪动作参考
 
@@ -29,16 +53,3 @@
 仅观察公开素材。动作时间按玩法压缩，使用程序化关节动画，保留心形反馈。
 
 ![从举爪到回落的九个游戏关键帧](evidence/grooming.webp)
-
-## 验收与复现
-
-- 在本目录用 Node.js 24 运行 `npm ci`、`npm test`、`npm run build`。27 项测试均通过，覆盖肩胸连续曲面、投影标记、不同宽高比下的耳尖与前腿、眼睑间距、下巴拾取、动作复位、旧有养成规则、实际爪尖与箱沿的位置、头身比例、方形近照中的下巴位置、支撑爪稳定性和舔爪擦脸的接触点。动作测试按 3 只猫、3 个时间相位、2 种梳毛情形和 5 个采样时刻检查。
-- 使用 Chromium、Python Playwright 运行 `python3 check.py full`，另用 `python3 check.py full webgl2` 复查最终构建。完整回放和中断测试均通过。桌面 960 × 600 用 WebGL 2，竖屏 393 × 852 用 WebGPU。检查近景、触屏、手帐重演、拍照、刷新和导入，另测羽毛拖动与双猫。使用 `python3 check.py closeup webgpu` 单独复查全身视角切换、挠下巴及[栗子低头时的手帐照片](evidence/chestnut.webp)，并在隔离浏览器里中止一次导入事务，检查原档能否保留。软件渲染结果不代表手机真机性能。
-- 运行 `python3 poses.py movie` 和 `sh evidence.sh`，用 FFmpeg 导出 12 张近照、9 个动作、9 个洗脸分解姿势，另有 108 帧洗脸和 99 帧挠下巴无声短片。短片为定步采样，按 24 帧每秒播放。输出写入临时目录。
-- 横屏主视角从 102 次绘制和 149143 个三角形变为 138 次和 164863 个，保持原有预算。开启阴影后的首轮为 153 次绘制。合并窗框和胡须，并关闭细胡须的投影。浏览器直接断言初始绘制不超过 150 次且三角形数不超过 180000。主 JS 为 901.71 kB，gzip 后 253.65 kB，Vite 会提示单块大于 500 kB。
-- 仓库根运行 `python3 windvale/build.py`、`python3 windvale/build.py --check --play --reference --media`。基线 47e3bc1 的九个参考机位通过检查，最大通道平均绝对误差为 0，均方根误差为 0，游玩回归在风铃群岛的拍照步骤中断。其页面的镜头按钮和地图容器都使用了 `id="lens"`，导致 `windvale/check.py` 第 587 行的单元素选择失败。后续游玩步骤未完成。单独运行 `python3 windvale/build.py --check --media` 通过，解码 4 个媒体文件。本次未修改该项目。
-- 发布后运行 `python3 verify_pages.py` 与 `python3 verify_pages.py --bare`，逐字节核验 GitHub Pages 上的入口、脚本、样式、四张纹理与许可证。
-
-## 存档与回退
-
-沿用原有存档格式。导入成功提示在 IndexedDB 事务提交后显示，写入失败时保留当前进度。已经收藏的表情照片保留原样，重演相应表情可以更新为新造型。回退前从设置导出备份，只将 `cat-cottage/` 和 `docs/cat-cottage/` 两个目录恢复至 [cc93663](https://github.com/lance-baba/fused-world/tree/cc93663/cat-cottage) 再构建发布。

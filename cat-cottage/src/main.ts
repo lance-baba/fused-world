@@ -1,3 +1,5 @@
+import { trail } from "./trail";
+import { loadHouse } from "./house";
 import { loadCoat } from "./coat";
 import "./style.css";
 import { duration, profiles, touches } from "./acting";
@@ -471,7 +473,144 @@ function settings() {
     "gear",
   );
 }
+let trip: ReturnType<typeof trail> | undefined;
+let walking = false,
+  preparing = false,
+  guideUntil = 0;
+const guide = (message: string, duration = 2400) => {
+  el("guide").textContent = message;
+  guideUntil = performance.now() + duration;
+};
+async function explore() {
+  if (walking || preparing) return;
+  if (action) {
+    say("等它做完这个动作吧", 1500);
+    return;
+  }
+  preparing = true;
+  el("hud").hidden = true;
+  el("loading").textContent = "正在拉开木门…";
+  el("loading").hidden = false;
+  try {
+    trip ??= trail(await loadHouse());
+    trip.enter(s.selected);
+    walking = true;
+    el("walk").hidden = false;
+    doc.view = "roam";
+    guide("拖动画面转头 · 摇杆或 WASD 走路 · Shift 加速", 5600);
+  } catch (e) {
+    console.error(e);
+    el("hud").hidden = false;
+    say("没能打开木门，请检查网络后重试");
+  } finally {
+    el("loading").hidden = true;
+    preparing = false;
+  }
+}
+function leave() {
+  trip?.reset();
+  walking = false;
+  idle = 0;
+  el("walk").hidden = true;
+  el("hud").hidden = false;
+  el("joystick").firstElementChild!.removeAttribute("style");
+  delete doc.motion;
+  delete doc.follow;
+  hud();
+  say("");
+}
+function bindTrip() {
+  el("capture").innerHTML = icon("photo");
+  el("leave").onclick = leave;
+  for (const [id, cmd] of [
+    ["callCat", "call"],
+    ["dash", "dash"],
+    ["hop", "hop"],
+    ["follow", "follow"],
+    ["capture", "photo"],
+  ]) {
+    el(id).onclick = () => {
+      if (!walking) return;
+      sound();
+      trip!.command(cmd);
+      if (cmd === "call") voice(s.selected, false);
+      guide(
+        {
+          follow: "拖动画面转向 · 摇杆或 WASD 行走",
+          call: s.names[s.selected] + "，过来呀",
+          dash: "跑起来啦",
+          hop: "去矮榻边看看",
+          photo: "",
+        }[cmd] ?? "",
+      );
+    };
+  }
+  let drag: { id: number; x: number; y: number } | undefined;
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!walking || drag) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!walking || drag?.id !== e.pointerId) return;
+    trip!.turn(
+      ((e.clientX - drag.x) * 4.5) / innerWidth,
+      ((e.clientY - drag.y) * 2.8) / innerHeight,
+    );
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+  });
+  canvas.addEventListener("lostpointercapture", (e) => {
+    if (drag?.id === e.pointerId) drag = undefined;
+  });
+  const pad = el("joystick"),
+    dot = pad.firstElementChild as HTMLElement;
+  function stick(e: PointerEvent) {
+    if (!pad.hasPointerCapture(e.pointerId)) return;
+    const r = pad.getBoundingClientRect(),
+      x = e.clientX - r.left - r.width / 2,
+      y = e.clientY - r.top - r.height / 2;
+    const scale = 32 / Math.max(32, Math.hypot(x, y));
+    dot.style.transform = "translate(" + x * scale + "px," + y * scale + "px)";
+    trip?.stick({ x: (x * scale) / 32, z: (-y * scale) / 32 });
+  }
+  pad.onpointerdown = (e) => {
+    pad.setPointerCapture(e.pointerId);
+    stick(e);
+  };
+  pad.onpointermove = stick;
+  pad.onlostpointercapture = () => {
+    dot.style.transform = "";
+    trip?.stick({ x: 0, z: 0 });
+  };
+  window.addEventListener("keydown", (e) => {
+    if (!walking) return;
+    if (e.key === "Escape") {
+      leave();
+      return;
+    }
+    if (
+      ["KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft", "ShiftRight"].includes(
+        e.code,
+      )
+    ) {
+      e.preventDefault();
+      trip!.keys.add(e.code);
+    }
+  });
+  window.addEventListener("keyup", (e) => trip?.keys.delete(e.code));
+  window.addEventListener("blur", () => {
+    trip?.reset();
+    drag = undefined;
+    dot.style.transform = "";
+  });
+}
+
 function menu(a: string) {
+  if (a === "explore") {
+    void explore();
+    return;
+  }
   idle = 0;
   if (held) dropToy();
   if (a === "close") {
@@ -672,9 +811,11 @@ function dropToy() {
   toy = undefined;
 }
 function wire(room: ReturnType<typeof stage>) {
+  bindTrip();
   const { hit, touchAt, toyAt } = room;
   let handled = -1;
   canvas.addEventListener("pointerdown", (e) => {
+    if (walking || preparing) return;
     handled = -1;
     if (
       !e.isPrimary ||
@@ -711,7 +852,7 @@ function wire(room: ReturnType<typeof stage>) {
     }
   });
   const point = (e: PointerEvent) => {
-    if (action || s.calm) return;
+    if (walking || action || s.calm) return;
     if (held && toy) {
       aimX = Math.max(-1, Math.min(1, toy.x * 0.83));
       aimY = Math.max(-1, Math.min(1, (toy.y - 1.4) * 0.91));
@@ -760,7 +901,7 @@ function wire(room: ReturnType<typeof stage>) {
       sound();
       menu(target.dataset.do);
     }
-    if (e.target === canvas) {
+    if (e.target === canvas && !walking && !preparing) {
       if (
         handled !== -1 &&
         ((e as PointerEvent).pointerId === handled || !("pointerId" in e))
@@ -794,6 +935,7 @@ function wire(room: ReturnType<typeof stage>) {
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
+      trip?.reset();
       if (held) dropToy();
       save();
     } else {
@@ -863,6 +1005,46 @@ async function start() {
       slow = 0;
       size();
     }
+    if (preparing) return;
+    if (walking && trip) {
+      const { auto, c, take, bearing } = trip.draw(
+        dt,
+        innerWidth / innerHeight,
+      );
+      renderer.render(trip.scene, trip.camera);
+      if (guideUntil < now && el("guide").textContent) guide("");
+      const state = {
+        rest: "张望",
+        walk: "散步",
+        run: "飞奔",
+        jump: "腾空",
+        perch: "歇脚",
+        land: "落地",
+        gather: "蓄力",
+      }[c.mode];
+      const arrow =
+        auto || Math.abs(bearing) < 0.39 ? "" : bearing > 0 ? "← " : "→ ";
+      if (
+        doc.motion !== c.mode ||
+        doc.follow !== String(auto) ||
+        doc.arrow !== arrow
+      ) {
+        doc.arrow = arrow;
+        doc.motion = c.mode;
+        doc.follow = String(auto);
+        el("where").textContent = arrow + s.names[s.selected] + " · " + state;
+        el("follow").textContent = auto ? "自由走" : "跟上猫";
+        el("hop").textContent = c.onBench ? "跳下来" : "跳上榻";
+        for (const id of ["hop", "dash", "callCat"])
+          (el(id) as HTMLButtonElement).disabled = c.busy;
+      }
+      if (take) {
+        s.shots = [snap(1440), ...s.shots].slice(0, 12);
+        save();
+        guide("已收进猫册 · 我的照片");
+      }
+      return;
+    }
     clock += dt;
     if (
       !held &&
@@ -929,6 +1111,7 @@ async function start() {
     }
   }
   frame();
+  if (new URLSearchParams(location.search).get("roam") === "1") void explore();
   await renderer.setAnimationLoop(frame);
 }
 start().catch((e) => {

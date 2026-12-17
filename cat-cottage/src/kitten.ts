@@ -7,7 +7,7 @@ import { eyeOpen, profiles, sample } from "./acting.ts";
 
 const milk = "#cdc5bd";
 const plushes = new Map<string, T.MeshLambertNodeMaterial>();
-function plush(tint: string, map?: T.Texture) {
+export function plush(tint: string, map?: T.Texture) {
   if (!map && plushes.has(tint)) return plushes.get(tint)!;
   const m = new T.MeshLambertNodeMaterial({ color: tint, map: map ?? null });
   // Warm grazing light along the fur. Fade it out towards the underside.
@@ -20,7 +20,7 @@ function plush(tint: string, map?: T.Texture) {
   if (!map) plushes.set(tint, m);
   return m;
 }
-function skull(head: Parent, i: number) {
+export function skull(head: Parent, i: number) {
   const g = new T.SphereGeometry(1, 72, 48),
     a = g.attributes.position;
   for (let j = 0; j < a.count; j++) {
@@ -92,7 +92,7 @@ function skull(head: Parent, i: number) {
   edge.side = T.DoubleSide;
   mesh(head, fluff, edge);
 }
-function snout(head: Parent) {
+export function snout(head: Parent) {
   const muzzle = group(head, 0, -0.566, 0.958);
   const nose = group(muzzle, 0, 0.145, 0.136);
   const leather = new T.SphereGeometry(1, 20, 12),

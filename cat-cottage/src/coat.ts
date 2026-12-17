@@ -53,7 +53,7 @@ export function faceMap(i: number) {
 }
 export function fibers(i: number) {
   return surface(512, 512, (c) => {
-    c.fillStyle = profiles[i].coat;
+    c.fillStyle = i === 3 ? "#ede9dd" : profiles[i].coat;
     c.fillRect(0, 0, 512, 512);
     if (coat)
       c.drawImage(

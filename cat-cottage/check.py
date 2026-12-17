@@ -18,15 +18,71 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
         p.on('console',lambda m:print(m.text[:400],flush=True) )
-        p.goto(f'http://127.0.0.1:{server.server_port}/?backend={backend}')
+        p.goto(f'http://127.0.0.1:{server.server_port}/?backend={backend}'+('&roam=1' if 'direct' in sys.argv else ''))
         p.wait_for_selector('[data-backend="'+backend+'"]',state="attached",timeout=60000)
         def capture(name):
             p.screenshot(timeout=60000,path=f'/tmp/{backend}-{name}.png')
+        if 'direct' in sys.argv:
+            p.set_default_timeout(75000)
+            p.wait_for_selector('[data-view="roam"][data-follow="true"]',state="attached")
+            p.locator('#dash').tap()
+            p.wait_for_selector('[data-motion="run"]',state='attached')
+            p.locator('#callCat').tap()
+            p.wait_for_selector('[data-follow="false"]',state="attached")
+            p.wait_for_selector('[data-motion="rest"]',state='attached')
+            capture('call')
+            p.keyboard.press('Escape')
+            p.wait_for_selector('[data-view="room"]',state="attached")
+            assert not errors, errors
+            p.close()
+            continue
         if 'closeup' not in sys.argv: capture('home')
         stats=p.locator('body').get_attribute('data-stats')
         print(stats,flush=True)
         draws,_,triangles,_=stats.split()
         assert int(draws)<=150 and int(triangles)<=180000,stats
+        if 'walk' in sys.argv:
+            p.set_default_timeout(75000)
+            def control(name):
+                p.get_by_role('button',name=name,exact=True).first.tap()
+            control('跟猫散步')
+            p.wait_for_selector('[data-view="roam"][data-follow="true"]',state="attached")
+            capture('gallery')
+            if backend=='webgl2':
+                p.keyboard.down('w')
+                p.wait_for_selector('[data-follow="false"]',state="attached")
+                p.keyboard.up('w')
+            else:
+                pad=p.locator('#joystick').bounding_box()
+                px=pad['x']+pad['width']/2
+                py=pad['y']+pad['height']/2
+                p.mouse.move(px,py)
+                p.mouse.down()
+                p.mouse.move(px,py-32)
+                p.wait_for_selector('[data-follow="false"]',state="attached")
+                p.mouse.up()
+            p.mouse.move(w/2,h/2)
+            p.mouse.down()
+            p.mouse.move(w*.35,h*.56,steps=2)
+            p.mouse.up()
+            capture('manual')
+            control('跟上猫')
+            control('跳上榻')
+            p.wait_for_selector('[data-motion="perch"]',state="attached")
+            capture('perch')
+            control('散步拍照')
+            p.get_by_text('已收进猫册',exact=False).wait_for()
+            control('回小屋')
+            p.wait_for_selector('[data-view="room"]',state="attached")
+            control('设置')
+            with p.expect_download() as download:
+                control('导出存档')
+            save=json.loads(download.value.path().read_text())
+            assert len(save['shots'])==1 and save['shots'][0].startswith('data:image/')
+            assert not errors,errors
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            p.close()
+            continue
         if 'closeup' in sys.argv:
             p.set_default_timeout(70000)
             def tap_action(name):
@@ -161,7 +217,7 @@ with sync_playwright() as pw:
                 assert '1 / 12' in p.locator('#album').inner_text()
                 assert '0 / 9' in p.locator('#faceCount').text_content()
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        assert "0.5.0" in p.locator("body").get_attribute("data-version")
+        assert "0.6.0" in p.locator("body").get_attribute("data-version")
         assert not errors, errors
         p.close()
     b.close()
