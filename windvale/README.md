@@ -1,6 +1,8 @@
-# 风铃群岛 Windvale · v0.1.119
+# 风铃群岛 Windvale · v0.1.120
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01119) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01119.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.119.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.119.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01120) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01120.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.120.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.120.zip)
+
+晴湾庄园试玩 · 建好晴湾小屋后，向南沿海走。西台木桩边选麦畦、果架或花圃，浇水增产，收获后木料退回。带四份木料去东台入口搭工坊，三份金麦烤两份面包，等炉边摆出成品再取。每天海客口味轮换，配花可多赚八枚风币。
 
 新家园默认在晴湾平原。旧存档未曾选址也会迁到晴湾，原有家当保留。手动选过风车村的玩家可在小院管理选择免费搬迁。
 
@@ -56,7 +58,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.119.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.120.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 

@@ -133,6 +133,7 @@ const summit={x:0,z:-85,title:'云冠',ink:0xffeeaa,css:'#fff3b8'};
 const skyRocks=[[-46,53,-118,8],[-63,41,-87,4],[52,49,-105,8],[26,39,-86,4],[5,53,-109,15]];
 // Rock shelves can be crossed both on top and at ground level.
 function surface(x,z,y){
+  if(z>=98&&z<112&&y>3.82&&onTerrace(x,z))return 4.64;
   if(y>38)for(const [cx,h,cz,r] of skyRocks){
     if(y>=h-.05&&hypot(cx-x,cz-z)<r*.978)return h;
   }
@@ -299,10 +300,15 @@ function wilds(scene,woods,ground){
   function tree(x,z,h,conifer=false){
     if(bay&&abs(x+74)<10&&abs(z-87)<12)x=-85;
     if(x>55&&x<62&&z<-13&&z>-22){x+=4.74;z+=3.13}
-    const y=bed(x,z),lean=h*(rand()-.5)*.21;
+    let y=bed(x,z),lean=h*(rand()-.5)*.21;
     if(y<1.32||abs(bed(x,z+1)-y)>1.24||cottages.some(([a,b])=>abs(a-x)<4&&abs(b-z)<4)||road(x,z)<1.86||hypot(x,z-54)<6.5||sites.some(a=>hypot(a.x-x,a.z-z)<5))return;
+    // Move accepted trees only, preserving the random stream of other islands.
+    const oldX=x,oldZ=z;
+    if(bay&&z>93&&x> -94&&x< -58){
+      x=x< -74?-87-(z%3):-58+(z%3);z=91-(h%3);y=bed(x,z);
+    }
     const start=b.count();
-    woods.tree(x,y,z,h,conifer,x>25&&z<32);
+    woods.tree(x,y,z,h,conifer,x>25&&z<32,oldX,oldZ);
     collide(x,z,.29+h*.026,h*.8);
     b.lathe(x,y,z,[[-.48,.074*h],[.64,.036*h],[h*.54,.025*h,.026*h,lean],[h*.82,.008*h,.01*h,lean]],6,0x79513c,16);
     if(conifer){

@@ -1,13 +1,13 @@
 {
-  "version": "0.1.119",
+  "version": "0.1.120",
   "standard": 1,
   "reference": {
-    "version": "0.1.118",
-    "sha256": "e18b43961bfb4fc5e9be098c5e97dc1187a8ff5181d2349bc1ca5a7d8e7083eb",
+    "version": "0.1.119",
+    "sha256": "452fcd6c7d4254c33abcb13e782227313c73a70f6f9a5b1bbf374875f5e1a890",
     "mae": 2,
     "rms": 8,
-    "source": "088602712a595c7fccc505ba6403c2c6c4bb22352896490b6cc67f30c06efad7",
-    "commit": "dd10955ce1d67312d18c550bc8e4acd080efd7c1"
+    "source": "75ee439ad60d9a8f09f0ad0dbbe1bbb38f695aa7fcd4ec5a76f7d0ffcee9bbad",
+    "commit": "3e387cddd744090fb93e7d34e43f2a6960a163f6"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,30 +365,31 @@
     ]
   ],
   "release": {
-    "title": "世界的回应",
+    "title": "晴湾庄园",
     "entry": "shore=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "village.js",
+          "garden.js",
+          "valley.js",
           "homestead.js",
-          "hospitality.js"
+          "woodland.js"
         ],
         "source": "村民",
-        "site": "松帆驿",
-        "contact": "交谈",
-        "response": "试玩 · 晴天靠近熟识的清梨和汐生，点招呼回应，走近交谈。轻点同行伙伴试试呼唤。",
+        "site": "晴湾",
+        "contact": "搭建",
+        "response": "试玩 · 从晴湾小屋向南走到海边。西台选地搭园，东台建工坊，做点心接待渡船客。",
         "cost": "复用",
         "proof": "life-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "交谈",
-            "交接",
-            "生活",
-            "同行"
+            "搭建",
+            "照料",
+            "加工",
+            "海客回访"
           ]
         }
       }
@@ -630,19 +631,20 @@
       ]
     ],
     "economy": {
-      "first": "清梨",
-      "second": "汐生",
-      "third": "晚餐",
-      "fourth": "晴湾"
+      "first": "西台",
+      "second": "果园",
+      "third": "工坊",
+      "fourth": "海客"
     },
     "reviewed": {
-      "village.js": "c7becef5e0d1a4a071f350f75e8833717367693e400a4875b2857bf845558582",
-      "homestead.js": "532b7d8bc1c86169cc3026226c3cb7772b2f35cd50bf48169770eca0ef34b110",
-      "hospitality.js": "334aa7b7758afdb7fbb1959bdb08183444b20ce86254821d4f6489ad29666638",
+      "garden.js": "1ac82aff8a26c1c735d5cb5ebd660e163ab4e5b4fe7e3376f40ff7fae0f9b0c7",
+      "valley.js": "92f76bd20a4250363aec3a1be5a28ac6e32250b5343864f574349338e2ef58f0",
+      "homestead.js": "55b6497062c17d85a419a8f689d3c518d6f31bc814f12b24cc674051dc6303da",
+      "woodland.js": "b400a5ac41449a2345d1d24e6ae5999940ed92c3c6b4ba73db1bc476ba7ca3f7",
       "build.py": "21f9ad777dcb563296721977c52cd87bb5124e50862d7f18781030037a708bc8",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
       "season-checks.py": "2f369224e850bf507b50c422293622282c7007b1d0eba6779d9bd72a98d34319",
-      "life-checks.py": "c62e3dc7e8fce46fd811bf90907fba9f129c938fac2ca0acd78446b2e640551b",
+      "life-checks.py": "edc1cb0a4771b627616df5276ba659e070d7194426c818439c7f1b6ee6ebbb73",
       "journeys.py": "c0aebd7b0baffaa9644c26f0c0a87434e9c0805ea05fefe933407498a7e9d8e3",
       "check.py": "d2ae06b681573d68a91538ef4d7d2f9feef299935240fa90cda25ad3e1c2b726",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
@@ -651,7 +653,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "试玩 · 晴天靠近熟识的清梨和汐生，点招呼回应，走近交谈。轻点同行伙伴试试呼唤。"
+    "intro": "试玩 · 从晴湾小屋向南走到海边。西台选地搭园，东台建工坊，做点心接待渡船客。"
   },
   "life": {
     "village": {

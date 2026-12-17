@@ -158,7 +158,7 @@ function woodland(scene){
       g.quad(b,b+1,b+3,b+2);
     }
   }
-  function tree(x,y,z,h,pine,rust){
+  function tree(x,y,z,h,pine,rust,oldX=x,oldZ=z){
     roots.push([x,z,h,pine]);
     plot(x,z);
     // Each folded leaf has one launch point shared by all its corners.
@@ -189,9 +189,12 @@ function woodland(scene){
     for(let j=0;j<6;j++){
       const a=start+j*2.4,d=h*(.086+r()*.278);
       const u=x+cos(a)*d,v=z+sin(a)*d,b=bed(u,v);
-      if(!clear(u,v,b))continue;
+      // Preserve the original understory draws when transplanting a tree.
+      const moved=oldX!==x||oldZ!==z,px=oldX+cos(a)*d,pz=oldZ+sin(a)*d;
+      if(moved?!clear(px,pz,bed(px,pz)):!clear(u,v,b))continue;
       const s=.26+.48*r(),c=rust?blend(0xb77333,0xe4b144,r()):pine?blend(0x236851,0x83ae46,r()):blend(0x327946,0xafc947,r());
       const folded=j%3===0,seed=r.reserve(folded?1+4*2:1+8*2);
+      if(moved&&!clear(u,v,b))continue;
       plans.push(g=>folded?fern(g,sequence(seed),u,b,v,s*1.27,c):rosette(g,sequence(seed),u,b,v,s,c));
     }
   }

@@ -650,7 +650,7 @@ if(bay){
   }
 }
 function tapField(e,b){
-  if(!purse.cabin||distanceTo(plot)>24||s.climb||s.vault||s.fishing)return false;
+  if(!purse.cabin||distanceTo(plot)>36||s.climb||s.vault||s.fishing)return false;
   let best=1,hit;
   function test(a,h,work){
     if(!a||distanceTo(a)>3.15)return;
@@ -696,6 +696,7 @@ function tapField(e,b){
     farmWork({x:plot.x+3.7,z:plot.z+1},n?'grain':'sow',n?{wheat:3}:{seed:-1},
       n?{crop:0,harvests:purse.harvests+1}:{crop:1});
   });
+  if(bay&&s.z>95)for(const a of estateLots)if(estateNear(a))test(a,5.34-bed(a.x,a.z),()=>useLot(a));
   if(bay)for(const site of worksites)if(!built(site)||site.bit===2)test(site,.65,()=>siteWork(site));
   if(!hit)return false;
   if(trip)stopTrip();
@@ -724,6 +725,7 @@ function siteWork(a){
   hud();
 }
 function siteActions(near,list){
+  estateActions(list);
   for(const a of worksites)if(near(a,2.15)&&(!built(a)||a.bit===2))
     list.unshift([built(a)?purse.shift?'伙伴收工':'伙伴开工':a.title+' · '+a.wood+'木',()=>siteWork(a)]);
 }
@@ -802,4 +804,211 @@ events.push({draw(){
     const done=built(a);
     decorate(a,purse.cabin&&distanceTo(a)<(a.bit===4?48:28)?170+a.bit+(done?8:0):0,()=>annexArt(a,done));
   }
+}});
+
+// The terraces share a walkable lip with the yard, leaving the central
+// landing and the water below free for boats and swimming.
+const westPlots=[[-88,101],[-83,101],[-78.6,101],[-88,106],[-83,106],[-78.6,106]];
+const estateLots=[...westPlots,[-66,97],[-67,102],[-63,107]].map(([x,z],i)=>({x,z,i,y:i===6?4.55:4.64}));
+field('eastPier',0,1);field('bayTables');field('bayServed');field('bayBatch',0,3);field('bayReady',0,864001000);
+for(let i=0;i<6;i++){
+  field('rowKind'+i,0,3);field('rowDue'+i,0,864001000);field('rowWet'+i,0,1);
+}
+function onTerrace(x,z){
+  return bay&&purse.cabin&&z>=98&&z<112&&(x>=-92&&x< -76||purse.eastPier&&x>=-70&&x< -60);
+}
+function estateSolid(x,z){
+  if(x< -93||x> -59)return false;
+  for(const a of estateLots){
+    if(a.i===6||(a.i<6?!purse['rowKind'+a.i]:!purse.eastPier))continue;
+    if(abs(x-a.x)<1.34&&abs(z-a.z)<.82)return true;
+  }
+  return false;
+}
+function estateNear(a){
+  return bay&&purse.cabin&&!trip&&!s.swimming&&!s.air&&!s.climb&&
+    abs(s.y-a.y)<.75&&distanceTo(a)<2.42&&(a.i<6||!!purse.eastPier===(a.i>6));
+}
+const terraceNames=['选地','麦畦','果架','花圃'],bayMeals=['','loaf','jam','cake'];
+const bayOrder=()=>1+(townDay()-1)%3;
+function lotLabel(a){
+  const i=a.i,k=purse['rowKind'+i];
+  if(i===6)return '搭东台 · 4木';
+  if(i===7)return !purse.bayBatch?'海风工坊':purse.bayReady<=purse.townTick?'取出'+items[bayMeals[purse.bayBatch]].name:'烘制中 · '+Math.ceil((purse.bayReady-purse.townTick)/10)+'秒';
+  if(i===8)return purse.bayServed===townDay()?'今日已招待':'海客想吃'+items[bayMeals[bayOrder()]].name;
+  return !k?'选地 · 搭建':purse.townTick>=purse['rowDue'+i]?'采收 · '+terraceNames[k]:
+    !purse['rowWet'+i]?'浇水 · '+terraceNames[k]:'生长中 · '+Math.ceil((purse['rowDue'+i]-purse.townTick)/10)+'秒';
+}
+function estateActions(list){
+  if(!bay||s.z<94||!purse.cabin)return;
+  let best;
+  for(const a of estateLots)if(estateNear(a)&&(!best||distanceTo(a)<distanceTo(best)))best=a;
+  if(best)list.unshift([lotLabel(best),()=>useLot(best)]);
+}
+function useLot(a){
+  if(!estateNear(a))return;
+  const i=a.i,id='rowKind'+i,k=purse[id],due='rowDue'+i,wet='rowWet'+i;
+  const work=(pose,cost,changes,msg)=>{
+    if(!estateNear(a))return;
+    if(!exchange(cost,changes))return message('材料不足或行囊已满，东西还在原处');
+    gesture(pose,a);sound.cue(pose==='water'?'water':'wood');message(msg);hud();
+  };
+  if(i===6)return work('build',{wood:-4},{eastPier:1},'东台建好 · 工坊在左，海客在灯下');
+  if(i===7){
+    if(purse.bayBatch){
+      if(purse.bayReady>purse.townTick)return message(lotLabel(a));
+      const food=bayMeals[purse.bayBatch];
+      return work('give',{[food]:2},{bayBatch:0,bayReady:0},items[food].name+' ×2');
+    }
+    return streetLine(a,'海风工坊 · 一炉两份，约 30 秒',choice=>{
+      for(const [j,label,cost] of [[1,'金麦 ×3 → 面包',{wheat:-3}],[2,'红果 ×3 → 果酱',{berry:-3}],[3,'蛋奶各一 → 蛋糕',{egg:-1,milk:-1}]])
+        choice(label,()=>{if(!purse.bayBatch)work('pan',cost,{bayBatch:j,bayReady:purse.townTick+300},'已入炉 · 可以先去田里走走')});
+    },()=>estateNear(a));
+  }
+  if(i===8){
+    if(purse.bayServed===townDay())return message('明天还有客人来 · 已招待 '+purse.bayTables+' 桌');
+    const day=townDay(),order=bayOrder(),food=bayMeals[order],pay=items[food].value+10+min(10,purse.bayTables*2);
+    return streetLine(a,'渡船客 · 想尝尝今天的'+items[food].name,choice=>{
+      for(const flowers of [0,1]){
+        const bloom=['bud8','bud9','bud10','bud11'].find(b=>purse[b]>prime(b));
+        if(flowers&&!bloom)continue;
+        const price=pay+flowers*8;
+        choice((flowers?'鲜花配餐':'上菜')+' +'+price+'币',()=>{
+          if(day!==townDay()||purse.bayServed===day)return;
+          if(purse[food]<=prime(food))return message('请带一份普通'+items[food].name);
+          work('give',{[food]:-1,coins:price,...flowers?{[bloom]:-1}:{}},{bayServed:day,bayTables:purse.bayTables+1},'谢谢款待 · +'+price+' 风币');
+        });
+      }
+    },()=>estateNear(a)&&day===townDay());
+  }
+  if(!k){
+    if(abs(s.x-a.x)<1.4&&abs(s.z-a.z)<.88)return message('退到木桩旁，再动手搭建');
+    return streetLine(a,'这块地想种什么？收获后可改种。',choice=>{
+      for(const [j,label,cost] of [[1,'麦畦 · 1木1麦种',{wood:-1,seed:-1}],[2,'果架 · 1木1红果',{wood:-1,berry:-1}],[3,'花圃 · 1木',{wood:-1}]])
+        choice(label,()=>{if(!purse[id]&&(abs(s.x-a.x)>=1.4||abs(s.z-a.z)>=.88))work('build',cost,{[id]:j,[due]:purse.townTick+620,[wet]:0},'搭好了 · 浇水可提前收获')});
+    },()=>estateNear(a));
+  }
+  if(purse[due]<=purse.townTick){
+    const out=k===1?'wheat':k===2?'berry':'bud'+(8+gardenSeason()),n=(k===3?1:3)+purse[wet];
+    return work(k===1?'grain':'fruit',{[out]:n,wood:1},{[id]:0,[due]:0,[wet]:0,harvests:purse.harvests+1},items[out].name+' ×'+n+' · 收回木料');
+  }
+  if(!purse[wet])return work('water',{},{[wet]:1,[due]:max(purse.townTick,purse[due]-220)},'浇透了 · 多收一份');
+  message(lotLabel(a));
+}
+
+const bayBoards=[{x:-84,z:105,y:4.64},{x:-65,z:105,y:4.64}],seaGuest={phase:0,face:PI,glance:0,land:0,bank:0,ring:0,motion:0,serving:true,x:-63,z:105.95,y:4.64};
+const terracePieces=bayBoards.concat(estateLots),rowModels=new Map();
+function terraceArt(a,key){
+  if(a.active!==key){
+    if(a.part)a.part.visible=false;
+    a.active=key;
+    a.parts??=new Map();
+    a.part=a.parts.get(key);
+    if(!a.part&&a.i<6&&rowModels.has(key)){
+      a.part=object(scene,rowModels.get(key));
+      a.part.position.set(a.x,a.y,a.z);a.parts.set(key,a.part);
+    }
+    if(!a.part){
+      const g=batch(),oak=0x865034,pine=0xd99a55,light=0xffdf83,cream=0xffedbd,teal=0x288583,red=0xe95d38;
+      const post=(x,z,h)=>g.box(x,h/2,z,.12,h,.12,oak);
+      const ball=(x,y,z,r,c)=>g.orb(x,y,z,r,r,r,c,0,5);
+      const i=a.i;
+      if(i===undefined){
+        const w=a.x===-84?16:10;
+        for(let j=0;j<40;j++)g.box(0,-.078,j*.35-6.825,w,.156,.342,[0xc68951,0xca925d,0xbf834f][j%3]);
+        for(let x=.14-w/2;x<w/2;x+=(w-.28)/4){
+          g.box(x,-.3,0,.3,.42,14,oak);
+          for(let z=-6.8;z<7;z+=3.4)g.box(x,-3,z,.31,6,.31,oak);
+          post(x,6.8,1.04);ball(x,1.14,6.8,.155,light);
+        }
+        for(const h of [.42,.87])g.box(0,h,6.8,w,.1,.12,pine);
+        const side=w===16?-7.85:4.85;
+        for(let j=0;j<4;j++)post(side,j*3.4-6.8,.96);
+        g.box(side,.86,0,.12,.11,13.6,pine);
+        for(const x of [-1.5,1.5])post(x,-6.8,2.96);
+        g.box(0,2.91,-6.8,3.65,.18,.25,teal);
+        for(let j=-4;j<=4;j++)g.box(j*.33,2.65+.009*j*j,-6.8,.25,.38-.018*j*j,.05,[cream,red,light][(j+6)%3]);
+      }else if(!key){
+        post(-1,0,.6);g.box(-1,.55,0,.55,.31,.08,teal);
+        for(const z of [-.67,.67])for(let j=-2;j<=2;j++)g.box(j*.45,.02,z,.32,.035,.06,cream);
+      }else if(i<6){
+        const k=key%4,t=floor(key/4)%4;
+        g.box(0,.13,0,2.28,.26,1.19,oak);
+        g.box(0,.265,0,2.12,.05,1.05,key>=16?0x593329:0x995536);
+        for(const z of [-.58,.58])g.box(0,.27,z,2.34,.11,.09,pine);
+        if(k===2){
+          for(const x of [-1,1])post(x,0,1.88);
+          for(const h of [.81,1.28,1.81])g.box(0,h,0,2.48,.09,.1,pine);
+        }
+        for(let j=0;j<18;j++){
+          const x=(j%6-2.5)*.342,z=(floor(j/6)-1)*.31,h=.34+(k===2?.41:.22)*t+(.13+t*.06)*sin(j*4)**2;
+          g.rod([x,.27,z],[x+.08,h,z],.034,k===1&&t===3?pine:0x638439);
+          if(k===2&&t>0)g.orb(x+.075,h*.64,z,.18,.21,.17,0x458438,0,5);
+          g.orb(x,h-.07,z,k===2?.24:.14,k===2?.27:.12,k===2?.21:.113,j%2?0x62a449:0x94bb41,0,5);
+          if(t!==3)continue;
+          if(k===1)g.orb(x+.09,h+.12,z,.083,.2,.075,light,0,5);
+          else if(k===2)ball(x+.08,h-.24,z+.13,.12,j%3?red:0xf88d31);
+          else{
+            for(let n=0;n<5;n++)ball(x+.094*cos(n*1.257),h+.06,z+.094*sin(n*1.257),.076,j%2?cream:0xff8593);
+            ball(x,h+.11,z,.068,light);
+          }
+        }
+      }else{
+        const shop=i===7;
+        for(const x of [-1.12,1.12])post(x,-.44,2.5);
+        for(let j=-4;j<=4;j++){
+          const c=j%2?cream:shop?teal:red;
+          g.box(j*.32,2.5,0,.322,.11,1.74,c);
+          g.box(j*.32,2.34,.84,.322,.24,.08,c);
+        }
+        g.box(0,.75,0,2.52,.13,1.2,pine);
+        for(const x of [-.9,.9])g.box(x,.35,0,.16,.7,.8,oak);
+        ball(.96,2.07,.41,.19,light);
+        if(shop){
+          g.box(-.54,1.18,0,1.1,.77,.92,0xb44e34);
+          g.box(-.54,1.14,.47,.81,.45,.05,key===2?light:0x50292a);
+          g.box(-.54,1.6,0,1.17,.1,.99,cream);
+        }
+        if(key===(shop?3:2))for(let j=0;j<2;j++){
+          const x=.35+j*.43;
+          g.orb(x,.84,.22,.24,.04,.24,cream,0,7);
+          ball(x,.97,.22,.157,pine);
+        }
+        if(!shop)for(let j=0;j<key+1;j++)ball(-.93+.12*j,1+.16*(j%2),0,.12,j%2?red:light);
+      }
+      a.part=g.mesh(scene);if(i<6)rowModels.set(key,a.part.geometry);a.part.position.set(a.x,a.y,a.z);a.parts.set(key,a.part);
+    }
+  }
+  a.part.visible=true;
+}
+let terraceShown=false;
+events.push({draw(dt){
+  const show=bay&&purse.cabin&&abs(s.x+76)<34&&abs(s.z-105)<32&&s.depth<1;
+  if(!show&&!terraceShown)return;
+  terraceShown=!!show;
+  const east=show&&purse.eastPier,served=purse.bayServed===townDay();
+  for(const a of terracePieces){
+    const i=a.i;
+    if(!show||(a===bayBoards[1]||i>6?!east:i===6&&east)){
+      if(a.part)a.part.visible=false;
+      continue;
+    }
+    const k=purse['rowKind'+i],left=purse['rowDue'+i]-purse.townTick;
+    terraceArt(a,i===undefined?1:i===7?!purse.bayBatch?1:purse.bayReady>purse.townTick?2:3:
+      i===8?1+served:i===6||!k?0:k+4*(left<=0?3:left<=200?2:left<=400?1:0)+16*purse['rowWet'+i]);
+  }
+  const a=seaGuest;
+  if(east&&!a.rig)a.rig=makeTraveller(scene,bed,2,false,true);
+  if(!a.rig)return;
+  a.rig.mesh.visible=!!east;
+  if(!east){a.rig.contact.visible=false;return}
+  a.time=s.time;a.wave=!served&&distanceTo(a)<5?.36+.24*sin(s.time*3):0;
+  if(served&&!a.bowl){
+    const g=batch();
+    g.lathe(0,0,0,[[0,.074],[.117,.16],[.12,0]],10,0xffedbd);
+    g.orb(0,.122,0,.139,.024,.139,0xef9d47);
+    a.bowl=g.mesh(a.rig.mesh);a.bowl.position.set(0,.9,-.38);
+  }
+  if(a.bowl)a.bowl.visible=served;
+  a.carry=+served;a.trayW=.15;a.trayY=1;a.trayZ=.38;a.rig.pose(a,dt);
 }});

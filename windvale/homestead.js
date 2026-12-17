@@ -36,6 +36,7 @@ const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
   note('物资　'+stock());
   if(purse.cabin)entry('去彩田 · '+seasonName()+' · 村庄人气 '+purse.fame,()=>goField(marketBeds[0]));
   if(bay&&purse.cabin)for(const a of worksites)entry((built(a)?'去':'扩建 · ')+a.title,()=>goField(a));
+  if(bay&&purse.cabin)entry("晴湾庄园 · 西台种植，东台待客",()=>goField({x:-83,z:95}));
   if(bay)entry('回风车村集市',()=>travel(()=>{arrive(-7,23);return null}));
   if(purse.cabin)entry('去牧场 · 抚摸幼崽，隔天收获',()=>pointWalk(flock[1],'小院牧场'));
   if(!near){note('到小院后可动工。木料可在行囊采购或采集。');return}
@@ -123,6 +124,7 @@ function makeCabin(theme){
   return [house,chair.mesh(scene),crop.mesh(scene),dirt.mesh(scene)];
 }
 function cabinWall(x,z){
+  if(z>98&&z<112&&bay&&purse.cabin&&s.y>=4&&s.y<5.6&&estateSolid(x,z))return true;
   return purse.cabin&&abs(x-plot.x)<2.67&&abs(z-plot.z)<2.32&&s.y<bed(plot.x,plot.z)+4.6;
 }
 events.push({
