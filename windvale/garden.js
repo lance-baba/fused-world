@@ -224,6 +224,7 @@ function grazer(a){
 function yardOptions(nearAt,list){
   if(!purse.cabin)return;
   pastureActions(nearAt,list);
+  marketActions(nearAt,list);
   if(nearAt({x:plot.x,z:plot.z+3.11},1.08))list.unshift(['进屋 · 风铃小屋',()=>travel(openLoft)]);
   const oven=farmOven;
   if(nearAt(oven,.85))for(const [label,k,v] of [['烤面包','wheat','loaf'],['熬果酱','berry','jam']]){
@@ -440,3 +441,153 @@ function yardPlan(i){
   board.onpointerup=board.onpointermove=e=>{if(board.hasPointerCapture(e.pointerId))shift(e)};
   paint();
 }
+// Three beds keep their planted species through a season change.
+const petals=[0xff8953,0x91bc49,0xf88319,0xfff8dc,0xed3841,0x8bcc63,0x884dba,0xffa12f,0xfffaf1,0xffca24,0xf87798,0xd82e55];
+const marketBeds=[0,1,2].map(i=>{
+  field('sown'+i,0,12);field('ripe'+i,0,864000400);field('tend'+i,0,1);
+  return {x:-12.7+i*2.55,z:34};
+});
+const stand={x:-4.7,z:34},arch={x:-5.4,z:24.2};
+field('fame');field('florist',0,2);field('offer',0,12);field('ask',0,1);field('visitor',0,864000040);
+const displayTray={...stand};
+const buyer={x:-3.52,z:34,phase:0,face:-1.57,glance:0,land:0,bank:0,ring:0};
+const wants=()=>townDay()%3;
+const wanted=()=>['时蔬','鲜果','花卉'][wants()];
+function marketActions(near,list){
+  for(const [i,a] of marketBeds.entries())if(near(a,1.23)){
+    const plant='sown'+i,end='ripe'+i,care='tend'+i,n=purse[plant],id=n?n-1:i*4+gardenSeason(),key='bud'+id;
+    const name=varieties[id],left=purse[end]-purse.townTick,q=purse[care];
+    if(!n)list.unshift(['种'+name,()=>farmWork(a,'sow',{},{[plant]:id+1,[end]:purse.townTick+360,[care]:0})]);
+    else if(left<=0)list.unshift(['收'+(q?'★':'')+name,()=>farmWork(a,'fruit',{[key]:2},{[plant]:0,['q_'+key]:prime(key)+q,harvests:purse.harvests+1})]);
+    else if(!q)list.unshift(['浇水育优 · '+name,()=>farmWork(a,'water',{},{[care]:1,[end]:purse[end]-100})]);
+    else list.unshift([name+' · '+Math.ceil(left/10)+'秒',()=>message('等到结出果实或开花再来')]);
+  }
+  if(!near(stand,1.6))return;
+  const lvl=purse.florist,id=purse.offer-1;
+  if(id>=0){
+    list.unshift(['撤下'+varieties[id],()=>exchange({},{offer:0})]);
+    return;
+  }
+  const need=[3,7][lvl];
+  if(purse.fame>=need&&s.z>stand.z+.5){
+    list.unshift([lvl?'建村口花廊 · 2木':'搭遮阳棚 · 2木',()=>{
+      if(!exchange({wood:-2},{florist:lvl+1}))return message('还需要香杉木');
+      gesture('build',stand);message(lvl?'松帆驿前开花了 · 每单再加 1 币':'摊位升级 · 每单加 1 币');
+    }]);
+    return;
+  }
+  const next=varieties.findIndex((_,j)=>purse['bud'+j]&&floor(j/4)===wants());
+  const j=next<0?varieties.findIndex((_,k)=>purse['bud'+k]):next;
+  if(j<0){list.unshift(['今日求购'+wanted(),()=>pointWalk(marketBeds[wants()],'彩田')]);return}
+  const extra=prime('bud'+j)?3:0;
+  for(const price of [1,0])list.unshift([(price?next<0?'非急需 ':'求购 ':'')+varieties[j]+' · '+((price?10:6)+extra+lvl)+'币',()=>{
+    if(purse.offer||!purse['bud'+j]||!near(stand,1.6))return;
+    gesture('give',stand);
+    exchange({},{offer:j+1,ask:price,visitor:purse.townTick+36});
+    message('客人想买'+wanted()+' · 合意才肯付高价');
+  }]);
+}
+function serveStand(){
+  const j=purse.offer-1;
+  if(j<0||purse.townTick<purse.visitor)return;
+  const key='bud'+j,fits=floor(j/4)===wants();
+  const pay=(purse.ask?10:6)+purse.florist+(prime(key)?3:0);
+  const fame=purse.fame+(fits&&!purse.ask?2:1);
+  if((fits||!purse.ask)&&exchange({[key]:-1,coins:pay},{offer:0,fame,['q_'+key]:max(0,prime(key)-1)})){
+    ringBell(1);message('成交 +'+pay+' 币 · 人气 '+fame+(fame>=[3,7][purse.florist]?' · 到摊后用 2 木升级':''));
+  }else{
+    exchange({},{offer:0});message(purse[key]?'想买'+wanted()+'，能便宜些吗？':'货品已不在背包');
+  }
+}
+function patchArt(k){
+  const g=batch(),id=(k-51)%12,kind=floor(id/4),stage=floor((k-51)/12),star=stage===3;
+  for(let r=-1;r<=1;r++){
+    g.box(0,-.24,r*.47,1.83,.72,.43,stage===1||star?0x573423:0x91492a);
+    for(let j=-1;j<=1;j++){
+      const x=j*.52+.07*sin(r*3+j),z=r*.47,y=.43+kind*.2+.08*cos(j+r);
+      const color=petals[id];
+      g.rod([x,0,z],[x,y,z],.023,0x679339,.016,4);
+      for(const d of [-1,1]){
+        const u=x+.12*d,v=y-.13;
+        g.face([x,v-.08,z],[u,v,z+.1],[x+.26*d,v+.06,z],[u,v+.03,z-.1],d<0?0x4d973b:0x90bd46);
+      }
+      if(stage<2)continue;
+      if(kind===2){
+        const count=[7,10,8,5][id-8],radius=id===9?.23:.18;
+        for(let h=0;h<count;h++){
+          const a=h*TAU/count,c=cos(a),d=sin(a),p=x+radius*c,q=y+radius*d;
+          g.face([x,y,z],[p*.68+x*.32-.07*d,q*.68+y*.32+.07*c,z+.05],[p,q,z+.09],[p*.68+x*.32+.07*d,q*.68+y*.32-.07*c,z+.05],color);
+        }
+        g.orb(x,y,z+.05,.08,.08,.068,id===9?0x763e20:0xffae32,0,5);
+      }else if(id===6){
+        for(let h=0;h<6;h++)g.orb(x+.08*sin(h*2.4),y-.052*h,z+.08*cos(h*2.4),.076,.083,.076,color,0,5);
+      }else if(id===0||id===4){
+        g.lathe(x,y,z,[[-.2,0],[.02,.13],[.12,.098],[.14,0]],7,color);
+        g.orb(x,y+.15,z,.088,.042,.08,0x56912c,0,5);
+      }else{
+        g.orb(x,y,z,.191,id===2?.13:.176,.17,color,0,7);
+        g.rod([x,y+.1,z],[x+.028,y+.21,z],.028,0x4d8128);
+        if(id===1||id===5)g.ring(x,y,z,.18,.018,0xc0e77e,0,7);
+      }
+      if(star&&j===0)g.face([x,y+.37,z],[x+.065,y+.27,z],[x,y+.16,z],[x-.065,y+.27,z],0xffd85d);
+    }
+  }
+  return g.mesh(scene);
+}
+events.push({
+  step(){if(purse.offer)serveStand()},
+  draw(dt){
+    const show=purse.cabin&&distanceTo(stand)<19;
+    if(!show&&!stand.mesh?.visible)return;
+    for(const [i,a] of marketBeds.entries()){
+      const n=purse['sown'+i],left=purse['ripe'+i]-purse.townTick;
+      const m=decorate(a,!show?0:n?50+n+12*(purse['tend'+i]+(left<=0?2:0)):50,k=>{
+        if(k!==50)return patchArt(k);
+        const g=batch();
+        for(let j=-1;j<=1;j++)g.box(0,-.24,j*.47,1.83,.72,.43,0x9f5632);
+        g.box(.71,.26,0,.1,.62,.1,0x804021);
+        g.box(.71,.53,0,.4,.2,.075,0xffde99);
+        return g.mesh(scene);
+      });
+      if(m)m.scale.y=n&&left>0?.48+.49*(1-clamp(left/360,0,1)):1;
+    }
+    const lvl=purse.florist;
+    decorate(arch,show&&lvl===2?105:0,()=>{
+      const g=batch();
+      for(const x of [-1.7,1.7])g.rod([x,-1,0],[x,3,0],.13,0x8e4927);
+      g.box(0,2.97,0,4,.22,.37,0x955527);
+      for(let j=-9;j<=9;j++){
+        g.orb(.2*j,3,.14,.24,.28,.23,0x458346);
+        g.orb(.2*j,2.77+.12*sin(j*4),.31,.14,.15,.12,petals[8+abs(j)%4]);
+      }
+      return g.mesh(scene);
+    });
+    decorate(stand,show?100+lvl:0,()=>{
+      const g=batch();
+      g.box(0,.32,0,1,1.12,1.72,0xa05a30);
+      g.box(0,.86,0,1.14,.12,1.86,0xc58f52);
+      g.box(-.5,.68,0,.05,.33,1.65,0x188380);
+      for(const z of [-.6,0,.6])g.box(-.535,.68,z,.035,.14,.14,0xffd87a);
+      for(const z of [-.76,.76])g.rod([0,0,z],[0,lvl?2.12:1,z],.06,0x714223);
+      if(lvl)for(let i=-3;i<=3;i++)g.box(0,2.14,i*.32,1.88,.16,.32,i%2?0x178987:0xffe8ae);
+      if(lvl===2)for(const z of [-.78,.78])g.orb(-.54,1.79,z,.14,.22,.14,0xffbc38);
+      return g.mesh(scene);
+    });
+    decorate(displayTray,show&&purse.offer?110+purse.offer:0,()=>{
+      const g=batch();
+      g.lathe(0,.89,0,[[0,.26],[.14,.39],[.16,0]],9,0xd79649);
+      for(let i=0;i<6;i++)g.orb(.21*cos(i*1.047),1.1,.21*sin(i*1.047),.12,.12,.12,petals[purse.offer-1],0,5);
+      return g.mesh(scene);
+    });
+    const active=show&&purse.offer&&distanceTo(stand)<11;
+    if(active&&!buyer.rig)buyer.rig=makeTraveller(scene,bed,2,false,false,true);
+    if(!buyer.rig)return;
+    buyer.rig.mesh.visible=!!active;
+    if(!active){buyer.rig.contact.visible=false;return}
+    const t=clamp((purse.visitor-purse.townTick)/36,0,1);
+    buyer.z=34+max(0,t-.25)*3;buyer.y=bed(buyer.x,buyer.z);
+    buyer.face=t>.25?0:-1.57;buyer.motion=t>.25?.52:0;
+    buyer.phase=(1-t)*13;buyer.time=s.time;buyer.wave=t<.25?1:0;
+    buyer.rig.pose(buyer,dt);
+  }
+});

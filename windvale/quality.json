@@ -1,13 +1,13 @@
 {
-  "version": "0.1.106",
+  "version": "0.1.107",
   "standard": 1,
   "reference": {
-    "version": "0.1.105",
-    "sha256": "830f7ff7779aa3564c85d2de168d90c4b944b36cbf03040ae98f948d68a84bef",
+    "version": "0.1.106",
+    "sha256": "49741d95e5cf3e0f994a9d3848241f97df61d0c0f10dbb2ecfd4b597ff7ac41f",
     "mae": 2,
     "rms": 8,
-    "source": "a3ba8af78d1a54a315d303f3ed98be653934c92ef6388e70a22a209552f9218a",
-    "commit": "28db6910c21d990e0452104777cf440ca4a54c0f"
+    "source": "67704f50128e1c522fe9e20e16a5c21507151bbfdfeb015cb488e5ad908ab59a",
+    "commit": "56dae7cff20d076f7452d47a35cd6ecc12b004e7"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,20 +365,21 @@
     ]
   ],
   "release": {
-    "title": "田野手作",
+    "title": "百种田园",
     "entry": "farm=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "traveller.js",
+          "homestead.js",
+          "pack.js",
           "garden.js"
         ],
-        "source": "田野手作",
-        "site": "小屋东畦",
-        "contact": "播种到采摘加工",
-        "response": "建好小屋后走到东侧田畦。播种、浇水、除草、收割，沿树下采果，到两棵树之间熬果酱或烤面包。",
-        "cost": "复用手持道具和田垄网格",
+        "source": "百种田园",
+        "site": "小屋牧场南侧彩田",
+        "contact": "四季种植、定价与建设",
+        "response": "建好小屋，沿指引到牧场南侧彩田。种时蔬、鲜果、花卉，浇水育优。到东边摊位听客人需求，卖货攒人气，亲手修建花市。",
+        "cost": "近院合批，复用手持动作",
         "proof": "season-checks.py 牧场与田畦、九机位"
       }
     ],
@@ -619,17 +620,18 @@
       ]
     ],
     "economy": {
-      "first": "浇水",
-      "second": "除草",
-      "third": "丰收",
-      "fourth": "摘果"
+      "first": "春日播种",
+      "second": "花果成熟",
+      "third": "开市迎客",
+      "fourth": "花廊落成"
     },
     "reviewed": {
-      "traveller.js": "035e5cb647143209ad0faaada83731a355549e80c9d0e2be291e850909e4cca0",
-      "garden.js": "59c00a069991eb8ca3dc0d70b8c6b54839c8aaf06143d521bd7291a8fdcbf8ff",
-      "build.py": "b375bd9bc4234992bcb191c51563f4f04c6ca406e10cdd3582cc087988197686",
+      "homestead.js": "d839530367ce8bf0400c216b6b611022e688a466502d5fda21edf9a79b4b764d",
+      "pack.js": "ee5d2e1ddad528c5d92640af33335929841178aeddc1f1d698cc3c71f8e9092c",
+      "garden.js": "1ab4a7f0f3ea0f2eb6fba9343146530cbef6c5115bf89750a71c582082acdb3e",
+      "build.py": "b35fbe50e0a34d5c6944e10695cd7dc5052ec2194e0cd03eb488b46e815e6802",
       "guard.py": "ce5b43ba4fdd739373c54a58d3a3d96bbb36e9bc4f25f08da455b2f9e1e91f67",
-      "season-checks.py": "524e90c0a9341f46d495f99c97217f886267dbbd132094c29ff7a4bd1ecfc657",
+      "season-checks.py": "ea2ee186356681e0c2f15678d617bbc82a48dce1766af41d43609548ca789770",
       "check.py": "fdff0ec06c5c605785320ac524729965481b5028d5d3125cf7ac7a20f555674e",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
       "pages.py": "cc06bdbb9d7b376deb0135937f116661f3fd25265f5c04ce60eafe2b9dbde729"
@@ -637,7 +639,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "建好小屋后走到东侧田畦。播种、浇水、除草、收割，沿树下采果，到两棵树之间熬果酱或烤面包。"
+    "intro": "建好小屋，沿指引到牧场南侧彩田。种时蔬、鲜果、花卉，浇水育优。到东边摊位听客人需求，卖货攒人气，亲手修建花市。"
   },
   "life": {
     "village": {

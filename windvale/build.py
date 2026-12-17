@@ -21,9 +21,9 @@ bank=here/'bank.json'
 moduleNames=[row[0] for row in q['modules']]
 guard.require(all(re.fullmatch(r'[a-z-]+[.]js',f) for f in moduleNames),'module names')
 compressed=engine+[here/f for f in moduleNames+['bank.json',
-    'phone.html','STANDARD.md','shell.html','vendor.py','pages.py','README.md',
+    'STANDARD.md','shell.html','README.md',
     'build.py','guard.py','quality.json']+metrics+(['capture.py','measure.py','timing.py','reports.py'] if not economy else [])+
-    (['encounter-checks.py'] if coast else [economyCheck] if economy and economyCheck not in ('street-checks.py','score-checks.py','falls-checks.py','reef-checks.py','season-checks.py') else [])]+[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
+    (['encounter-checks.py'] if coast else [economyCheck] if economy and economyCheck not in ('street-checks.py','score-checks.py','falls-checks.py','reef-checks.py','season-checks.py') else [])]
 packed=here/'sources.xz'
 if packed.exists() and any(not p.exists() for p in compressed):
     sources=guard.sources(packed.read_bytes())
@@ -31,7 +31,7 @@ if packed.exists() and any(not p.exists() for p in compressed):
         if not path.exists():
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_text(sources[str(path.relative_to(base))])
-import pages
+if not packed.exists():import pages
 if not economy:import reports
 local=guard.manifest(here,q)
 checking=any(f in sys.argv for f in ('--check','--public','--affected'))
@@ -345,9 +345,9 @@ if checking:
     stop=html.index(b"const data=new TextDecoder",start)
     guard.require(subprocess.check_output(['node','-'],input=html[start:stop]+b'process.stdout.write(bytes)')==raw,'payload round trip')
 guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
-files=engine+local+([] if economy else [base/'AGENTS.md'])+[here/p for p in ('build.py','vendor.py','guard.py','pages.py','quality.json','STANDARD.md','bank.json',
-                                   'shell.html','README.md','capture.py','measure.py','phone.html')+tuple(metrics)]
-files+=[base/'tools/webgpu'/p for p in ('convert.py','spv.cjs')]
+files=engine+local+([] if economy else [base/'AGENTS.md'])+[here/p for p in ('build.py','guard.py','quality.json','STANDARD.md','bank.json',
+                                   'shell.html','README.md','capture.py','measure.py')+tuple(metrics)]
+
 guide=readme.splitlines(keepends=True)[0]+'''轻量版另需 audio 目录。
 摇杆或 WASD 行走，拖动环视。空格跳跃，再按滑翔。E 互动，M 地图，P 旅拍。设置里可单独关音乐和音效。进度保存在本机。
 完整音乐包见 https://lance-baba.github.io/fused-world/windvale/compare-'''.encode()+version.replace('.','').encode()+b'.html\n'
@@ -387,7 +387,7 @@ runpy.run_path(str(here/'build.py'),run_name='__main__')
 """
 source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p not in compressed and (not economy or p.name not in ('measure.py','capture.py'))]+[
     ('windvale/build.py',bootstrap),
-    ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 、libdeflate 1.23 和 esbuild 0.25.12。仓库验收 delivery.py、studio.py 与测试脚本 见 Git 仓库。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。历史制作卡全文见仓库或在线制作标准。\n').encode()),
+    ('README.md',('Windvale '+version+'\n\n运行 python3 windvale/build.py 展开 sources.xz 中的源文件并构建。需要 Python 3.12 、libdeflate 1.23 和 esbuild 0.25.12。重编引擎和着色器、发布页面、手机验收工具及测试脚本见 Git 仓库。操作、完整用法和制作标准见展开后的 windvale/README.md 与 STANDARD.md。历史制作卡全文见仓库或在线制作标准。\n').encode()),
     ('windvale/sources.xz',lzma.compress(encoded,filters=[{'id':lzma.FILTER_LZMA2,'lc':4,'pb':0,'nice_len':128,'depth':190}]))])
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')
@@ -399,7 +399,7 @@ if old.exists():
     with zipfile.ZipFile(old) as z:
         guard.require(hashlib.sha256(z.read(f'windvale-{prev}.html')).hexdigest()==digest,'reference hash')
 versions=[[prev,digest],[version,hashlib.sha256(html).hexdigest()]]
-phone=(here/'phone.html').read_text().replace('@@VERSIONS@@',json.dumps(versions))
+phone='' if packed.exists() else (here/'phone.html').read_text().replace('@@VERSIONS@@',json.dumps(versions))
 if checking:subprocess.run(['node','--check','-'],input=phone.split('<script>')[1].split('</script>')[0].encode(),check=True)
 stats=stages=''
 if motion and '--public' in sys.argv:
@@ -414,7 +414,7 @@ if not panels and not motion and not coast and not economy:
     if '待复测' not in stages:products['passes-'+version.replace('.','')+'.json']=timestamps
     if '--public' in sys.argv:guard.require('待复测' not in stats+stages,'Run timing.py --record and measure.py --record for the current pair')
     if '待复测' not in stats:products['measure-'+version.replace('.','')+'.json']=report
-products.update(pages.publish(q,(here/'STANDARD.md').read_text(),phone,stats+stages))
+if not packed.exists():products.update(pages.publish(q,(here/'STANDARD.md').read_text(),phone,stats+stages))
 if '--plan' in sys.argv:checking=True
 if not checking:out.mkdir(parents=True,exist_ok=True)
 for name,data in products.items():

@@ -32,7 +32,7 @@ def play(browser,url,gl):
         if d.locator('#panel').is_visible():tap('#close')
     def snap(key):
         if gl or key not in ("first","second","third","fourth"):return
-        js('wv.orbit(-.65,.76);wv.frame(.05);wv.frame(.05)')
+        js('p=>{wv.orbit(...p);wv.frame(.05);wv.frame(.05)}',[-1.32,.37] if key=='third' else [0,.2] if key=='fourth' else [.86,.48])
         path=root/'views'/f'guild-{key}-{tag}.webp'
         subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','94',str(path)],
                        input=d.screenshot(),check=True)
@@ -61,21 +61,58 @@ def play(browser,url,gl):
         action(text)
         js('wv.advance(.42);wv.frame(.03)')
         assert not d.locator('#panel').is_visible()
+    load(dict(cabin=1,wood=4,coins=12))
+    for i,name in enumerate(['春萝','草莓','雏菊']):
+        field(-12.7+i*2.55,34.86)
+        touch('种'+name)
+        touch('浇水')
+        if not i:snap('first')
+    js('wv.advance(38)');frame()
+    snap('second')
+    for i,name in enumerate(['春萝','草莓','雏菊']):
+        field(-12.7+i*2.55,34.86)
+        touch('收★'+name)
+        assert stock()['bud'+str(i*4)]==2 and stock()['q_bud'+str(i*4)]==1
+    field(-5.62,34)
+    def sell(label):
+        touch(label)
+        js('wv.advance(4)');frame()
+    touch('13币')
+    js('wv.advance(1.5)');frame();snap('third')
+    js('wv.advance(2.8)');frame()
+    assert stock()['coins']==25 and stock()['bud4']==1 and stock()['q_bud4']==0
+    sell('6币')
+    assert stock()['fame']==3
+    field(-4.7,35);touch("搭遮阳棚");field(-5.62,34)
+    assert stock()['florist']==1
+    sell('14币')
+    assert stock()['bud0']==2 and stock()['coins']==31 and not stock()['offer']
+    for label in ['10币','7币','10币','7币']:sell(label)
+    assert stock()['fame']==7 and stock()['coins']==65
+    field(-4.7,35);touch("建村口花廊")
+    d.reload();ready()
+    assert stock()['florist']==2 and stock()['fame']==7 and not stock()['wood']
+    field(-5.4,25.8);snap('fourth')
+    load(dict(cabin=1,townTick=7100))
+    field(-12.7,34.86);touch('种春萝');js('wv.advance(37)');frame()
+    touch('收春萝');touch('种卷心菜')
+    assert stock()['sown0']==2 and stock()['bud0']==2
+    print('PASS market',gl,flush=True)
     load(dict(cabin=1,seed=2,wood=2,berry=2,townTick=1950))
     field(-7.2,18.95)
-    touch('播金麦');touch('浇水');snap('first')
+    touch('播金麦');touch('浇水')
     assert stock()['watered0'] and stock()['growth0']>=13
-    touch('除草');snap('second')
+    touch('除草')
     assert stock()['trim0']
     js('wv.advance(72)');frame()
-    touch('收金麦');snap('third')
+    touch('收金麦')
     js('wv.s.x+=.5;wv.frame(.05)')
     assert js("wv.s.gesture?.kind==='grain'")
     assert stock()['wheat']==2 and stock()['q_wheat']==2
     field(-5.2,18)
     touch('栽下夏蜜')
     js('wv.advance(241)');frame()
-    touch('采红果');snap('fourth')
+    touch('采红果')
     berries=stock()['berry']
     assert berries>=4
     field(-5.28,19.3)

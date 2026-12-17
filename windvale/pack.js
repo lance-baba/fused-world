@@ -33,7 +33,7 @@ function forestActions(options,a){
 for(const k in items)field('box_'+k,0,999);
 // ★ is a subset of a stack, never an extra item. Commodity trades use
 // ordinary units first. For recipes, storage and service take the best.
-const graded=['berry','wheat',...fishList,...dishes];
+const graded=[...varieties.map((_,i)=>'bud'+i),'berry','wheat',...fishList,...dishes];
 for(const k of graded){
   field('q_'+k,0,999);field('q_box_'+k,0,999);
 }
@@ -58,7 +58,7 @@ field('hook',0,1);field('suppers');field('counter',0,2);
 let packType=0,selected='',storage=false;
 function division(k){
   if(fishList.includes(k))return 2;
-  if(k.startsWith('wild')||['egg','milk','cake','berry','truffle','wheat',...dishes].includes(k))return 1;
+  if(/^bud[0-7]$/.test(k)||k.startsWith('wild')||['egg','milk','cake','berry','truffle','wheat',...dishes].includes(k))return 1;
   return ['wood','sand','seed','bait'].includes(k)||depots.some(a=>a.key===k)?3:4;
 }
 const art={
@@ -77,6 +77,11 @@ const art={
 };
 function miniature(k){
   let body=art[k];
+  if(k.startsWith('bud')){
+    const i=+k.slice(3),c='#'+petals[i].toString(16).padStart(6,'0');
+    body='<path fill="#88c55d" d="M20 17Q8 16 9 4Q21 5 22 14Q23 4 36 6Q33 18 20 17"/>'+
+      (i<8?'<ellipse cx="22" cy="26" rx="13" ry="12" fill="'+c+'"/>':Array.from({length:6},(_,j)=>'<ellipse cx="22" cy="14" rx="6" ry="9" transform="rotate('+60*j+' 22 24)" fill="'+c+'"/>').join('')+'<circle cx="22" cy="24" r="6" fill="#ffbd44"/>');
+  }
   if(fishList.includes(k)||k==='grill'||k==='catchBox'){
     const colors=['#9adce3','#f18f66','#ecc050','#ec646f','#56d49e','#d3e3fb','#5daee4','#55cbbd','#ac90da','#e8bdaa','#ec94a3','#70e8f4'];
     body='<g fill="'+(colors[fishList.indexOf(k)]||'#dd873b')+'"><path d="M19 16 27 6 33 17M5 22Q14 4 32 19L41 12 39 22 41 32 32 26Q14 40 5 22"/><path d="M16 17q4 5 0 10M24 15l1 5m4-2 1 4" fill="none" stroke="#215963"/><circle cx="12" cy="21" r="2" fill="#0a252e"/></g>';
@@ -136,7 +141,7 @@ function inventory(){
     const uses={egg:'到牧场东边配鲜奶烤蛋奶糕',milk:'到牧场东边配鸡蛋烤蛋奶糕',wool:'到牧场东边纺毛线',...Object.fromEntries(forage.map((_,i)=>['wild'+i,'交给'+locals[i%2].title+'做成★'+items[dishes[i]].name])),wood:'搭屋、长椅与湖边风门',sand:'搭屋、风门与气囊',seed:'在风车村小院播种',wheat:'烘焙或搓成鱼饵',berry:'喂小杏、做果酱、随时补充体力',truffle:'与金麦一起烤松露派',bait:'装上后每次抛竿消耗一份',pearl:'加固气囊或寄售',disc:'打捞出的沉星遗物'};
     const detail=line('detail'),q=prime(key(k));
     const goods=depots.find(a=>a.key===k);
-    const info=goods?goods.title+'特产 · 运往外地货栈':fish?fish[5]+' · 最重 '+purse['max'+k]+' 克':uses[k]||
+    const info=k.startsWith('bud')?'彩田东边开摊 · ★ 更值钱':goods?goods.title+'特产 · 运往外地货栈':fish?fish[5]+' · 最重 '+purse['max'+k]+' 克':uses[k]||
       (dishes.includes(k)?'恢复全部体力 · 90 秒内体力消耗减半':k.startsWith('gem')?'可镶嵌小杏的坠饰，强化同行本领':'收藏或寄售');
     detail.innerHTML=miniature(k)+'<div><strong>'+name+'</strong><small>'+info+'</small></div><div>◇ '+value+' / 件'+(q?'<small>★ 精选 '+q+'</small>':'')+'</div>';
     const row=line('satOps');
