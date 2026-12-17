@@ -422,6 +422,7 @@ nav button:nth-child(2) {
     bottom: calc(8vh + 90px);
   }
 }
+#frame,
 #wide,
 #showFaces,
 .petbar {
@@ -431,10 +432,23 @@ nav button:nth-child(2) {
   background: #fff9e8;
   border-radius: 32px;
 }
+#frame,
 #wide,
 #showFaces {
   top: calc(max(env(safe-area-inset-top), 24px) + 87px);
   font-size: 15px;
+}
+#frame {
+  left: max(3vw, 20px);
+  margin-top: 58px;
+}
+@media (max-width: 630px) {
+  #frame {
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 0;
+    padding-inline: 10px;
+  }
 }
 #wide {
   left: max(3vw, 20px);
@@ -513,6 +527,7 @@ dialog h3 {
   margin: 10px 0 5px;
 }
 @media (max-width: 660px), (max-height: 560px) {
+  #frame,
   #wide,
   #showFaces {
     top: calc(max(env(safe-area-inset-top), 12px) + 66px);
