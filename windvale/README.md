@@ -1,6 +1,6 @@
-# 风铃群岛 Windvale · v0.1.112
+# 风铃群岛 Windvale · v0.1.113
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01112) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01112.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.112.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.112.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01113) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01113.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.113.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.113.zip)
 
 ## 游玩入口
 
@@ -44,7 +44,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.112.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.113.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -120,3 +120,6 @@ Three.js 的版权归 Three.js Authors 所有，使用 MIT 许可。代码来源
 
 ### 意外的相遇
 南坡幼鹿脱困后回来看脚印。次日起每天沿金灯寻找幼鹿，沿岸见闻提示区域。带齐三盏灯，挂回修好的旧渡台。
+
+### 世界的记忆
+查看幼鹿脚印后去南坡，修好旧渡台后去东湾。在石圈播花或育果，种类永久保留。花能制饵，红果可加工。隔天成熟，每游戏日可采一次。清梨和汐生的亲近度到 3 后分别照料南坡与东湾，挂好三盏灯再加产。每处集齐四季收获，点亮常驻花灯并得到一颗雾珠。

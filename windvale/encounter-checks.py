@@ -40,6 +40,9 @@ def play(browser,url,gl):
         assert not js('wv.s.swimming'),(x,z,'no dry approach')
     def scene(name):
         if gl or name not in ('first','second','third','fourth'):return
+        js('''()=>{const {camera:c,bed,draw}=wv;
+          const y=bed(7.4,39.6);
+          c.position.set(9.8,y+2.4,40.2);c.lookAt(7.4,y+.5,39.6);c.updateMatrixWorld();wv.draw()}''')
         path=root/'views'/f'guild-{name}-{tag}.webp'
         path.parent.mkdir(exist_ok=True)
         subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','94',str(path)],
@@ -61,7 +64,7 @@ def play(browser,url,gl):
     assert js('!wv.purse.encFawn')
     stand(7.1,36.3,.61)
     js('wv.orbit(.61,.52);for(let i=0;i<8;i++)wv.frame(.21)')
-    scene('first');act('解开藤绳');assert js('wv.purse.encFawn===1')
+    act('解开藤绳');assert js('wv.purse.encFawn===1')
     js('wv.advance(26)')
     stand(7.7,33.7,.1)
     act('幼鹿留下的脚印');assert js('wv.purse.encFawn===2')
@@ -98,12 +101,12 @@ def play(browser,url,gl):
     for day,(x,z,u,v) in enumerate([(7.4,39.6,8,35),(33.1,13.9,37.7,13.4),(5.2,30.5,7.8,32.7)],3):
         js('d=>{wv.purse.islandSeed=2346;wv.purse.townTick=(d-1)*2400}',day)
         stand(x,z)
-        if day==3:stand(x-.95,z+1.65,.45);scene('second');stand(x,z)
+        if day==3:stand(x,z)
         act('跟上幼鹿')
         if day==3:page.reload();ready()
         assert js('wv.purse.leadDeer')==day-2
         stand(u,v+.8)
-        if day==4:stand(u-1,v+1.55,.6);scene('third')
+        if day==4:stand(u-1,v+1.55,.6)
         act('拾起渡灯')
         assert js('wv.purse.wick')==(1<<(day-2))-1
     stand(36.1,33.55);act('挂上三盏渡灯')
@@ -112,9 +115,36 @@ def play(browser,url,gl):
     stand(36.1,33.55);act('回应鹿铃')
     js('wv.frame(.71)')
     assert js('wv.purse.answered===1')
-    stand(36.1,35.1);scene('fourth')
+    stand(36.1,35.1)
     assert js('wv.purse.beacon===1&&wv.purse.coins===60')
     assert not page.get_by_text('挂上三盏渡灯',exact=True).is_visible()
+    js('Object.assign(wv.purse,{seed:1,berry:1,trust1:3,townTick:28800})')
+    stand(7.4,40.9);act('播花')
+    stand(37.7,18.75);act('育果')
+    page.reload();ready()
+    assert js('wv.purse.root0===1&&wv.purse.root1===2&&!wv.purse.seed&&!wv.purse.berry')
+    stand(7.4,41.25);scene('first')
+    for j in range(4):
+        js('j=>wv.purse.townTick=31200+7200*j',j)
+        stand(7.4,41.25)
+        if j==0:
+            scene('second')
+            js('wv.purse.wood=48')
+            act('采花制饵')
+            assert js('!wv.purse.petals0&&!wv.purse.bait')
+            js('wv.purse.wood=0;wv.frame(.4)')
+        if j==2:scene('third')
+        act('采花制饵')
+        assert js('wv.purse.bait')==4*(j+1)
+        assert js('wv.purse.petals0')==(2<<j)-1
+        stand(7.4,41.25)
+        assert not page.get_by_text('采花制饵').is_visible()
+    stand(37.7,18.75);act('摘红果')
+    page.reload();ready()
+    assert js('wv.purse.berry===3&&wv.purse.pearl===1&&wv.purse.petals0===15')
+    js('wv.purse.townTick+=2400')
+    stand(7.4,41.25);scene('fourth');act('采花制饵')
+    assert js('wv.purse.pearl===1')
     js("localStorage.setItem('windvale-voyage',JSON.stringify({schema:1,townTick:1300,wood:48}))")
     page.reload();ready()
     stand(29.6,10.2,-1.85)

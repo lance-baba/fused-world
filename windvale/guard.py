@@ -45,6 +45,10 @@ def sources(data):
 
 def manifest(here,q):
     require(q['standard']==1 and re.fullmatch(r'\d+\.\d+\.\d+(?:\.[1-9]\d*)?',q['version']),'standard / version')
+    for card in q['release']['cards']:
+        m=card['maturity']
+        require(m['target'] in (4,5) and len(m['levels'])>=m['target'] and all(x.strip() for x in m['levels']),'L4 evidence')
+        require(m['status']=='trial' or m['status']=='accepted' and all(m.get('playtest',{}).get(k,'').strip() for k in ('device','rounds','returnReason','friction','reviewer')) and m['playtest'].get('version')==q['version'],'playtest')
     modules=[m[0] for m in q['modules']]
     require(sorted(modules)==sorted(p.name for p in here.glob('*.js')),'quality.json must cover each JS module exactly once')
     require(modules[0]=='shaders.js' and modules[-1]=='adventure.js','module order')
@@ -100,6 +104,7 @@ def manifest(here,q):
                 if path in paths:return archive.read(path)
                 if path+'.xz' in paths:return lzma.decompress(archive.read(path+'.xz'))
             changed={f for f in allowed if original('windvale/'+f)!=(here/f).read_bytes()}
+            if original("windvale/shaders.js")==shader_text(here).encode():changed.discard("shaders.js")
             covered={f for card in release['cards'] if card not in old for f in card['files']}
             require(not changed-covered,'missing production card: '+str(sorted(changed-covered)))
             print('Production cards cover',len(changed),'changed runtime files vs',prev)

@@ -74,5 +74,6 @@ def publish(q, md, phone, stats):
         manual+=f'<h3>{e(area)} · {e(module)}</h3><p>{e(rule)}。复查{e(test)}。</p>'
     manual+=f'<h2>本期制作卡 · v{ver}</h2>'
     for card in r['cards']:
-        manual+='<h3>'+e(card['id'])+'</h3><ul>'+''.join('<li>'+e(' · '.join(v) if isinstance(v,list) else v)+'</li>' for k,v in card.items() if k!='id')+'</ul>'
+        manual+='<h3>'+e(card['id'])+'</h3><ul>'+''.join('<li>'+e(' · '.join(v) if isinstance(v,list) else v)+'</li>' for k,v in card.items() if k not in ('id','maturity'))+'</ul>'
+        m=card['maturity'];manual+='<p>目标 L'+str(m['target'])+' · '+('试玩待复核' if m['status']=='trial' else '已复核')+' · '+e(' ／ '.join(m['levels']))+'</p>'
     return {gallery:page(r['title'],body),'standard.html':page('制作与验收标准',manual)}

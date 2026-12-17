@@ -121,11 +121,76 @@ function lamps(n){
   }
   return g.mesh(scene);
 }
+// A permanent garden on each restored path. Harvest once per game day.
+const groves=[{x:7.4,z:39.6},{x:37.7,z:17.4}];
+for(const i of [0,1]){
+  field('root'+i,0,2);field('bloomDay'+i,0,360001);field('petals'+i,0,15);
+}
+function livingShore(i){
+  return i?purse.encRuin===4:purse.encFawn===2;
+}
+function groveStage(i){
+  return purse['root'+i]?(townDay()>purse['bloomDay'+i]?2:1):0;
+}
+function groveArt(i,a){
+  if(!livingShore(i)||s.depth||distanceTo(a)>22){if(a.mesh)a.mesh.visible=false;return}
+  const stage=groveStage(i),fruit=purse['root'+i]===2,season=gardenSeason();
+  const crown=purse['petals'+i]===15;
+  const key=stage+(stage===2&&!fruit?3*season:0)+12*Number(fruit)+24*Number(crown);
+  if(a.kind!==key){
+    if(a.mesh)a.mesh.visible=false;
+    a.kind=key;
+    if(!(a.stock??={})[key]){
+      const g=batch();
+      for(let j=0;j<16;j++){
+        const x=.8*cos(j*2.4),z=.8*sin(j*2.4),base=bed(a.x,a.z);
+        const y=bed(a.x+x,a.z+z)-base,b=bed(a.x+x*.65,a.z+z*.65)-base;
+        const h=max(y,b)+.44+.21*sin(j*4);
+        g.orb(x,y+.03,z,.19,.16,.15,0xab8862,0,5);
+        if(!stage)continue;
+        g.orb(x*.65,b+.12,z*.65,.24,.21,.19,0x539343,0,5);
+        if(stage===2){
+          g.rod([x*.65,b+.12,z*.65],[x,h+.22,z],.023,0x80a848);
+          if(!fruit)for(let k=0;k<5;k++)g.orb(x+.11*sin(k*1.257),h+.22,z+.11*cos(k*1.257),.087,.066,.087,[0xff93af,0xffda49,0xee7934,0xbfdeff][season],0,5);
+          g.orb(x,h+.25,z,.1,.11,.1,fruit?0xe73134:0xffbd21,0,6);
+        }
+      }
+      if(crown){
+        g.rod([0,0,0],[0,1.2,0],.05,0x725533);
+        g.orb(0,1.31,0,.15,.21,.15,0xffdf69,18);
+      }
+      a.stock[key]=g.mesh(scene);
+    }
+    a.mesh=a.stock[key];
+  }
+  coatOf(a,a.mesh);
+}
+function groveOptions(list,near){
+  groves.forEach((a,i)=>{
+    if(!livingShore(i)||!near(a,2.1))return;
+    const root='root'+i,day='bloomDay'+i,log='petals'+i,stage=groveStage(i);
+    if(!stage)for(const k of [2,1])list.unshift([k===1?'播花 · 麦种×1':'育果 · 红果×1',()=>{
+      if(purse[root]||distanceTo(a)>2.2)return;
+      gesture('sow',a);
+      coastPlay(a,'明早回来看看',k===1?{seed:-1}:{berry:-1},{[root]:k,[day]:townDay()});
+    }]);
+    if(stage===2){
+      const fruit=purse[root]===2,bit=1<<gardenSeason(),rare=(purse[log]|bit)===15&&purse[log]!==15;
+      const n=2+Number(purse[i?'trust2':'trust1']>=3)+Number(!!purse.beacon);
+      list.unshift([(fruit?'摘红果':'采花制饵')+' ×'+n+(rare?' +雾珠':''),()=>{
+        if(groveStage(i)!==2||distanceTo(a)>2.2||bit!==1<<gardenSeason())return;
+        gesture('fruit',a);
+        coastPlay(a,rare?'四季齐了 · 雾珠与长明灯':'明日再生 · 四季 '+marks(purse[log]|bit)+'/4',{[fruit?'berry':'bait']:n,...rare?{pearl:1}:{}},{[day]:townDay(),[log]:purse[log]|bit});
+      }]);
+    }
+  });
+}
 function drawCoast(dt){
   const t=s.time;
   if(t-lastCoast<.08)return;
   const elapsed=min(.2,lastCoast<0?dt:t-lastCoast);
   lastCoast=t;
+  groves.forEach((a,i)=>groveArt(i,a));
   const {x:rain,y:fog,z:wet}=uniforms.weather.value;
   if(rain>.48&&wet>.29)soakedBank=true;
   if(soakedBank&&rain<.14){lightUntil=t+72;soakedBank=false}
@@ -224,6 +289,7 @@ function coastOptions(list,near){
   if(lightMesh?.visible&&near(light,3.35)&&!purse.encLight)list.unshift(['静看潮纹',()=>{
     coastRemember(8);coastPlay(light,'三道光弧像是芦叶、船和灯',{}, {encLight:1});
   }]);
+  groveOptions(list,near);
   const path=lostLamp();
   if(path){
     const i=walks.indexOf(path);
@@ -291,6 +357,9 @@ function coastJournal(){
     const a=lostLamp();
     note(purse.beacon?purse.answered?'幼鹿每晚回来陪守灯人。':'黄昏去旧渡台听听鹿铃。':purse.wick===7?'修好旧渡台，挂上三盏灯。':a?a.name+'有鹿铃声，沿金灯找幼鹿。':'明日沿岸再会。');
   }
+  groves.forEach((a,i)=>{
+    if(livingShore(i))note((i?'东湾':'南坡')+' · '+(!purse['root'+i]?'石圈内可种花或红果，选定后常年保留':groveStage(i)===2?'可收获':'明日再来')+' · '+[...'春夏秋冬'].map((v,j)=>purse['petals'+i]&1<<j?'✦'+v:v).join(' '));
+  });
   const rows=[
     [1,'芦岸幼鹿',purse.encFawn===2?'幼鹿已能自由跑动，沿岸脚印通往旧渡台。':
       purse.encFawn?'藤绳已经解开。过一会儿沿岸向北看看。':'靠近后停一会儿，再松开藤绳。'],
