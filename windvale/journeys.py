@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 here=Path(__file__).resolve().parent
 root=here.parent/'docs/windvale'
 release=json.loads((here/'quality.json').read_text())['version']
-latest=int(release.split('.')[-1])
+latest=int(release.split('.')[2])
 flags=['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader',
        '--use-vulkan=swiftshader','--enable-features=Vulkan','--disable-gpu-watchdog']
 cases={}
@@ -1084,7 +1084,7 @@ with tempfile.TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),p
     history='--archive' in sys.argv
     if not history:dial_logic()
     for n in (range(27,latest) if history else [latest]):
-        name='windvale-0.1.'+str(n)
+        name='windvale-'+(release if n==latest else '0.1.'+str(n))
         with zipfile.ZipFile(root/(name+'.zip')) as z:
             assert z.testzip() is None
             game=z.read(name+'.html')

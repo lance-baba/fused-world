@@ -192,6 +192,10 @@ function terrain(x,z){
     if(d<8.4)h=mix(base,h,sstepGL(3.44,8.4,d));
   }
   h=mix(h,2.24,1-sstepGL(2.34,4.51,max(abs(x+23.7)*.72,abs(z-13.47))));
+  if(bay&&x< -58&&x> -90&&z>68&&z<105){
+    const edge=max(abs(x+74)-9,abs(z-87)-11);
+    h=mix(4.55,h,sstepGL(0,6,edge));
+  }
   // A shallow shelf on the west bank supports the drinking stance.
   if(z>=-69&&z<=-67&&x>=-44&&x<=-42)h=2.30-.21*(x+43);
   return clamp(h,-29,85);
@@ -238,6 +242,10 @@ function land(scene){
     const y=(h+32)*255/128;
     map[4*at]=floor(y);map[4*at+1]=Math.round(255*(y%1));
     map[4*at+2]=255*verge*(1-sstepGL(.58,1.51,slope))*sstepGL(.27,1,h);
+    if(bay&&x>=-82&&x<=-66&&z>=77&&z<=98){
+      if(x>=-75&&z<=84||x>=-78&&z>=95||abs(x+77)<3&&z<=84)map[4*at+2]=0;
+      if(z===85&&x>=-78&&x<=-70||x===-72&&z>85)map[4*at+2]*=.08;
+    }
     map[4*at+3]=255*clamp(dry+.37*rust,0,1);
   }
   uniforms.landMap.value=texture(map,grid);
@@ -287,6 +295,7 @@ function wilds(scene,woods,ground){
   const b=batch(),f=batch(),leaves=leafLayer();
   const colors=[0x48884a,0x6fa936,0x859f2f,0x467f42,0x89aa3e,0xa8bd40];
   function tree(x,z,h,conifer=false){
+    if(bay&&abs(x+74)<10&&abs(z-87)<12)x=-85;
     if(x>55&&x<62&&z<-13&&z>-22){x+=4.74;z+=3.13}
     const y=bed(x,z),lean=h*(rand()-.5)*.21;
     if(y<1.32||abs(bed(x,z+1)-y)>1.24||cottages.some(([a,b])=>abs(a-x)<4&&abs(b-z)<4)||road(x,z)<1.86||hypot(x,z-54)<6.5||sites.some(a=>hypot(a.x-x,a.z-z)<5))return;
@@ -361,6 +370,9 @@ function wilds(scene,woods,ground){
     if(y<-.85||cottages.some(([a,b])=>abs(a-x)<4&&abs(b-z)<4)||road(x,z)<1.5||hypot(x,z-54)<6)continue;
     const h=.3+rand()**4*3;
     const pigment=blend(0x586067,0x928470,rand()),angle=rand()*6;
+    if(bay&&abs(x+74)<10+h&&abs(z-87)<12+h){
+      x=x< -74?-85-h:-63+h;y=bed(x,z);
+    }
     // Relocate the shoal instead of skipping its random draws.
     if(abs(x+22)<.2&&abs(z+54)<.2){x=-19.8;z=-49;y=bed(x,z)}
     // Leave the two-storey cave shell and portal lips to rootCave.

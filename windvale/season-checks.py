@@ -32,7 +32,6 @@ def play(browser,url,gl):
         if d.locator('#panel').is_visible():tap('#close')
     def snap(key):
         if gl or key not in ("first","second","third","fourth"):return
-        js('p=>{wv.orbit(...p);wv.frame(.05);wv.frame(.05)}',[-1.32,.37] if key=='third' else [0,.2] if key=='fourth' else [.86,.48])
         path=root/'views'/f'guild-{key}-{tag}.webp'
         subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','94',str(path)],
                        input=d.screenshot(),check=True)
@@ -61,14 +60,61 @@ def play(browser,url,gl):
         action(text)
         js('wv.advance(.42);wv.frame(.03)')
         assert not d.locator('#panel').is_visible()
+    load(dict(cabin=1,wood=3,berry=3,seed=2,florist=2,fame=7,lamp0=4,tree1=2,rootDay1=1,townTick=3000))
+    d.goto(url+'?inspect&farm=1'+('&backend=webgl2' if gl else ''));ready()
+    with d.expect_navigation(timeout=65000):pick('搬到晴湾')
+    ready()
+    assert stock()['fame']==7 and stock()['tree1']==2
+    print('arrival',js('[wv.s.x,wv.s.z,wv.bed(-77,81),wv.bed(-69,96)]'),flush=True)
+    assert js('wv.bed(-77,81)===wv.bed(-69,96)')
+    perspective(-76.3,87,-.18,.24);snap('first')
+    def soil(x,z,h):
+        a,b=js("""([x,z,h])=>{let v=wv.camera.position.clone().set(x,wv.bed(x,z)+h,z).project(wv.camera);return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]}""",[x,z,h])
+        print('tap',x,z,round(a),round(b),js('p=>document.elementFromPoint(...p)?.tagName',[a,b]),flush=True)
+        d.touchscreen.tap(a,b);js('wv.advance(.4)');frame()
+        assert not d.locator('#panel').is_visible()
+    perspective(-71.2,81.24,0,.57)
+    d.mouse.move(195,430);d.mouse.down();d.mouse.move(235,430);d.mouse.up()
+    assert not stock()['plant0']
+    js('wv.orbit(0,.57);wv.frame(.05)')
+    soil(-71.2,80,.14)
+    assert stock()['plant0']==1 and not stock()['plant1']
+    soil(-71.2,80,.21)
+    assert stock()['watered0']
+    js('wv.advance(10)');frame();snap('second')
+    js('wv.advance(65)');frame();snap('third')
+    soil(-71.2,80,.52)
+    assert stock()['wheat']==3 and stock()['seed']==1
+    soil(-69.74,80,.44)
+    assert stock()['tree0']==1 and stock()['wood']==2
+    perspective(-69.74,84,0,.35)
+    soil(-69.74,82.6,1.48)
+    assert stock()['berry']>=5
+    for i in range(3):
+        x=-76.7+2.55*i
+        perspective(x,97.22,0,.52)
+        soil(x,96,.32)
+        assert stock()['sown'+str(i)]
+        soil(x,96,.32)
+        assert stock()['tend'+str(i)]
+    js('wv.advance(39)');frame()
+    perspective(-75.85,97.32,1.17,.44);snap('fourth')
+    perspective(-76.7,97.22,0,.52);soil(-76.7,96,.35)
+    assert stock()['bud0']==2
+    d.goto(url+'?inspect&farm=1'+('&backend=webgl2' if gl else ''));ready()
+    with d.expect_navigation(timeout=65000):pick('搬回风车村')
+    ready()
+    assert stock()['bud0']==2 and stock()['fame']==7 and stock()['tree0']==1 and stock()['lamp0']==4
+    assert js('wv.s.x===-13')
+    d.goto(url+'?inspect'+('&backend=webgl2' if gl else ''));ready()
+    print('PASS bay',gl,flush=True)
     load(dict(cabin=1,wood=4,coins=12))
     for i,name in enumerate(['春萝','草莓','雏菊']):
         field(-12.7+i*2.55,34.86)
         touch('种'+name)
         touch('浇水')
-        if not i:snap('first')
     js('wv.advance(38)');frame()
-    snap('second')
+
     for i,name in enumerate(['春萝','草莓','雏菊']):
         field(-12.7+i*2.55,34.86)
         touch('收★'+name)
@@ -78,7 +124,7 @@ def play(browser,url,gl):
         touch(label)
         js('wv.advance(4)');frame()
     touch('13币')
-    js('wv.advance(1.5)');frame();snap('third')
+    js('wv.advance(1.5)');frame()
     js('wv.advance(2.8)');frame()
     assert stock()['coins']==25 and stock()['bud4']==1 and stock()['q_bud4']==0
     sell('6币')
@@ -92,7 +138,7 @@ def play(browser,url,gl):
     field(-4.7,35);touch("建村口花廊")
     d.reload();ready()
     assert stock()['florist']==2 and stock()['fame']==7 and not stock()['wood']
-    field(-5.4,25.8);snap('fourth')
+    field(-5.4,25.8)
     load(dict(cabin=1,townTick=7100))
     field(-12.7,34.86);touch('种春萝');js('wv.advance(37)');frame()
     touch('收春萝');touch('种卷心菜')

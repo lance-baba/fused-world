@@ -879,7 +879,7 @@ async function start(){
   const page=Number(args.get('play'))-27;
   if(args.has('today'))showBook(-12);
   if(args.has('atlas'))el('quest').click();
-  if(args.has('farm'))showBook(villageHome);else if(args.has('calendar'))showBook(-10);else if(args.has('learn'))openClass();else if(chapters[page])showBook(page);
+  if(args.get('farm')==='arrive'){arrive(plot.x,plot.z+6.4);pitch=.27;if(!purse.cabin)showBook(villageHome)}else if(args.has('farm'))showBook(villageHome);else if(args.has('calendar'))showBook(-10);else if(args.has('learn'))openClass();else if(chapters[page])showBook(page);
   if(args.has('inspect'))window.wv={dayIdeas,get escort(){return escort},walkPlan,chartState,get tour(){return tour},sound,journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){notice-=seconds;for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
@@ -976,7 +976,7 @@ function controls(args){
   el('rest').onclick=restHere;
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onpointerdown=e=>{
-    tapPal=!look.size&&e.button===0&&!trip&&!photo?e:null;
+    tapPal=!look.size&&e.button===0&&(!trip||trip.id===villageHome&&!trip.room)&&!photo?e:null;
     canvas.setPointerCapture(e.pointerId);look.set(e.pointerId,e);
   };
   canvas.onpointermove=e=>{
@@ -1002,9 +1002,10 @@ function controls(args){
   canvas.onpointerup=e=>{
     look.delete(e.pointerId);
     const down=tapPal;tapPal=null;
-    if(!down||down.pointerId!==e.pointerId||e.timeStamp-down.timeStamp>450||paused||photo||trip||
+    if(!down||down.pointerId!==e.pointerId||e.timeStamp-down.timeStamp>450||paused||photo||trip&&(trip.id!==villageHome||trip.room)||
       s.air||s.swimming||hypot(e.clientX-down.clientX,e.clientY-down.clientY)>7)return;
     const b=canvas.getBoundingClientRect();
+    if(tapField(e,b)||trip)return;
     let best=clamp(b.height*.054,26,56),pick=-1;
     for(const i of [0,1,2]){
       if(!joined(i)&&(!i||!hereAt(dens[i])||heart(i)))continue;

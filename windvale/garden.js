@@ -1,5 +1,6 @@
 // Six exact footprints, clear of the doorway, chair sockets and the cooking fire.
-const beds=[{x:-17,z:17},{x:-17,z:19.1},{x:-14.9,z:24},{x:-12.9,z:24},{x:-9.4,z:17.4},{x:-9.4,z:15.5}];
+const bedSlots=[{x:-17,z:17},{x:-17,z:19.1},{x:-14.9,z:24},{x:-12.9,z:24},{x:-9.4,z:17.4},{x:-9.4,z:15.5}];
+const beds=bedSlots.map(p=>({x:p.x+dxBay,z:p.z+dzBay}));
 const patio=['空地','花箱','路灯','展台','星仪'];
 const recipes=[null,{wood:1,berry:1},{wood:1,sand:1},{wood:1,star:1},{disc:1,pearl:1}];
 const costText=cost=>Object.entries(cost).map(([k,v])=>items[k].name+'×'+v).join(' ');
@@ -80,6 +81,7 @@ function orchard(i,msg='',direct=false){
 }
 function farmWork(a,k,cost,next){
   if(!exchange(cost,next))return message('检查材料和行囊空位');
+  if(k==='water'||k==='sow'||k==='fruit'||k==='grain')fieldBurst={a,k,start:s.time};
   gesture(k,a);sound.cue(k==='water'?'water':'grass');hud();
 }
 function tend(i,msg='',quick=false){
@@ -201,7 +203,7 @@ function grazer(a){
     const f=a.phase=(a.phase??i*2)+(close?0:dt*[1.3,.54,.85][i]),walk=!close&&abs(cos(f))>.38;
     const k=1-exp(-dt*4);
     a.x+=(a.home+.72*sin(f)-a.x)*k;
-    a.z+=(29.3+.38*cos(f)-a.z)*k;
+    a.z+=(churn.z+.38*cos(f)-a.z)*k;
     if(friendly){
       a.x+=clamp(s.x-a.x,-1,1)*k*.33;
       a.z+=clamp(s.z-a.z,-1,1)*k*.33;
@@ -233,17 +235,40 @@ function yardOptions(nearAt,list){
   for(const [i,a] of plots.entries()){
     if(nearAt(a,1.28)){
       const n=purse['plant'+i],g=purse['growth'+i];
-      list.unshift([(i?'南畦':'北畦')+' · 规划',()=>tend(i)]);
+      if(bay&&!n&&purse.seed&&purse.berry){
+        for(const [icon,key] of [['🍓','种红果'],['🌾','播金麦']])list.unshift([icon,()=>tend(i,'',key)]);
+        continue;
+      }
+      list.unshift([bay?'⚙':(i?'南畦':'北畦')+' · 规划',()=>tend(i)]);
       const label=!n?purse.seed&&(!purse.berry||purse['soil'+i]!==1)?'播金麦':'种红果':
         g===70?'收'+items[produce[n]].name:!purse['watered'+i]?'浇水':!purse['trim'+i]&&!purse['fungus'+i]?'除草疏苗 · 少收换精选':'';
-      if(label)list.unshift([label,()=>tend(i,'',label)]);
+      if(label)list.unshift([bay?(!n?'🌱':g===70?'🧺':!purse['watered'+i]?'💧':'✂️'):label,()=>tend(i,'',label)]);
     }else if(a.sap&&nearAt(a.sap,1.2)){
       const label=!purse['tree'+i]?'栽下'+scions[i+1]:fruitStage(i)===3?'采红果':!purse['prune'+i]?'修枝':'';
-      if(label)list.unshift([label,()=>orchard(i,'',label)]);
+      if(label)list.unshift([bay?(!purse['tree'+i]?'🌳':fruitStage(i)===3?'🧺':'✂️'):label,()=>orchard(i,'',label)]);
     }
   }
 }
 const farmOven={x:-5.74,z:19.3};
+const yardWalk={...plot};
+let fieldBurst;
+events.push({draw(){
+  if(!fieldBurst)return;
+  const {a,k,start}=fieldBurst,t=(s.time-start)/.93;
+  if(t<0||t>=1){
+    if(fieldBurst.mesh)fieldBurst.mesh.visible=false;
+    fieldBurst=null;return;
+  }
+  const pouring=k==='water'||k==='sow';
+  const m=fieldBurst.mesh=decorate(yardDust,k==='water'?158:k==='sow'?159:160,()=>{
+    const g=batch();
+    for(let j=0;j<12;j++)g.orb(.52*sin(j*6.74),.25*sin(j*13),.45*cos(j*5.84),.032,k==='water'?.082:.044,.032,k==='water'?0x80efff:0xffdd72,0,4);
+    return g.mesh(scene);
+  });
+  m.position.set(a.x,bed(a.x,a.z)+.3+(pouring?1-t:t),a.z);
+  m.scale.setScalar(sin(t*PI));
+},reset(){if(yardDust.mesh)yardDust.mesh.visible=false;fieldBurst=null}});
+const yardDust={...plot};
 let gardenTime=0;
 function ornament(k){
   const g=batch(),oak=0x8f512e,gold=0xffbc54;
@@ -320,11 +345,28 @@ events.push({
       return g.mesh(scene);
     });
     if(!show&&!plots[0].mesh?.visible)return;
+    if(bay)decorate(yardWalk,show?156:0,()=>{
+      const g=batch();
+      for(let i=0;i<18;i++){
+        const x=.9+.32*i;
+        g.box(x,.034,4+.18*sin(i),.41,.058,.78,0xd1b383,.13*sin(i*2));
+        if(i<11)g.box(4.6,.025,4.8+i,.92,.05,.69,0xc8a575,.1*cos(i));
+      }
+      for(const side of [-1,1]){
+        for(let i=0;i<8;i++){
+          const x=side<0?-4.8:10.4,z=6+i*1.43;
+          g.box(x,.49,z,.14,1.05,.14,0x926039);
+          if(i<7)for(const y of [.36,.76])g.box(x,y,z+.71,.09,.13,1.45,0xe9bb76);
+          if(i%3===0)g.orb(x,1.14,z,.16,.22,.16,0xffc253);
+        }
+      }
+      return g.mesh(scene);
+    });
     beds.forEach((a,i)=>{
       const v=purse['lamp'+i],m=decorate(a,show?v>>2:0,ornament);
       if(m){
         if(purse['yardPin'+i]){
-          const p=yardPoint(i);m.position.set(p.x,bed(p.x,p.z),p.z);
+          const p=yardPoint(i);m.position.set(p.x+dxBay,bed(p.x+dxBay,p.z+dzBay),p.z+dzBay);
         }
         m.rotation.y=v%4*PI*.5;
       }
@@ -357,12 +399,15 @@ events.push({
         if(k===8)for(let j=-2;j<=2;j++)g.rod([.68,0,.3*j],[.8,.45,.3*j],.08,0x658324,.01);
         return g.mesh(scene);
       });
-      const m=decorate(a.plants??={x:a.x,z:a.z},show&&purse['plant'+i]?5+purse['plant'+i]+(growing?40:0):0,k=>{
+      const m=decorate(a.plants??={x:a.x,z:a.z},show&&purse['plant'+i]?5+purse['plant'+i]+(growing?purse['growth'+i]<20?120:purse['growth'+i]<48?130:140:0):0,k=>{
         const g=batch();
         for(let j=0;j<16;j++){
           const x=(j%4-1.5)*.37,z=(floor(j/4)-1.5)*.37;
-          g.rod([x,0,z],[x,.6,z],.04,0x739d3f);
-          if(k>40)g.orb(x,.48,z,.14,.2,.12,0x83b539);
+          for(const d of [-1,1])g.face([x,.06,z],[x+.08*d,.28,z+.08],[x+.17*d,.49,z],[x+.08*d,.33,z-.08],d<0?0x76ae39:0x97cd50);
+          if(k===126||k===127)continue;
+          g.rod([x,0,z],[x,.6,z],.03,0x739d3f);
+          if(k>140)g.orb(x,.61,z,.085,k===146?.18:.08,.085,k===146?0xb7c758:0xffb1ad);
+          else if(k>40)g.orb(x,.48,z,.11,.12,.1,0x83b539);
           else g.orb(x,.61,z,.12,k===6?.23:.12,.12,k===6?0xffc95c:0xec3634);
           if(k===7)g.orb(x,.42,z,.21,.16,.21,0x478538);
         }
@@ -382,7 +427,7 @@ events.push({
 for(let i=0;i<6;i++)field('yardPin'+i,0,1681);
 function yardPoint(i){
   const n=purse['yardPin'+i]-1;
-  return n<0?beds[i]:{x:-18+n%41/4,z:15+floor(n/41)/4};
+  return n<0?bedSlots[i]:{x:-18+n%41/4,z:15+floor(n/41)/4};
 }
 function yardPlan(i){
   spread(villageHome,'庭院规划');
@@ -457,10 +502,10 @@ function marketActions(near,list){
   for(const [i,a] of marketBeds.entries())if(near(a,1.23)){
     const plant='sown'+i,end='ripe'+i,care='tend'+i,n=purse[plant],id=n?n-1:i*4+gardenSeason(),key='bud'+id;
     const name=varieties[id],left=purse[end]-purse.townTick,q=purse[care];
-    if(!n)list.unshift(['种'+name,()=>farmWork(a,'sow',{},{[plant]:id+1,[end]:purse.townTick+360,[care]:0})]);
-    else if(left<=0)list.unshift(['收'+(q?'★':'')+name,()=>farmWork(a,'fruit',{[key]:2},{[plant]:0,['q_'+key]:prime(key)+q,harvests:purse.harvests+1})]);
-    else if(!q)list.unshift(['浇水育优 · '+name,()=>farmWork(a,'water',{},{[care]:1,[end]:purse[end]-100})]);
-    else list.unshift([name+' · '+Math.ceil(left/10)+'秒',()=>message('等到结出果实或开花再来')]);
+    if(!n)list.unshift([bay?'🌱':'种'+name,()=>farmWork(a,'sow',{},{[plant]:id+1,[end]:purse.townTick+360,[care]:0})]);
+    else if(left<=0)list.unshift([bay?'🧺':'收'+(q?'★':'')+name,()=>farmWork(a,'fruit',{[key]:2},{[plant]:0,['q_'+key]:prime(key)+q,harvests:purse.harvests+1})]);
+    else if(!q)list.unshift([bay?'💧':'浇水育优 · '+name,()=>farmWork(a,'water',{},{[care]:1,[end]:purse[end]-100})]);
+    else if(!bay)list.unshift([name+' · '+Math.ceil(left/10)+'秒',()=>message('等到结出果实或开花再来')]);
   }
   if(!near(stand,1.6))return;
   const lvl=purse.florist,id=purse.offer-1;
@@ -506,12 +551,14 @@ function patchArt(k){
     for(let j=-1;j<=1;j++){
       const x=j*.52+.07*sin(r*3+j),z=r*.47,y=.43+kind*.2+.08*cos(j+r);
       const color=petals[id];
+      if(stage<2){for(const d of [-1,1])g.orb(x+.085*d,.26,z,.105,.086,.07,0x91bf49,0,5);continue}
       g.rod([x,0,z],[x,y,z],.023,0x679339,.016,4);
       for(const d of [-1,1]){
         const u=x+.12*d,v=y-.13;
         g.face([x,v-.08,z],[u,v,z+.1],[x+.26*d,v+.06,z],[u,v+.03,z-.1],d<0?0x4d973b:0x90bd46);
       }
-      if(stage<2)continue;
+      if(stage===4)continue;
+      if(stage===5){g.orb(x,y,z,.095,.12,.085,kind===2?color:0xa7ce48,0,5);continue}
       if(kind===2){
         const count=[7,10,8,5][id-8],radius=id===9?.23:.18;
         for(let h=0;h<count;h++){
@@ -538,10 +585,10 @@ events.push({
   step(){if(purse.offer)serveStand()},
   draw(dt){
     const show=purse.cabin&&distanceTo(stand)<19;
-    if(!show&&!stand.mesh?.visible)return;
+    if(!show&&!stand.mesh?.visible&&!arch.mesh?.visible&&!(purse.florist===2&&distanceTo(arch)<22))return;
     for(const [i,a] of marketBeds.entries()){
       const n=purse['sown'+i],left=purse['ripe'+i]-purse.townTick;
-      const m=decorate(a,!show?0:n?50+n+12*(purse['tend'+i]+(left<=0?2:0)):50,k=>{
+      const m=decorate(a,!show?0:n?50+n+12*(left<=0?2+purse['tend'+i]:left<100?5:left<215?4:purse['tend'+i]):50,k=>{
         if(k!==50)return patchArt(k);
         const g=batch();
         for(let j=-1;j<=1;j++)g.box(0,-.24,j*.47,1.83,.72,.43,0x9f5632);
@@ -552,7 +599,7 @@ events.push({
       if(m)m.scale.y=n&&left>0?.48+.49*(1-clamp(left/360,0,1)):1;
     }
     const lvl=purse.florist;
-    decorate(arch,show&&lvl===2?105:0,()=>{
+    decorate(arch,lvl===2&&distanceTo(arch)<22?105:0,()=>{
       const g=batch();
       for(const x of [-1.7,1.7])g.rod([x,-1,0],[x,3,0],.13,0x8e4927);
       g.box(0,2.97,0,4,.22,.37,0x955527);
@@ -585,9 +632,68 @@ events.push({
     buyer.rig.mesh.visible=!!active;
     if(!active){buyer.rig.contact.visible=false;return}
     const t=clamp((purse.visitor-purse.townTick)/36,0,1);
-    buyer.z=34+max(0,t-.25)*3;buyer.y=bed(buyer.x,buyer.z);
+    buyer.z=stand.z+max(0,t-.25)*3;buyer.y=bed(buyer.x,buyer.z);
     buyer.face=t>.25?0:-1.57;buyer.motion=t>.25?.52:0;
     buyer.phase=(1-t)*13;buyer.time=s.time;buyer.wave=t<.25?1:0;
     buyer.rig.pose(buyer,dt);
   }
 });
+
+// Hit-test only on a short tap. Each physical bed uses the same transaction
+// as its controller action, including seed costs and full-pack rejection.
+if(bay){
+  for(const p of [...plots,...flock,churn,farmOven,...marketBeds,stand,buyer,displayTray]){
+    p.x+=dxBay;p.z+=dzBay;
+    if(p.home!==undefined)p.home+=dxBay;
+  }
+}
+function tapField(e,b){
+  if(!purse.cabin||distanceTo(plot)>24||s.climb||s.vault||s.fishing)return false;
+  let best=1,hit;
+  function test(a,h,work){
+    if(!a||distanceTo(a)>3.15)return;
+    const p=new THREE.Vector3(a.x,bed(a.x,a.z)+h,a.z).project(camera);
+    if(abs(p.z)>=1)return;
+    const radius=clamp(b.height*.085,34,82);
+    const d=hypot(e.clientX-b.left-(1+p.x)*b.width/2,e.clientY-b.top-(1-p.y)*b.height/2)/radius;
+    if(d<best){best=d;hit=work}
+  }
+  for(const [i,a] of plots.entries()){
+    const n=purse['plant'+i],g=purse['growth'+i];
+    const tendHere=()=>{
+      if(!n&&!purse.seed&&!purse.berry)return message('先备一粒麦种或一颗红果');
+      const label=!n?purse.seed&&(!purse.berry||purse['soil'+i]!==1)?'播金麦':'种红果':
+        g>=70?'收获':!purse['watered'+i]?'浇水':'';
+      if(label)tend(i,'',label);
+      else message('等麦穗变金黄或果实变红');
+    };
+    for(const z of [-.45,0,.45])test({x:a.x,z:a.z+z},.12+g*.006,tendHere);
+    if(a.sap){
+      const tree=purse['tree'+i],stage=tree&&fruitStage(i);
+      const pick=()=>{
+        if(!tree&&(!purse.berry||!purse.wood))return message('栽树需要一颗红果和一份木料');
+        if(!tree||stage===3)orchard(i,'',tree?'采红果':'栽下'+scions[i+1]);
+        else message(stage===1?'明早来看果子':'下季再来采果');
+      };
+      test(a.sap,.42,pick);
+      if(tree)test(a.sap,stage===1?.84:1.54,pick);
+    }
+  }
+  for(const a of marketBeds){
+    const work=()=>{
+      const options=[];
+      marketActions(p=>p===a,options);
+      if(options.length)options[0][1]();
+    };
+    for(const x of [-.55,0,.55])test({x:a.x+x,z:a.z},.32,work);
+  }
+  test({x:plot.x+3.7,z:plot.z+1},.34,()=>{
+    const n=purse.crop;
+    if(n&&n<61)return message('麦子还在长');
+    farmWork({x:plot.x+3.7,z:plot.z+1},n?'grain':'sow',n?{wheat:3}:{seed:-1},
+      n?{crop:0,harvests:purse.harvests+1}:{crop:1});
+  });
+  if(!hit)return false;
+  if(trip)stopTrip();
+  hit();return true;
+}

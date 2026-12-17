@@ -1,6 +1,6 @@
-# 风铃群岛 Windvale · v0.1.107.1
+# 风铃群岛 Windvale · v0.1.107.2
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=011071) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-011071.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.107.1.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.107.1.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=011072) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-011072.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.107.2.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.107.2.zip)
 
 ## 游玩入口
 
@@ -44,7 +44,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.107.1.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.107.2.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -100,3 +100,7 @@ Three.js 的版权归 Three.js Authors 所有，使用 MIT 许可。代码来源
 108 计划伙伴职业与生产协作，109 四季节庆与限定活动，110 长期成就、收藏和成长平衡。
 
 彩田在牧场南边。按西至东依次为时蔬、鲜果、花卉。每季换种，旧作物继续长。浇水缩短 10 秒并育出一件精选。摊位优先出售今日求购和精选，顾客不买时原物保留。合意平价每单人气 +2，其他成交 +1。人气达到 3、7 时到摊位南面各用 2 木搭棚、建花廊，永久提高售价。
+
+## 晴湾小院
+
+风铃小屋 → 搬到晴湾平原。搬迁会保存本机进度并重新加载场景，可随时搬回。近距离轻触田垄播种，轻触幼苗浇水，点金黄的麦穗、红果或熟透的彩田作物收获。空树位用一颗红果和一份木料，隔天结果。小屋东侧可轮作，向南穿过牧场到彩田和摊位。

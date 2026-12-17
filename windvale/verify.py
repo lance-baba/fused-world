@@ -154,9 +154,9 @@ def plan():
                 return 'narration',sorted(changed),oldPacks
         if economyCheck=='season-checks.py' and '--full' not in sys.argv and not oldPacks:
             pins=q['release']['reviewed']
-            pinned=changed|{'build.py','guard.py','pages.py','bank.json','check.py',economyCheck}
+            pinned=changed|{'build.py','guard.py','pages.py','bank.json','check.py','journeys.py',economyCheck}
             extra=dirty-{'windvale/'+k for k in pinned|{'verify.py','README.md','STANDARD.md','quality.json'}}
-            if not extra and changed=={'homestead.js','pack.js','garden.js'} and all(sha(here/k)==pins.get(k) for k in pinned):
+            if not extra and changed=={'homestead.js','garden.js','valley.js','adventure.js'} and all(sha(here/k)==pins.get(k) for k in pinned):
                 return 'calendar',sorted(changed),oldPacks
         if economyCheck=='reef-checks.py':
             pins=q['release']['reviewed']
@@ -287,7 +287,7 @@ def plan():
 
 def soundtrack():
     files=['audio/'+key+'.mp3' for key in 'windward dawn ember soar stars shower crown reed patina snow village pines tide moon birds summer-night stream wind coffee-shop fireplace'.split()]
-    if economyCheck=='school-checks.py':files.extend(f'audio/lesson-1071-{i}.json' for i in range(12))
+    if economyCheck in ('season-checks.py','school-checks.py'):files.extend(f'audio/lesson-1071-{i}.json' for i in range(12))
     return files+[f'album-{tag}.html',f'windvale-music-{ver}.zip']
 
 def signature():
@@ -342,7 +342,7 @@ def main(dry=False):
     if views:
         from ui_checks import ui
         run('ui',lambda:ui(out,tag,q))
-    if scope=='narration':
+    if scope in ('narration','calendar'):
         run('offline archive',lambda:subprocess.run([sys.executable,'score/pack.py','--check'],cwd=here,check=True))
     if economyCheck in ('score-checks.py','falls-checks.py'):
         run('offline archive',lambda:subprocess.run([sys.executable,'score/pack.py','--check'],cwd=here,check=True))

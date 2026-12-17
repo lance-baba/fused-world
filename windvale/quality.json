@@ -1,13 +1,13 @@
 {
-  "version": "0.1.107.1",
+  "version": "0.1.107.2",
   "standard": 1,
   "reference": {
-    "version": "0.1.107",
-    "sha256": "4d137838dcce400a525da99ceacda945237b0d87f2fc8764b522ec5886131d03",
+    "version": "0.1.107.1",
+    "sha256": "e3e94676d528ed0123f0dd10ddd1f99227ce3fd583f39f821add1dc359ad30d7",
     "mae": 2,
     "rms": 8,
-    "source": "1e9a98b9d523097e37eb29cb3ab93ca4436320a952735eb2a7dfcb2ccb2cb5d1",
-    "commit": "46e296075a950ee6f55e287bf54d690f6fc7be8d"
+    "source": "e2aadbc1bedeae83e00e9bac77f53e837b73f460957d4ae4a455dc26e3915ebe",
+    "commit": "969ae83f26d14506d43676eed5d5954ed3196353"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,21 +365,23 @@
     ]
   ],
   "release": {
-    "title": "听一听 · 教程语音修复",
-    "entry": "learn=1",
+    "title": "晴湾小院",
+    "entry": "farm=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "school.js",
-          "soundscape.js"
+          "homestead.js",
+          "garden.js",
+          "valley.js",
+          "adventure.js"
         ],
-        "source": "教程朗读与游戏混音",
-        "site": "玩法指南及现场教学",
-        "contact": "播放、重播、停止与故障恢复",
-        "response": "在玩法指南点开一课，点「听一听」朗读。再点可重播，点「关闭朗读」停下。首次联网载入普通话语音包，含音乐离线版已内置。",
-        "cost": "首次点击才加载，每次解码一句",
-        "proof": "school-checks.py、score-checks.py、九机位"
+        "source": "西南海湾与田间交互",
+        "site": "晴湾小院",
+        "contact": "触摸田地、果树与作物",
+        "response": "打开风铃小屋，选搬到晴湾平原。走近后轻触泥土播种，再触幼苗浇水，麦穗变黄或果实变红后直接点它收获。彩田在牧场南边。",
+        "cost": "只在点击时投影，近景合批",
+        "proof": "season-checks.py、九机位"
       }
     ],
     "views": [
@@ -619,27 +621,31 @@
       ]
     ],
     "economy": {
-      "learn": "玩法指南",
-      "cast": "蓄力",
-      "bite": "提竿",
-      "win": "练习完成"
+      "first": "晴湾新居",
+      "second": "田间幼苗",
+      "third": "麦熟果红",
+      "fourth": "海湾花田"
     },
     "reviewed": {
-      "school.js": "b0a8d8575f784a095d5226bdeb6d5ec1643533dc9f2175847e77aced482512f9",
-      "soundscape.js": "f065645c6b48c7254464f5c6d61a4ef4b8a22e8a7eb7447d86969f7796dcb14e",
+      "homestead.js": "19818ec154225a0850e39c9af63a706b8f1e4d39edc940f513433b4c2f02c7dd",
+      "garden.js": "42f8937e2fea03e5a3d83a38bfa5dffd5cb265e9eb7d3bf5c66625a4ea1c3eb8",
+      "valley.js": "0c4a2a0b1a07d780ef5c93ea684c78418b368bfb45abe8d86084ba5df3c124de",
+      "adventure.js": "619eee8d22783b8b76fb308ea3a1d5bab3129274fc1dc32439d79f55a6cd6e44",
       "build.py": "fedfac0b8765653be6a088a52f6789e770d976214095aacd4c38b9fabd2e1dd3",
       "guard.py": "8b4916f3856e51faf0a389e102519965f90b09876b0abd188875eaed4821981f",
+      "season-checks.py": "2bd2507ea54de6fec838187139e1baaa08ddde4ed9c63c7648c8faf291056d07",
       "school-checks.py": "c04aecb6cfa7b4ced1309471126f7c302b7e4c44e9b79fe1cb18ca4c7536363e",
+      "journeys.py": "c5776880e3ab398cf8a8faa6adfd6a7808cdc2dccc8987d888a87300c61e6f53",
       "score-checks.py": "b00dc79ac595cd9d2c21a3225f7a887572960d743ccfc76832940156d54a1d35",
       "score/pack.py": "469339ad7eed44729b19527aa63e78b286cf4d51a1dbc47d468c7a79d2762df6",
       "check.py": "fdff0ec06c5c605785320ac524729965481b5028d5d3125cf7ac7a20f555674e",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
       "pages.py": "cc06bdbb9d7b376deb0135937f116661f3fd25265f5c04ce60eafe2b9dbde729"
     },
-    "economyCheck": "school-checks.py",
+    "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "在玩法指南点开一课，点「听一听」朗读。再点可重播，点「关闭朗读」停下。首次联网载入普通话语音包，含音乐离线版已内置。"
+    "intro": "打开风铃小屋，选搬到晴湾平原。走近后轻触泥土播种，再触幼苗浇水，麦穗变黄或果实变红后直接点它收获。彩田在牧场南边。"
   },
   "life": {
     "village": {

@@ -4,17 +4,37 @@ field('harvests');
 item('egg','鸡蛋',4);item('milk','鲜奶',6);item('wool','羊毛',7);item('cake','蛋奶糕',18);item('yarn','毛线',12);
 const varieties='春萝 卷心菜 蜜南瓜 雪芜菁 草莓 甜瓜 紫葡萄 霜橙 雏菊 向日葵 秋菊 山茶'.split(' ');
 varieties.forEach((name,i)=>item('bud'+i,name,4));
-const plot={x:-13,z:19};
+const bayKey='windvale-bay';
+let bay=false;
+try{bay=localStorage.getItem(bayKey)==='1'}catch{}
+const dxBay=bay?-64:0,dzBay=bay?62:0;
+const plot={x:-13+dxBay,z:19+dzBay};
+function moveYard(){
+  bank();
+  if(locked||volatile)return again('进度尚未写入，请先检查存储空间');
+  try{
+    localStorage.setItem(bayKey,bay?'0':'1');
+    const url=new URL(location.href);url.searchParams.set('farm','arrive');
+    location.replace(url);
+  }catch{again('无法保存选址')}
+}
+function goField(a){
+  travel(()=>{arrive(a.x,a.z+1.14);pitch=.58;zoom=4.2;return null});
+}
 let estate,seasonTime=0;
 const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
   const near=distanceTo(plot)<10;
+  entry(bay?'搬回风车村 · 保留家当':'搬到晴湾平原 · 免费保留家当',moveYard);
+  if(purse.cabin)entry('到田里 · 轻触泥土或作物',()=>goField(plots[0]),'on');
   entry('回到小院',()=>travel(()=>{
     arrive(plot.x,plot.z+6.5);
+    if(purse.cabin&&bay)return null;
     return {id:villageHome,hud(){label('goal','风铃小屋');pointTo(plot,'小院');return distanceTo(plot)<10?'打理小院':''},
       act(){if(distanceTo(plot)<10)showBook(villageHome)}};
   }),'on');
   note('物资　'+stock());
-  if(purse.cabin)entry('去彩田 · '+seasonName()+' · 村庄人气 '+purse.fame,()=>{if(trip)stopTrip();pointWalk(marketBeds[0],'四季彩田')});
+  if(purse.cabin)entry('去彩田 · '+seasonName()+' · 村庄人气 '+purse.fame,()=>goField(marketBeds[0]));
+  if(bay)entry('回风车村集市',()=>travel(()=>{arrive(-7,23);return null}));
   if(purse.cabin)entry('去牧场 · 抚摸幼崽，隔天收获',()=>pointWalk(flock[1],'小院牧场'));
   if(!near){note('到小院后可动工。木料可在行囊采购或采集。');return}
   if(!purse.cabin){
@@ -31,11 +51,12 @@ const villageHome=chapter('风铃小屋','建造 · 耕种',()=>{
   }
   if((!trip||trip.id===villageHome)&&!s.air&&!s.swimming)entry('进屋 · 家具与做客',()=>travel(openLoft),'on');
   entry('布置庭院 · 花箱和藏品',()=>yardPage());
-  for(const i of [0,1])entry((i?'南':'北')+'畦 · '+(scions[purse['tree'+i]]||'果园与加工'),()=>orchard(i));
+  for(const i of [0,1])entry('走到'+(i?'南':'北')+'畦 · '+(scions[purse['tree'+i]]||'果园'),()=>goField({x:plots[i].x+1.46,z:plots[i].z}));
   entry('去东侧田畦 · 轮作',()=>{if(trip)stopTrip();pointWalk(plots[0],'北畦')});
   entry('整理仓箱',()=>{storage=true;packType=0;showBook(-2)});
   if(!purse.seat)entry('制作长椅 · 1 木',()=>trade({wood:-1},'已放在廊前',{seat:1}));
   else entry('挪动长椅 · '+['廊前','西窗','田边'][purse.seat-1],()=>trade({},'换个角度看看',{seat:1+purse.seat%3}));
+  if(bay){entry('买麦种 · 2 币',()=>trade({coins:-2,seed:1},'种子已放入行囊'));return}
   if(!purse.crop){
     entry('播种 · 1 麦种',()=>trade({seed:-1},'种下金麦',{crop:1}));
     entry('买麦种 · 2 币',()=>trade({coins:-2,seed:1},'种子已放入行囊'));
