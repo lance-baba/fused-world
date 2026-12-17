@@ -23,7 +23,7 @@ renderer.setSize(384,384)
 room.resize()
 window.capture=([i,move,f,close])=>{
   state.selected=i
-  room.draw(1.35+f,move,f,{close,x:0,y:0})
+  room.draw(1.35+f*(move==='lick'?4.3/.93:1),move,f,{close,x:0,y:0})
   renderer.render(room.scene,room.camera)
   return canvas.toDataURL()
 }
@@ -57,6 +57,8 @@ with TemporaryDirectory() as directory, sync_playwright() as pw:
             expose(i*4+j,i,action,.5)
     for k,(actor,move) in enumerate([(0,'lick'),(1,'hug'),(2,'hide'),(2,'knead'),(0,'snack'),(0,'sleep'),(0,'pair'),(0,'sun'),(2,'mail')]):
         expose(12+k,actor,move,.53,0)
+    for n,f in enumerate([.26,.38,.47,.53,.605,.65,.70,.755,.825]):
+        expose(21+n,0,'lick',f,0)
     if 'movie' in sys.argv:
         for n in range(108):
             expose(100+n,0,'lick',n/107,0)
