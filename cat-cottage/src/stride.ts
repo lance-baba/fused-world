@@ -1,9 +1,12 @@
+import { mix, positionLocal, texture, uv, vec2, atan } from "three/tsl";
 import * as T from "three/webgpu";
 import { group, ball, line, mesh, shadow, batch, type Parent } from "./art.ts";
 import { plush, skull, snout } from "./kitten.ts";
 import { ear, eye, fibers } from "./coat.ts";
 import { profiles, beat } from "./acting.ts";
-import { clamp, foot, free, pt, type Rover } from "./roam.ts";
+import { cat } from "./feline.ts";
+import { joint as solveJoint } from "./quadruped.ts";
+import { clamp, free, pt, type Rover } from "./roam.ts";
 
 const V = T.Vector3,
   pi = Math.PI;
@@ -16,6 +19,7 @@ function skin(
   rings: number,
   density: number,
   length: number,
+  comb = 1,
 ) {
   const geo = new T.PlaneGeometry(1, 1, rings, segments),
     a = geo.attributes.position,
@@ -122,7 +126,8 @@ function skin(
         const at = 9 * i + j;
         P[at] = root - side * rw * w - 0.007 * outward;
         P[at + 3] = root + side * rw * w - 0.007 * outward;
-        P[at + 6] = root + l * (0.45 * outward + along * rh) + bend * side * rw;
+        P[at + 6] =
+          root + l * (0.45 * outward + comb * along * rh) + bend * side * rw;
         normal.array[at] =
           normal.array[at + 3] =
           normal.array[at + 6] =
@@ -158,31 +163,18 @@ export function walkingCat(parent: Parent, i: number) {
     cfg = profiles[i];
   root.name = "roamer";
   skull(head, i);
-  // The original front projection is only valid in the forward hemisphere.
-  const scalp = head.children[0] as T.Mesh;
-  const original = scalp.geometry;
-  const geo = original.toNonIndexed(),
-    pos = geo.attributes.position;
-  const front: number[] = [],
-    rear: number[] = [];
-  for (let k = 0; k < pos.count; k += 3) {
-    const back = pos.getZ(k) + pos.getZ(k + 1) + pos.getZ(k + 2) < 0;
-    for (let j = k; j < k + 3; j++) {
-      if (back)
-        geo.attributes.uv.setXY(
-          j,
-          0.5 + pos.getX(j) * 0.49,
-          0.5 + pos.getY(j) * 0.54,
-        );
-      (back ? rear : front).push(j);
-    }
+  // Wrap pigment around the temples. The atlas seam sits inside the
+  // face projection, where the rear map has zero weight.
+  const rearMap = fibers(i);
+  const longitude = atan(positionLocal.x, positionLocal.z.negate())
+    .div(2 * pi)
+    .add(0.5);
+  const crown = texture(rearMap, vec2(longitude, uv().y));
+  const blend = positionLocal.z.smoothstep(-0.24, 0.34);
+  for (const section of head.children.slice(0, 2)) {
+    const material = (section as T.Mesh).material as T.MeshLambertNodeMaterial;
+    material.colorNode = mix(crown, texture(material.map!), blend);
   }
-  geo.setIndex([...front, ...rear]);
-  geo.addGroup(0, front.length, 0);
-  geo.addGroup(front.length, rear.length, 1);
-  scalp.geometry = geo;
-  original.dispose();
-  scalp.material = [scalp.material as T.Material, plush("#ffffff", fibers(i))];
   const mouth = snout(head);
   const ears = [ear(head, -1, i), ear(head, 1, i)],
     eyes = [eye(head, -1, i), eye(head, 1, i)];
@@ -198,7 +190,7 @@ export function walkingCat(parent: Parent, i: number) {
         [s * 1.31, -0.21 - j * 0.18, 0.72],
       );
   batch(whiskers);
-  head.scale.set(cfg.width * 0.78, cfg.height * 0.88, 0.54);
+  head.scale.set(cfg.width * 0.7, cfg.height * 0.785, 0.515);
   head.traverse((o) => {
     if (
       o instanceof T.Mesh &&
@@ -210,7 +202,7 @@ export function walkingCat(parent: Parent, i: number) {
     }
   });
   const bodyMap = fibers(i);
-  const torso = skin(root, plush("#ffffff", bodyMap), 40, 40, 11, 0.087);
+  const torso = skin(root, plush("#ffffff", bodyMap), 40, 40, 11, 0.076, -1);
   const bibMap = fibers(3);
   const bib = skin(root, plush("#e9e2dc", bibMap), 13, 18, 6, 0.09);
   const tail = skin(root, patterned(i, true), 30, 14, 6, 0.074);
@@ -218,11 +210,11 @@ export function walkingCat(parent: Parent, i: number) {
   const feet = Array.from({ length: 4 }, (_, k) => {
     const paw = group(root);
     paw.name = "paw" + k;
-    ball(paw, "#e8e3db", 0, 0.112, 0.027, 0.137, 0.114, 0.198);
+    ball(paw, "#c6bbae", 0, 0.112, 0.027, 0.137, 0.114, 0.198);
     for (let j = -1; j <= 1; j++)
       ball(
         paw,
-        "#ece6dd",
+        "#d0c2b1",
         j * 0.075,
         0.08,
         0.162 - Math.abs(j) * 0.022,
@@ -231,6 +223,8 @@ export function walkingCat(parent: Parent, i: number) {
         0.093,
       );
     batch(paw);
+    ((paw.children[0] as T.Mesh).material as T.MeshLambertMaterial).map =
+      bibMap;
     paw.children[0].castShadow = paw.children[0].receiveShadow = true;
     return { paw, leg: skin(root, stockings, 20, 16, 3, 0.057) };
   });
@@ -243,38 +237,40 @@ export function walkingCat(parent: Parent, i: number) {
     pose(c: Rover, attention = 0) {
       const t = c.time,
         f = c.phase * 2 * pi,
-        run = c.fast,
+        run = c.gallop,
         motion = clamp(c.speed / 1.7, 0, 1);
       const jumping = c.mode === "jump",
         air = jumping ? Math.sin(c.air * pi) : 0;
-      const bend = run ? Math.sin(f - 0.3) * motion : 0;
-      const stretch = 1 + 0.17 * air - 0.13 * bend;
-      const base = 1.26 + 0.014 * Math.sin(t * 3) - 0.396 * c.squat;
+      const bend = Math.cos(f + 0.65) * run * motion;
+      const stretch = 1 + 0.18 * air - 0.156 * bend;
+      const base =
+        cat.height - 0.115 * run + 0.014 * Math.sin(t * 3) - 0.485 * c.squat;
       const rise =
-        motion * (run ? 0.105 * Math.sin(f - 1.2) : 0.041 * Math.cos(f * 2));
+        motion *
+        (run * 0.114 * Math.sin(f - 1.2) + (1 - run) * 0.041 * Math.cos(f * 2));
       const shoulder = base + rise - 0.71 * c.pitch,
         hip = base + 0.085 + rise * 0.74 + 0.71 * c.pitch;
       root.position.set(c.x, c.y + 0.012, c.z);
       root.rotation.y = c.heading;
       contact.visible = !jumping;
-      const sway = 0.047 * Math.sin(f) * motion;
-      const fore = 0.77 * stretch,
-        back = -0.79 * stretch;
-      const spine = (shoulder + hip) * 0.5 + 0.079 + 0.11 * bend;
+      const sway = 0.044 * Math.sin(f) * motion + 0.11 * c.steer;
+      const fore = cat.fore * stretch,
+        back = -cat.hind * stretch;
+      const spine = (shoulder + hip) * 0.5 + 0.079 + 0.16 * bend;
       torso(
         [
           new V(-sway, hip, back - 0.44),
           new V(-sway, hip, back - 0.28),
           new V(-sway, hip, back),
-          new V(0, spine, -0.34),
-          new V(0, spine, 0.16),
+          new V(-0.14 * c.steer, spine, -0.34),
+          new V(-0.09 * c.steer, spine, 0.16),
           new V(sway, shoulder, fore - 0.22),
           new V(sway, shoulder, fore),
           new V(sway, shoulder + 0.15, fore + 0.21),
           new V(sway, shoulder + 0.396, fore + 0.467),
         ],
         [0.045, 0.32, 0.437, 0.398, 0.411, 0.452, 0.43, 0.36, 0.264],
-        [0.073, 0.336, 0.456, 0.446, 0.482, 0.51, 0.45, 0.386, 0.26],
+        [0.073, 0.336, 0.478, 0.422, 0.502, 0.55, 0.45, 0.386, 0.26],
       );
       bib(
         [
@@ -289,9 +285,15 @@ export function walkingCat(parent: Parent, i: number) {
       );
       const look = motion * 0.055 + 0.16 * air;
       head.position.set(
-        sway,
-        shoulder + 0.51 - 0.119 * motion + 0.049 * Math.sin(2 * t),
-        fore + 0.547 + 0.112 * motion,
+        sway + 0.24 * c.steer,
+        shoulder +
+          0.49 -
+          0.65 * rise -
+          0.142 * motion -
+          0.1 * run -
+          0.14 * air +
+          0.049 * Math.sin(2 * t),
+        fore + 0.55 + 0.116 * motion + 0.09 * air,
       );
       head.rotation.set(
         look -
@@ -299,8 +301,8 @@ export function walkingCat(parent: Parent, i: number) {
           0.085 +
           0.035 * Math.cos(f * 2) * motion +
           0.33 * (1 - motion) * beat(t % 9, 3.5, 4.4, 4.95, 5.6),
-        0.22 * Math.sin(1.52 * t) * (1 - motion),
-        0.038 * Math.sin(t * 1.67),
+        0.22 * Math.sin(1.52 * t) * (1 - motion) + 0.52 * c.steer,
+        0.038 * Math.sin(t * 1.67) - 0.1 * c.steer,
       );
       const blink = beat((t + i) % 4.12, 1.32, 1.4, 1.46, 1.6);
       for (let j = 0; j < 2; j++) {
@@ -316,42 +318,28 @@ export function walkingCat(parent: Parent, i: number) {
       feet.forEach(({ leg, paw }, k) => {
         const rear = k >= 2,
           side = k % 2 ? 1 : -1;
-        const gait = foot(c.phase, k, run);
-        const extension = rear ? -0.55 : 0.65;
-        const x = side * (rear ? 0.255 : 0.223);
-        const z = (rear ? -0.798 : 0.775) + gait.z * motion + air * extension;
-        const pivot =
-          c.turnWeight *
-          (1 - motion) *
-          Math.sin(c.turnPhase + pi * (k === 0 || k === 3 ? 1 : 0));
-        const lift =
-          gait.lift * motion +
-          air * (rear ? 0.57 : 0.32) +
-          0.157 * Math.max(0, pivot);
-
+        const { x, z, lift, curl } = c.paws[k];
         paw.position.set(x, lift, z);
-        paw.rotation.x = gait.curl * motion + 0.62 * air;
+        paw.rotation.x = curl;
+        // The scapula glides along the ribs, following the reaching paw.
+        const slide = (z - (rear ? back : fore)) * (rear ? 0.16 : 0.33);
         const anchor = legs[0].set(
           side * 0.263 + (rear ? -sway : sway),
-          (rear ? hip : shoulder) + 0.028,
-          (rear ? back : fore) + 0.145 * motion * Math.sin(f + (side * pi) / 2),
+          (rear ? hip : shoulder) + 0.022 + 0.072 * lift,
+          (rear ? back : fore) + slide,
         );
         const ankle = legs[1].set(
           x,
-          lift + (rear ? 0.414 : 0.213),
-          z - (rear ? 0.158 : 0.071) - 0.11 * air,
+          lift + (rear ? 0.474 : 0.246),
+          z - (rear ? 0.196 : 0.068) - 0.127 * curl,
         );
         const dy = anchor.y - ankle.y,
           dz = anchor.z - ankle.z;
-        const d = Math.max(0.01, Math.hypot(dy, dz)),
-          len = rear ? 0.555 : 0.553;
-        const flex =
-          (rear ? 1 : -1) *
-          Math.sqrt(Math.max(0.009, len * len - 0.25 * d * d));
+        const offset = solveJoint(cat, k >> 1, dy, dz);
         const joint = legs[2].set(
           side * 0.269,
-          (anchor.y + ankle.y) * 0.5 - (dz / d) * flex,
-          (anchor.z + ankle.z) * 0.5 + (dy / d) * flex,
+          anchor.y - offset.y,
+          anchor.z - offset.z,
         );
         const tip = legs[3].set(x, lift + 0.11, z);
         leg(
@@ -363,25 +351,25 @@ export function walkingCat(parent: Parent, i: number) {
             tip,
           ],
           rear
-            ? [0.093, 0.253, 0.171, 0.091, 0.086]
+            ? [0.093, 0.261, 0.184, 0.091, 0.086]
             : [0.1, 0.211, 0.141, 0.094, 0.081],
           rear
-            ? [0.14, 0.366, 0.195, 0.095, 0.09]
+            ? [0.14, 0.393, 0.215, 0.095, 0.09]
             : [0.129, 0.263, 0.157, 0.1, 0.083],
         );
       });
-      const wag = Math.sin(t * 2) * 0.24;
+      const wag = Math.sin(t * 2) * 0.24 - 0.38 * c.steer;
       const behind = pt(
         c.x - 2.89 * Math.sin(c.heading),
         c.z - 2.89 * Math.cos(c.heading),
       );
       const blocked = !c.onBench && !jumping && !free(behind, 0.22);
-      const high = 1 - motion * 0.55 - air * 0.48;
+      const high = 1 - motion * 0.63 - air * 1.04 - 0.51 * run;
       tailReach +=
         ((blocked ? 0.39 : 1) - tailReach) *
         (1 - Math.exp(-Math.abs(t - last) * 12));
       last = t;
-      const reach = tailReach;
+      const reach = tailReach * (1 + 0.29 * (1 - high));
       tail(
         [
           new V(0, hip + 0.13, back - 0.21),
@@ -397,19 +385,19 @@ export function walkingCat(parent: Parent, i: number) {
             back - (0.42 + (1.51 - 0.42) * reach),
           ),
           new V(
-            0.3 * Math.sin(t * 2 - 1),
+            0.3 * Math.sin(t * 2 - 1) - 0.56 * c.steer,
             hip + 0.1 + high * 1.4,
-            back - (0.42 + (1.85 - 0.42) * reach),
+            back - (0.42 + (1.84 - 0.42) * reach),
           ),
           new V(
-            0.34 * Math.sin(t * 2 - 1.4),
+            0.34 * Math.sin(t * 2 - 1.4) - 0.61 * c.steer,
             hip + 0.035 + high * 1.65,
-            back - (0.42 + (1.82 - 0.42) * reach),
+            back - (0.42 + (1.98 - 0.42) * reach),
           ),
           new V(
-            0.36 * Math.sin(t * 2 - 1.6),
-            hip + high * 1.7,
-            back - (0.42 + (1.67 - 0.42) * reach),
+            0.36 * Math.sin(t * 2 - 1.6) - 0.64 * c.steer,
+            hip + high * 1.78 - 0.13 * (1 - high),
+            back - (0.42 + (2.01 - 0.42) * reach),
           ),
         ],
         [0.155, 0.139, 0.124, 0.118, 0.106, 0.088, 0.009],

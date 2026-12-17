@@ -217,7 +217,7 @@ with sync_playwright() as pw:
                 assert '1 / 12' in p.locator('#album').inner_text()
                 assert '0 / 9' in p.locator('#faceCount').text_content()
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        assert "0.6.0" in p.locator("body").get_attribute("data-version")
+        assert "0.7.0" in p.locator("body").get_attribute("data-version")
         assert not errors, errors
         p.close()
     b.close()

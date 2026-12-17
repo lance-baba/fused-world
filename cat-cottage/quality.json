@@ -1,7 +1,7 @@
 {
-  "version": "0.6.0",
-  "baseline": "f98ee08",
-  "reference": "v0.5.0 · bae6239 · cat-cottage/evidence/",
+  "version": "0.7.0",
+  "baseline": "fe31bbd",
+  "reference": "v0.6.0 · 5a11fe5 · cat-cottage/evidence/",
   "modules": [
     [
       "src/acting.ts",
@@ -42,6 +42,18 @@
       "两种比例下的脸部拾取和动作回放"
     ],
     [
+      "src/quadruped.ts",
+      "四足运动",
+      "步态混合、落脚锁定与两段骨骼求解",
+      "更换骨长、对角支撑、旋转坐标系锁定"
+    ],
+    [
+      "src/feline.ts",
+      "猫科参数",
+      "肩髋间距、骨长、足序与跳跃曲线",
+      "前后爪着地间隔和跨步长度"
+    ],
+    [
       "src/roam.ts",
       "猫的巡游与步态",
       "房屋碰撞体、绕行、落脚相位、起跳和落地",
@@ -74,6 +86,18 @@
   ],
   "release": {
     "views": [
+      [
+        "profile",
+        "木廊侧面",
+        "704 × 396，栗子，第一帧，机位随猫平移",
+        [-10.88, 1.55, 5.28, -8.5, 1.37, 5.91, 74, 0, 0]
+      ],
+      [
+        "leap",
+        "矮榻侧面",
+        "704 × 396，栗子，184 帧，目标随猫平移，取两位小数",
+        [1.36, 2.54, 10.12, 0.66, 2.23, 6, 72, 0, 0]
+      ],
       [
         "home",
         "主场景横屏",
@@ -114,13 +138,20 @@
     "cards": [
       {
         "id": "quadruped",
-        "files": ["roam.ts", "stride.ts", "coat.ts", "kitten.ts"],
-        "source": "原创躯干与毛束，沿用三只猫的头部组件。Ueda 的视频提供跟拍与空间尺度参考。",
+        "files": [
+          "quadruped.ts",
+          "feline.ts",
+          "roam.ts",
+          "stride.ts",
+          "coat.ts",
+          "kitten.ts"
+        ],
+        "source": "原创躯干与毛束，沿用三只猫的头部组件。参考真猫行走、侧跳和接地视频，来源与帧段见 RELEASE.md。",
         "site": "木廊与两间房，右手坐标系，Y 向上，猫局部 +Z 向前",
-        "contact": "按路程推进四爪相位，前肘和膝关节反向弯曲；矮榻只允许从预留的落脚区起落。",
-        "response": "步行、跑动、转向、蓄力、腾空、落地、转身、停留，动作中毛束根部随截面更新。",
+        "contact": "支撑期在世界空间锁足，转入摆动后释放。肩胛随步前移，前肘、后膝反向弯曲，跳跃由前脚先接地。",
+        "response": "按速度从四拍走过渡到对角小跑和疾驰。转弯时头胸与尾巴反向偏移，头部纹理沿两颊渐变衔接。",
         "cost": "躯干、胸、尾和四肢共 25364 束三角细毛，散步只显示当前伙伴。",
-        "proof": "test.mjs、explore.py movie、public/roam.mp4"
+        "proof": "test.mjs、explore.py movie、evidence/profile.webp、public/roam.mp4"
       },
       {
         "id": "rooms",
