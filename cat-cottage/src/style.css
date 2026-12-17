@@ -473,7 +473,7 @@ nav button:nth-child(2) {
   background: #ffceb4;
 }
 #actions button.known::before {
-  content: "♥ ";
+  content: "♥";
   color: #df624b;
 }
 #closePhoto svg {
@@ -530,7 +530,7 @@ dialog h3 {
   }
   .petbar button {
     font-size: 14px;
-    padding: 6px 2.1vw;
+    padding: 6px 1.4vw;
   }
   #closePhoto {
     padding: 4px;

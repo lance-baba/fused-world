@@ -12,9 +12,12 @@ import sys
 
 entry = """
 import {WebGPURenderer} from 'three/webgpu'
+import {duration} from './acting.ts'
 import {stage} from './room.ts'
 import {fresh} from './game.ts'
 const canvas=document.querySelector('canvas')
+import {loadCoat} from './coat.ts'
+await loadCoat()
 const state=fresh()
 const room=stage(state,canvas)
 const renderer=new WebGPURenderer({canvas, antialias:true,alpha:false,forceWebGL:location.search.includes('compat')})
@@ -23,7 +26,7 @@ renderer.setSize(384,384)
 room.resize()
 window.capture=([i,move,f,close])=>{
   state.selected=i
-  room.draw(1.35+f*(move==='lick'?4.3/.93:1),move,f,{close,x:0,y:0})
+  room.draw(1.35+f*(move==='lick'||move==='scratch'?duration(i,move):1),move,f,{close,x:0,y:0})
   renderer.render(room.scene,room.camera)
   return canvas.toDataURL()
 }
@@ -40,6 +43,7 @@ out=Path('/tmp/cat-review')
 out.mkdir(exist_ok=True)
 with TemporaryDirectory() as directory, sync_playwright() as pw:
     subprocess.run(['node','--input-type=module','-e',build,directory,entry],cwd=root,check=True)
+    for atlas in ['coat.webp','masks.webp']: shutil.copy(root/'public'/atlas,directory)
     Path(directory,'index.html').write_text('<canvas width="384" height="384"></canvas><script type="module" src="poses.js"></script>')
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=directory))
     Thread(target=server.serve_forever,daemon=True).start()
@@ -59,8 +63,13 @@ with TemporaryDirectory() as directory, sync_playwright() as pw:
         expose(12+k,actor,move,.53,0)
     for n,f in enumerate([.26,.38,.47,.53,.605,.65,.70,.755,.825]):
         expose(21+n,0,'lick',f,0)
+    for k,f in enumerate([0,.2,.5,.77]):
+        expose(30+k,2,'scratch',f)
     if 'movie' in sys.argv:
         for n in range(108):
             expose(100+n,0,'lick',n/107,0)
+    if 'movie' in sys.argv or 'scratch' in sys.argv:
+        for n in range(99):
+            expose(300+n,2,'scratch',n/98)
     browser.close()
     server.shutdown()

@@ -34,6 +34,8 @@ with sync_playwright() as pw:
             p.wait_for_selector('[data-playing="no"]',state='attached')
             tap_action('摸摸')
             tap_action('挠脸颊')
+            tap_action('挠下巴')
+            assert p.locator('#faceCount').inner_text()=='2 / 9'
             tap_action('表情手帐')
             pic=p.locator('[data-do="face-2-cheek"] img')
             assert pic.evaluate('im=>im.naturalHeight===320')
@@ -153,7 +155,7 @@ with sync_playwright() as pw:
                 assert '1 / 12' in p.locator('#album').inner_text()
                 assert '0 / 9' in p.locator('#faceCount').text_content()
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        assert "0.3.0" in p.locator("body").get_attribute("data-version")
+        assert "0.4.0" in p.locator("body").get_attribute("data-version")
         assert not errors, errors
         p.close()
     b.close()
