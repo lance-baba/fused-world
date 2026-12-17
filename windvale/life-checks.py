@@ -108,7 +108,7 @@ def play(gl):
         data=js('wv.renderer.domElement.toDataURL()')
         image=Image.open(io.BytesIO(base64.b64decode(data.split(',')[1]))).convert('RGB')
         image.save(root/'views'/('guild-'+name+'-'+q['version'].replace('.','')+'.webp'),quality=94)
-    js("localStorage.clear();localStorage.setItem('windvale-voyage',JSON.stringify({schema:1,cabin:1,trust1:2,trust2:2}))")
+    js("localStorage.clear();localStorage.setItem('windvale-bay','0');localStorage.setItem('windvale-voyage',JSON.stringify({schema:1,cabin:1,trust1:2,trust2:2}))")
     restart()
     for stage,n in enumerate([2,5,5]):
         js('n=>{wv.advance(n);wv.frame(.04)}',n)
@@ -246,7 +246,7 @@ def play(gl):
                 data=js('wv.renderer.domElement.toDataURL()')
                 image=Image.open(io.BytesIO(base64.b64decode(data.split(',')[1]))).convert('RGB')
                 image.save(root/'views'/('guild-'+name+'-'+q['version'].replace('.','')+'.webp'),quality=94)
-    js("wv.place({x:-13,z:18.51});wv.frame(.15)")
+    js("wv.place({x:-77,z:80.51});wv.frame(.15)")
     tapInn('打理小院')
     d.locator('#streetLine button',has_text='烤面包').tap()
     assert js("!wv.purse.wheat&&wv.purse.loaf===1&&wv.s.gesture?.kind==='pan'")
@@ -255,6 +255,56 @@ def play(gl):
     d.locator('#takeLoaf').tap()
     assert js("wv.purse.loaf===1&&!wv.purse.coins&&document.getElementById('panel').hidden")
     print('PASS live mail, shops and home',gl,flush=True)
+    loadInn(trust1=2,trust2=2,bond=4,along=1)
+    def proof119(name):
+        if gl:return
+        image=Image.open(io.BytesIO(d.screenshot())).convert('RGB')
+        image.save(root/'views'/('guild-'+name+'-'+q['version'].replace('.','')+'.webp'),quality=94)
+    for i in range(2):
+        js("""i=>{const a=wv.locals[i];wv.place({x:a.x+(i?2.9:0),z:a.z+(i?-.8:.48)});wv.orbit(i?-.97:0,i?.66:.28);wv.advance(.5);wv.frame(.12);wv.frame(.12);wv.frame(.12)}""",i)
+        key=d.locator('#salute')
+        assert key.is_visible(),js('wv.locals.map(a=>[a.x,a.z,a.noticed,a.speed,a.hello])')
+        proof119(['first','second'][i])
+        key.tap()
+        js("wv.advance(.7);wv.frame(.12)")
+        assert js("i=>wv.locals[i].hello>0&&wv.locals[i].wave>0",i)
+        assert not key.is_visible()
+        js("wv.advance(3);wv.frame(.1)")
+        assert js("i=>!wv.locals[i].hello",i)
+    js("wv.place({x:-4,z:50.4});wv.orbit(-2.49,.36);wv.advance(.2);wv.frame(.15);wv.frame(.12)")
+    x,y=js("""()=>{const v=wv.pal.mesh.position.clone();v.y+=.56;v.project(wv.camera);return [(1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2]}""")
+    d.touchscreen.tap(x,y)
+    proof119('third')
+    d.locator('#streetLine button',has_text='呼唤').tap()
+    js("wv.advance(.6);wv.frame(.08)")
+    assert js("wv.s.gesture?.kind==='pet'&&document.getElementById('panel').hidden")
+    js('wv.place({x:-14.8,z:22.5});wv.advance(43);wv.frame(.15)')
+    proof119('fourth')
+    assert not d.locator("#salute").is_visible()
+    assert not errors,errors
+    loadInn(townTick=1800,innRank=5)
+    js("wv.place({x:-5.4,z:24});wv.advance(47);wv.frame(.05)")
+    angles=js("""()=>{
+      let worst=0,n=0;
+      for(let i=0;i<180;i++){
+        wv.advance(1/120);
+        for(const a of wv.locals){
+          if(!a.rig||!a.pose?.carry)continue;
+          a.rig.pose(a.pose,1/120);n++;
+          worst=Math.max(worst,Math.abs(a.rig.body.rotation.x))
+        }
+      }
+      return [n,worst]
+    }""")
+    print('Supper posture',angles,flush=True)
+    assert angles[0]>100 and angles[1]<.4
+    js('wv.orbit(0,.24);wv.frame(.08)')
+    proof119('third')
+    loadInn(cabin=1,wheat=4,seat=1,tree1=2,box_wood=12)
+    assert js("wv.bed(-77,81)===wv.bed(-69,96)&&wv.purse.tree1===2&&wv.purse.box_wood===12&&wv.purse.seat===1")
+    js("wv.place({x:-76,z:86});wv.orbit(0,.43);wv.frame(.2);wv.frame(.2)")
+    proof119('fourth')
+    print('PASS neighbour response, cooldown, companion call',gl,flush=True)
     assert not errors,errors
     d.close()
 with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=root)) as server,sync_playwright() as pw:

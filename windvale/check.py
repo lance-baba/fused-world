@@ -25,6 +25,8 @@ def tap_ui(page,name):
 
 def play(browser, base, gl):
     page = browser.new_page(viewport={'width': 393, 'height': 852}, has_touch=True)
+    # The legacy culling and expedition fixtures use the original hillside seed.
+    page.add_init_script("localStorage.setItem('windvale-bay','0')")
     errors = []
     page.on('pageerror', lambda ex: errors.append(str(ex)))
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
@@ -135,7 +137,7 @@ def play(browser, base, gl):
     # generated cell. Verify a return trip actually rebuilds its buffers.
     residency=js("""()=>{
       const {world:{woods:w},s,traveller,renderer}=wv;
-      const land=wv.scene.children.find(m=>m.geometry?.index?.count===308052);
+      const land=wv.scene.children.find(m=>m.geometry?.index?.count===(wv.bed(-77,81)===wv.bed(-69,96)?308160:308052));
       const mesh=traveller.mesh.geometry;
       if(!!mesh.frames!==!!renderer.isWebGPU||!land)return false;
       const cells=w.resident(),p=w.parts.find(m=>m.visible),first=p.geometry;
@@ -157,7 +159,8 @@ def play(browser, base, gl):
       return [cells,w.parts.length,vertices,land.geometry.attributes.position.count];
     }""")
     print('Resident, total cells, understory and terrain vertices',residency,flush=True)
-    assert residency and 0<residency[0]<=budget['resident'] and residency[1:3]==[96,259426] and residency[3]<65535
+    expected=[95,265072] if js('wv.bed(-77,81)===wv.bed(-69,96)') else [96,259426]
+    assert residency and 0<residency[0]<=budget['resident'] and residency[1:3]==expected and residency[3]<65535
     tap('settings')
     assert page.locator('#fine').is_visible()==(not gl)
     if not gl:

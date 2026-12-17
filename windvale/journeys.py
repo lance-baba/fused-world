@@ -1110,6 +1110,8 @@ with tempfile.TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),p
             record='--gallery' in sys.argv and not gl
             w,h=(960,660) if record or '--festival' in sys.argv or '--proof' in sys.argv else (320,470)
             d=b.new_page(viewport={'width':w,'height':h},has_touch=True)
+            # Historical walks visit the original hillside foundation.
+            d.add_init_script("localStorage.setItem('windvale-bay','0')")
             d.set_default_timeout(180000)
             try:verify(d,f'http://127.0.0.1:{server.server_port}/{name}.html',n,gl,record)
             finally:d.close()

@@ -13,7 +13,8 @@ shots={
 }
 def capture(browser,url,mode="default"):
     page=browser.new_page(viewport={'width':393,'height':852},has_touch=True)
-    page.goto(url+'?inspect'+('&backend=webgl2' if mode=='gl' else '&palette=classic' if mode=='classic' else ''))
+    page.add_init_script("localStorage.setItem('windvale-bay','1')")
+    page.goto(url+'?inspect' +('&backend=webgl2' if mode=='gl' else '&palette=classic' if mode=='classic' else ''))
     page.wait_for_function('window.wv',timeout=90000)
     assert page.evaluate('!!wv.renderer.isWebGPU')==(mode!='gl')
     if mode=='fine':page.evaluate('wv.renderer.fine=true')
@@ -34,6 +35,7 @@ def motion(browser,url):
     frames={}
     for mode in ('raw','fine','camera','taa','double'):
         page=browser.new_page(viewport={'width':320,'height':518},has_touch=True)
+        page.add_init_script("localStorage.setItem('windvale-bay','1')")
         page.goto(url+'?inspect'+('&taa=1' if mode in ('taa','camera') else ''))
         page.wait_for_function('window.wv',timeout=90000)
         if mode=='double':page.evaluate('wv.renderer.setPixelRatio(2);wv.renderer.setSize(320,518)')

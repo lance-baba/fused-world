@@ -5,8 +5,8 @@ item('egg','鸡蛋',4);item('milk','鲜奶',6);item('wool','羊毛',7);item('cak
 const varieties='春萝 卷心菜 蜜南瓜 雪芜菁 草莓 甜瓜 紫葡萄 霜橙 雏菊 向日葵 秋菊 山茶'.split(' ');
 varieties.forEach((name,i)=>item('bud'+i,name,4));
 const bayKey='windvale-bay';
-let bay=false;
-try{bay=localStorage.getItem(bayKey)==='1'}catch{}
+let bay=true;
+try{bay=localStorage.getItem(bayKey)!=='0'}catch{}
 const dxBay=bay?-64:0,dzBay=bay?62:0;
 const plot={x:-13+dxBay,z:19+dzBay};
 function moveYard(){

@@ -89,7 +89,7 @@ function makeInns(scene){
       a.wave=close&&wait<0?sin(PI*clamp((t-inn.hello)/1.35,0,1)):0;
       a.carry=wait>=0?sstepGL(2.03,2.46,wait)*(1-sstepGL(3.89,4.21,wait)):0;
       a.trayY=k*(.891+.147*(sstepGL(2.36,2.64,wait)-sstepGL(3.49,3.85,wait)));
-      a.trayZ=k*(.487+.412*sstepGL(3.93,4.19,wait));
+      a.trayZ=mix(min(.47,k*.487),k*.899,sstepGL(3.93,4.19,wait));
       a.trayW=k*.354;
       const turn=a.carry>0?PI:a.motion>.22?Math.sign(delta)*PI*.5:working&&a.x-x>.76?PI*.29:
         close?Math.atan2(p.x-a.x,a.z-p.z):PI;

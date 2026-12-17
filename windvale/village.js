@@ -38,7 +38,7 @@ function watchIndex(){return floor(purse.townTick/600)%4}
 for(const id of ['cargoMask','counterMask','innDish'])field(id,0,3);
 for(const id of ['soldGrain','soldFish','innDay','heldloaf','heldsoup','heldgrill','localTrade','innRank','traderDay'])field(id);
 const kitchenHand={phase:0,face:PI,glance:0,land:0,bank:0,ring:0};
-const innGuest={...kitchenHand,x:lodge.x+1.36,z:lodge.z+1.94,face:0};
+const innGuest={...kitchenHand,serving:true,x:lodge.x+1.36,z:lodge.z+1.94,face:0};
 const guestOpen=()=>purse.innRank>=5&&watchIndex()===3&&!shower;
 const dishOf=()=>dishes[[0,0,2,4][purse.innDish]];
 function supplyKey(a){
@@ -90,12 +90,86 @@ function endStreet(){
 function stayClose(){
   return streetTalk&&!paused&&!photo&&(streetTalk.near?streetTalk.near():hereAt(streetTalk.a));
 }
+// Short nonverbal calls share the effects bus. No sample loads or audio
+// graph in the frame loop. Each source releases its nodes after its tail.
+let replyAfter=0,petReply=null,salute,projected;
+function nearTone(a,hz,end,level,span,delay=0){
+  const c=sound?.context;
+  if(!c||!sound.enabled.effects||c.state!=='running'||s.diving||trip||paused||photo)return;
+  const d=distanceTo(a),volume=level*(1-sstepGL(1,7,d));
+  if(volume<.001)return;
+  const start=c.currentTime+delay,o=c.createOscillator(),g=c.createGain(),pan=c.createStereoPanner();
+  pan.pan.value=clamp(((a.x-s.x)*cos(yaw)+(a.z-s.z)*sin(yaw))/max(1,d),-.85,.85);
+  o.type=hz<120?'triangle':'sine';
+  o.frequency.setValueAtTime(hz,start);o.frequency.exponentialRampToValueAtTime(end,start+span);
+  g.gain.setValueAtTime(.0001,start);g.gain.linearRampToValueAtTime(volume,start+.022);
+  g.gain.exponentialRampToValueAtTime(.0001,start+span);
+  o.connect(g);g.connect(pan);pan.connect(sound.output);
+  o.onended=()=>{pan.disconnect();g.disconnect();o.disconnect()};
+  o.start(start);o.stop(start+span+.01);
+}
+function neighbourCall(a){
+  const pitch=a.bit===1?312:205;
+  nearTone(a,pitch,pitch*1.32,.067,.21);
+  nearTone(a,pitch*1.26,pitch*.94,.057,.29,.135);
+  nearTone(a,pitch*2.52,pitch*1.88,.016,.21,.14);
+}
+function callFriend(i,f){
+  if(petReply||s.time<replyAfter)return;
+  replyAfter=s.time+2;
+  s.face=bearing(s,f);s.ring=1;
+  nearTone(s,965,1440,.042,.23);
+  nearTone(s,1318,1120,.031,.24,.16);
+  petReply={i,f,at:s.time+.53};
+}
+function answerable(a){
+  return !paused&&!trip&&!photo&&!shower&&!s.air&&!s.swimming&&!s.climb&&!streetTalk&&
+    known(a)&&!a.speed&&!a.visit&&!a.guest&&!tradeBeat&&!jobState(a)&&abs(a.y-s.y)<1.95;
+}
+function respond(a){
+  if(!a||!answerable(a)||distanceTo(a)>5.6||s.time<a.nextReply)return;
+  s.face=bearing(s,a);s.ring=1;
+  a.replyAt=s.time+.22;a.nextReply=s.time+12;
+  salute.hidden=true;
+}
+function responseHud(){
+  let best=null,r=5.6;
+  for(const a of locals){
+    if(!a.noticed||s.time<a.nextReply||!answerable(a))continue;
+    const d=distanceTo(a);
+    if(d>2.72&&d<r){best=a;r=d}
+  }
+  if(!best){if(salute&&!salute.hidden)salute.hidden=true;return}
+  // Only probe a nearby, eligible person. Reuse the camera's building
+  // bounds, with a short cache to avoid a second camera sweep every frame.
+  if(!(s.time<best.probeUntil)){
+    const eye=camera.position,dx=eye.x-best.x,dz=eye.z-best.z,dy=eye.y-best.y-1.63;
+    const span=max(.01,hypot(dx,dy,dz));
+    best.obscured=viewRange(span,best.x,best.y+1.63,best.z,dx/span,dy/span,dz/span,.04)<span-.24;
+    best.probeUntil=s.time+.16;
+  }
+  if(best.obscured){if(salute)salute.hidden=true;return}
+  projected??=new THREE.Vector3();
+  const p=projected.set(best.x,best.y+2.2,best.z).project(camera);
+  if(abs(p.x)>.68||abs(p.y)>.62||abs(p.z)>1){if(salute)salute.hidden=true;return}
+  if(!salute){
+    salute=document.createElement('button');salute.id='salute';
+    salute.style.cssText='position:fixed;transform:translate(-50%,-100%);border-radius:24px;min-height:44px;padding:0 14px;background:#123236da;border:1px solid #edcf8ea6;color:#fff0c4;font-size:14px;pointer-events:auto;z-index:5';
+    el('hud').append(salute);
+    salute.onclick=()=>respond(salute.person);
+  }
+  if(salute.person!==best){salute.person=best;salute.textContent='招呼 · '+best.title}
+  salute.hidden=false;
+  salute.style.left=(50+50*p.x)+'%';salute.style.top=(50-50*p.y)+'%';
+}
 function petMoment(i){
   const f=i?friends[i]:pal;
+  if(f?.mesh.visible&&joined(i)&&distanceTo(f)>2.68)return callFriend(i,f);
   if(!f?.mesh.visible||distanceTo(f)>2.68)return message('再靠近'+petNames[i]+'一点');
   if(!joined(i))return seePet(i);
   gesture('pet',f);
   streetLine(f,petNames[i]+'　'+(i===2?'歪着头望向你。':i?'在你身边停下来。':'凑过来让你摸摸。'),choice=>{
+    choice('呼唤',()=>callFriend(i,f));
     choice('再摸摸',()=>gesture('pet',f));
     choice('回家等我',()=>{if(joined(i))partySet(i,false,true)});
     choice('伙伴手册',()=>seePet(i),'petDetails');
@@ -277,6 +351,7 @@ function locateLocal(a,n){
 }
 let tradeBeat=0,sharedDay=0,supperBeat=0;
 function startVillage(){
+  replyAfter=0;petReply=null;if(salute)salute.hidden=true;
   endStreet();nextSimmer=0;tradeBeat=supperBeat=0;sharedDay=purse.localTrade;
   villageRemainder=0;shower=false;dinnerSong=-30;
   for(const a of locals){
@@ -291,7 +366,7 @@ function startVillage(){
     const n=a.position=purse['stride'+a.bit]=min(d.at(-1),purse['stride'+a.bit]);
     locateLocal(a,n);
     Object.assign(a,{oldX:a.x,oldZ:a.z,oldY:a.y,bank:0,land:0,ring:0,phase:0,motion:0,
-      guest:0,task:null,invited:0,visit:0,work:0,face:PI,glance:0,wave:0,heading:PI,speed:0,greet:0,chatting:false,phaseName:'',last:-1});
+      probeUntil:0,noticed:false,helloAfter:0,nextReply:0,replyAt:0,hello:0,foot:0,guest:0,task:null,invited:0,visit:0,work:0,face:PI,glance:0,wave:0,heading:PI,speed:0,greet:0,chatting:false,phaseName:'',last:-1});
     chooseVisit(a);
   }
   lanternTime();
@@ -515,6 +590,23 @@ function villageStep(){
     const k=a.bit,key='errand'+k;
     if(!shower&&!a.position&&a.goal&&morningHelp(a))saveNow=true;
     const near=!s.air&&!s.swimming&&hypot(s.x-a.x,s.z-a.z,s.y-a.y)<2.37;
+    const d=hypot(s.x-a.x,s.z-a.z,s.y-a.y);
+    if(d>6.4)a.noticed=false;
+    a.hello=max(0,a.hello-.1);
+    if(!a.noticed&&d<5.4&&answerable(a)){
+      a.noticed=true;
+      if(s.time>=a.helloAfter&&s.time>=replyAfter&&!s.running){
+        a.hello=1.6;a.helloAfter=s.time+32;replyAfter=s.time+3;
+        neighbourCall(a);
+      }
+    }
+    if(a.replyAt&&s.time>=a.replyAt){
+      a.replyAt=0;
+      if(answerable(a)&&d<6){a.hello=1.6;neighbourCall(a)}
+    }
+    const foot=floor(a.phase/PI);
+    if(foot!==a.foot&&a.speed&&d<6&&s.depth<1)nearTone(a,a.bit===1?101:85,48,.039,.115);
+    a.foot=foot;
     a.greet=max(0,a.greet-.1);
     if(near&&!a.chatting)a.greet=1.8;
     if(near&&!a.chatting&&!trip&&!shower&&known(a)&&!jobState(a)&&a.invited!==townDay()&&(promised(a)||purse['metDay'+k]!==townDay())){
@@ -644,7 +736,7 @@ function workArt(a,u){
   if(farmer)crop.position.x-=.55;else crop.position.z-=.86;
   crop.scale.y=stage===0?(farmer?.14*t:0):stage===1?(farmer?.14+.86*t:sstepGL(.72,1,t)):1-t;
   crop.visible=crop.scale.y>.01;
-  if(a.chatting)return;
+  if(a.chatting||a.hello>.25)return;
   const swing=sin(PI*t*8);
   if(farmer&&stage<2){
     if(stage===1){
@@ -714,7 +806,12 @@ function drawLocal(a,dt){
   }else a.ring=0;
   if((a.visit===1||a.guest&&!a.speed)&&!greet)a.wave=.52+.28*sin(s.time*5);
   if(greet&&known(a)>=2)a.wave=min(1,a.wave*1.28);
-  a.glance=meet?.22*sin(s.time*1.3+a.bit):0;
+  if(a.hello&&!greet&&!a.speed&&!meet&&!shower){
+    const wave=sin(PI*a.hello/1.6);
+    a.wave=.83*wave;a.work*=1-wave;
+  }
+  const look=d<5.8&&!trip&&!shower&&!together&&!greet?sin(bearing(a,s)-a.face):0;
+  a.glance=mix(a.glance,look*.57+(meet?.22*sin(s.time*1.3+a.bit):0),min(1,elapsed*6));
   Object.assign(v,{x:mix(a.oldX,a.x,u),z:mix(a.oldZ,a.z,u),y:mix(a.oldY,a.y,u),time:s.time,phase:a.phase-(1-u)*a.speed*.47});
   // Put the goods down when the two neighbours meet.
   const laden=!!(purse.cargoMask&a.bit)||a.phaseName==='访友'&&purse.guestDay!==townDay()||a.phaseName==='赴约'||a.phaseName==='赶集'||jobState(a)===2;
@@ -724,7 +821,7 @@ function drawLocal(a,dt){
     for(let j=0;j<6;j++)b.orb(.14*cos(j),.11,.14*sin(j),.097,.096,.086,a.bit===1?0xf24c2d:0x72cdda,0,5);
     a.basket=b.mesh(a.rig.mesh);
   }
-  v.carry=+(laden&&!together);v.trayW=.23;v.trayY=.96;v.trayZ=.39;
+  v.serving=true;v.carry=+(laden&&!together);v.trayW=.23;v.trayY=.96;v.trayZ=.39;
   if(a.basket)a.basket.visible=laden;
   if(laden){
     const turn=together?bearing(a,friend)-a.face:0;
@@ -783,10 +880,18 @@ function villageGreeting(i){
 events.push({
   step(dt){
     if(streetTalk&&(s.time>streetTalk.until||!stayClose()))endStreet();
+    if(petReply&&s.time>=petReply.at){
+      const {i,f}=petReply;petReply=null;
+      if(joined(i)&&f.mesh.visible&&distanceTo(f)<6&&!trip&&!s.swimming){
+        const hz=[612,844,1630][i];
+        nearTone(f,hz,hz*1.26,.049,.2);nearTone(f,hz*1.33,hz,.04,.18,.14);
+        if(distanceTo(f)<2.68)gesture('pet',f);
+      }
+    }
     villageRemainder+=dt;
     while(villageRemainder>=.1){villageRemainder-=.1;villageStep()}
   },
-  draw(dt){cloudStepArt();for(const a of locals)drawLocal(a,dt);drawLodge(dt);drawFair();drawParade();world.inns[0].street?.draw()},
+  draw(dt){responseHud();cloudStepArt();for(const a of locals)drawLocal(a,dt);drawLodge(dt);drawFair();drawParade();world.inns[0].street?.draw()},
   reset(){startVillage()}
 });
 

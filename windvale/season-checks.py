@@ -73,6 +73,7 @@ def play(browser,url,gl):
     js('wv.advance(5)')
     assert stock()['regrow']['0']==stock()['regrow']['1']
     print('PASS rain',gl,flush=True)
+    js("localStorage.setItem('windvale-bay','0')")
     load(dict(cabin=1,wood=3,berry=3,seed=2,florist=2,fame=7,lamp0=4,tree1=2,rootDay1=1,townTick=3000))
     d.goto(url+'?inspect&farm=1'+('&backend=webgl2' if gl else ''));ready()
     with d.expect_navigation(timeout=65000):pick('搬到晴湾')

@@ -1,13 +1,13 @@
 {
-  "version": "0.1.118",
+  "version": "0.1.119",
   "standard": 1,
   "reference": {
-    "version": "0.1.117",
-    "sha256": "e93a14bed0e87657c8a6619a2bc6e26f214d0582935439de1003a5ef262d7cd5",
+    "version": "0.1.118",
+    "sha256": "e18b43961bfb4fc5e9be098c5e97dc1187a8ff5181d2349bc1ca5a7d8e7083eb",
     "mae": 2,
     "rms": 8,
-    "source": "bebd6aca6a4da0c51731a7abae91fa354dc70bea3dab0cea422ed57a712303f1",
-    "commit": "35ac106a3cd15e4a6b95f1d0aaf990097e4e6146"
+    "source": "088602712a595c7fccc505ba6403c2c6c4bb22352896490b6cc67f30c06efad7",
+    "commit": "dd10955ce1d67312d18c550bc8e4acd080efd7c1"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,24 +365,20 @@
     ]
   ],
   "release": {
-    "title": "沉浸式世界交互",
+    "title": "世界的回应",
     "entry": "shore=1",
     "cards": [
       {
         "id": "journey",
         "files": [
           "village.js",
-          "adventure.js",
-          "partners.js",
-          "hearth.js",
-          "roam.js",
-          "traveller.js",
-          "shell.html"
+          "homestead.js",
+          "hospitality.js"
         ],
         "source": "村民",
-        "site": "风车村",
+        "site": "松帆驿",
         "contact": "交谈",
-        "response": "试玩 · 走近穗禾接图样，去赤陶岭找陶伯。进店看店主备餐，轻点伙伴互动，回家在门前动手做饭。",
+        "response": "试玩 · 晴天靠近熟识的清梨和汐生，点招呼回应，走近交谈。轻点同行伙伴试试呼唤。",
         "cost": "复用",
         "proof": "life-checks.py",
         "maturity": {
@@ -634,32 +630,28 @@
       ]
     ],
     "economy": {
-      "first": "穗禾",
-      "second": "陶伯",
-      "third": "面包房",
-      "fourth": "茶屋"
+      "first": "清梨",
+      "second": "汐生",
+      "third": "晚餐",
+      "fourth": "晴湾"
     },
     "reviewed": {
-      "village.js": "7eb6fdcb869a196a535742ea6a9ec76493fcf7c39af65e74daa0078df6c66ccc",
-      "adventure.js": "c61c7252c6c5666d56e7b36a01ff3bf0f8a720d1eb7abf6548c47a888fca8c70",
-      "partners.js": "1efaa3ff57cdaaaacec8736bd4ff4a03f9c98490f195aaa36a4e66b2022adbd6",
-      "hearth.js": "3807e8adf514e4cce67a2b2fac0d06995288bdc957a6481a5e8d5f401097f67d",
-      "roam.js": "1fc6b232337e90af202310ae7b8eea4b608ffd90881c35323ef402c2a447493a",
-      "traveller.js": "b44f01de543e9b3f2df46a3d21883923330ac03405ef13f29e390dc20decac50",
-      "shell.html": "3bec7296da79d90a6e16e5b300dc6b40f72ca7d33908357608109cf44dbf5c11",
+      "village.js": "c7becef5e0d1a4a071f350f75e8833717367693e400a4875b2857bf845558582",
+      "homestead.js": "532b7d8bc1c86169cc3026226c3cb7772b2f35cd50bf48169770eca0ef34b110",
+      "hospitality.js": "334aa7b7758afdb7fbb1959bdb08183444b20ce86254821d4f6489ad29666638",
       "build.py": "21f9ad777dcb563296721977c52cd87bb5124e50862d7f18781030037a708bc8",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
-      "season-checks.py": "50fd3733a2e3d7e9e03e3fa72c7a4197ebafac044492c1b7b3135376799511c1",
-      "life-checks.py": "508fd1ca3d844be5bdd9dcbc8f0a06f42c009782fe4fe69b497ce7bffee09a88",
-      "journeys.py": "19fc2ea615dacd476bd6bb5ec29b0e71edc8e1289d0ddebabd8885dbe6e51956",
-      "check.py": "8923066c88a441bed534647995d22d980b4bb43277b6c096b827ff1066f9b62c",
+      "season-checks.py": "2f369224e850bf507b50c422293622282c7007b1d0eba6779d9bd72a98d34319",
+      "life-checks.py": "c62e3dc7e8fce46fd811bf90907fba9f129c938fac2ca0acd78446b2e640551b",
+      "journeys.py": "c0aebd7b0baffaa9644c26f0c0a87434e9c0805ea05fefe933407498a7e9d8e3",
+      "check.py": "d2ae06b681573d68a91538ef4d7d2f9feef299935240fa90cda25ad3e1c2b726",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
       "pages.py": "782ee35f98e6c3ff49293084b2f3e6132af1b9b1419741eef90d1fc3d822ce82"
     },
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "试玩 · 走近穗禾接图样，去赤陶岭找陶伯。进店看店主备餐，轻点伙伴互动，回家在门前动手做饭。"
+    "intro": "试玩 · 晴天靠近熟识的清梨和汐生，点招呼回应，走近交谈。轻点同行伙伴试试呼唤。"
   },
   "life": {
     "village": {
