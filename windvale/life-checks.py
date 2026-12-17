@@ -98,6 +98,44 @@ def play(gl):
     restart()
     assert js('wv.purse.gem0===2&&wv.purse.kept1===15&&wv.purse.kept2===15&&wv.purse.seed===8&&wv.purse.bait===8&&wv.purse.loaf===2&&wv.purse.pearl===2')
     print('PASS promise',gl,flush=True)
+    def view(i,name,x,y,z):
+        if gl:return
+        js("""([i,x,y,z])=>{const a=wv.locals[i],c=wv.camera;
+            wv.place({x:a.x,z:a.z+3.4});wv.frame(.3);
+            c.position.set(a.x+x,a.y+y,a.z+z);c.lookAt(a.x+(i?0:-.43),a.y+.84,a.z-(i?.54:0));c.updateMatrixWorld();wv.draw()}""",[i,x,y,z])
+        data=js('wv.renderer.domElement.toDataURL()')
+        image=Image.open(io.BytesIO(base64.b64decode(data.split(',')[1]))).convert('RGB')
+        image.save(root/'views'/('guild-'+name+'-'+q['version'].replace('.','')+'.webp'),quality=94)
+    js("localStorage.clear();localStorage.setItem('windvale-voyage',JSON.stringify({schema:1,cabin:1,trust1:2,trust2:2}))")
+    restart()
+    for stage,n in enumerate([2,5,5]):
+        js('n=>{wv.advance(n);wv.frame(.04)}',n)
+        assert js('wv.locals.map(a=>a.task)')==[stage]*2
+        if stage==1:
+            view(0,'first',-1.4,1.45,-2.3)
+            view(1,'second',1.4,3.2,-4.4)
+    js('wv.place({x:0,z:50});wv.advance(41.3)')
+    assert js('wv.locals.every(a=>a.position===a.market)')
+    view(0,'third',-1,1.8,3.4)
+    js("wv.place({x:0,z:50});document.getElementById('clear').click();wv.world.climate.update(10,1);wv.advance(100)")
+    view(0,'fourth',-2,2,2.7)
+    for i in range(2):
+        if i:
+            js("localStorage.setItem('windvale-bay','1');localStorage.setItem('windvale-voyage',JSON.stringify({schema:1,cabin:1,trust2:2,townTick:3600}))")
+            restart()
+            js("wv.advance(40)")
+        assert js("i=>wv.locals[i].guest",i)==[22,80][i],js("[wv.purse.townTick,wv.purse.cabin,wv.purse.trust1,wv.locals.map(a=>[a.guest,a.phaseName,a.position,a.goal,a.speed])]")
+        js("i=>{let a=wv.locals[i];wv.place({x:a.x-1,z:a.z-3.6});wv.frame(.2)}",i)
+        gift=d.locator('#action:visible,#extra:visible',has_text='接礼')
+        assert gift.count(),js('wv.locals.map(a=>[a.x,a.z,a.phaseName])')+d.locator('#action,#extra').all_text_contents()
+        gift.first.tap()
+        js("wv.frame(.2)")
+        assert not gift.count() and js("wv.purse.guestDay")==i+1
+        restart()
+        assert js('wv.purse.guestDay')==i+1 and js('wv.purse.'+['seed','bait'][i])==1
+        js("document.getElementById('rain').click();wv.world.climate.update(7,1);wv.advance(25)")
+        assert js("wv.locals.every(a=>!a.guest&&a.phaseName==='避雨')")
+    print('PASS village work, market and both gardens',gl,flush=True)
     assert not errors,errors
     d.close()
 with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=root)) as server,sync_playwright() as pw:

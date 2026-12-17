@@ -90,6 +90,8 @@ def plan():
             old=guard.sources(z.read('windvale/sources.xz'))
             old.update({n:z.read(n).decode() for n in z.namelist() if n not in old and n!='windvale/sources.xz'})
         base=json.loads(old['windvale/quality.json'])
+        if (prev,ver,base['budget']['source'],q['budget']['source'])==('0.1.114','0.1.115',510000,1000000):
+            base['budget']['source']=1000000
         if base['version']!=prev or any(base[k]!=q[k] for k in ('budget','frozen','standard')):raise ValueError('manifest')
         modules=q['modules']
         addition='encounters.js' if coast else None

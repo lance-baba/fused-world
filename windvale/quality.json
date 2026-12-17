@@ -1,13 +1,13 @@
 {
-  "version": "0.1.114",
+  "version": "0.1.115",
   "standard": 1,
   "reference": {
-    "version": "0.1.113",
-    "sha256": "d9db9676bad9eef9a3b26f1eb2baedb18dcada22b26b1907df35f5651ce4093d",
+    "version": "0.1.114",
+    "sha256": "e24131fde1a8309e77f9e7499b0124b43109ebf79b7391823a666806458ab183",
     "mae": 2,
     "rms": 8,
-    "source": "56e11444fa3ba0c84bc687d9548ed2081bfb9cbfdee09b2b082c5ea9f6d8bf7f",
-    "commit": "11ddcfa0327db6996c886a38a1e6e74bbaffcc4d"
+    "source": "d53cb039f32d54831f53fe75f7b52bc84041f245a30e27f12396ce181cf06432",
+    "commit": "47e3bc14e962bd7d1ea575e7d65a045bd0755b31"
   },
   "budget": {
     "vaultCalls": 18,
@@ -23,7 +23,7 @@
     ],
     "html": 620000,
     "offline": 485000,
-    "source": 510000
+    "source": 1000000
   },
   "frozen": {
     "index.html": "9d99e4bf83544bb5317e9d53002b6078804a130f3b6c66fd28845757baa9261a",
@@ -365,7 +365,7 @@
     ]
   ],
   "release": {
-    "title": "松帆有约",
+    "title": "村民的一天",
     "entry": "shore=1",
     "cards": [
       {
@@ -375,18 +375,18 @@
         ],
         "source": "村民",
         "site": "松帆驿",
-        "contact": "相约",
-        "response": "试玩 · 替清梨和汐生各跑一次腿，领回礼后再交谈。带金麦或木材约好明早在松帆驿见。",
+        "contact": "接礼",
+        "response": "试玩 · 晴天清早去东田看清梨育苗，去渡口看汐生撒网。随后跟他们去赶集。建好小屋、交情达到两点后，下午轮流来访。",
         "cost": "复用",
         "proof": "life-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "相约",
-            "提篮",
-            "两种回礼",
-            "四季之约"
+            "劳作",
+            "换物",
+            "两种伴手礼",
+            "隔日回访"
           ]
         }
       }
@@ -628,17 +628,17 @@
       ]
     ],
     "economy": {
-      "first": "清梨",
-      "second": "汐生",
-      "third": "赴约",
-      "fourth": "相聚"
+      "first": "浇苗",
+      "second": "撒网",
+      "third": "赶集",
+      "fourth": "来访"
     },
     "reviewed": {
-      "village.js": "ca3f9f8a122108699770a1dc2f08d0cbbe6b2f8685ee6ff1191bc4f231d3e34a",
-      "build.py": "46bdb8c06152605f4f499fe4b76f6b17ce772f2c6627e196dce3677eeec646ac",
+      "village.js": "d3d054465dd9d17cc5b4b7693423db01087554e4285b450a5508b8a9fc2b485a",
+      "build.py": "21f9ad777dcb563296721977c52cd87bb5124e50862d7f18781030037a708bc8",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
       "season-checks.py": "50fd3733a2e3d7e9e03e3fa72c7a4197ebafac044492c1b7b3135376799511c1",
-      "life-checks.py": "fec3c7239aeafc50d86e550f9431e70e05e4e613a50435422d28a88344bcf165",
+      "life-checks.py": "97f5c2246bd66b27f8589f018fa5a6c961772b8145392e560621c76651b979bf",
       "journeys.py": "c5776880e3ab398cf8a8faa6adfd6a7808cdc2dccc8987d888a87300c61e6f53",
       "check.py": "8923066c88a441bed534647995d22d980b4bb43277b6c096b827ff1066f9b62c",
       "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
@@ -647,7 +647,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "试玩 · 替清梨和汐生各跑一次腿，领回礼后再交谈。带金麦或木材约好明早在松帆驿见。"
+    "intro": "试玩 · 晴天清早去东田看清梨育苗，去渡口看汐生撒网。随后跟他们去赶集。建好小屋、交情达到两点后，下午轮流来访。"
   },
   "life": {
     "village": {

@@ -9,6 +9,7 @@ const locals=[
 ];
 const laneTime=2400;
 field('townTick',0,864000000);
+field('guestDay');
 field('sunClock',0,1);
 field('soundings',0,1);field('oiled',0,1);field('dinners');field('lastDinner');field('courses',0,31,v=>[1,2,4,8,16].includes(v)?v:0);
 for(const a of locals){
@@ -66,7 +67,7 @@ function startVillage(){
     const n=a.position=purse['stride'+a.bit]=min(d.at(-1),purse['stride'+a.bit]);
     locateLocal(a,n);
     Object.assign(a,{oldX:a.x,oldZ:a.z,oldY:a.y,bank:0,land:0,ring:0,phase:0,motion:0,
-      invited:0,visit:0,work:0,face:PI,glance:0,wave:0,heading:PI,speed:0,greet:0,chatting:false,phaseName:'',last:-1});
+      guest:0,task:null,invited:0,visit:0,work:0,face:PI,glance:0,wave:0,heading:PI,speed:0,greet:0,chatting:false,phaseName:'',last:-1});
     chooseVisit(a);
   }
   lanternTime();
@@ -109,9 +110,10 @@ function chooseVisit(a){
   else if(order===1)name='备货 · '+a.dest;
   else if(order===2){stop=a.shelter;name='送回驿站'}
   else if(promised(a)&&shift<2){stop=a.shelter;name='赴约'}
-  else if(!shift&&a.bit===2&&!dusk&&purse.townTick%600<145){stop=a.distances[3];name='串门'}
-  else if(!shift&&purse.townTick%600>285-60*a.bit){stop=a.market;name='赶集'}
+  else if(!shift&&a.bit===2&&townDay()%3===2&&!dusk&&purse.townTick%600<145){stop=a.distances[3];name='串门'}
+  else if(!shift&&purse.townTick%600>330){stop=a.market;name='赶集'}
   else if(fairDay()&&shift>=2){stop=a.shelter;name='赴灯会'}
+  else if(shift===2&&purse.cabin&&known(a)>=2&&townDay()%2===a.bit%2){stop=a.market;name='访友'}
   else if(shift===2&&gardenSeason()===1&&a.bit===2){stop=a.distances[1];name='看潮'}
   else if(shift===2&&gardenSeason()===2&&a.bit===1){stop=a.distances[1];name='收麦'}
   else if(shift===1&&gardenSeason()===3){stop=a.shelter;name='围炉'}
@@ -300,6 +302,31 @@ function villageStep(){
     // A greeting pauses an idle worker. Orders continue even if the player
     // waits beside the workbench, and rain always takes priority.
     // The doorstep is a short spur. Retrace it before rejoining the saved road.
+    a.task=null;
+    const visit=a.phaseName==='访友'&&a.position===a.market;
+    if(visit||a.guest){
+      const prev=a.guest;
+      // In the bay the path resumes at the garden gate.
+      a.guest=clamp(prev+(visit?1:-pace),0,bay?80:22);
+      locateLocal(a,a.position);
+      if(bay&&a.guest){
+        a.x=plot.x+4.6-max(0,a.guest-40)*.1;
+        a.z=plot.z+8-min(40,a.guest)*.1;
+      }else{
+        a.x=mix(a.x,plot.x+.45,a.guest/22);
+        a.z=mix(a.z,plot.z+4,a.guest/22);
+      }
+      a.y=bed(a.x,a.z);
+      if(bay&&(!prev||!a.guest)){a.oldX=a.x;a.oldZ=a.z;a.oldY=a.y}
+      a.speed=abs(a.guest-prev);
+      a.heading=a.speed?Math.atan2(a.x-a.oldX,a.oldZ-a.z):PI;
+      a.phase+=a.speed*.47;
+      continue;
+    }
+    if(!a.position&&!a.goal&&!a.visit){
+      a.task=floor(purse.townTick%150/50);
+      a.phaseName=(k===1?['播种','浇苗','采摘']:['修船','撒网','分鱼'])[a.task];
+    }
     const call=a.phaseName==='串门'&&a.position===a.goal;
     if(call||a.visit){
       const old=a.visit;
@@ -331,16 +358,107 @@ function villageStep(){
   }
   const [a,b]=locals;
   const still=!a.speed&&!b.speed&&!a.chatting&&!b.chatting;
-  const meeting=still&&a.position===a.market&&b.position===b.market&&!shower;
+  const meeting=still&&!a.guest&&!b.guest&&a.position===a.market&&b.position===b.market&&!shower;
   if(watchIndex()!==3)supperBeat=0;
   else if(!shower&&a.position===a.shelter&&b.position===b.shelter&&!a.speed&&!b.speed)supperBeat++;
   if(!meeting)tradeBeat=0;
   else if(++tradeBeat===65)sharedDay=townDay();
+  if(meeting&&!trip&&sharedDay!==townDay()&&distanceTo(a)<8){
+    if(tradeBeat===6)message('清梨 · 刚摘的红果，留给你啦。');
+    if(tradeBeat===36)message('汐生 · 那你尝尝新晒的鱼干！');
+  }
   if(saveNow)bank();
+}
+// The seed tray and skiff belong to the workers. Never edit a player's crops.
+function workArt(a,u){
+  const farmer=a.bit===1,stage=a.task;
+  const parts=a.tools??=[];
+  for(const m of parts)if(m)m.visible=false;
+  if(stage==null||a.speed||a.guest)return;
+  const t=(purse.townTick%50+u)/50;
+  function prop(i,make){
+    let m=parts[i];
+    if(!m){
+      const g=batch();make(g);m=parts[i]=g.mesh(scene);
+    }
+    m.visible=true;
+    m.position.set(a.x,a.y,a.z);
+    m.rotation.y=farmer?PI/2:0;
+    return m;
+  }
+  const oak=0x95502e,rim=0xe9b76a;
+  prop(0,g=>{
+    if(farmer){
+      g.box(0,.14,-.55,.94,.18,.42,oak);
+      g.box(0,.238,-.55,.9,.02,.39,0x563328);
+      for(const z of [-.76,-.34])g.box(0,.23,z,1,.07,.04,rim);
+    }else{
+      for(let i=-4;i<=4;i++){
+        const w=.49-.018*i*i;
+        g.box(.21*i,.16,-.86,.21,.15,w*2,oak);
+        for(const j of [-1,1])g.box(.21*i,.32+i*i*.006,-.86+j*w,.22,.21,.06,rim);
+        if(abs(i)===2)g.box(.21*i,.36,-.86,.14,.07,w*2,rim);
+      }
+    }
+  });
+  const crop=prop(1,g=>{
+    for(let i=-2;i<=2;i++){
+      const x=i*.16;
+      if(farmer){
+        g.rod([x,0,0],[x,.32,0],.015,0x5f9632);
+        for(const j of [-1,1])g.orb(x+.05*j,.16+j*.04,0,.084,.044,.07,0x86bc32,0,5);
+        g.orb(x,.32,.02,.069,.08,.07,0xff6427,0,6);
+      }else{
+        g.orb(x,.06,0,.065,.068,.18,0x80c7d9,0,6);
+        g.orb(x,.06,-.17,.083,.024,.057,0x44789b,0,5);
+      }
+    }
+  });
+  crop.position.y+=farmer?.25:.26;
+  if(farmer)crop.position.x-=.55;else crop.position.z-=.86;
+  crop.scale.y=stage===0?(farmer?.14*t:0):stage===1?(farmer?.14+.86*t:sstepGL(.72,1,t)):1-t;
+  crop.visible=crop.scale.y>.01;
+  if(a.chatting)return;
+  const swing=sin(PI*t*8);
+  if(farmer&&stage<2){
+    if(stage===1){
+      const can=prop(2,g=>{
+        g.orb(0,0,0,.14,.15,.12,0x399aa1);
+        g.rod([0,0,0],[.18,-.08,-.16],.037,0xffcd67);
+      });
+      can.position.x-=.38;can.position.y+=.92;can.position.z+=.18+.19*swing;
+    }
+    const drop=prop(3+stage,g=>{
+      for(let j=0;j<7;j++)g.orb(.026*sin(j),-.064*j,0,.021,.032,.02,stage?0x80eaff:gold,0,5);
+    });
+    drop.position.set(a.x-.55,a.y+.79-.117*((t*16)%1),a.z+.2*swing);
+  }else if(!farmer&&stage===1){
+    const net=prop(2,g=>{
+      for(let j=-5;j<=5;j++){
+        const h=j*.2,r=Math.sqrt(1-h*h);
+        for(const k of [0,1])g.rod(k?[h,0,-r]:[-r,0,h],k?[h,0,r]:[r,0,h],.009,ivory);
+        g.orb(h,0,r,.033,.04,.033,gold);
+      }
+    });
+    const arc=sin(t*PI);
+    net.position.set(a.x,a.y+.9+.65*sin(2*PI*t),a.z-.4-1.65*arc);
+    net.scale.setScalar(.11+arc*.82);net.rotation.y=t*PI;
+  }else if(!farmer&&!stage){
+    const hammer=prop(3,g=>{
+      g.box(0,0,-.14,.044,.044,.31,oak);g.box(0,0,-.29,.1,.16,.09,0x526276);
+    });
+    hammer.position.set(a.x+.19,a.y+.81,a.z-.32);
+    hammer.rotation.x=-.61+.56*swing;
+  }else{
+    const haul=prop(4,g=>g.orb(0,0,0,.082,.09,farmer?.08:.18,farmer?0xff6526:0x87d7eb));
+    const h=abs(sin(t*5*PI));
+    haul.position.set(a.x-(farmer?.52-.19*h:.3-.6*t),a.y+.38+.58*h,a.z-(farmer?.31-.6*t:.82-.45*h));
+  }
 }
 function drawLocal(a,dt){
   const d=hypot(a.x-s.x,a.z-s.z,a.y-s.y);
   if(d>17||s.depth>1){
+    if(a.tools)for(const m of a.tools)if(m)m.visible=false;
     if(a.dish)a.dish.visible=false;
     if(a.rig)a.rig.mesh.visible=a.rig.contact.visible=false;
     a.last=-1;return;
@@ -353,13 +471,14 @@ function drawLocal(a,dt){
   if(a.last>=0&&d>10&&s.time-a.last<.09)return;
   const u=clamp(villageRemainder*10,0,1),v=a.pose??=Object.create(a);
   const greet=a.chatting&&!a.speed;
-  const market=a.position===a.market,meet=a.position===a.shelter||market;
-  const friend=locals[2-a.bit],together=meet&&friend.position===(market?friend.market:friend.shelter)&&!a.speed&&!friend.speed;
-  const angle=greet?Math.atan2(s.x-a.x,a.z-s.z):a.speed||a.visit?a.heading:together?bearing(a,friend):meet?(a.bit===1?-1.96:2.03):a.bit===1?-1.57:0;
+  workArt(a,u);
+  const market=!a.guest&&a.position===a.market,meet=a.position===a.shelter||market;
+  const friend=locals[2-a.bit],together=meet&&!friend.guest&&friend.position===(market?friend.market:friend.shelter)&&!a.speed&&!friend.speed;
+  const angle=greet?Math.atan2(s.x-a.x,a.z-s.z):a.speed||a.visit||a.guest?a.heading:together?bearing(a,friend):meet?(a.bit===1?-1.96:2.03):a.bit===1?-1.57:0;
   const elapsed=a.last<0?1:s.time-a.last;a.last=s.time;
   a.face=steer(a.face,angle,min(1,elapsed*6));
   a.motion=mix(a.motion,min(1,a.speed),1-exp(-9*elapsed));
-  a.work=mix(a.work,!meet&&!greet&&!a.speed&&!a.visit?.92:0,1-exp(-elapsed*7));
+  a.work=mix(a.work,!meet&&!greet&&!a.speed&&!a.visit&&!a.guest?.92:0,1-exp(-elapsed*7));
   const toast=!market&&meet&&s.time>=dinnerSong&&s.time-dinnerSong<6;
   a.wave=toast?.59+.27*sin(s.time*4+a.bit):greet?sin(a.greet*PI/1.8):0;
   if(together&&!greet&&!toast){
@@ -367,12 +486,12 @@ function drawLocal(a,dt){
     a.wave=turn<1.66?.54*sin(PI*turn/1.66):0;
     a.ring=turn>3&&turn<4?turn-3:0;
   }else a.ring=0;
-  if(a.visit===1&&!greet)a.wave=.52+.28*sin(s.time*5);
+  if((a.visit===1||a.guest&&!a.speed)&&!greet)a.wave=.52+.28*sin(s.time*5);
   if(greet&&known(a)>=2)a.wave=min(1,a.wave*1.28);
   a.glance=meet?.22*sin(s.time*1.3+a.bit):0;
   Object.assign(v,{x:mix(a.oldX,a.x,u),z:mix(a.oldZ,a.z,u),y:mix(a.oldY,a.y,u),time:s.time,phase:a.phase-(1-u)*a.speed*.47});
   // Put the goods down when the two neighbours meet.
-  const laden=a.phaseName==='赴约'||a.phaseName==='赶集'||jobState(a)===2;
+  const laden=a.phaseName==='访友'&&purse.guestDay!==townDay()||a.phaseName==='赴约'||a.phaseName==='赶集'||jobState(a)===2;
   if(laden&&!a.basket){
     const b=batch();
     b.lathe(0,0,0,[[-.13,.17],[.07,.26],[.1,.26],[.1,0]],9,0xb5692d);
@@ -456,13 +575,19 @@ function villageActions(options,near){
   forestActions(options,a);
   paradeAction(options);
   if(a){
+    const ready=()=>a.phaseName==='访友'&&a.guest&&!a.speed&&purse.guestDay!==townDay()&&hereAt(a);
+    if(ready())options.unshift(['接礼 · '+a.title,()=>{
+      if(!ready())return;
+      if(!exchange({[a.gift]:1},{guestDay:townDay()}))return message('背包满了，腾个位置再来吧');
+      a.greet=1.8;ringBell(2);message(a.title+'送来了'+items[a.gift].name);
+    }]);
     options.push(['交谈 · '+a.title,()=>talkTo(a)]);
     if(promised(a)&&a.position===a.shelter)options.unshift(['收下 · '+a.title,()=>{if(promised(a)&&hereAt(a)&&a.position===a.shelter)promisePage(a,true)}]);
   }
 }
 function statusOf(a){
   if(shower)return a.position===a.shelter?'在驿站避雨':'正赶去避雨';
-  if(a.position!==a.goal)return '前往'+a.phaseName;
+  if(a.position!==a.goal||a.guest&&a.speed)return '前往'+a.phaseName;
   return a.phaseName;
 }
 function parcelText(a){
