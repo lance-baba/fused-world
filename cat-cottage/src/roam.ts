@@ -11,28 +11,30 @@ export const bench = pt(3, 6),
   takeoff = pt(-1.28, 6),
   height = 1.32;
 // Shared architectural footprint, in decimetres.
-export const solids = [
-  { x: -4, z: 0, w: 4, d: 0.32, h: 8 },
-  { x: 6.5, z: 0, w: 9, d: 0.32, h: 8 },
-  { x: -6, z: -6, w: 0.24, d: 5.6, h: 8 },
-  { x: -6, z: 6, w: 0.24, d: 5.6, h: 8 },
-  { ...bench, w: 4.6, d: 4.2, h: height },
-  { x: 3.7, z: -6, w: 5, d: 3.2, h: 1.58 },
-  { x: 9.9, z: -7, w: 2, d: 7, h: 4.5 },
-  { x: 10, z: 7, w: 1.8, d: 6, h: 3.6 },
-  { x: -2.1, z: 11.24, w: 5, d: 1.5, h: 2.5 },
-];
+export const bounds = { x: 23, z: 20 };
+export const furniture = {
+  bench: { ...bench, w: 4.6, d: 4.2, h: height },
+  table: { x: 4.6, z: -6, w: 6, d: 3.4, h: 2.25 },
+  sofa: { x: 3.5, z: -15.9, w: 16, d: 6.5, h: 5.5 },
+  books: { x: 21, z: -5, w: 3.1, d: 16, h: 10 },
+  tree: { x: -17, z: -10, w: 5, d: 5, h: 9.2 },
+  plant: { x: -19, z: 15.6, w: 4, d: 4, h: 8 },
+  chest: { x: 12, z: 17.8, w: 12, d: 3.5, h: 4.4 },
+  basket: { x: -9, z: 15, w: 5.3, d: 4.2, h: 1.8 },
+  planter: { x: -19, z: -17.5, w: 4, d: 4, h: 9 },
+};
+export const solids = Object.values(furniture);
 export function free(p: Point, r = 0.32) {
   return (
-    Math.abs(p.x) < 11 - r &&
-    Math.abs(p.z) < 12 - r &&
+    Math.abs(p.x) < bounds.x - r &&
+    Math.abs(p.z) < bounds.z - r &&
     !solids.some(
       (o) =>
         Math.abs(p.x - o.x) < o.w / 2 + r && Math.abs(p.z - o.z) < o.d / 2 + r,
     )
   );
 }
-// Slab intersection also shortens the camera boom in doorways.
+// Slab intersection also shortens the camera boom near furniture.
 export function obstruction(a: Point, b: Point, r: number, from = 0, to = 0) {
   let hit = 1;
   for (const o of solids) {
@@ -70,6 +72,13 @@ export const places = [
   pt(-3.7, -7),
   pt(0, -2),
   pt(-3.8, 8.8),
+  pt(-19, 1),
+  pt(-11, -16),
+  pt(16, -15),
+  pt(17, 11),
+  pt(2, 16),
+  pt(-14, 12),
+  pt(11, 1),
 ];
 const clearance = 1.24;
 const portals = solids
@@ -131,6 +140,16 @@ export class Rover {
   squat = 0;
   pitch = 0;
   wait = 0.55;
+  activity: "idle" | "sit" | "groom" | "sleep" = "idle";
+  relax(action: Rover["activity"]) {
+    if (this.busy || this.onBench) return;
+    this.path = [];
+    this.climb = false;
+    this.speed = 0;
+    this.mode = "rest";
+    this.activity = action;
+    this.wait = action === "idle" ? 0 : action === "sleep" ? 16 : 8;
+  }
   path: Point[] = [];
   fast = false;
   climb = false;
@@ -149,6 +168,7 @@ export class Rover {
   }
   go(p: Point, fast: boolean, climb = false) {
     if (this.busy) return false;
+    this.activity = "idle";
     if (this.onBench) {
       this.pending = climb ? undefined : p;
       this.launch();
@@ -359,7 +379,9 @@ export class Rover {
         if (this.climb) {
           this.climb = false;
           this.launch();
-        } else this.wait = 1.1 + this.random() * 2.25;
+        } else if (this.visits > 1 && this.visits % 3 === 2)
+          this.relax(this.visits % 2 ? "sit" : "groom");
+        else this.wait = 1.1 + this.random() * 2.25;
       }
     }
   }

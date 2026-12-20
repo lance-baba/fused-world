@@ -699,3 +699,59 @@ body[data-view="portrait"] #explore {
   opacity: 0.52;
   cursor: wait;
 }
+#walk #wideRoom {
+  position: absolute;
+  right: 4vw;
+  top: calc(max(18px, env(safe-area-inset-top)) + 58px);
+}
+#species {
+  pointer-events: auto;
+  position: absolute;
+  top: calc(max(18px, env(safe-area-inset-top)) + 54px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 6px;
+  width: min(280px, 86vw);
+  background: #fff8eaf5;
+  color: #59402e;
+  border-radius: 24px;
+  padding: 18px;
+  z-index: 3;
+  text-align: center;
+  max-height: 70dvh;
+  overflow: auto;
+  box-shadow: 0 9px 30px #32160033;
+}
+#species small {
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+#walk #species button {
+  background: #eedec6;
+  border: 0;
+  color: #694627;
+  box-shadow: none;
+}
+#walk #species [aria-pressed="true"] {
+  background: #40655c;
+  color: white;
+}
+#guide {
+  max-width: calc(100vw - 175px);
+  pointer-events: none;
+}
+@media (max-width: 830px) {
+  .commands {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-height: 440px) {
+  #guide {
+    display: none;
+  }
+  .commands {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

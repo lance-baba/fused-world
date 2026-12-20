@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "animajs": "file:vendor/animajs-0.6.0.tgz",
     "three": "0.187.0"
   },
   "devDependencies": {
@@ -9,7 +10,7 @@
     "vite": "8.4.4"
   },
   "name": "cat-cottage",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "scripts": {
     "test": "node test.mjs",

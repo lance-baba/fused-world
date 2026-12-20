@@ -18,10 +18,46 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
         p.on('console',lambda m:print(m.text[:400],flush=True) )
-        p.goto(f'http://127.0.0.1:{server.server_port}/?backend={backend}'+('&roam=1' if 'direct' in sys.argv else ''))
+        p.goto(f'http://127.0.0.1:{server.server_port}/?backend={backend}'+('' if 'loft' in sys.argv else '&roam=1' if 'direct' in sys.argv else '&roam=0'))
         p.wait_for_selector('[data-backend="'+backend+'"]',state="attached",timeout=60000)
         def capture(name):
             p.screenshot(timeout=60000,path=f'/tmp/{backend}-{name}.png')
+        if 'loft' in sys.argv:
+            p.set_default_timeout(75000)
+            def expect(attr, value):
+                p.wait_for_selector(f'body[data-{attr}="{value}"]',state='attached')
+            def tap(id):
+                p.locator('#'+id).tap()
+                print(id,p.locator('body').get_attribute('data-activity'),p.locator('body').get_attribute('data-motion'),flush=True)
+            expect('breed','domestic-cat')
+            expect('view','roam')
+            capture('arrival')
+            tap('wideRoom')
+            expect('wide','true')
+            capture('overview')
+            tap('wideRoom')
+            for key in ['kitten','persian-cat','siamese-cat','norwegian-forest-cat']:
+                tap('where')
+                p.locator(f'#species button[data-breed="{key}"]').tap()
+                expect('breed',key)
+            tap('groom')
+            expect('activity','groom')
+            capture('groom')
+            tap('sleep')
+            expect('activity','sleep')
+            tap('capture')
+            p.get_by_text('已收进猫册',exact=False).wait_for()
+            tap('where')
+            p.get_by_text('客厅猫册 · 已拍 1/5',exact=True).wait_for()
+            capture('breeds')
+            p.reload()
+            expect('breed','norwegian-forest-cat')
+            tap('where')
+            p.get_by_text('客厅猫册 · 已拍 1/5',exact=True).wait_for()
+            assert not errors,errors
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            p.close()
+            continue
         if 'direct' in sys.argv:
             p.set_default_timeout(75000)
             p.wait_for_selector('[data-view="roam"][data-follow="true"]',state="attached")
@@ -47,6 +83,7 @@ with sync_playwright() as pw:
                 p.get_by_role('button',name=name,exact=True).first.tap()
             control('跟猫散步')
             p.wait_for_selector('[data-view="roam"][data-follow="true"]',state="attached")
+            assert p.locator('body').get_attribute('data-breed')=='domestic-cat'
             capture('gallery')
             if backend=='webgl2':
                 p.keyboard.down('w')
@@ -217,7 +254,7 @@ with sync_playwright() as pw:
                 assert '1 / 12' in p.locator('#album').inner_text()
                 assert '0 / 9' in p.locator('#faceCount').text_content()
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        assert "0.7.0" in p.locator("body").get_attribute("data-version")
+        assert "0.8.0" in p.locator("body").get_attribute("data-version")
         assert not errors, errors
         p.close()
     b.close()

@@ -1,7 +1,7 @@
 import * as T from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { surface, mesh, box, rod, ball, group, shadow, batch } from "./art.ts";
-import { solids } from "./roam.ts";
+import { solids, furniture } from "./roam.ts";
 export async function loadHouse() {
   const loader = new T.TextureLoader();
   const [oak, garden] = await Promise.all(
@@ -17,19 +17,19 @@ export async function loadHouse() {
 export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
   const scene = new T.Scene();
   scene.background = new T.Color("#c6dddf");
-  const sun = new T.DirectionalLight("#fff0ce", 3.65);
-  sun.position.set(-16, 13, -7);
+  const sun = new T.DirectionalLight("#fff0ce", 3.17);
+  sun.position.set(-40, 22, -12);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, {
-    left: -16,
-    right: 16,
-    top: 16,
-    bottom: -16,
+    left: -28,
+    right: 28,
+    top: 28,
+    bottom: -28,
     near: 0.1,
-    far: 50,
+    far: 88,
   });
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.00024;
   sun.shadow.normalBias = 0.016;
   sun.shadow.radius = 2.25;
@@ -56,37 +56,9 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
     c.fillStyle = g;
     c.fillRect(0, 0, 512, 512);
   });
-  const straw = surface(512, 1024, (c) => {
-    c.fillStyle = "#cfc29b";
-    c.fillRect(0, 0, 512, 1024);
-    for (let k = 0; k < 512; k += 2) {
-      c.fillStyle = "rgba(65,48,22," + (0.07 + rand() * 0.26) + ")";
-      c.fillRect(k, 0, 1, 1024);
-      for (let j = 0; j < 1024; j += 16) {
-        c.fillStyle = "rgba(255,254,207," + rand() * 0.44 + ")";
-        c.fillRect(k + 1, j, 1, 15);
-      }
-    }
-    for (const x of [0, 495]) {
-      c.fillStyle = "#303830";
-      c.fillRect(x, 0, 17, 1024);
-      for (let y = 0; y < 1024; y += 10) {
-        c.fillStyle = "#79846555";
-        c.fillRect(x + 4, y, 8, 6);
-      }
-    }
-    c.strokeStyle = "#685036";
-    c.lineWidth = 4;
-    c.strokeRect(0, 0, 512, 1024);
-  });
-  const timber = new T.MeshLambertMaterial({ map: oak, color: "#835943" });
-  const pale = new T.MeshLambertMaterial({ map: oak, color: "#e0bea7" });
+  const timber = new T.MeshLambertMaterial({ map: oak, color: "#986744" });
+  const pale = new T.MeshLambertMaterial({ map: oak, color: "#ffe4c6" });
   const lime = new T.MeshLambertMaterial({ map: plaster });
-  const mat = new T.MeshLambertMaterial({ map: straw });
-  const paper = new T.MeshLambertMaterial({
-    color: "#fff2d6",
-    emissive: "#524230",
-  });
   const pieces = new Map<T.Material, T.BufferGeometry[]>();
   function block(
     m: T.Material,
@@ -110,202 +82,347 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
     h: number,
     d: number,
   ) => block(timber, x, y, z, w, h, d);
-  // Open west gallery, two sliding partitions and continuous lintels.
-  for (let k = 0; k < 4; k++) block(pale, 0, -0.124, -9 + k * 6, 22, 0.21, 6);
-  for (let j = 0; j < 2; j++)
-    for (let k = 0; k < 4; k++) {
-      const g = new T.PlaneGeometry(4.08, 5.74);
-      g.rotateX(-Math.PI / 2).translate(-3.65 + 4.08 * k, 0, 3.1 + 5.74 * j);
-      if (!pieces.has(mat)) pieces.set(mat, []);
-      pieces.get(mat)!.push(g);
+  // Continuous room. The west and north glazing share the same oak mullions.
+  for (let k = 0; k < 10; k++) block(pale, 0, -0.118, -18 + 4 * k, 46, 0.21, 4);
+  block(lime, 0, 8, 20.15, 46, 16, 0.3);
+  block(lime, 23.15, 8, 0, 0.3, 16, 40);
+  block(lime, 0, 16.16, 0, 46, 0.3, 40);
+  for (const sign of [-1, 1]) {
+    for (const y of [0.23, 12.6, 15.7]) {
+      beam(0, y, 19.88 * sign, 46, 0.46, 0.26);
+      beam(22.87 * sign, y, 0, 0.26, 0.46, 40);
     }
-  for (const s of [-1, 1]) {
-    block(lime, 0, 4, 12.1 * s, 22, 8, 0.2);
-    for (let j = -10; j <= 10; j += 5) beam(j, 4, 11.91 * s, 0.16, 8, 0.18);
-    for (const y of [0.16, 5.86, 7.81]) beam(0, y, 11.9 * s, 22, 0.27, 0.21);
+    for (let i = -20; i <= 20; i += 5) beam(sign * 22.87, 8, i, 0.28, 16, 0.24);
+    for (let i = -23; i <= 23; i += 5.75)
+      beam(i, 8, 19.86 * sign, 0.24, 16, 0.28);
   }
-  block(lime, 11.1, 4, 0, 0.2, 8, 24);
-  for (const x of [-11, -6, 10.96]) {
-    for (const y of [0.09, 5.88, 7.79])
-      beam(x, y, 0, 0.23, y < 1 ? 0.172 : 0.26, 24);
-    for (let j = -12; j <= 12; j += 4) {
-      if (x !== -6) beam(x, 4, j, 0.19, 8, 0.2);
-      if (x === -11 && j < 12) {
-        beam(x, 3, j + 2, 0.067, 6, 0.085);
-        beam(x, 1.04, j + 2, 0.12, 0.12, 4);
-      }
-    }
+  for (const y of [1.35, 9.6]) {
+    beam(-22.84, y, 0, 0.22, 0.135, 40);
+    beam(0, y, -19.84, 46, 0.135, 0.22);
   }
-  for (let j = -10; j <= 10; j += 4) beam(0, 7.65, j, 22, 0.35, 0.22);
-  beam(0, 7.99, 0, 22, 0.1, 24);
-  for (const [i, o] of solids.entries()) {
-    const { x, z, w, h, d } = o;
-    const along = i < 2;
-    if (i < 4) {
-      block(i < 2 ? lime : paper, x, h / 2, z, w, h, d);
-      const width = along ? w : d;
-      const grid = (l: number, y: number, b: number, t: number) =>
-        beam(
-          x + (along ? l : 0),
-          y,
-          z + (along ? 0 : l),
-          along ? b : w + 0.08,
-          t,
-          along ? d + 0.08 : b,
-        );
-      for (const s of [-1, 1]) grid(s * (width / 2 - 0.05), 4, 0.17, 8);
-      for (const y of [0.19, 5.85, 7.83]) grid(0, y, width, 0.28);
-      if (!along) {
-        for (let j = 1; j < 8; j++)
-          grid(width * (j / 8 - 0.5), 2.95, 0.047, 5.66);
-        for (let j = 1; j < 11; j++) grid(0, j * 0.51, width, 0.051);
-      } else
-        for (let j = 1; j < width / 2; j++)
-          grid(width * (j / Math.ceil(width / 2) - 0.5), 2.95, 0.075, 5.7);
-      continue;
-    }
-    shadow(scene, x, z, w * 1.51, d * 1.63, 0.014);
-    if (i === 4 || i === 5) {
-      block(i === 4 ? pale : timber, x, h - 0.11, z, w, 0.22, d);
-      for (const sx of [-1, 1])
-        for (const sz of [-1, 1])
-          beam(
-            x + sx * (w / 2 - 0.27),
-            h * 0.47,
-            z + sz * (d / 2 - 0.27),
-            0.25,
-            h * 0.94,
-            0.25,
-          );
-      for (const s of [-1, 1])
-        beam(x, h - 0.34, z + s * (d / 2 - 0.28), w - 0.4, 0.28, 0.14);
-    } else {
-      block(timber, x, h / 2, z, w, h, d);
-      block(pale, x, h - 0.08, z, w + 0.12, 0.18, d + 0.12);
-      for (let j = 0; j < 4; j++) {
-        const front = i === 8;
-        block(
-          pale,
-          x - (front ? 0 : w / 2),
-          (h * (j + 0.5)) / 4,
-          z - (front ? d / 2 : 0),
-          front ? w - 0.1 : 0.06,
-          h / 4 - 0.071,
-          front ? 0.06 : d - 0.1,
-        );
-        beam(
-          x - (front ? 0 : w / 2 + 0.09),
-          (h * (j + 0.5)) / 4,
-          z - (front ? d / 2 + 0.09 : 0),
-          front ? 0.5 : 0.115,
-          0.08,
-          front ? 0.115 : 0.5,
-        );
-      }
-    }
-  }
-  // Tea tray, ceramic cups and seasonal branches.
+  for (let j = -15; j <= 15; j += 5) beam(0, 15.38, j, 46, 0.85, 0.48);
+  const back = new T.MeshBasicMaterial({ map: garden, color: "#fff6db" });
+  mesh(scene, new T.PlaneGeometry(83, 32), back, 0, 10, -29);
+  mesh(scene, new T.PlaneGeometry(79, 32), back, -31, 10, 0).rotation.y =
+    Math.PI / 2;
+  block(
+    new T.MeshLambertMaterial({ color: "#94a574" }),
+    -4,
+    -0.48,
+    -4,
+    59,
+    0.36,
+    55,
+  );
   const objects = group(scene);
-  rod(objects, "#48352a", 4, 1.63, -6, 0.8, 0.091);
-  for (let k = 0; k < 3; k++) {
-    const x = 3.6 + k * 0.4,
-      z = k === 1 ? -6.35 : -5.9;
-    rod(objects, "#869b91", x, 1.83, z, 0.168, 0.35, 0.112);
-    rod(objects, "#583720", x, 2.011, z, 0.128, 0.009);
+  for (const o of solids)
+    shadow(scene, o.x, o.z, o.w * 1.53, o.d * 1.64, 0.011);
+  const walnut = "#77513a",
+    ivory = "#f7e4c5";
+  const pad = (
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    color: string,
+    r = 0.18,
+  ) => box(objects, color, x, y, z, w, h, d, r);
+  // A crocheted oval rug, with concentric borders and small woven motifs.
+  const rug = surface(1024, 768, (c) => {
+    c.fillStyle = "#c17c54";
+    c.fillRect(0, 0, 1024, 768);
+    for (const [radius, col, width] of [
+      [495, "#824734", 18],
+      [460, "#f4cf9c", 26],
+      [408, "#914333", 8],
+      [256, "#eab889", 4],
+      [180, "#f0c095", 20],
+      [91, "#8c4430", 6],
+    ] as const) {
+      c.strokeStyle = col;
+      c.lineWidth = width;
+      c.beginPath();
+      c.ellipse(512, 384, radius, radius * 0.75, 0, 0, Math.PI * 2);
+      c.stroke();
+    }
+    for (let j = 0; j < 28; j++) {
+      const a = (j * Math.PI) / 14;
+      c.save();
+      c.translate(512 + 330 * Math.sin(a), 384 + 247 * Math.cos(a));
+      c.rotate(Math.PI / 4 - a);
+      c.fillStyle = j % 2 ? "#f5d299" : "#93432f";
+      c.fillRect(-23, -23, 46, 46);
+      c.fillStyle = "#c17c54";
+      c.fillRect(-9, -9, 18, 18);
+      c.restore();
+    }
+    c.fillStyle = "#fad79f45";
+    for (let i = 0; i < 35000; i++)
+      c.fillRect(rand() * 1024, rand() * 768, 1, 3);
+  });
+  const carpet = mesh(
+    scene,
+    new T.CircleGeometry(1, 96),
+    new T.MeshLambertMaterial({ map: rug }),
+    2,
+    0.002,
+    -6,
+  );
+  carpet.scale.set(10.4, 7.4, 1);
+  carpet.rotation.x = -Math.PI / 2;
+  carpet.receiveShadow = true;
+  const { sofa, tree, books, chest, basket } = furniture;
+  const sx = sofa.x,
+    sz = sofa.z;
+  for (const a of [-1, 1])
+    for (const b of [-1, 1])
+      rod(objects, walnut, sx + 7 * a, 0.5, sz + 2.5 * b, 0.24, 1);
+  pad(sx, 1.15, sz, 16, 1.15, 6.5, "#49645e", 0.46);
+  pad(sx, 3.28, sz - 2.48, 15.9, 4.36, 1.43, "#63847b", 0.57);
+  for (const side of [-1, 1]) {
+    pad(sx + 7.26 * side, 2.5, sz, 1.45, 3.45, 6.48, "#63847b", 0.57);
+    pad(sx + 3.25 * side, 2.06, sz + 0.62, 6.43, 1.16, 4.96, "#91a99a", 0.42);
+    pad(
+      sx + 3.25 * side,
+      4,
+      sz - 1.31,
+      6.42,
+      3.18,
+      1.44,
+      "#84a292",
+      0.54,
+    ).rotation.x = -0.14;
+    const cushion = pad(
+      sx + 4.95 * side,
+      3.93,
+      sz + 0.07,
+      2.9,
+      2.85,
+      1.25,
+      side > 0 ? "#d79455" : ivory,
+      0.61,
+    );
+    cushion.rotation.set(-0.25, 0.25 * side, 0.2 * side);
+    ball(
+      objects,
+      side > 0 ? "#b66e38" : "#dfb67f",
+      sx + 4.95 * side,
+      3.95,
+      sz + 0.68,
+      0.126,
+      0.126,
+      0.07,
+    );
   }
-  for (const [x, y, z] of [
-    [9.94, 4.5, -6],
-    [10, 3.6, 7],
-    [-0.5, 2.5, 11.24],
+  for (const o of [furniture.bench, furniture.table]) {
+    block(o.h < 2 ? pale : timber, o.x, o.h - 0.16, o.z, o.w, 0.32, o.d);
+    for (const a of [-1, 1])
+      for (const b of [-1, 1])
+        beam(
+          o.x + a * (o.w / 2 - 0.36),
+          o.h * 0.46,
+          o.z + b * (o.d / 2 - 0.36),
+          0.32,
+          o.h * 0.92,
+          0.32,
+        );
+    for (const a of [-1, 1])
+      beam(o.x, o.h - 0.45, o.z + a * (o.d / 2 - 0.35), o.w - 0.45, 0.34, 0.22);
+  }
+  for (let i = 0; i < 3; i++)
+    pad(
+      5.8,
+      2.36 + i * 0.22,
+      -6,
+      1.77,
+      0.21,
+      1.27,
+      ["#a14d32", ivory, "#44615b"][i],
+      0.04,
+    ).rotation.y = 0.12 * i;
+  rod(objects, ivory, 3.3, 2.61, -6, 0.412, 0.72, 0.36);
+  rod(objects, "#553125", 3.3, 2.98, -6, 0.35, 0.01);
+  const colors = ["#b15f3f", "#77948a", "#bd934a", "#ece2c4", "#4c5963"].map(
+    (color) => new T.MeshLambertMaterial({ color }),
+  );
+  block(timber, 22.32, 5, books.z, 0.22, 10, 16);
+  for (let j = 0; j < 5; j++) {
+    block(pale, books.x, 0.18 + j * 2.41, books.z, 3, 0.34, 16);
+    if (j === 4) break;
+    for (let k = 0; k < 24; k++) {
+      const h = 1.12 + 0.88 * rand();
+      if (k % 8 < 6)
+        block(
+          colors[(k + j) % 5],
+          20.7,
+          0.36 + j * 2.41 + h / 2,
+          -12.36 + k * 0.626,
+          1.53,
+          h,
+          0.55,
+        );
+      else if (k % 8 === 6)
+        ball(
+          objects,
+          ivory,
+          20.7,
+          1.04 + j * 2.41,
+          -12 + k * 0.626,
+          0.58,
+          0.7,
+          0.58,
+        );
+    }
+  }
+  for (let z = -13; z <= 3; z += 8) beam(21, 5, z, 3, 10, 0.25);
+  beam(chest.x, 2.2, chest.z, chest.w, 4.4, 3.5);
+  for (let j = 0; j < 4; j++)
+    for (let k = 0; k < 3; k++) {
+      block(pale, 7.55 + j * 2.97, 0.81 + k * 1.38, 16, 2.85, 1.27, 0.16);
+      ball(
+        objects,
+        "#936436",
+        7.55 + j * 2.97,
+        1 + k * 1.38,
+        15.91,
+        0.12,
+        0.12,
+        0.12,
+      );
+    }
+  // Sisal climbing tower with padded beds and a hanging ball.
+  pad(tree.x, 0.25, tree.z, 5, 0.5, 5, "#c1a07b");
+  for (const [dx, y, dz] of [
+    [-1, 8.6, 0],
+    [1, 4.9, 1],
+    [1, 2.4, -1.16],
   ]) {
-    ball(objects, "#909f8c", x, y + 0.46, z, 0.49, 0.54, 0.49);
-    rod(objects, "#607865", x, y + 0.94, z, 0.244, 0.25, 0.194);
-    for (let j = 0; j < 16; j++) {
-      const a = j * 2.4,
-        k = 0.46 + 0.38 * rand();
+    rod(objects, "#c49860", tree.x + dx, y / 2, tree.z + dz, 0.45, y);
+    for (let j = 0; j < y; j += 0.27)
+      rod(objects, "#e4c693", tree.x + dx, j, tree.z + dz, 0.464, 0.099);
+    rod(objects, ivory, tree.x + dx, y, tree.z + dz, 1.57, 0.53);
+  }
+  rod(objects, walnut, -16.78, 7.4, -10, 0.038, 2.32);
+  ball(objects, "#c96146", -16.78, 6.23, -10, 0.34);
+  for (let j = 0; j < 7; j++) {
+    const r = rod(
+      objects,
+      j % 2 ? "#b57b4e" : "#d1a672",
+      basket.x,
+      0.14 + 0.21 * j,
+      basket.z,
+      2.29 + j * 0.056,
+      0.237,
+    );
+    r.scale.z = 0.77;
+  }
+  ball(objects, ivory, basket.x, 1.3, basket.z, 2.41, 0.58, 1.91);
+  for (const { x, z, h } of [
+    furniture.plant,
+    furniture.planter,
+    { x: 15.5, z: 17.8, h: 9.4 },
+  ]) {
+    const y = x > 0 ? 4.41 : 0,
+      k = x > 0 ? 0.56 : 1;
+    rod(
+      objects,
+      x > 0 ? "#efe1c1" : "#b06c47",
+      x,
+      y + k * 1.19,
+      z,
+      1.32 * k,
+      k * 2.38,
+      0.95 * k,
+    );
+    rod(objects, "#704731", x, y + 2.39 * k, z, 1.18 * k, 0.04);
+    for (let i = 0; i < 15; i++) {
+      const a = i * 2.4,
+        r = k * (0.63 + rand() * 0.6),
+        top = y + 2 * k + (h - y - 3 * k) * rand();
+      rod(objects, "#527247", x, y + (top - y) / 2, z, 0.048, top - y);
       const leaf = ball(
         objects,
-        j % 3 ? "#587343" : "#8d9851",
-        x + Math.cos(a) * k * 0.54,
-        y + 1.09 + rand() * 0.615,
-        z + Math.sin(a) * k * 0.54,
-        0.156,
-        k,
-        0.067,
+        ["#4c754f", "#809b60", "#3e6646"][i % 3],
+        x + Math.sin(a) * r,
+        top,
+        z + Math.cos(a) * r,
+        0.55 * k,
+        1.52 * k,
+        0.18 * k,
       );
-      leaf.rotation.set(0.91 * Math.sin(a), 0, -0.91 * Math.cos(a));
+      leaf.rotation.set(0.94, a, 0, "YXZ");
+    }
+  }
+  // Framed prints on the wall opposite the garden.
+  for (const [j, x] of [-11.5, -5.75, 0].entries()) {
+    const px = x + 2.86;
+    beam(px, 7.8, 19.62, 4.8, 6.4, 0.23);
+    pad(px, 7.8, 19.48, 4.42, 6, 0.1, ivory, 0);
+    ball(
+      objects,
+      ["#c16d44", "#c99b51", "#647f76"][j],
+      px,
+      8.65,
+      19.35,
+      1.4,
+      1.4,
+      0.05,
+    );
+    for (let i = 0; i < 3; i++)
+      pad(
+        px,
+        6.2 + i * 0.44,
+        19.3,
+        3.5 - i * 0.41,
+        0.26,
+        0.08,
+        "#64786a",
+        0.038,
+      );
+  }
+  for (const x of [-10, 5, 15]) {
+    rod(objects, walnut, x, 13.55, -6, 0.048, 4.9);
+    ball(objects, "#f7d69e", x, 11, -6, 1.65, 1.05, 1.65);
+    for (let i = 0; i < 7; i++)
+      rod(
+        objects,
+        "#b67f45",
+        x,
+        10.22 + i * 0.26,
+        -6,
+        1.68 * Math.sqrt(1 - ((i - 3) * 0.24) ** 2),
+        0.042,
+      );
+  }
+  // Distant leaves, ceramic ornaments and stems share simple silhouettes.
+  const compact = new T.SphereGeometry(1, 12, 8);
+  const stick = new T.CylinderGeometry(1, 1, 1, 12);
+  for (const part of objects.children) {
+    if (!(part instanceof T.Mesh)) continue;
+    if (part.geometry.type === "SphereGeometry" && part.scale.x < 1)
+      part.geometry = compact;
+    if (
+      part.geometry.type === "CylinderGeometry" &&
+      part.geometry.parameters.radiusTop ===
+        part.geometry.parameters.radiusBottom &&
+      part.geometry.parameters.radiusTop < 0.55
+    ) {
+      const { radiusTop, height } = part.geometry.parameters;
+      part.geometry.dispose();
+      part.geometry = stick;
+      part.scale.set(radiusTop, height, radiusTop);
     }
   }
   batch(objects);
-  objects.traverse((m) => {
-    if (m instanceof T.Mesh) m.castShadow = m.receiveShadow = true;
+  objects.traverse((o) => {
+    if (o instanceof T.Mesh) o.castShadow = o.receiveShadow = true;
   });
   for (const [material, parts] of pieces) {
-    const obj = mesh(scene, mergeGeometries(parts), material);
-    obj.receiveShadow = true;
-    obj.castShadow = material !== mat;
+    const m = mesh(scene, mergeGeometries(parts), material);
+    m.receiveShadow = true;
+    m.castShadow = material !== lime;
   }
-  // Garden has its own depth, foreground stones and a moss verge under the glazing.
-  const field = mesh(
-    scene,
-    new T.PlaneGeometry(55, 18),
-    new T.MeshBasicMaterial({ map: garden }),
-    -18,
-    6,
-    0,
-  );
-  field.rotation.y = Math.PI / 2;
-  const moss = surface(512, 512, (c) => {
-    for (let y = 0; y < 512; y += 32)
-      for (let x = 0; x < 512; x += 128) {
-        c.drawImage(
-          garden.image,
-          rand() * 1330,
-          610 + rand() * 23,
-          320,
-          80,
-          x,
-          y,
-          128,
-          32,
-        );
-      }
-  });
-  const lawn = mesh(
-    scene,
-    new T.PlaneGeometry(9, 34),
-    new T.MeshBasicMaterial({ map: moss }),
-    -15,
-    -0.39,
-    0,
-  );
-  lawn.rotation.x = -Math.PI / 2;
-  for (const sign of [-1, 1]) {
-    const side = mesh(
-      scene,
-      new T.PlaneGeometry(12, 16),
-      field.material,
-      -14,
-      5,
-      12.01 * sign,
-    );
-    side.rotation.y = sign > 0 ? Math.PI : 0;
-  }
-
-  const gardenBed = group(scene);
-  for (let j = 0; j < 16; j++) {
-    const stone = ball(
-      gardenBed,
-      j % 2 ? "#918e83" : "#727464",
-      -13 + rand(),
-      -0.37,
-      j * 1.8 - 13,
-      0.84,
-      0.192,
-      0.722,
-    );
-    stone.rotation.y = 3 * rand();
-  }
-  batch(gardenBed);
   return scene;
 }

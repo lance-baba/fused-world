@@ -1,8 +1,14 @@
 {
-  "version": "0.7.0",
-  "baseline": "fe31bbd",
-  "reference": "v0.6.0 · 5a11fe5 · cat-cottage/evidence/",
+  "version": "0.8.0",
+  "baseline": "9bc61b8",
+  "reference": "v0.7.0 · c351d12 · cat-cottage/evidence/",
   "modules": [
+    [
+      "src/companions.ts",
+      "五款猫与通用渲染接口",
+      "按需读取 GLB，步态、骨架和坐标转换，切换与降级",
+      "test.mjs、check.py loft、explore.py movie"
+    ],
     [
       "src/acting.ts",
       "角色资料、动作与表情时间轴",
@@ -12,7 +18,7 @@
     [
       "src/save.ts",
       "跨站点存档迁移",
-      "v1 结构与合法图片",
+      "v1 结构、品种映射、拍照收集记录与合法图片",
       "新旧档、异常输入与恢复"
     ],
     ["src/game.ts", "规则与关系", "事件与持久进度", "npm test"],
@@ -67,9 +73,9 @@
     ],
     [
       "src/house.ts",
-      "木廊与室内",
-      "通道、建筑、木地板、榻榻米、家具、庭院与投影",
-      "开口与摄像机遮挡"
+      "大客厅",
+      "花园窗、沙发、地毯、书架、茶几、矮榻、吊灯、爬架、猫窝和日光",
+      "全景、木地板接触、家具边界"
     ],
     [
       "src/trail.ts",
@@ -87,14 +93,26 @@
   "release": {
     "views": [
       [
+        "loft",
+        "客厅首帧",
+        "704 × 396，虎斑猫，1/24 秒，位置取两位小数",
+        [-11.41, 2.07, 2.1, -8.5, 1.29, 6, 52, 0, 0]
+      ],
+      [
+        "bench",
+        "客厅矮榻",
+        "704 × 396，虎斑猫，第 170 帧",
+        [0.74, 2.68, 12.55, 0.68, 1.93, 6, 52, 0, 0]
+      ],
+      [
         "profile",
-        "木廊侧面",
+        "v0.7.0 · 木廊侧面",
         "704 × 396，栗子，第一帧，机位随猫平移",
         [-10.88, 1.55, 5.28, -8.5, 1.37, 5.91, 74, 0, 0]
       ],
       [
         "leap",
-        "矮榻侧面",
+        "v0.7.0 · 矮榻侧面",
         "704 × 396，栗子，184 帧，目标随猫平移，取两位小数",
         [1.36, 2.54, 10.12, 0.66, 2.23, 6, 72, 0, 0]
       ],
@@ -130,12 +148,32 @@
       ],
       [
         "gallery",
-        "木廊起点",
+        "v0.7.0 · 木廊起点",
         "704 × 396，栗子，1/24 秒，跟随",
         [-8.63, 3.64, 11.59, -8.5, 1.08, 6, 52, 0, 0]
       ]
     ],
     "cards": [
+      {
+        "id": "companions",
+        "files": [
+          "companions.ts",
+          "game.ts",
+          "save.ts",
+          "roam.ts",
+          "main.ts",
+          "trail.ts",
+          "vendor/animajs-0.6.0.tgz",
+          "public/animajs-notices.txt",
+          "public/sculpts/*.glb"
+        ],
+        "source": "animaJS 0.6.0，bef3fd346645c4d68bac266a99fc3e52da5f2690，MIT 及 Tripo 来源详见随附声明。",
+        "site": "客厅五种可切换外形，共用养成伙伴和照片存档",
+        "contact": "行走按实际速度与方向提交切线轨迹，跳跃去除库自带竖直位移，按原榻面落点移动。",
+        "response": "走跑跳、转头、洗脸、打盹、拍照收集和读取旧档。",
+        "cost": "五个 GLB 共 9511708 字节，选择时加载；缓存已用模型，仅渲染一个。",
+        "proof": "test.mjs、check.py loft、evidence/webgpu-breeds.webp、public/roam.mp4"
+      },
       {
         "id": "quadruped",
         "files": [
@@ -147,11 +185,11 @@
           "kitten.ts"
         ],
         "source": "原创躯干与毛束，沿用三只猫的头部组件。参考真猫行走、侧跳和接地视频，来源与帧段见 RELEASE.md。",
-        "site": "木廊与两间房，右手坐标系，Y 向上，猫局部 +Z 向前",
+        "site": "v0.7.0 模型保留作加载失败时的备用猫，Y 向上，猫局部 +Z 向前",
         "contact": "支撑期在世界空间锁足，转入摆动后释放。肩胛随步前移，前肘、后膝反向弯曲，跳跃由前脚先接地。",
         "response": "按速度从四拍走过渡到对角小跑和疾驰。转弯时头胸与尾巴反向偏移，头部纹理沿两颊渐变衔接。",
         "cost": "躯干、胸、尾和四肢共 25364 束三角细毛，散步只显示当前伙伴。",
-        "proof": "test.mjs、explore.py movie、evidence/profile.webp、public/roam.mp4"
+        "proof": "test.mjs、v0.7.0 侧拍 evidence/profile.webp"
       },
       {
         "id": "rooms",
@@ -163,12 +201,12 @@
           "style.css",
           "public/garden.webp"
         ],
-        "source": "原创室内几何、木纹、程序生成的纸面及榻榻米。庭院采用为本作生成的室外贴图。",
-        "site": "木廊、茶室、和室",
+        "source": "自建室内几何、橡木与花园贴图、程序绘制的织毯和墙面。",
+        "site": "46 × 40 × 16 大客厅，西、北两侧花园窗",
         "contact": "猫与玩家共用墙体和家具矩形，玩家分步滑墙，跟随相机检测下一段路径和视线。",
-        "response": "自由走、拖拽转头、跟随、呼唤、快跑、跳榻、拍照，返回原小屋保留照片。",
-        "cost": "场景按需加载，新增庭院贴图 573662 字节。1536 方形阴影贴图，沿用初始画面 150 次绘制和 180000 个三角形的警戒线。",
-        "proof": "check.py walk、check.py full、evidence/webgpu-gallery.webp、evidence/webgl2-manual.webp"
+        "response": "全景、自由走、拖拽转头、跟随、呼唤、快跑、跳榻、拍照，返回原小屋保留照片。",
+        "cost": "按材质合并室内几何，简化枝叶和细杆，2048 方形阴影图。保留原首帧 150 次绘制、180000 个三角形警戒线。",
+        "proof": "check.py walk、check.py loft、evidence/webgpu-overview.webp、evidence/webgl2-manual.webp"
       },
       {
         "id": "silhouette",
