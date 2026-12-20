@@ -501,9 +501,9 @@ def play(browser,url,gl,only):
         assert stock()['dace']==stock()['q_dace']==1 and not stock()['box_dace']
         near(-6,-4);key('鱼汤');advance(12);key('搅拌');advance(11)
         assert stock()['dace']==1
-        snap('first');key('盛出')
+        key('盛出')
         assert stock()['soup']==stock()['q_soup']==1 and not stock()['dace']
-        near(-2,-7.6);key('窗边读书');advance(5);snap('second')
+        near(-2,-7.6);key('窗边读书');advance(5)
         for _ in range(4):key('翻页')
         assert stock()['pagesRead']==15
         key('合书')
@@ -512,7 +512,7 @@ def play(browser,url,gl,only):
         assert stock()['nest0']==35
         near(8,-6.7)
         js('wv.s.energy=.1')
-        key('泡澡');advance(51);snap('third')
+        key('泡澡');advance(51)
         assert js('wv.s.energy>.8')
         d.keyboard.down('s');advance(3);d.keyboard.up('s')
         assert not d.locator('#loft button',has_text='出浴').count()
@@ -520,8 +520,10 @@ def play(browser,url,gl,only):
         for level in range(2,5):
             key('上楼');advance(23)
             assert js('wv.trip.level')==level
-        key('全屋');snap('fourth');info()
+        key('全屋');info()
         key('布置');key('起居');key('松木茶几');floor(-10,6)
+        assert '碰到彩帆床' in d.locator('#loft p').inner_text()
+        floor(-10,7.4)
         key('制作并摆放' if not stock()['level4chair0'] else '放好')
         v=stock()['level4chair0']
         assert v>=1000000 and stock()['chair0']<80000
@@ -542,7 +544,52 @@ def play(browser,url,gl,only):
         }"""),js("wv.trip.visitor && [wv.trip.visitor.x,wv.trip.visitor.z,wv.trip.visitor.id]")
         key('出屋')
         print('PASS indoor stick, keyboard, bath, recipes, cabinet, reading, stairs, pet and save',gl,flush=True)
-    if only in ('all','furniture'):dailyLife()
+    def warmHome():
+        def advance(n):
+            js("n=>{for(let i=0;i<n;i++)wv.trip.advanceRoom(.1);wv.frame(.06)}",n)
+        def approach(name):
+            key('全屋');key(name);advance(136)
+            print('house',name,d.locator('#loft footer').inner_text(),flush=True)
+        load(dict(cabin=1,townTick=123,bond=4,nest0=35))
+        cottage()
+        approach('读书');key('看窗外');snap('first');key('回身')
+        approach('壁炉');key('生火');key('烤火');advance(6);snap('second')
+        assert stock()['embers']==1
+        key('起身');key('熄火')
+        assert stock()['embers']==0
+        key('生火')
+        approach('卧床');key('歇到黄昏');advance(6);key('起身')
+        assert stock()['townTick']<600
+        key('歇到黄昏');advance(43)
+        assert stock()['townTick']==1800
+        for _ in range(10):js("wv.frame(.12)")
+        key('睡一会儿');snap('third');key('起身')
+        approach('卧床');key('睡到明早');advance(43)
+        assert stock()['townTick']==2400 and js("wv.s.energy===1")
+        for _ in range(10):js("wv.frame(.12)")
+        approach('读书');key('窗边读书');advance(8);snap('fourth')
+        key('出屋');d.reload();ready();cottage()
+        assert stock()['embers']==1 and 2400<=stock()['townTick']<3000
+        assert js('''()=>{
+          for(let i=0;i<700;i++){
+            wv.trip.advanceRoom(.1);
+            const p=wv.trip.visitor;
+            if(p?.id===0&&p.pause>.5&&Math.hypot(p.x-1,p.z+4)<2)return true;
+          }
+          return false;
+        }'''),'Guest did not reach fire'
+        key('出屋')
+        # New fittings must yield to existing furniture, even on a first migration.
+        old=200000+4*((50+91)*243-90+121)
+        load(dict(cabin=1,chair0=old,sunClock=1,townTick=1710))
+        cottage()
+        assert stock()['chair0']==old and stock()['chair55']==1
+        start=stock()['townTick']
+        advance(120)
+        assert stock()['townTick']>=start+120 and js('wv.uniforms.evening.value>0')
+        key('出屋')
+        print('PASS hearth, rest, cancellation, dawn and windows',gl,flush=True)
+    if only in ('all','furniture'):warmHome();dailyLife()
     if only in ('all','furniture'):
         def old(x,z):return 2+4*((round(z*10)+27)*73+round(x*10)+36)
         load(dict(cabin=1,wood=8,berry=1,annex=1,bond=4,metPets=3,chair0=old(0,.3),chair1=old(-2,.1),

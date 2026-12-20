@@ -1942,3 +1942,34 @@ void main(){
   c+=vec3(.24,.53,.61)*pow(max(0.,1.-abs(dot(n,eye))),3.);
   gl_FragColor=vec4(waterPath(c,place),1.);
 }`);
+
+// Rigid interiors never sample outdoor wind, cascades or caustics.
+// wakeDir is borrowed only for this pass (fire x, intensity, z).
+shader('timber',`
+attribute vec4 paint;
+varying vec3 P,N;
+varying vec4 hue;
+void main(){
+  hue=paint;
+  P=(modelMatrix*vec4(position,1.)).xyz;
+  N=mat3(modelMatrix)*normal;
+  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+}`,`
+uniform vec3 wakeDir;
+uniform float evening;
+uniform sampler2D grain;
+varying vec3 P,N;
+varying vec4 hue;
+void main(){
+  vec3 n=normalize(N+.0001),q=P-vec3(wakeDir.x,64.66,wakeDir.z);
+  float sky=.75+.22*n.y+.08*n.x;
+  vec3 c=hue.rgb*sky*mix(vec3(1.,.98,.96),vec3(.47,.52,.7),evening);
+  vec2 st=vec2(P.x+P.z,P.y+.56*P.z);
+  float line=texture2D(grain,st*vec2(.09,1.6)).r;
+  c*=.9+.2*line;
+  float window=1.-smoothstep(.65,1.18,abs(mod(P.x+.49*(P.y-64.)+2.11,4.225)-2.11));
+  c+=hue.rgb*window*smoothstep(3.,8.,abs(P.z))*vec3(.41,.32,.14)*(1.-evening);
+  c+=(hue.rgb+.14)*vec3(1.,.44,.12)*wakeDir.y/(.65+dot(q,q));
+  if(hue.w>17.5)c=hue.rgb*(1.+.31*evening);
+  gl_FragColor=vec4(c,1.);
+}`);
