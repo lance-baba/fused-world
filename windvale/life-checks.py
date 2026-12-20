@@ -1,5 +1,6 @@
 """Check all registered habitats and all live cottage and resident anchors."""
 from studio import *
+terrace_only='--terraces' in sys.argv
 def play(gl):
     d=browser.new_page(viewport={'width':393,'height':852},has_touch=True)
     errors=[]
@@ -8,6 +9,68 @@ def play(gl):
     d.wait_for_function('window.wv||document.querySelector("#problem").textContent',timeout=90000)
     js=d.evaluate
     assert js('!!window.wv&&!!wv.renderer.isWebGPU')!=gl and js('!!window.wv'),errors
+    def restart():
+        d.reload();d.wait_for_function('window.wv',timeout=90000)
+    def loadInn(**kw):
+        js("p=>{localStorage.clear();localStorage.setItem('windvale-voyage',JSON.stringify({schema:1,...p}))}",kw)
+        restart()
+    def tapInn(name):
+        target=d.locator('#action:visible,#extra:visible',has_text=name)
+        assert target.count(),(name,d.locator('#action,#extra').all_text_contents())
+        target.first.tap()
+        js('wv.frame(.06)')
+    def scene117(name,eye,look):
+        if gl or terrace_only:return
+        js("""([eye,look])=>{const c=wv.camera;c.position.set(...eye);c.lookAt(...look);c.updateMatrixWorld();wv.draw()}""",[eye,look])
+        data=js('wv.renderer.domElement.toDataURL()')
+        image=Image.open(io.BytesIO(base64.b64decode(data.split(',')[1]))).convert('RGB')
+        image.save(root/'views'/('guild-'+name+'-'+q['version'].replace('.','')+'.webp'),quality=94)
+    def terraces():
+        def estate120(x,z):
+            js("([x,z])=>{wv.place({x,z:z-3.6});wv.s.y=4.64;wv.orbit(0,.34);wv.frame(.2);wv.frame(.2)}",[x,z])
+        def choose120(name):
+            d.locator('#streetLine button',has_text=name).first.tap(timeout=30000)
+            js('wv.frame(.12)')
+        loadInn(cabin=1,wood=5,seed=1,bud8=1)
+        estate120(-83,96.9)
+        js('wv.steer(0,-1);wv.advance(.8);wv.steer(0);wv.frame(.08)')
+        assert js('wv.s.z>98&&wv.s.y===4.64&&!wv.s.swimming'),js('[wv.s.x,wv.s.y,wv.s.z]')
+        estate120(-83,102.7)
+        tapInn('选地')
+        choose120('麦畦')
+        tapInn('浇水')
+        assert js('wv.purse.rowWet1===1&&wv.purse.wood===4')
+        restart()
+        estate120(-83,102.7)
+        js('wv.advance(41);wv.frame(.1)')
+        tapInn('采收')
+        assert js('wv.purse.wheat===4&&wv.purse.wood===5')
+        estate120(-66,96.7)
+        tapInn('搭东台')
+        estate120(-67,103.7)
+        tapInn('海风工坊')
+        choose120('金麦')
+        js('wv.advance(31);wv.frame(.1)')
+        scene117('third',[-65.6,6.18,104.7],[-67,5.83,102])
+        tapInn('取出')
+        assert js('wv.purse.loaf===2&&wv.purse.wheat===1')
+        estate120(-63,108.7)
+        tapInn('海客想吃')
+        choose120('鲜花配餐')
+        assert js('wv.purse.loaf===1&&wv.purse.bayTables===1&&!wv.purse.bud8')
+        tapInn('今日已招待')
+        assert js('wv.purse.bayTables===1')
+        scene117('fourth',[-64.1,6.14,109.2],[-63,5.84,106.6])
+        loadInn(cabin=1,eastPier=1,rowKind0=2,rowKind1=1,rowKind2=3,rowKind3=3,rowKind4=2,rowKind5=1)
+        estate120(-85,99)
+        scene117('first',[-90,12,115],[-82,5,104])
+        scene117('second',[-81.35,6.2,109.3],[-83,5.69,106])
+        print('PASS terraces, saved watering, harvest, baking and guest',gl,flush=True)
+    if terrace_only:
+        terraces()
+        assert not errors,errors
+        d.close()
+        return
     js("""()=>{
       Object.assign(window,{w:wv.world,b:wv.traveller,s:wv.s,u:wv.uniforms,
         advance:n=>{for(let i=0;i<n;i++){s.time+=.1;b.pose(s,.1)}}});
@@ -61,8 +124,6 @@ def play(gl):
     }""",q['life']),flush=True)
     assert js('wv.place({x:0,z:50.4});wv.frame(.04);!w.snow.pikas&&w.traces.roofEdges.size===initialRoofs')
     js("localStorage.setItem('windvale-voyage',JSON.stringify({schema:1,trust1:1,trust2:1,wood:4,wheat:4}))")
-    def restart():
-        d.reload();d.wait_for_function('window.wv',timeout=90000)
     def approach(i,name=None,take=False):
         js("""i=>{let a=wv.locals[i];wv.place({x:a.x,z:a.z-2.65});wv.orbit(0,.24);wv.frame(.14)}""",i)
         if name and not gl:
@@ -138,14 +199,6 @@ def play(gl):
         js("document.getElementById('rain').click();wv.world.climate.update(7,1);wv.advance(25)")
         assert js("wv.locals.every(a=>!a.guest&&a.phaseName==='避雨')")
     print('PASS village work, market and both gardens',gl,flush=True)
-    def loadInn(**kw):
-        js("p=>{localStorage.clear();localStorage.setItem('windvale-voyage',JSON.stringify({schema:1,...p}))}",kw)
-        restart()
-    def tapInn(name):
-        target=d.locator('#action:visible,#extra:visible',has_text=name)
-        assert target.count(),(name,d.locator('#action,#extra').all_text_contents())
-        target.first.tap()
-        js('wv.frame(.06)')
     def kitchenView(name):
         js("wv.place({x:-7.56,z:24.1});wv.frame(.2)")
         if gl:return
@@ -193,12 +246,6 @@ def play(gl):
     tapInn('盛一份')
     assert js('wv.purse.heldsoup===1&&!wv.purse.soup')
     print('PASS village supply, dinner, expansion, merchant and rain',gl,flush=True)
-    def scene117(name,eye,look):
-        if gl:return
-        js("""([eye,look])=>{const c=wv.camera;c.position.set(...eye);c.lookAt(...look);c.updateMatrixWorld();wv.draw()}""",[eye,look])
-        data=js('wv.renderer.domElement.toDataURL()')
-        image=Image.open(io.BytesIO(base64.b64decode(data.split(',')[1]))).convert('RGB')
-        image.save(root/'views'/('guild-'+name+'-'+q['version'].replace('.','')+'.webp'),quality=94)
     loadInn(townTick=1600,counterMask=3,innRank=5)
     js('wv.place({x:-7.5,z:24.1});wv.frame(.2)')
     y=js('wv.bed(-5.4,25.82)')
@@ -305,46 +352,7 @@ def play(gl):
     js("wv.place({x:-76,z:86});wv.orbit(0,.43);wv.frame(.2);wv.frame(.2)")
     proof119('fourth')
     print('PASS neighbour response, cooldown, companion call',gl,flush=True)
-    def estate120(x,z):
-        js("([x,z])=>{wv.place({x,z:z-3.6});wv.s.y=4.64;wv.orbit(0,.34);wv.frame(.2);wv.frame(.2)}",[x,z])
-    def choose120(name):
-        d.locator('#streetLine button',has_text=name).first.tap(timeout=30000)
-        js('wv.frame(.12)')
-    loadInn(cabin=1,wood=5,seed=1,bud8=1)
-    estate120(-83,96.9)
-    js('wv.steer(0,-1);wv.advance(.8);wv.steer(0);wv.frame(.08)')
-    assert js('wv.s.z>98&&wv.s.y===4.64&&!wv.s.swimming'),js('[wv.s.x,wv.s.y,wv.s.z]')
-    estate120(-83,102.7)
-    tapInn('选地')
-    choose120('麦畦')
-    tapInn('浇水')
-    assert js('wv.purse.rowWet1===1&&wv.purse.wood===4')
-    restart()
-    estate120(-83,102.7)
-    js('wv.advance(41);wv.frame(.1)')
-    tapInn('采收')
-    assert js('wv.purse.wheat===4&&wv.purse.wood===5')
-    estate120(-66,96.7)
-    tapInn('搭东台')
-    estate120(-67,103.7)
-    tapInn('海风工坊')
-    choose120('金麦')
-    js('wv.advance(31);wv.frame(.1)')
-    scene117('third',[-65.6,6.18,104.7],[-67,5.83,102])
-    tapInn('取出')
-    assert js('wv.purse.loaf===2&&wv.purse.wheat===1')
-    estate120(-63,108.7)
-    tapInn('海客想吃')
-    choose120('鲜花配餐')
-    assert js('wv.purse.loaf===1&&wv.purse.bayTables===1&&!wv.purse.bud8')
-    tapInn('今日已招待')
-    assert js('wv.purse.bayTables===1')
-    scene117('fourth',[-64.1,6.14,109.2],[-63,5.84,106.6])
-    loadInn(cabin=1,eastPier=1,rowKind0=2,rowKind1=1,rowKind2=3,rowKind3=3,rowKind4=2,rowKind5=1)
-    estate120(-85,99)
-    scene117('first',[-90,12,115],[-82,5,104])
-    scene117('second',[-81.35,6.2,109.3],[-83,5.69,106])
-    print('PASS terraces, saved watering, harvest, baking and guest',gl,flush=True)
+    terraces()
     assert not errors,errors
     d.close()
 with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=root)) as server,sync_playwright() as pw:

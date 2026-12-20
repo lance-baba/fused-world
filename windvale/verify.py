@@ -81,6 +81,14 @@ def isolated_traces(changed,old,new,reviewed):
         if new[path]!=text:return False
     return True
 
+def only_decor(before,after):
+    """Permit a focused run only inside the outdoor furniture section.
+    Terrain, the shared buttons, farming and animal contacts live outside it.
+    """
+    boundary='// Half-metre anchors on the existing deck.'
+    if any(src.count(boundary)!=1 for src in (before,after)):return False
+    return before!=after and before.partition(boundary)[0]==after.partition(boundary)[0]
+
 def plan():
     archive=out/f'source-{prev}.zip'
     oldPacks=['unverified history']
@@ -285,6 +293,12 @@ def plan():
             pinned={'valley.js','cascades.js','hollow.js','shell.html','soundscape.js','build.py','guard.py'}
             extra=dirty-{'windvale/'+k for k in pinned|{'verify.py','pages.py','quality.json','README.md','STANDARD.md','score-checks.py',economyCheck}}
             scope='falls' if changed=={'valley.js','cascades.js','hollow.js','shell.html','soundscape.js'} and not extra and all(sha(here/k)==reviewed.get(k) for k in pinned) else 'full'
+        if scope=='economy' and economyCheck=='season-checks.py' and changed=={'garden.js'}:
+            pins={'garden.js','season-checks.py','life-checks.py','build.py','guard.py','bank.json','pages.py','check.py','journeys.py'}
+            permitted={'windvale/'+k for k in ('garden.js','season-checks.py','README.md','STANDARD.md','quality.json')}
+            if (not dirty-permitted and all(sha(here/k)==reviewed.get(k) for k in pins)
+                and only_decor(a['garden.js'],b['garden.js'])):
+                scope='furniture'
         if oldPacks or not (views or coast or economy) or '--full' in sys.argv:scope='full'
         return scope,sorted(changed),oldPacks
     except (OSError,KeyError,IndexError,ValueError,subprocess.CalledProcessError,lzma.LZMAError,zipfile.BadZipFile) as e:
@@ -321,6 +335,7 @@ def main(dry=False):
     tasks=['encounter-checks.py'] if coast else [economyCheck] if economy else []
     if scope in ('full','calendar') or set(changed)&{'shaders.js','traveller.js','traces.js','wildlife.js','companion.js','village-life.js','village.js','snow.js','valley.js','details.js','adventure.js'} or 'stretch' in economy:tasks.insert(0,'life-checks.py')
     if economyCheck=='guide-checks.py':tasks.append('school-checks.py')
+    if scope=='furniture':tasks=['life-checks.py --terraces','season-checks.py --only furniture']
     if scope=='shore':tasks=['life-checks.py','journeys.py --village','school-checks.py']
     if scope=='calendar':tasks+=['school-checks.py','journeys.py --supper','reef-checks.py','check.py --lake']
     if scope=='reef':tasks+=['check.py --lake','school-checks.py']
@@ -348,7 +363,7 @@ def main(dry=False):
     if views:
         from ui_checks import ui
         run('ui',lambda:ui(out,tag,q))
-    if scope in ('narration','calendar','shore'):
+    if scope in ('narration','calendar','shore','furniture'):
         run('offline archive',lambda:subprocess.run([sys.executable,'score/pack.py','--check'],cwd=here,check=True))
     if economyCheck in ('score-checks.py','falls-checks.py'):
         run('offline archive',lambda:subprocess.run([sys.executable,'score/pack.py','--check'],cwd=here,check=True))

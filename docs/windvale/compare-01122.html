@@ -1,0 +1,205 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102c30"><title>坐看潮生 · 风铃群岛</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e262c;color:#f5f2df;font:16px/1.85 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:960px;margin:auto;padding:30px clamp(18px,4vw,36px) 72px}
+header{display:flex;gap:1em;flex-wrap:wrap;align-items:center;font-size:.93rem}
+b,small{color:#ecc78b;letter-spacing:.12em}b{margin-right:auto}
+h1,h2,h3{font-family:serif;line-height:1.4;text-wrap:balance}h1{font-size:clamp(29px,6vw,52px);margin:1.2em 0 .5em}
+h2{margin:2em 0 .6em;padding-top:1em;border-top:1px solid #b1d8bd44;color:#ffdc9a}
+h3{color:#9fe2ce;margin-top:1.7em}a{color:#a8edd3;text-underline-offset:4px}
+nav{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0}
+nav a{display:inline-block;border:1px solid #9fcebf66;border-radius:28px;padding:7px 16px;text-decoration:none}
+nav a:first-child{color:#10272a;background:#ffdb91}
+p,li{color:#daE7df}code{color:#ffe7bc;background:#081c21;padding:.16em .24em;border-radius:4px}
+ol,ul{padding-left:1.4em}li{margin:.55em 0}video,img{border-radius:12px;width:100%;height:auto;display:block;background:#102c30}
+table{width:100%;border-collapse:collapse;font-size:clamp(13px,3.65vw,16px);font-variant-numeric:tabular-nums}
+th,td{padding:9px 3px;border-bottom:1px solid #b1d8bd33;text-align:right}th:first-child,td:first-child{text-align:left}th{color:#ffdc9a}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr));gap:28px 20px;margin:28px auto}
+.roam{grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}figure{margin:0}figcaption{margin:.65em .3em}figcaption span{display:block;color:#cadaD0;font-size:.94em}footer{margin-top:3em}
+</style><main id="top"><header><b>◇　风铃群岛　 WINDVALE</b><a href="./?v=01122">开始探索</a><a href="standard.html">制作标准</a></header><h1>坐看潮生</h1><small>v0.1.122　/　行旅指南</small>
+        <nav><a href="./?v=01122&amp;farm=arrive">进入群岛</a><a href="windvale-music-0.1.122.zip">含音乐离线包</a><a href="source-0.1.122.zip">源码包</a></nav>
+        <p><a href="album-01122.html">听完整专辑　·　十三首　15 分 50 秒</a></p>
+        <p>试玩 · 在晴湾木台布置海风椅和茶桌。走近椅子坐下，带一颗普通红果泡茶。推摇杆就能起身。<a href="https://github.com/lance-baba/fused-world/tree/main/windvale/score">总谱与录音来源</a></p>
+        <section class="roam"><figure><a href="views/guild-first-01122.webp"><img src="views/guild-first-01122.webp" width="852" height="393" alt="面海而坐"></a><figcaption>面海而坐</figcaption></figure><figure><a href="views/guild-second-01122.webp"><img src="views/guild-second-01122.webp" width="852" height="393" alt="一杯果茶"></a><figcaption>一杯果茶</figcaption></figure><figure><a href="views/guild-third-01122.webp"><img src="views/guild-third-01122.webp" width="852" height="393" alt="小杏歇脚"></a><figcaption>小杏歇脚</figcaption></figure><figure><a href="views/guild-fourth-01122.webp"><img src="views/guild-fourth-01122.webp" width="852" height="393" alt="暮色庭院"></a><figcaption>暮色庭院</figcaption></figure></section>
+        <p>截图取自桌面 Chromium 软件 WebGPU。<a href="compare-01121.html">上一版实景</a>　<a href="windvale-0.1.121.zip">下载 v0.1.121</a></p><style>
+#phone{scroll-margin-top:16px}
+#phone button,#trial button{background:#ffdb91;color:#10272a;border:0;border-radius:28px;padding:12px 18px;font:inherit;line-height:1.4;cursor:pointer}
+#phone button:disabled{opacity:.5}
+#phone label{display:inline-block;margin:.5em}
+#trial{position:fixed;inset:0;background:#10272a;z-index:10;overscroll-behavior:none;touch-action:none}
+#trial iframe{position:absolute;inset:0;width:100%;height:100%;border:none;pointer-events:none}
+#trial div{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:#10272aee;border-radius:18px;font-size:14px}
+#trial button{flex-shrink:0}
+#results{white-space:pre-line;color:#ffdc9a;font-variant-numeric:tabular-nums}
+#modes{scroll-margin-top:10px}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+#tabs button{font-size:14px;padding:9px 10px}
+#tabs button[aria-pressed=false]{color:#ffe4ad;background:#254448}
+#shots{overflow:hidden;border-radius:12px}
+#shots img{border-radius:0}#shots img[hidden]{display:none}
+#shots.zoom{aspect-ratio:1.3}
+#shots.zoom img{height:100%;object-fit:cover;object-position:50% 65%;transform:scale(1.8)}
+</style>
+<div id="phone">
+<h2 id="edges">同机位看草叶和树梢</h2>
+<p>在这台设备上依次绘制新版的 WebGPU 和 WebGL2 画面。固定开场的时间和尺寸。时域选项先回放四步轻微转镜，最后一帧与其他模式同机位。画面仅留在本页。请保持屏幕方向不变。</p>
+<button id="pair" type="button">生成本机对比图</button>
+<div id="modes" hidden>
+<div id="tabs"><button>WebGPU</button><button>柔化</button><button>时域</button><button>WebGL2</button></div>
+<div id="shots" class="zoom"></div>
+<label><input type="checkbox" id="whole"> 查看全图</label>
+</div>
+<p id="detail" role="status"></p>
+<p>柔化与时域抗锯齿在 WebGPU 下二选一，都增加一次全屏绘制。时域还需保存上一帧、深度、运动矢量和草丛历史，默认关闭。进入游戏后可在行旅设置里开关。两种后端都能选择高清档。</p>
+<h2>在这台设备上测性能</h2>
+<p>默认对照上版和新版原画，下载约 0.9 MB。勾选下方选项可单独测本版时域抗锯齿的代价。请保持方向不变，测试期间会自动转动视角。可随时停止，数据只留在本页。</p>
+<p><label><input type="checkbox" id="temporalTrial"> 仅对照本版原画与时域抗锯齿</label></p>
+<button id="compare" type="button">开始本机对照</button>
+<label><input type="checkbox" id="reverse"> 反向测试</label>
+<p role="status" id="results"></p>
+<p>两次均用 WebGPU 和相同的绘制尺寸。每版预热 5 帧，原地 24 帧，转镜 36 帧。计时从发起绘制到 GPU 队列完成，不含等待屏幕刷新。数值越小越好。建议冷却后交换顺序再试，避免第二次受发热影响。</p>
+</div>
+<div id="trial" hidden><div><span id="progress"></span><button type="button" id="stop">停止</button></div></div>
+<script>
+(()=>{
+  const versions=[["0.1.121", "bb384c7f850ae780f5f510aab87b21a23736b572931affcca31b78221c0cd646"], ["0.1.122", "db09e431b9d7a34a145506c5e226e50b582810fef348506ccdf8f213bb99e3b4"]];
+  const find=id=>document.getElementById(id),button=find('compare'),trial=find('trial'),progress=find('progress'),results=find('results');
+  const wait=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  const median=values=>{
+    const sorted=values.slice().sort((a,b)=>a-b),i=sorted.length/2;
+    return (sorted[i-1]+sorted[i])/2;
+  };
+  // build.py writes a standard, single-volume ZIP with the HTML first.
+  // Verify the complete uncompressed HTML before starting either build.
+  async function load([version,expected],signal){
+    const res=await fetch('windvale-'+version+'.zip',{signal});
+    if(!res.ok)throw Error('下载失败，请稍后重试');
+    const zip=await res.arrayBuffer(),d=new DataView(zip);
+    if(d.getUint32(0,true)!==0x04034b50||d.getUint16(8,true)!==8||d.getUint32(22,true)>1000000)throw Error('离线包格式不符');
+    const start=30+d.getUint16(26,true)+d.getUint16(28,true);
+    const body=zip.slice(start,start+d.getUint32(18,true));
+    const html=await new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    const digest=await crypto.subtle.digest('SHA-256',html);
+    if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==expected)
+      throw Error('版本校验失败，请刷新验收页');
+    // An srcdoc frame has no query string. Enable the existing inspect
+    // entry in memory, equivalent to loading the game with ?inspect.
+    return new TextDecoder().decode(html).replace('script.textContent=code;',
+      'script.textContent=code.replace("new URLSearchParams(location.search)","new URLSearchParams(\'inspect\')");');
+  }
+  const pair=find('pair'),modes=find('modes'),shots=find('shots');
+  find('whole').onchange=e=>shots.classList.toggle('zoom',!e.target.checked);
+  const choose=i=>{
+    [...shots.children].forEach((im,j)=>{
+      im.hidden=i!==j;
+      find('tabs').children[j].setAttribute('aria-pressed',String(i===j));
+    });
+  };
+  [...find('tabs').children].forEach((b,i)=>b.onclick=()=>choose(i));
+  pair.onclick=button.onclick=async event=>{
+    const pictures=event.currentTarget===pair;
+    const status=pictures?find('detail'):results;
+    if(pictures){shots.replaceChildren();modes.hidden=true}
+    const task=new AbortController(),signal=task.signal;
+    const cancel=()=>task.abort();
+    const check=()=>{if(signal.aborted)throw Error('已停止')};
+    const hint=()=>{if(document.hidden)cancel()};
+    document.addEventListener('visibilitychange',hint);
+    find('stop').onclick=cancel;
+    const reverse=find('reverse').checked;
+    const aa=!pictures&&find('temporalTrial').checked;
+    const labels=pictures?['WebGPU','WebGL2']:aa?['本版原画','时域抗锯齿']:versions.map(v=>'v'+v[0]);
+    const rows=[];
+    let pixels='';
+    pair.disabled=button.disabled=true;status.textContent='';
+    try{
+      if(!navigator.gpu||!isSecureContext)throw Error('需要在支持 WebGPU 的 HTTPS 浏览器中打开');
+      progress.textContent='正在校验离线包…';trial.hidden=false;
+      const sources=(pictures||aa)?[await load(versions[1],signal)]:await Promise.all(versions.map(v=>load(v,signal)));
+      if(aa)sources.push(sources[0].replace("Params('inspect')","Params('inspect&taa=1')"));
+      if(pictures)sources.push(sources[0].replace("Params('inspect')","Params('inspect&backend=webgl2')"));
+      for(const index of !pictures&&reverse?[1,0]:[0,1]){
+        check();
+        const name=labels[index],frame=document.createElement('iframe');
+        progress.textContent=name+' · 准备中';
+        frame.title='开场对照';frame.tabIndex=-1;frame.srcdoc=sources[index];trial.prepend(frame);
+        let game;
+        try{
+          const start=performance.now();
+          while(!(game=frame.contentWindow.wv)){
+            check();
+            const issue=frame.contentDocument?.getElementById('problem')?.textContent;
+            if(issue||performance.now()-start>60000)throw Error(issue||'初始化超时');
+            await wait();
+          }
+          const {device,domElement}=game.renderer;
+          const size=()=>domElement.width+' × '+domElement.height;
+          if(!pixels)pixels=size();
+          if(pictures){
+            if(!!device!==(index===0))throw Error('渲染后端不符');
+            for(const mode of index?[3]:[0,1,2]){
+              check();
+              if(device)game.renderer.fine=mode===1;
+              if(mode===2){
+                const c=game.camera,q=c.quaternion.clone();
+                game.renderer.temporal=true;
+                for(let i=4;i>0;i--){
+                  c.quaternion.copy(q);c.rotateY(.001*i);
+                  game.draw();await device.queue.onSubmittedWorkDone();check();
+                }
+                c.quaternion.copy(q);
+              }
+              game.draw();
+              const img=new Image();
+              img.src=domElement.toDataURL();
+              img.alt=find('tabs').children[mode].textContent+' · 开场';
+              await img.decode();
+              if(size()!==pixels)throw Error('绘制尺寸发生变化');
+              const error=frame.contentDocument.getElementById('problem').textContent;
+              if(error)throw Error(error);
+              shots.append(img);
+            }
+            continue;
+          }
+          if(!!game.renderer.temporal!==(aa&&index===1))throw Error('时域开关与测试档位不符');
+          await device.queue.onSubmittedWorkDone();
+          const times=[];
+          for(let i=-5;i<60;i++){
+            await wait();check();
+            if(size()!==pixels)throw Error('绘制尺寸有变化，请保持方向不变再测');
+            if(i<0||i%4===0)progress.textContent=name+' · '+(i<0?'预热':i<24?'原地 '+(i+1)+' / 24':'转镜 '+(i-23)+' / 36');
+            if(i>=24)game.orbit(.025*(i-23),.091);
+            const t=performance.now();
+            game.frame(1/60);
+            await device.queue.onSubmittedWorkDone();
+            if(i>=0)times.push(performance.now()-t);
+            const error=frame.contentDocument.getElementById('problem').textContent;
+            if(error)throw Error(error);
+          }
+          rows[index]=[median(times.slice(0,24)),median(times.slice(24))];
+        }finally{
+          game?.renderer.device?.destroy();
+          game?.renderer.dispose?.();
+          frame.remove();
+        }
+      }
+      check();
+      if(pictures){
+        status.textContent=pixels+' · 轻点上方按钮切换同一位置';
+        choose(0);modes.hidden=false;modes.scrollIntoView();return;
+      }
+      const report=rows.map(([a,b],i)=>labels[i]+'　原地 '+a.toFixed(1)+' ms　转镜 '+b.toFixed(1)+' ms');
+      results.textContent=['本机中位耗时 · '+pixels+' · '+labels[reverse?1:0]+'先跑',...report].join('\n');
+    }catch(e){
+      if(pictures)shots.replaceChildren();
+      status.textContent=signal.aborted?'已停止，本次未计入结果。':'无法完成对照 · '+e.message+'。也可以在游戏内使用测帧。';
+    }finally{
+      document.removeEventListener('visibilitychange',hint);
+      trial.hidden=true;pair.disabled=button.disabled=false;
+    }
+  };
+})();
+</script>
+<footer><a href="#top">回到页首 ↑</a></footer></main></html>

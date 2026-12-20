@@ -282,10 +282,14 @@ def release_gzip(raw):
         return packed
     finally:
         lib.libdeflate_free_compressor(ctx)
-def pack_words(text,wide=False,source_order=False):
+def pack_words(text,wide=False,source_order=False,section=None):
     # Deflate's 32 KiB history cannot span the engine, shaders and game.
     web=source_order and '\0' not in text
     token=re.compile(r'[a-zA-Z_$]{3,}\(?|[一-鿿，。、·？！]' if web else r'[a-zA-Z_$][\w$]{2,}',re.ASCII)
+    # Generated WGSL repeats numbered names. THREE repeats properties with
+    # and without parentheses. Keep gameplay and source dictionaries intact.
+    if section==0:token=re.compile(r'[a-zA-Z_$][a-zA-Z_0-9$]{2,}\(?|[一-鿿，。、·？！]',re.ASCII)
+    if section==1:token=re.compile(r'[a-zA-Z_$]{3,}|[一-鿿，。、·？！]',re.ASCII)
     tags=[i for i in range(1,32) if i not in (9,10)] if wide else list(range(14,32))
     width=128 if source_order else 96 if wide else 64
     counts=Counter(token.findall(text))
@@ -307,7 +311,7 @@ game=subprocess.check_output([tool,'--minify-identifiers','--minify-syntax','--m
 cut=prefix.index('var THREE=')
 chunks=[prefix[:cut],prefix[cut:]+'\n;',game]
 short=[' = ','this','const ']
-packedCode='\0\0'.join(pack_words(p.replace(w,chr(127)),True,True) for p,w in zip(chunks,short,strict=True))
+packedCode='\0\0'.join(pack_words(p.replace(w,chr(127)),True,True,i) for i,(p,w) in enumerate(zip(chunks,short,strict=True)))
 guard.require([guard.expand_words(p,True,True).replace(chr(127),w) for p,w in zip(packedCode.split('\0\0'),short,strict=True)]==chunks,'dictionary separator')
 # LZMA-JS returns byte arrays for binary payloads. Pin size to terminate at the last byte.
 plain=b'\0'+packedCode.encode()

@@ -49,6 +49,7 @@ function animalRig(scene){
 // A small articulated herd. Skinning into a single mesh per animal avoids
 // drawing the knees, ears, antlers and each hoof separately on mobile.
 function pawGround(x,z){
+  if(z>=98&&onTerrace(x,z))return 4.64;
   return z< -113&&x>=-54&&x<22?max(bed(x,z),snowFloor(x,z)):bed(x,z);
 }
 function makeDeer(scene,x,z,size,face,stag,seed){
@@ -166,7 +167,8 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     // The doe stays up with her calf. The stag takes the other shift.
     const shift=floor(t/8)%2;
     const guard=settled&&!young&&deer.slot<2&&deer.slot===shift;
-    const resting=settled&&night&&!guard&&speed<.15;
+    const beside=deer.partner&&dam===s&&s.seated&&!alarm&&distance<2.04;
+    const resting=(settled&&night&&!guard||beside)&&speed<.15;
     const scan=deer.spring&&settled?!night&&floor(t/5)%2===+!!dam:guard||settled&&!night&&sin(t*.77+offset)>.86;
     const forage=settled&&!scan&&!night&&!young&&!deer.spring&&calm>5&&sin(.94*t+offset)<-.68;
     deer.activity=resting?'rest':scan?'sentry':forage?'browse':null;

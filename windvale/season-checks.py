@@ -3,7 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-import json,os,re,subprocess
+import argparse,json,os,re,subprocess
 from playwright.sync_api import sync_playwright
 
 here=Path(__file__).resolve().parent
@@ -13,7 +13,7 @@ tag=version.replace('.','')
 flags=['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader',
        '--use-vulkan=swiftshader','--enable-features=Vulkan','--disable-gpu-watchdog']
 
-def play(browser,url,gl):
+def play(browser,url,gl,only):
     d=browser.new_page(viewport={'width':393,'height':852},has_touch=True)
     d.set_default_timeout(35000)
     js=d.evaluate
@@ -60,349 +60,406 @@ def play(browser,url,gl):
         action(text)
         js('wv.advance(.42);wv.frame(.03)')
         assert not d.locator('#panel').is_visible()
-    load(dict(cabin=1,sown0=1,ripe0=360,regrow={'0':75,'1':75}))
-    js("document.querySelector('#rain').click();wv.frame(2);wv.advance(3)")
-    assert stock()['tend0']==1 and stock()['ripe0']==260 and stock()['regrow']['0']<stock()['regrow']['1']
-    js("document.querySelector('#clear').click();wv.frame(3);wv.advance(2)")
-    assert 850<stock()['rainEnd']-stock()['townTick']<900
-    calendar();assert '翡翠鳜' in sheet();close()
-    d.reload();ready()
-    assert stock()['rainEnd']>stock()['townTick']
-    js('wv.advance(92)');calendar();assert '远投找翡翠鳜' not in sheet();close()
-    load(dict(townTick=21600,rainEnd=22300,regrow={'0':75,'1':75}))
-    js('wv.advance(5)')
-    assert stock()['regrow']['0']==stock()['regrow']['1']
-    print('PASS rain',gl,flush=True)
-    js("localStorage.setItem('windvale-bay','0')")
-    load(dict(cabin=1,wood=3,berry=3,seed=2,florist=2,fame=7,lamp0=4,tree1=2,rootDay1=1,townTick=3000))
-    d.goto(url+'?inspect&farm=1'+('&backend=webgl2' if gl else ''));ready()
-    with d.expect_navigation(timeout=65000):pick('搬到晴湾')
-    ready()
-    assert stock()['fame']==7 and stock()['tree1']==2
-    print('arrival',js('[wv.s.x,wv.s.z,wv.bed(-77,81),wv.bed(-69,96)]'),flush=True)
-    assert js('wv.bed(-77,81)===wv.bed(-69,96)')
-    perspective(-76.3,87,-.18,.24)
-    def soil(x,z,h):
-        a,b=js("""([x,z,h])=>{let v=wv.camera.position.clone().set(x,wv.bed(x,z)+h,z).project(wv.camera);return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]}""",[x,z,h])
-        print('tap',x,z,round(a),round(b),js('p=>document.elementFromPoint(...p)?.tagName',[a,b]),flush=True)
-        d.touchscreen.tap(a,b);js('wv.advance(.4)');frame()
-        assert not d.locator('#panel').is_visible()
-    load(dict(cabin=1,wood=10,annex=1,bond=4,along=1,metPets=3,escorts=2,birdCatch=7,birdFree=3))
-    field(-80,86.1);touch('西园')
-    assert stock()['bayWorks']==1
-    field(-69,88.65);touch('荷塘')
-    touch('伙伴开工')
-    field(-73,97.02);touch('露台')
-    assert stock()['bayWorks']==7 and stock()['shift'] and not stock()['wood']
-    d.reload();ready()
-    assert stock()['bayWorks']==7 and stock()['annex']==1
-    perspective(-73,106.8,3.14159,.43)
-    perspective(-73,98,3.14159,.36)
-    print('walk',js("""()=>{wv.steer(0,1);wv.advance(2.6);wv.steer(0,0);return [wv.s.x,wv.s.y,wv.s.z,wv.s.swimming]}"""),flush=True)
-    assert js("wv.s.z>106&&!wv.s.swimming")
-    perspective(-80,86,0,.56)
-    soil(-80,85,.3)
-    def crew(t):
-        js('n=>{for(let i=0;i<n;i++){wv.advance(.06);wv.journeyDraw(.06)}}',t)
-        frame()
-    crew(85)
-    print('duty',js('[wv.purse.sown3,wv.purse.tend3,wv.purse.pollen3,wv.pal?.x,wv.pal?.z,wv.purse.escorts]'),flush=True)
-    assert stock()['tend3']==stock()['pollen3']==1
+    if only in ('all','calendar'):
+        load(dict(cabin=1,sown0=1,ripe0=360,regrow={'0':75,'1':75}))
+        js("document.querySelector('#rain').click();wv.frame(2);wv.advance(3)")
+        assert stock()['tend0']==1 and stock()['ripe0']==260 and stock()['regrow']['0']<stock()['regrow']['1']
+        js("document.querySelector('#clear').click();wv.frame(3);wv.advance(2)")
+        assert 850<stock()['rainEnd']-stock()['townTick']<900
+        calendar();assert '翡翠鳜' in sheet();close()
+        d.reload();ready()
+        assert stock()['rainEnd']>stock()['townTick']
+        js('wv.advance(92)');calendar();assert '远投找翡翠鳜' not in sheet();close()
+        load(dict(townTick=21600,rainEnd=22300,regrow={'0':75,'1':75}))
+        js('wv.advance(5)')
+        assert stock()['regrow']['0']==stock()['regrow']['1']
+        print('PASS rain',gl,flush=True)
+    if only in ('all','farm'):
+        js("localStorage.setItem('windvale-bay','0')")
+        load(dict(cabin=1,wood=3,berry=3,seed=2,florist=2,fame=7,lamp0=4,tree1=2,rootDay1=1,townTick=3000))
+        d.goto(url+'?inspect&farm=1'+('&backend=webgl2' if gl else ''));ready()
+        with d.expect_navigation(timeout=65000):pick('搬到晴湾')
+        ready()
+        assert stock()['fame']==7 and stock()['tree1']==2
+        print('arrival',js('[wv.s.x,wv.s.z,wv.bed(-77,81),wv.bed(-69,96)]'),flush=True)
+        assert js('wv.bed(-77,81)===wv.bed(-69,96)')
+        perspective(-76.3,87,-.18,.24)
+        def soil(x,z,h):
+            a,b=js("""([x,z,h])=>{let v=wv.camera.position.clone().set(x,wv.bed(x,z)+h,z).project(wv.camera);return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]}""",[x,z,h])
+            print('tap',x,z,round(a),round(b),js('p=>document.elementFromPoint(...p)?.tagName',[a,b]),flush=True)
+            d.touchscreen.tap(a,b);js('wv.advance(.4)');frame()
+            assert not d.locator('#panel').is_visible()
+        load(dict(cabin=1,wood=10,annex=1,bond=4,along=1,metPets=3,escorts=2,birdCatch=7,birdFree=3))
+        field(-80,86.1);touch('西园')
+        assert stock()['bayWorks']==1
+        field(-69,88.65);touch('荷塘')
+        touch('伙伴开工')
+        field(-73,97.02);touch('露台')
+        assert stock()['bayWorks']==7 and stock()['shift'] and not stock()['wood']
+        d.reload();ready()
+        assert stock()['bayWorks']==7 and stock()['annex']==1
+        perspective(-73,106.8,3.14159,.43)
+        perspective(-73,98,3.14159,.36)
+        print('walk',js("""()=>{wv.steer(0,1);wv.advance(2.6);wv.steer(0,0);return [wv.s.x,wv.s.y,wv.s.z,wv.s.swimming]}"""),flush=True)
+        assert js("wv.s.z>106&&!wv.s.swimming")
+        perspective(-80,86,0,.56)
+        soil(-80,85,.3)
+        def crew(t):
+            js('n=>{for(let i=0;i<n;i++){wv.advance(.06);wv.journeyDraw(.06)}}',t)
+            frame()
+        crew(85)
+        print('duty',js('[wv.purse.sown3,wv.purse.tend3,wv.purse.pollen3,wv.pal?.x,wv.pal?.z,wv.purse.escorts]'),flush=True)
+        assert stock()['tend3']==stock()['pollen3']==1
 
-    js('wv.advance(40)');frame()
-    perspective(-78.4,89.6,-.35,.42)
-    field(-69,88.65);touch('伙伴收工')
-    assert not stock()['shift']
-    load(dict(cabin=1,bayWorks=7,shift=1,sown3=1,tend3=1,pollen3=1,metPets=1,escorts=1))
-    field(-80,86);crew(65)
-    assert stock()['bud0']==stock()['q_bud0']==2 and not stock()['sown3']
-    print('PASS crew',gl,flush=True)
-    for i,k in enumerate(['first','second','third','fourth']):
-        load(dict(cabin=1,harvests=[0,1,12,50][i],goldFish=[0,1,15,1023][i],fame=[0,1,10,30][i],fairBook=[0,1,3,15][i],volumes=i))
-        perspective(-77,87.1,0,.13)
-        chapter('风铃小屋');pick('群岛人生')
-        assert str(i*5)+'/15' in d.locator('#bookTitle').text_content()
-    load(dict(cabin=1,wood=3,berry=3,seed=2,florist=2,fame=7,lamp0=4,tree1=2,rootDay1=1,townTick=3000))
-    perspective(-71.2,81.24,0,.57)
-    d.mouse.move(195,430);d.mouse.down();d.mouse.move(235,430);d.mouse.up()
-    assert not stock()['plant0']
-    js('wv.orbit(0,.57);wv.frame(.05)')
-    soil(-71.2,80,.14)
-    assert stock()['plant0']==1 and not stock()['plant1']
-    soil(-71.2,80,.21)
-    assert stock()['watered0']
-    js('wv.advance(10)');frame()
-    js('wv.advance(65)');frame()
-    soil(-71.2,80,.52)
-    assert stock()['wheat']==3 and stock()['seed']==1
-    soil(-69.74,80,.44)
-    assert stock()['tree0']==1 and stock()['wood']==2
-    perspective(-69.74,84,0,.35)
-    soil(-69.74,82.6,1.48)
-    assert stock()['berry']>=5
-    for i in range(3):
-        x=-76.7+2.55*i
-        perspective(x,97.22,0,.52)
-        soil(x,96,.32)
-        assert stock()['sown'+str(i)]
-        soil(x,96,.32)
-        assert stock()['tend'+str(i)]
-    js('wv.advance(39)');frame()
-    perspective(-75.85,97.32,1.17,.44)
-    perspective(-76.7,97.22,0,.52);soil(-76.7,96,.35)
-    assert stock()['bud0']==2
-    d.goto(url+'?inspect&farm=1'+('&backend=webgl2' if gl else ''));ready()
-    with d.expect_navigation(timeout=65000):pick('搬回风车村')
-    ready()
-    assert stock()['bud0']==2 and stock()['fame']==7 and stock()['tree0']==1 and stock()['lamp0']==4
-    assert js('wv.s.x===-13')
-    d.goto(url+'?inspect'+('&backend=webgl2' if gl else ''));ready()
-    print('PASS bay',gl,flush=True)
-    load(dict(cabin=1,wood=4,coins=12))
-    for i,name in enumerate(['春萝','草莓','雏菊']):
-        field(-12.7+i*2.55,34.86)
-        touch('种'+name)
-        touch('浇水')
-    js('wv.advance(38)');frame()
+        js('wv.advance(40)');frame()
+        perspective(-78.4,89.6,-.35,.42)
+        field(-69,88.65);touch('伙伴收工')
+        assert not stock()['shift']
+        load(dict(cabin=1,bayWorks=7,shift=1,sown3=1,tend3=1,pollen3=1,metPets=1,escorts=1))
+        field(-80,86);crew(65)
+        assert stock()['bud0']==stock()['q_bud0']==2 and not stock()['sown3']
+        print('PASS crew',gl,flush=True)
+        for i,k in enumerate(['first','second','third','fourth']):
+            load(dict(cabin=1,harvests=[0,1,12,50][i],goldFish=[0,1,15,1023][i],fame=[0,1,10,30][i],fairBook=[0,1,3,15][i],volumes=i))
+            perspective(-77,87.1,0,.13)
+            chapter('风铃小屋');pick('群岛人生')
+            assert str(i*5)+'/15' in d.locator('#bookTitle').text_content()
+        load(dict(cabin=1,wood=3,berry=3,seed=2,florist=2,fame=7,lamp0=4,tree1=2,rootDay1=1,townTick=3000))
+        perspective(-71.2,81.24,0,.57)
+        d.mouse.move(195,430);d.mouse.down();d.mouse.move(235,430);d.mouse.up()
+        assert not stock()['plant0']
+        js('wv.orbit(0,.57);wv.frame(.05)')
+        soil(-71.2,80,.14)
+        assert stock()['plant0']==1 and not stock()['plant1']
+        soil(-71.2,80,.21)
+        assert stock()['watered0']
+        js('wv.advance(10)');frame()
+        js('wv.advance(65)');frame()
+        soil(-71.2,80,.52)
+        assert stock()['wheat']==3 and stock()['seed']==1
+        soil(-69.74,80,.44)
+        assert stock()['tree0']==1 and stock()['wood']==2
+        perspective(-69.74,84,0,.35)
+        soil(-69.74,82.6,1.48)
+        assert stock()['berry']>=5
+        for i in range(3):
+            x=-76.7+2.55*i
+            perspective(x,97.22,0,.52)
+            soil(x,96,.32)
+            assert stock()['sown'+str(i)]
+            soil(x,96,.32)
+            assert stock()['tend'+str(i)]
+        js('wv.advance(39)');frame()
+        perspective(-75.85,97.32,1.17,.44)
+        perspective(-76.7,97.22,0,.52);soil(-76.7,96,.35)
+        assert stock()['bud0']==2
+        d.goto(url+'?inspect&farm=1'+('&backend=webgl2' if gl else ''));ready()
+        with d.expect_navigation(timeout=65000):pick('搬回风车村')
+        ready()
+        assert stock()['bud0']==2 and stock()['fame']==7 and stock()['tree0']==1 and stock()['lamp0']==4
+        assert js('wv.s.x===-13')
+        d.goto(url+'?inspect'+('&backend=webgl2' if gl else ''));ready()
+        print('PASS bay',gl,flush=True)
+        load(dict(cabin=1,wood=4,coins=12))
+        for i,name in enumerate(['春萝','草莓','雏菊']):
+            field(-12.7+i*2.55,34.86)
+            touch('种'+name)
+            touch('浇水')
+        js('wv.advance(38)');frame()
 
-    for i,name in enumerate(['春萝','草莓','雏菊']):
-        field(-12.7+i*2.55,34.86)
-        touch('收★'+name)
-        assert stock()['bud'+str(i*4)]==2 and stock()['q_bud'+str(i*4)]==1
-    field(-5.62,34)
-    def sell(label):
-        touch(label)
-        js('wv.advance(4)');frame()
-    touch('13币')
-    js('wv.advance(1.5)');frame()
-    js('wv.advance(2.8)');frame()
-    assert stock()['coins']==25 and stock()['bud4']==1 and stock()['q_bud4']==0
-    sell('6币')
-    assert stock()['fame']==3
-    field(-4.7,35);touch("搭遮阳棚");field(-5.62,34)
-    assert stock()['florist']==1
-    sell('14币')
-    assert stock()['bud0']==2 and stock()['coins']==31 and not stock()['offer']
-    for label in ['10币','7币','10币','7币']:sell(label)
-    assert stock()['fame']==7 and stock()['coins']==65
-    field(-4.7,35);touch("建村口花廊")
-    d.reload();ready()
-    assert stock()['florist']==2 and stock()['fame']==7 and not stock()['wood']
-    field(-5.4,25.8)
-    load(dict(cabin=1,townTick=7100))
-    field(-12.7,34.86);touch('种春萝');js('wv.advance(37)');frame()
-    touch('收春萝');touch('种卷心菜')
-    assert stock()['sown0']==2 and stock()['bud0']==2
-    print('PASS market',gl,flush=True)
-    load(dict(cabin=1,seed=2,wood=2,berry=2,townTick=1950))
-    field(-7.2,18.95)
-    touch('播金麦');touch('浇水')
-    assert stock()['watered0'] and stock()['growth0']>=13
-    touch('除草')
-    assert stock()['trim0']
-    js('wv.advance(72)');frame()
-    touch('收金麦')
-    js('wv.s.x+=.5;wv.frame(.05)')
-    assert js("wv.s.gesture?.kind==='grain'")
-    assert stock()['wheat']==2 and stock()['q_wheat']==2
-    field(-5.2,18)
-    touch('栽下夏蜜')
-    js('wv.advance(241)');frame()
-    touch('采红果')
-    berries=stock()['berry']
-    assert berries>=4
-    field(-5.28,19.3)
-    touch('熬果酱');touch('烤面包')
-    assert stock()['jam']==stock()['loaf']==1 and stock()['berry']==berries-2 and not stock()['wheat']
-    print('PASS field',gl,flush=True)
-    load(dict(cabin=1,townTick=1950))
-    for i,name in enumerate('鸡牛羊'):
-        field(-13+3*i,30.42,0)
+        for i,name in enumerate(['春萝','草莓','雏菊']):
+            field(-12.7+i*2.55,34.86)
+            touch('收★'+name)
+            assert stock()['bud'+str(i*4)]==2 and stock()['q_bud'+str(i*4)]==1
+        field(-5.62,34)
+        def sell(label):
+            touch(label)
+            js('wv.advance(4)');frame()
+        touch('13币')
+        js('wv.advance(1.5)');frame()
+        js('wv.advance(2.8)');frame()
+        assert stock()['coins']==25 and stock()['bud4']==1 and stock()['q_bud4']==0
+        sell('6币')
+        assert stock()['fame']==3
+        field(-4.7,35);touch("搭遮阳棚");field(-5.62,34)
+        assert stock()['florist']==1
+        sell('14币')
+        assert stock()['bud0']==2 and stock()['coins']==31 and not stock()['offer']
+        for label in ['10币','7币','10币','7币']:sell(label)
+        assert stock()['fame']==7 and stock()['coins']==65
+        field(-4.7,35);touch("建村口花廊")
+        d.reload();ready()
+        assert stock()['florist']==2 and stock()['fame']==7 and not stock()['wood']
+        field(-5.4,25.8)
+        load(dict(cabin=1,townTick=7100))
+        field(-12.7,34.86);touch('种春萝');js('wv.advance(37)');frame()
+        touch('收春萝');touch('种卷心菜')
+        assert stock()['sown0']==2 and stock()['bud0']==2
+        print('PASS market',gl,flush=True)
+        load(dict(cabin=1,seed=2,wood=2,berry=2,townTick=1950))
+        field(-7.2,18.95)
+        touch('播金麦');touch('浇水')
+        assert stock()['watered0'] and stock()['growth0']>=13
+        touch('除草')
+        assert stock()['trim0']
+        js('wv.advance(72)');frame()
+        touch('收金麦')
+        js('wv.s.x+=.5;wv.frame(.05)')
+        assert js("wv.s.gesture?.kind==='grain'")
+        assert stock()['wheat']==2 and stock()['q_wheat']==2
+        field(-5.2,18)
+        touch('栽下夏蜜')
+        js('wv.advance(241)');frame()
+        touch('采红果')
+        berries=stock()['berry']
+        assert berries>=4
+        field(-5.28,19.3)
+        touch('熬果酱');touch('烤面包')
+        assert stock()['jam']==stock()['loaf']==1 and stock()['berry']==berries-2 and not stock()['wheat']
+        print('PASS field',gl,flush=True)
+        load(dict(cabin=1,townTick=1950))
+        for i,name in enumerate('鸡牛羊'):
+            field(-13+3*i,30.42,0)
 
-        touch('领养'+name)
+            touch('领养'+name)
 
-        assert stock()['born'+str(i)]==1
-    js('wv.advance(46)');frame()
-    d.reload();ready()
-    for i,name in enumerate('鸡牛羊'):
-        field(-13+3*i,30.42,0)
-        touch('轻抚'+name)
-        js('wv.advance(1.4)');frame()
+            assert stock()['born'+str(i)]==1
+        js('wv.advance(46)');frame()
+        d.reload();ready()
+        for i,name in enumerate('鸡牛羊'):
+            field(-13+3*i,30.42,0)
+            touch('轻抚'+name)
+            js('wv.advance(1.4)');frame()
 
-        touch(['捡蛋','挤奶','剪毛'][i])
-        assert stock()[['egg','milk','wool'][i]]==1
-    field(-4,30.4)
-    touch('纺毛线')
-    js('wv.advance(1.2)');frame()
-    touch('烤蛋奶糕')
-    assert stock()['yarn']==stock()['cake']==1 and not any(stock()[k] for k in ['wool','milk','egg'])
-    d.reload();ready()
-    assert stock()['yield1']==2 and stock()['fond1']==2 and stock()['cake']==1
-    field(-10,30.42)
-    assert not d.locator('#action:visible,#extra:visible',has_text='挤奶').count()
-    js('wv.advance(241)');frame()
-    touch('轻抚牛');js('wv.advance(1.5)');frame();touch('挤奶')
-    assert stock()['milk']==2 and stock()['fond1']==3
-    print('PASS pasture',gl,flush=True)
-    load(dict(islandSeed=2346,cabin=1,wood=4,berry=2,townTick=2290))
-    field(-7.2,18);action('北畦');pick('果园与加工');snap('calendar')
-    pick('栽下夏蜜');pick('修枝')
-    assert stock()['tree0']==1 and not button('采红果').count()
-    field(-7.2,20.6);action('南畦');pick('果园与加工');pick('栽下秋霞')
-    assert stock()['tree1']==2 and not stock()['berry']
-    close();js('wv.advance(12)');frame()
-    field(-7.2,18);action('北畦');pick('果园与加工');snap('calendar')
-    button('采红果').evaluate('b=>window.oldFruit=b')
-    pick('采红果');js('oldFruit.click()')
-    assert stock()['berry']==stock()['q_berry']==2 and stock()['harvests']==1 and not button('采红果').count()
-    pick('加工 · 红果');assert stock()['q_jam']==1 and stock()['berry']==0
-    pick('嫁接秋霞');snap('calendar')
-    d.reload();ready();field(-7.2,18);action('北畦');pick('果园与加工')
-    assert stock()['tree0']==2 and stock()['rootDay0']==1 and not button('采红果').count()
-    load(dict(cabin=1,tree0=1,tree1=2,rootDay0=1,rootDay1=1,townTick=36000,plant0=1,growth0=70,plant1=2,growth1=70))
-    perspective(-6.6,19.4,1.35,.35);snap('calendar')
-    field(-7.2,18);action('北畦');pick('果园与加工')
-    assert button('采红果 ×6').count()
-    field(-5.74,18);touch('采红果')
-    assert stock()['berry']==6 and stock()['harvests']==1
-    load(dict(islandSeed=2346,cabin=1,plant0=1,plant1=2))
-    js('wv.advance(5.2)');frame()
-    assert stock()['growth1']==stock()['growth0']+1,stock()['growth1']
-    calendar();snap('calendar');assert '花种会' in sheet()
-    tick=stock()['townTick']
-    pick('全年');snap('calendar')
-    assert all(n in sheet() for n in ['花种会','听潮夜','麦穗节','围炉祭'])
-    pick('岁时册');assert stock()['townTick']==tick and stock()['bound']==0
-    assert js("document.querySelector('#entries').scrollWidth<=document.querySelector('#entries').clientWidth+1")
-    load(dict(islandSeed=2346,townTick=7200))
-    calendar();pick('查看水情');assert '外海沙滩鱼汛' in sheet();snap('fish')
-    load(dict(islandSeed=2346,townTick=14400))
-    calendar();pick('异地售');assert '陶壶每件多 2' in sheet();snap('prices')
-    for i,k in enumerate(['first','second','third','fourth']):
-        load(dict(townTick=6200+i*7200))
-        start=stock()['coins']
-        for j,name in enumerate(['摘花 扎束 开市','拾贝 装筒 放烟花','割麦 捆麦 摆宴','团雪 堆雪人 点雪灯'][i].split()):
-            perspective(-9+4*j,29.5,0,.06)
-            touch(name)
-            assert stock()['parade']==12*(i+1)+j+1
-        assert stock()['coins']==start+8
-        js('wv.advance(.56);wv.frame(.06)')
-    d.reload();ready();assert stock()['parade']==51
-    load(dict(islandSeed=2346,townTick=26400+1180,wheat=2,q_wheat=1,loach=1,q_loach=1,fairBook=7))
-    field(-5.5,27.6);calendar()
-    assert button('挂礼 · 溪花鳅').is_disabled()
-    pick('挂礼 · 金麦')
-    assert stock()['fairGift']==12 and stock()['bait']==1 and stock()['wheat']==stock()['q_wheat']==1
-    assert not button('合灯 ·').count()
-    close();js('wv.advance(3)');frame();calendar();snap('fair')
-    button('合灯 ·').evaluate('b=>window.oldLamp=b')
-    pick('合灯 ·');js('oldLamp.click()');frame()
-    assert stock()['fairBook']==15 and stock()['coins']==36
-    js("document.querySelector('#dusk').click()")
-    perspective(-3,33,-.44,.25);js('wv.frame(1.2)');snap('lit')
-    d.reload();ready();field(-5.5,27.6);calendar();snap('album')
-    assert '灯已亮' in sheet() and not button('合灯 ·').count()
-    close();js('wv.advance(121)');frame();calendar()
-    assert '春芽' in d.locator('#bookTitle').inner_text() and stock()['fairBook']==15
-    load(dict(islandSeed=2346,townTick=4800,volumes=1,dace=2,q_dace=1))
-    field(-5.5,27.6);calendar();pick('挂礼 · 银线鲦')
-    assert stock()['seed']==1 and stock()['dace']==stock()['q_dace']==1
-    pick('日光');close();js('wv.advance(180)');frame()
-    assert stock()['sunClock'] and '白昼' in d.locator('#dusk').text_content()
-    field(-5.5,27.6);calendar();assert button('合灯 · 领取灯印与 18 币').count()
-    before=stock()['coins'];pick('合灯 ·');assert stock()['coins']==before+18
-    load(dict(islandSeed=2346,townTick=28700,bound=7,wild3=2,pie=1,q_pie=1))
-    field(-5.5,27.6);calendar();pick('岁时册');snap('calendar')
-    assert button('留页 · 松露派').is_disabled()
-    button('留页 ·').first.evaluate('b=>window.stale=b')
-    pick('留页 ·');js('stale.click()');snap('calendar')
-    assert stock()['volumes']==1 and stock()['wild3']==1 and stock()['coins']==72 and not button('留页 ·').count()
-    d.reload();ready();field(-5.5,27.6);calendar();pick('岁时册')
-    assert stock()['volumes']==1 and '本季已留页' in sheet()
-    close();js('wv.advance(12)');frame();calendar()
-    assert '第 2 年' in d.locator('#bookNote').text_content()
-    pick('岁时册');assert stock()['bound']==0 and stock()['volumes']==1
-    def deckView(x=-85.5,z=105.5):
-        js("""([x,z])=>{wv.place({x,z:z-3.6});wv.s.y=4.64;wv.orbit(0,.73);wv.frame(.2);wv.frame(.2)}""",[x,z])
-    def deckPick(title):
-        node=d.locator('#streetLine button',has_text=title)
-        assert node.count()==1,(title,js("document.querySelector('#streetLine')?.innerText"))
-        node.tap()
-        frame()
-    def board(x,z,h=0):
-        a,b=js("""([x,z,h])=>{const p=wv.camera.position.clone().set(x,4.64+h,z).project(wv.camera);
-          return [(p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2]}""",[x,z,h])
-        assert js('p=>document.elementFromPoint(...p)?.tagName',[a,b])=='CANVAS',(a,b)
-        d.touchscreen.tap(a,b);frame()
-    def code(x,z,k,r=0):
-        return int(2*(x+92))+(int(2*(z-98))<<6)+(r<<11)+((k+1)<<13)
-    js("localStorage.setItem('windvale-bay','1')")
-    load(dict(cabin=1,wood=2,sand=1))
-    deckView();touch('布置');deckPick('铃 ·')
-    assert '三桌' in d.locator('#streetLine').inner_text()
-    deckPick('花箱')
-    d.mouse.move(168,432);d.mouse.down();d.mouse.move(205,424);d.mouse.up();frame()
-    assert not d.locator('#streetLine button',has_text='搭建').count()
-    js("wv.orbit(0,.73);wv.frame(.1)")
-    board(-85.5,103.5)
-    assert not stock()['deck0'] and stock()['wood']==2
-    deckPick('取消');deckPick('船灯');board(-85.5,103.5);deckPick('搭建')
-    assert stock()['deck0']==code(-85.5,103.5,3) and stock()['wood']==1
-    assert not js("document.querySelector('#panel').getClientRects().length")
-    deckPick('矮篱');board(-85.5,103.5)
-    assert '已有摆设' in d.locator('#streetLine').inner_text()
-    deckPick('取消');board(-85.5,103.5,.9);deckPick('旋转');board(-85,104);deckPick('放好')
-    assert stock()['deck0']==code(-85,104,3,1) and stock()['wood']==1
-    deckPick('完成');board(-85,104,.88)
-    assert stock()['deck0']==code(-85,104,3,1)+65536
-    d.reload();ready();deckView()
-    assert stock()['deck0']==code(-85,104,3,1)+65536
-    js("wv.purse.wood=47")
-    touch('布置');board(-85,104,.9);deckPick('回收')
-    assert stock()['deck0'] and stock()['wood']==47
-    js("wv.purse.wood=1")
-    deckPick('回收')
-    assert not stock()['deck0'] and stock()['wood']==2
-    deckPick('石径');board(-85.5,103.5);deckPick('搭建')
-    assert not stock()['sand'] and stock()['deck0']==code(-85.5,103.5,0)
-    deckPick('矮篱');board(-85,104.5)
-    js('wv.place({x:0,z:50});wv.advance(.25);wv.frame(.2)')
-    assert not d.locator('#streetLine').count() and not stock()['deck1']
-    print('PASS deck, preview, move, lamp, full pack, refund, exit',gl,flush=True)
-    # Seed a late save, then build its bell through the touch controls.
-    layout=[(-85.5,z,0) for z in range(100,109)]+[(-86.5,z,1,1) for z in (101,102,103,105,106)]
-    layout+=[(-84.5,z,2) for z in (103,104,108)]+[(-86.5,z,3) for z in (100,107,108)]
-    layout+=[(-65,z,0) for z in range(101,107)]+[(-64,104,3),(-64,103,2),(-63,103,1),(-62,103,2)]
-    save={f'deck{i}':code(*p) for i,p in enumerate(layout)}
-    load(dict(cabin=1,bayTables=3,eastPier=1,wood=2,seat=1,bayWorks=7,
-              rowKind0=2,rowKind1=1,rowKind2=3,rowKind3=3,rowKind4=2,rowKind5=1,**save))
-    deckView();touch('布置');deckPick('潮音铃');board(-86.5,104);deckPick('搭建')
-    deckPick('完成');touch('敲潮音铃')
-    assert js('wv.s.ring>0') and stock()['wood']==1
-    print('PASS tide chime',gl,flush=True)
-    if not gl:
-        import base64
-        def gardenShot(key,eye,look):
+            touch(['捡蛋','挤奶','剪毛'][i])
+            assert stock()[['egg','milk','wool'][i]]==1
+        field(-4,30.4)
+        touch('纺毛线')
+        js('wv.advance(1.2)');frame()
+        touch('烤蛋奶糕')
+        assert stock()['yarn']==stock()['cake']==1 and not any(stock()[k] for k in ['wool','milk','egg'])
+        d.reload();ready()
+        assert stock()['yield1']==2 and stock()['fond1']==2 and stock()['cake']==1
+        field(-10,30.42)
+        assert not d.locator('#action:visible,#extra:visible',has_text='挤奶').count()
+        js('wv.advance(241)');frame()
+        touch('轻抚牛');js('wv.advance(1.5)');frame();touch('挤奶')
+        assert stock()['milk']==2 and stock()['fond1']==3
+        print('PASS pasture',gl,flush=True)
+        load(dict(islandSeed=2346,cabin=1,wood=4,berry=2,townTick=2290))
+        field(-7.2,18);action('北畦');pick('果园与加工');snap('calendar')
+        pick('栽下夏蜜');pick('修枝')
+        assert stock()['tree0']==1 and not button('采红果').count()
+        field(-7.2,20.6);action('南畦');pick('果园与加工');pick('栽下秋霞')
+        assert stock()['tree1']==2 and not stock()['berry']
+        close();js('wv.advance(12)');frame()
+        field(-7.2,18);action('北畦');pick('果园与加工');snap('calendar')
+        button('采红果').evaluate('b=>window.oldFruit=b')
+        pick('采红果');js('oldFruit.click()')
+        assert stock()['berry']==stock()['q_berry']==2 and stock()['harvests']==1 and not button('采红果').count()
+        pick('加工 · 红果');assert stock()['q_jam']==1 and stock()['berry']==0
+        pick('嫁接秋霞');snap('calendar')
+        d.reload();ready();field(-7.2,18);action('北畦');pick('果园与加工')
+        assert stock()['tree0']==2 and stock()['rootDay0']==1 and not button('采红果').count()
+        load(dict(cabin=1,tree0=1,tree1=2,rootDay0=1,rootDay1=1,townTick=36000,plant0=1,growth0=70,plant1=2,growth1=70))
+        perspective(-6.6,19.4,1.35,.35);snap('calendar')
+        field(-7.2,18);action('北畦');pick('果园与加工')
+        assert button('采红果 ×6').count()
+        field(-5.74,18);touch('采红果')
+        assert stock()['berry']==6 and stock()['harvests']==1
+    if only in ('all','calendar'):
+        load(dict(islandSeed=2346,cabin=1,plant0=1,plant1=2))
+        js('wv.advance(5.2)');frame()
+        assert stock()['growth1']==stock()['growth0']+1,stock()['growth1']
+        calendar();snap('calendar');assert '花种会' in sheet()
+        tick=stock()['townTick']
+        pick('全年');snap('calendar')
+        assert all(n in sheet() for n in ['花种会','听潮夜','麦穗节','围炉祭'])
+        pick('岁时册');assert stock()['townTick']==tick and stock()['bound']==0
+        assert js("document.querySelector('#entries').scrollWidth<=document.querySelector('#entries').clientWidth+1")
+        load(dict(islandSeed=2346,townTick=7200))
+        calendar();pick('查看水情');assert '外海沙滩鱼汛' in sheet();snap('fish')
+        load(dict(islandSeed=2346,townTick=14400))
+        calendar();pick('异地售');assert '陶壶每件多 2' in sheet();snap('prices')
+        for i,k in enumerate(['first','second','third','fourth']):
+            load(dict(townTick=6200+i*7200))
+            start=stock()['coins']
+            for j,name in enumerate(['摘花 扎束 开市','拾贝 装筒 放烟花','割麦 捆麦 摆宴','团雪 堆雪人 点雪灯'][i].split()):
+                perspective(-9+4*j,29.5,0,.06)
+                touch(name)
+                assert stock()['parade']==12*(i+1)+j+1
+            assert stock()['coins']==start+8
+            js('wv.advance(.56);wv.frame(.06)')
+        d.reload();ready();assert stock()['parade']==51
+        load(dict(islandSeed=2346,townTick=26400+1180,wheat=2,q_wheat=1,loach=1,q_loach=1,fairBook=7))
+        field(-5.5,27.6);calendar()
+        assert button('挂礼 · 溪花鳅').is_disabled()
+        pick('挂礼 · 金麦')
+        assert stock()['fairGift']==12 and stock()['bait']==1 and stock()['wheat']==stock()['q_wheat']==1
+        assert not button('合灯 ·').count()
+        close();js('wv.advance(3)');frame();calendar();snap('fair')
+        button('合灯 ·').evaluate('b=>window.oldLamp=b')
+        pick('合灯 ·');js('oldLamp.click()');frame()
+        assert stock()['fairBook']==15 and stock()['coins']==36
+        js("document.querySelector('#dusk').click()")
+        perspective(-3,33,-.44,.25);js('wv.frame(1.2)');snap('lit')
+        d.reload();ready();field(-5.5,27.6);calendar();snap('album')
+        assert '灯已亮' in sheet() and not button('合灯 ·').count()
+        close();js('wv.advance(121)');frame();calendar()
+        assert '春芽' in d.locator('#bookTitle').inner_text() and stock()['fairBook']==15
+        load(dict(islandSeed=2346,townTick=4800,volumes=1,dace=2,q_dace=1))
+        field(-5.5,27.6);calendar();pick('挂礼 · 银线鲦')
+        assert stock()['seed']==1 and stock()['dace']==stock()['q_dace']==1
+        pick('日光');close();js('wv.advance(180)');frame()
+        assert stock()['sunClock'] and '白昼' in d.locator('#dusk').text_content()
+        field(-5.5,27.6);calendar();assert button('合灯 · 领取灯印与 18 币').count()
+        before=stock()['coins'];pick('合灯 ·');assert stock()['coins']==before+18
+        load(dict(islandSeed=2346,townTick=28700,bound=7,wild3=2,pie=1,q_pie=1))
+        field(-5.5,27.6);calendar();pick('岁时册');snap('calendar')
+        assert button('留页 · 松露派').is_disabled()
+        button('留页 ·').first.evaluate('b=>window.stale=b')
+        pick('留页 ·');js('stale.click()');snap('calendar')
+        assert stock()['volumes']==1 and stock()['wild3']==1 and stock()['coins']==72 and not button('留页 ·').count()
+        d.reload();ready();field(-5.5,27.6);calendar();pick('岁时册')
+        assert stock()['volumes']==1 and '本季已留页' in sheet()
+        close();js('wv.advance(12)');frame();calendar()
+        assert '第 2 年' in d.locator('#bookNote').text_content()
+        pick('岁时册');assert stock()['bound']==0 and stock()['volumes']==1
+    if only in ('all','furniture'):
+        def deckView(x=-85.5,z=105.5):
+            js("""([x,z])=>{wv.place({x,z:z-3.6});wv.s.y=4.64;wv.orbit(0,.73);wv.frame(.2);wv.frame(.2)}""",[x,z])
+        def deckPick(title):
+            node=d.locator('#streetLine button',has_text=title)
+            assert node.count()==1,(title,js("document.querySelector('#streetLine')?.innerText"))
+            node.tap()
+            frame()
+        def board(x,z,h=0):
+            a,b=js("""([x,z,h])=>{const p=wv.camera.position.clone().set(x,4.64+h,z).project(wv.camera);
+              return [(p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2]}""",[x,z,h])
+            assert js('p=>document.elementFromPoint(...p)?.tagName',[a,b])=='CANVAS',(a,b)
+            d.touchscreen.tap(a,b);frame()
+        def code(x,z,k,r=0):
+            return int(2*(x+92))+(int(2*(z-98))<<6)+(r<<11)+((k+1)<<13)
+        js("localStorage.setItem('windvale-bay','1')")
+        load(dict(cabin=1,wood=2,sand=1))
+        deckView();touch('布置');deckPick('铃 ·')
+        assert '三桌' in d.locator('#streetLine').inner_text()
+        deckPick('花箱')
+        d.mouse.move(168,432);d.mouse.down();d.mouse.move(205,424);d.mouse.up();frame()
+        assert not d.locator('#streetLine button',has_text='搭建').count()
+        js("wv.orbit(0,.73);wv.frame(.1)")
+        board(-85.5,103.5)
+        assert not stock()['deck0'] and stock()['wood']==2
+        deckPick('取消');deckPick('船灯');board(-85.5,103.5);deckPick('搭建')
+        assert stock()['deck0']==code(-85.5,103.5,3) and stock()['wood']==1
+        assert not js("document.querySelector('#panel').getClientRects().length")
+        deckPick('矮篱');board(-85.5,103.5)
+        assert '已有摆设' in d.locator('#streetLine').inner_text()
+        deckPick('取消');board(-85.5,103.5,.9);deckPick('旋转');board(-85,104);deckPick('放好')
+        assert stock()['deck0']==code(-85,104,3,1) and stock()['wood']==1
+        deckPick('完成');board(-85,104,.88)
+        assert stock()['deck0']==code(-85,104,3,1)+65536
+        d.reload();ready();deckView()
+        assert stock()['deck0']==code(-85,104,3,1)+65536
+        js("wv.purse.wood=47")
+        touch('布置');board(-85,104,.9);deckPick('回收')
+        assert stock()['deck0'] and stock()['wood']==47
+        js("wv.purse.wood=1")
+        deckPick('回收')
+        assert not stock()['deck0'] and stock()['wood']==2
+        deckPick('石径');board(-85.5,103.5);deckPick('搭建')
+        assert not stock()['sand'] and stock()['deck0']==code(-85.5,103.5,0)
+        deckPick('矮篱');board(-85,104.5)
+        js('wv.place({x:0,z:50});wv.advance(.25);wv.frame(.2)')
+        assert not d.locator('#streetLine').count() and not stock()['deck1']
+        print('PASS deck, preview, move, lamp, full pack, refund, exit',gl,flush=True)
+        # Seed a late save, then build its bell through the touch controls.
+        layout=[(-85.5,z,0) for z in range(100,109)]+[(-86.5,z,1,1) for z in (101,102,103,105,106)]
+        layout+=[(-84.5,z,2) for z in (103,104,108)]+[(-86.5,z,3) for z in (100,107,108)]
+        layout+=[(-65,z,0) for z in range(101,107)]+[(-64,104,3),(-64,103,2),(-63,103,1),(-62,103,2)]
+        save={f'deck{i}':code(*p) for i,p in enumerate(layout)}
+        load(dict(cabin=1,bayTables=3,eastPier=1,wood=2,seat=1,bayWorks=7,
+                  rowKind0=2,rowKind1=1,rowKind2=3,rowKind3=3,rowKind4=2,rowKind5=1,**save))
+        deckView();touch('布置');deckPick('潮音铃');board(-86.5,104);deckPick('搭建')
+        deckPick('完成');touch('敲潮音铃')
+        assert js('wv.s.ring>0') and stock()['wood']==1
+        print('PASS tide chime',gl,flush=True)
+        def settle(t):
+            js('t=>{wv.advance(t);wv.frame(.12);wv.frame(.12)}',t)
+            assert not errors,errors
+        def shoreShot(key,eye,look):
+            if gl:return
+            import base64
             data=js("""([eye,look])=>{const c=wv.camera;c.position.set(...eye);c.lookAt(...look);c.updateMatrixWorld();wv.draw();
-                  return wv.renderer.domElement.toDataURL().split(',')[1]}""",[eye,look])
+                      return wv.renderer.domElement.toDataURL().split(',')[1]}""",[eye,look])
             path=root/'views'/f'guild-{key}-{tag}.webp'
             subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','94',str(path)],
                            input=base64.b64decode(data),check=True)
-        gardenShot('second',[-85.86,5.95,105.18],[-86.42,5.48,104.05])
-        js('wv.advance(1.6);wv.frame(.14)')
-        gardenShot('first',[-85.5,7.3,110.4],[-85.5,5.12,104])
-        gardenShot('fourth',[-89.3,9.3,97.3],[-84.9,5.21,104.7])
-        deckView(-65,106)
+        js("localStorage.setItem('windvale-bay','1')")
+        load(dict(cabin=1,berry=3,q_berry=1,wood=2,bond=4,along=1,
+                  deck0=code(-86.5,107.5,3),deck1=code(-84.5,104,2),deck2=code(-87.5,107.5,1,1),deck5=code(-85.5,104.5,3)))
+        deckView(-85.5,108)
+        touch('布置');deckPick('海风椅');board(-85.5,106);deckPick('搭建')
+        deckPick('茶桌');board(-84.5,107.5);deckPick('搭建');deckPick('完成')
+        assert not stock()['wood'] and stock()['deck3']==code(-85.5,106,5)
+        deckView(-85.5,107.5)
+        touch('坐下');settle(.85)
+        assert js('wv.s.seated&&Math.cos(wv.s.face)<-.99'),js('[wv.s.x,wv.s.z,wv.s.face,wv.s.seated]')
+        # Check the normal follow camera before moving to any gallery angle.
+        assert js('wv.traveller.mesh.visible&&wv.camera.position.z<104.4')
+        shoreShot('first',[-87.4,6.4,103.9],[-85.5,5.59,106.25])
+        touch('沏果茶');settle(.54)
+        assert stock()['berry']==2 and stock()['q_berry']==1 and stock()['teaColors']==1 and js('wv.s.carry>.7')
+        shoreShot('second',[-84.1,6.2,107.68],[-85.33,5.48,106.34])
+        lean=js('''()=>{let peak=0;for(let i=0;i<100;i++){
+            wv.traveller.pose(wv.s,1/120);peak=Math.max(peak,Math.abs(wv.traveller.body.rotation.x))
+        }return peak}''')
+        assert lean<.45,lean
+        touch('今日茶香')
+        assert stock()['berry']==2
+        js('for(let i=0;i<40;i++){wv.advance(.08);wv.journeyDraw(.08)};wv.frame(.1)')
+        print('pal',js('[wv.pal.x,wv.pal.z,wv.pal.mesh.position.y,wv.pal.fold,wv.pal.mode,wv.s.seated]'),flush=True)
+        assert js('wv.pal.fold>.75&&Math.abs(wv.pal.mesh.position.y-4.64)<.2')
+        shoreShot('third',[-85.58,5.66,110.33],[-85.20,5.28,107.26])
         js("document.querySelector('#dusk').click();wv.frame(1.2);wv.frame(1)")
-        gardenShot('third',[-63.58,6.03,105.96],[-64.25,5.46,103.9])
+        shoreShot('fourth',[-87.54,6.58,103.46],[-85.41,5.5,106.76])
+        js("wv.steer(-1);wv.advance(.3);wv.steer(0);wv.frame(.1)")
+        assert js('!wv.s.seated&&!wv.s.carry&&!wv.s.swimming')
+        d.reload();ready();deckView(-85.5,105)
+        touch('坐下');settle(1.42)
+        assert js('wv.s.seated&&wv.purse.bayTea===1&&wv.purse.berry===2')
+        touch('今日茶香')
+        assert stock()['berry']==2
+        js('wv.purse.townTick=7200')
+        frame();touch('沏果茶');settle(.42)
+        assert stock()['teaColors']==3 and stock()['berry']==1
+        touch('起身')
+        assert js('!wv.s.seated&&!wv.s.carry')
+        js('wv.purse.townTick=14400')
+        deckView(-85.5,107.5);touch('坐下');settle(.7);touch('沏果茶')
+        assert stock()['berry']==stock()['q_berry']==1 and stock()['teaColors']==3
+        js('wv.purse.berry=3');touch('沏果茶')
+        assert stock()['teaColors']==7
+        js('wv.purse.townTick=21600');frame();touch('沏果茶')
+        assert stock()['teaColors']==15 and stock()['berry']==1
+        # East edge, turned to look out to sea. A jump must release the seat.
+        load(dict(cabin=1,eastPier=1,deck0=code(-61,110,5,1)))
+        deckView(-61,108.7);touch('坐下');settle(1.55)
+        assert js('wv.s.seated&&Math.sin(wv.s.face)>.99&&wv.s.x<-60')
+        js('wv.jump();wv.advance(.15);wv.frame(.04)')
+        assert js('!wv.s.seated&&wv.s.air&&!wv.s.swimming')
+        print('PASS seats, tea, pet, retry, season, grade protection, edge and jump',gl,flush=True)
     assert not errors,errors
-    print('PASS',gl,'calendar, growth, fish, quotes, fair, replay and new year',flush=True)
+    print('PASS seasons',gl,only,flush=True)
     d.close()
 
 if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--only',choices=('all','calendar','farm','furniture'),default='all')
+    only=parser.parse_args().only
     with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=root)) as server,sync_playwright() as p:
         Thread(target=server.serve_forever,daemon=True).start()
         browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=flags)
         for gl in (False,True):
-            play(browser,f'http://127.0.0.1:{server.server_port}/',gl)
+            play(browser,f'http://127.0.0.1:{server.server_port}/',gl,only)
         browser.close()

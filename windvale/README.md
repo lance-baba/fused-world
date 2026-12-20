@@ -1,8 +1,10 @@
-# 风铃群岛 Windvale · v0.1.121
+# 风铃群岛 Windvale · v0.1.122
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01121) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01121.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.121.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.121.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01122) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01122.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.122.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.122.zip)
 
-[版本路线与更新计划](#回家的理由) · 我的庄园试玩。站上东西木台点布置，轻点甲板选位置。搭建消耗一木，石径消耗一砂。再次布置时点旧物即可移动或回收。每半米可选一个位置，东西木台共放 32 件。花箱随季节换色，结束布置后轻点船灯切换亮灭，旋转潮音铃可换音。
+[版本路线与更新计划](#回家的理由) · 坐看潮生试玩。带两份木料走上小屋南面的木台，点布置，放一张海风椅，旁边两米内放茶桌。让坐垫朝海，留出前面的空地。点椅子或走近选坐下，拖动画面随时环顾，推摇杆、跳跃或点起身即可离开。同行的小杏走近后会趴下。每天可用一颗普通红果沏茶，90 秒内疾跑、攀爬更省力。茶席留下四季颜色，集齐镶金边。错过的季节来年还能补。
+
+我的庄园试玩。站上东西木台点布置，轻点甲板选位置。搭建消耗一木，石径消耗一砂。再次布置时点旧物即可移动或回收。每半米可选一个位置，东西木台共放 32 件。花箱随季节换色，结束布置后轻点船灯切换亮灭，旋转潮音铃可换音。
 
 晴湾庄园试玩 · 建好晴湾小屋后，向南沿海走。西台木桩边选麦畦、果架或花圃，浇水增产，收获后木料退回。带四份木料去东台入口搭工坊，三份金麦烤两份面包，等炉边摆出成品再取。每天海客口味轮换，配花可多赚八枚风币。
 
@@ -50,6 +52,8 @@
 
 安装 esbuild 0.25.12 放到 PATH 或 windvale/node_modules/.bin/。
 
+户外布置改动可先运行 `python3 windvale/season-checks.py --only furniture` 和 `python3 windvale/life-checks.py --terraces`。农牧、节庆可分别用 `--only farm`、`--only calendar`。分项检查只用于开发反馈，正式发布由依赖计划选择范围。
+
 仓库内先运行 `python3 windvale/build.py --plan`。构建后用 `python3 windvale/build.py --check --play --reference --media --affected` 按依赖验收。里程碑追加 `--full`。适用边界见制作标准。
 
 在仓库或源码包根目录使用 Python 3.12 和 libdeflate 共享库（发布环境 1.23，Debian 包 libdeflate0），构建产物只写入 docs/windvale。日常构建使用随附的 WGSL 库，无需联网。
@@ -60,7 +64,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.121.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.122.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -149,7 +153,7 @@ Three.js 的版权归 Three.js Authors 所有，使用 MIT 许可。代码来源
 
 ### 先看这一轮
 
-v0.1.121「我的庄园」首个试玩。旧存档回晴湾，走上小屋南面的西木台，点「布置」选择物件，轻点甲板预览，再确认。走动、转镜头不扣料。近处的旧物可点选搬移、旋转或回收。试着给果架铺路、给海客留一条看海的路，招待三桌后听听潮音铃。
+v0.1.122「坐看潮生」试玩。旧存档回晴湾，走上小屋南面的西木台，点「布置」选择物件，轻点甲板预览，再确认。走动、转镜头不扣料。近处的旧物可点选搬移、旋转或回收。试着给果架铺路、给海客留一条看海的路，招待三桌后听听潮音铃。
 
 ### 版本顺序和验收目标
 
@@ -178,7 +182,7 @@ v0.1.121「我的庄园」首个试玩。旧存档回晴湾，走上小屋南面
 ### 画面与性能
 
 - 延续风铃群岛现有光影、色彩、四季音景和手作声音。岸边留路，远处停算，静物合并。开场、村庄、满园、潜水分开测量。WebGPU 和 WebGL2 都能玩，不自动换后端。
-- 121 以 120 为对照。相同机位和画质记录调用、三角形、包大小，区别于手机帧率。移动端重点复测 iPhone 16 Pro，固定天气、相机、分辨率和电量模式，预热后各录 60 秒及连续 10 分钟，检查帧时间、发热和触控响应。若变慢，先排查长帧和新增绘制。
+- 每轮与上一版对照。相同机位和画质记录调用、三角形、包大小，区别于手机帧率。移动端重点复测 iPhone 16 Pro，固定天气、相机、分辨率和电量模式，预热后各录 60 秒及连续 10 分钟，检查帧时间、发热和触控响应。若变慢，先排查长帧和新增绘制。
 - 沿用 quality.json 的各项预算。源码上限 1 MB，单文件与离线包各有独立上限。接近上限时先优化编码和复用，不降采样、不删旧玩法、不改写实基线 v5.4.2。
 - 这阶段优先把家园、村庄和探索连起来。新增大地图、联机和复杂战斗暂缓。没有签到惩罚，稀有变化不挡主线。
 
