@@ -322,6 +322,79 @@ def play(browser,url,gl):
     close();js('wv.advance(12)');frame();calendar()
     assert '第 2 年' in d.locator('#bookNote').text_content()
     pick('岁时册');assert stock()['bound']==0 and stock()['volumes']==1
+    def deckView(x=-85.5,z=105.5):
+        js("""([x,z])=>{wv.place({x,z:z-3.6});wv.s.y=4.64;wv.orbit(0,.73);wv.frame(.2);wv.frame(.2)}""",[x,z])
+    def deckPick(title):
+        node=d.locator('#streetLine button',has_text=title)
+        assert node.count()==1,(title,js("document.querySelector('#streetLine')?.innerText"))
+        node.tap()
+        frame()
+    def board(x,z,h=0):
+        a,b=js("""([x,z,h])=>{const p=wv.camera.position.clone().set(x,4.64+h,z).project(wv.camera);
+          return [(p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2]}""",[x,z,h])
+        assert js('p=>document.elementFromPoint(...p)?.tagName',[a,b])=='CANVAS',(a,b)
+        d.touchscreen.tap(a,b);frame()
+    def code(x,z,k,r=0):
+        return int(2*(x+92))+(int(2*(z-98))<<6)+(r<<11)+((k+1)<<13)
+    js("localStorage.setItem('windvale-bay','1')")
+    load(dict(cabin=1,wood=2,sand=1))
+    deckView();touch('布置');deckPick('铃 ·')
+    assert '三桌' in d.locator('#streetLine').inner_text()
+    deckPick('花箱')
+    d.mouse.move(168,432);d.mouse.down();d.mouse.move(205,424);d.mouse.up();frame()
+    assert not d.locator('#streetLine button',has_text='搭建').count()
+    js("wv.orbit(0,.73);wv.frame(.1)")
+    board(-85.5,103.5)
+    assert not stock()['deck0'] and stock()['wood']==2
+    deckPick('取消');deckPick('船灯');board(-85.5,103.5);deckPick('搭建')
+    assert stock()['deck0']==code(-85.5,103.5,3) and stock()['wood']==1
+    assert not js("document.querySelector('#panel').getClientRects().length")
+    deckPick('矮篱');board(-85.5,103.5)
+    assert '已有摆设' in d.locator('#streetLine').inner_text()
+    deckPick('取消');board(-85.5,103.5,.9);deckPick('旋转');board(-85,104);deckPick('放好')
+    assert stock()['deck0']==code(-85,104,3,1) and stock()['wood']==1
+    deckPick('完成');board(-85,104,.88)
+    assert stock()['deck0']==code(-85,104,3,1)+65536
+    d.reload();ready();deckView()
+    assert stock()['deck0']==code(-85,104,3,1)+65536
+    js("wv.purse.wood=47")
+    touch('布置');board(-85,104,.9);deckPick('回收')
+    assert stock()['deck0'] and stock()['wood']==47
+    js("wv.purse.wood=1")
+    deckPick('回收')
+    assert not stock()['deck0'] and stock()['wood']==2
+    deckPick('石径');board(-85.5,103.5);deckPick('搭建')
+    assert not stock()['sand'] and stock()['deck0']==code(-85.5,103.5,0)
+    deckPick('矮篱');board(-85,104.5)
+    js('wv.place({x:0,z:50});wv.advance(.25);wv.frame(.2)')
+    assert not d.locator('#streetLine').count() and not stock()['deck1']
+    print('PASS deck, preview, move, lamp, full pack, refund, exit',gl,flush=True)
+    # Seed a late save, then build its bell through the touch controls.
+    layout=[(-85.5,z,0) for z in range(100,109)]+[(-86.5,z,1,1) for z in (101,102,103,105,106)]
+    layout+=[(-84.5,z,2) for z in (103,104,108)]+[(-86.5,z,3) for z in (100,107,108)]
+    layout+=[(-65,z,0) for z in range(101,107)]+[(-64,104,3),(-64,103,2),(-63,103,1),(-62,103,2)]
+    save={f'deck{i}':code(*p) for i,p in enumerate(layout)}
+    load(dict(cabin=1,bayTables=3,eastPier=1,wood=2,seat=1,bayWorks=7,
+              rowKind0=2,rowKind1=1,rowKind2=3,rowKind3=3,rowKind4=2,rowKind5=1,**save))
+    deckView();touch('布置');deckPick('潮音铃');board(-86.5,104);deckPick('搭建')
+    deckPick('完成');touch('敲潮音铃')
+    assert js('wv.s.ring>0') and stock()['wood']==1
+    print('PASS tide chime',gl,flush=True)
+    if not gl:
+        import base64
+        def gardenShot(key,eye,look):
+            data=js("""([eye,look])=>{const c=wv.camera;c.position.set(...eye);c.lookAt(...look);c.updateMatrixWorld();wv.draw();
+                  return wv.renderer.domElement.toDataURL().split(',')[1]}""",[eye,look])
+            path=root/'views'/f'guild-{key}-{tag}.webp'
+            subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','94',str(path)],
+                           input=base64.b64decode(data),check=True)
+        gardenShot('second',[-85.86,5.95,105.18],[-86.42,5.48,104.05])
+        js('wv.advance(1.6);wv.frame(.14)')
+        gardenShot('first',[-85.5,7.3,110.4],[-85.5,5.12,104])
+        gardenShot('fourth',[-89.3,9.3,97.3],[-84.9,5.21,104.7])
+        deckView(-65,106)
+        js("document.querySelector('#dusk').click();wv.frame(1.2);wv.frame(1)")
+        gardenShot('third',[-63.58,6.03,105.96],[-64.25,5.46,103.9])
     assert not errors,errors
     print('PASS',gl,'calendar, growth, fish, quotes, fair, replay and new year',flush=True)
     d.close()

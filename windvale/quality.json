@@ -1,13 +1,13 @@
 {
-  "version": "0.1.120",
+  "version": "0.1.121",
   "standard": 1,
   "reference": {
-    "version": "0.1.119",
-    "sha256": "452fcd6c7d4254c33abcb13e782227313c73a70f6f9a5b1bbf374875f5e1a890",
+    "version": "0.1.120",
+    "sha256": "127fa6002e7afefc0f28285d85d5de2439dda9b8d3731ad188dbe38e7874ba40",
     "mae": 2,
     "rms": 8,
-    "source": "75ee439ad60d9a8f09f0ad0dbbe1bbb38f695aa7fcd4ec5a76f7d0ffcee9bbad",
-    "commit": "3e387cddd744090fb93e7d34e43f2a6960a163f6"
+    "source": "2455c5913a6bc520137dfe805c00d7ae7853ed6b6ca96d4c0b4aee42d1a3fd7a",
+    "commit": "2202ba7fdea1c7b8026118aa47ff15528f1793ff"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,31 +365,28 @@
     ]
   ],
   "release": {
-    "title": "晴湾庄园",
-    "entry": "shore=1",
+    "title": "我的庄园",
+    "entry": "farm=arrive",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "garden.js",
-          "valley.js",
-          "homestead.js",
-          "woodland.js"
+          "garden.js"
         ],
         "source": "村民",
         "site": "晴湾",
         "contact": "搭建",
-        "response": "试玩 · 从晴湾小屋向南走到海边。西台选地搭园，东台建工坊，做点心接待渡船客。",
+        "response": "试玩 · 走上晴湾木台，点布置。选材后轻点甲板预览，确认才扣料。点旧物可免费搬移。招待三桌后试试潮音铃。",
         "cost": "复用",
-        "proof": "life-checks.py",
+        "proof": "season-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "搭建",
-            "照料",
-            "加工",
-            "海客回访"
+            "选址预览",
+            "落锤与敲铃",
+            "两种布局和回收",
+            "三桌后解锁潮音铃与重访"
           ]
         }
       }
@@ -631,19 +628,16 @@
       ]
     ],
     "economy": {
-      "first": "西台",
-      "second": "果园",
-      "third": "工坊",
-      "fourth": "海客"
+      "first": "沿花径",
+      "second": "听潮铃",
+      "third": "东台灯影",
+      "fourth": "临海花园"
     },
     "reviewed": {
-      "garden.js": "1ac82aff8a26c1c735d5cb5ebd660e163ab4e5b4fe7e3376f40ff7fae0f9b0c7",
-      "valley.js": "92f76bd20a4250363aec3a1be5a28ac6e32250b5343864f574349338e2ef58f0",
-      "homestead.js": "55b6497062c17d85a419a8f689d3c518d6f31bc814f12b24cc674051dc6303da",
-      "woodland.js": "b400a5ac41449a2345d1d24e6ae5999940ed92c3c6b4ba73db1bc476ba7ca3f7",
+      "garden.js": "8f6ea3613f98b2c3b5c7e08e084e63e7ff7dcfab0186bf292995f6de9d43bdf8",
       "build.py": "21f9ad777dcb563296721977c52cd87bb5124e50862d7f18781030037a708bc8",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
-      "season-checks.py": "2f369224e850bf507b50c422293622282c7007b1d0eba6779d9bd72a98d34319",
+      "season-checks.py": "5bdf64a9d7fb1eb99abb04a50723e628d4407f373e4f10d1cd0bd18d6134a1d9",
       "life-checks.py": "edc1cb0a4771b627616df5276ba659e070d7194426c818439c7f1b6ee6ebbb73",
       "journeys.py": "c0aebd7b0baffaa9644c26f0c0a87434e9c0805ea05fefe933407498a7e9d8e3",
       "check.py": "d2ae06b681573d68a91538ef4d7d2f9feef299935240fa90cda25ad3e1c2b726",
@@ -653,7 +647,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "试玩 · 从晴湾小屋向南走到海边。西台选地搭园，东台建工坊，做点心接待渡船客。"
+    "intro": "试玩 · 走上晴湾木台，点布置。选材后轻点甲板预览，确认才扣料。点旧物可免费搬移。招待三桌后试试潮音铃。"
   },
   "life": {
     "village": {

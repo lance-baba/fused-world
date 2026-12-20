@@ -650,6 +650,7 @@ if(bay){
   }
 }
 function tapField(e,b){
+  if(arranging()){deckTap(e,b);return true}
   if(!purse.cabin||distanceTo(plot)>36||s.climb||s.vault||s.fishing)return false;
   let best=1,hit;
   function test(a,h,work){
@@ -696,6 +697,8 @@ function tapField(e,b){
     farmWork({x:plot.x+3.7,z:plot.z+1},n?'grain':'sow',n?{wheat:3}:{seed:-1},
       n?{crop:0,harvests:purse.harvests+1}:{crop:1});
   });
+  if(s.z>97&&canFurnish())for(const a of deckItems)if(a.k>=3&&distanceTo(a)<2.4)
+    test(a,5.52-bed(a.x,a.z),()=>soundDeck(a));
   if(bay&&s.z>95)for(const a of estateLots)if(estateNear(a))test(a,5.34-bed(a.x,a.z),()=>useLot(a));
   if(bay)for(const site of worksites)if(!built(site)||site.bit===2)test(site,.65,()=>siteWork(site));
   if(!hit)return false;
@@ -819,6 +822,7 @@ function onTerrace(x,z){
 }
 function estateSolid(x,z){
   if(x< -93||x> -59)return false;
+  for(const a of deckItems)if(a.k>=2&&abs(x-a.x)<.42&&abs(z-a.z)<.42)return true;
   for(const a of estateLots){
     if(a.i===6||(a.i<6?!purse['rowKind'+a.i]:!purse.eastPier))continue;
     if(abs(x-a.x)<1.34&&abs(z-a.z)<.82)return true;
@@ -841,9 +845,18 @@ function lotLabel(a){
 }
 function estateActions(list){
   if(!bay||s.z<94||!purse.cabin)return;
+  if(arranging()){list.unshift(["结束布置",endStreet]);return}
+  if(canFurnish()){
+    list.unshift(['布置',()=>deckMenu()]);
+    const bell=deckItems.find(a=>a.k===4&&distanceTo(a)<1.96);
+    if(bell)list.unshift(['敲潮音铃',()=>soundDeck(bell)]);
+  }
   let best;
   for(const a of estateLots)if(estateNear(a)&&(!best||distanceTo(a)<distanceTo(best)))best=a;
-  if(best)list.unshift([lotLabel(best),()=>useLot(best)]);
+  if(best){
+    if(list[0]?.[0]==='敲潮音铃')list.shift();
+    list.unshift([lotLabel(best),()=>useLot(best)]);
+  }
 }
 function useLot(a){
   if(!estateNear(a))return;
@@ -1012,3 +1025,193 @@ events.push({draw(dt){
   if(a.bowl)a.bowl.visible=served;
   a.carry=+served;a.trayW=.15;a.trayY=1;a.trayZ=.38;a.rig.pose(a,dt);
 }});
+
+// Half-metre anchors on the existing deck. One save slot per built piece,
+// never debit for a preview. Rotations also select the chime's note.
+const decorNames=['石径','矮篱','花箱','船灯','潮音铃'],deckSlots=Array.from({length:32},(_,i)=>'deck'+i);
+for(const key of deckSlots)field(key,0,131071,n=>{
+  if(!Number.isSafeInteger(n)||n<8192||n>131071)return 0;
+  const {x,z,k}=deckRead(n);
+  return k>=0&&k<=4&&z>=99&&z<=111&&(x>=-91&&x<=-77||x>=-69&&x<=-61)?n:0;
+});
+const canFurnish=()=>!trip&&!photo&&!paused&&!s.air&&!s.swimming&&!s.climb&&!s.vault&&abs(s.y-4.64)<.28&&onTerrace(s.x,s.z);
+const arranging=()=>streetTalk?.deck;
+let deckMesh,ghost,remake=true;
+const deckItems=[];
+let bloomSeason;
+function soundDeck(a){
+  if(!canFurnish()||distanceTo(a)>=2.4)return;
+  if(a.k===4){
+    s.ring=1;s.face=bearing(s,a);ringBell(a.r);
+    world.chime.strike({...a,y:5.06,ink:0x94ffeb},s.time);
+  }else{
+    if(!exchange({},{[a.key]:deckCode({...a,lit:!a.lit})}))return;
+    gesture('give',a);sound.cue('wood');remake=true;
+  }
+}
+function deckRead(n){
+  return {x:(n&63)/2-92,z:((n>>6)&31)/2+98,r:n>>11&3,k:((n>>13)&7)-1,lit:!(n&65536)};
+}
+function deckCode(p){
+  return (p.x+92)*2|((p.z-98)*2)<<6|p.r<<11|(p.k+1)<<13|(p.lit===false?65536:0);
+}
+function deckBlock(p){
+  const {x,z}=p;
+  if(distanceTo(p)>5.5)return '走近一些再摆放';
+  if(!onTerrace(x,z)||z<99||z>111||x< -91||x> -77&&x< -69||x> -61)return '留出木台边缘';
+  if(z<100&&(abs(x+84)<1.95||abs(x+65)<1.95))return '给门廊留条路';
+  if(estateLots.some(a=>a.i!==6&&abs(a.x-x)<1.95&&abs(a.z-z)<(a.i===8?1.8:1.45)))return '离田畦或摊位太近';
+  if(p.k&&distanceTo(p)<.8)return '离自己太近';
+  for(const key of deckSlots)if(key!==p.key&&purse[key]){
+    const a=deckRead(purse[key]);
+    if(abs(x-a.x)<1&&abs(z-a.z)<1)return '已有摆设';
+  }
+}
+function deckDrop(m){
+  if(m){scene.remove(m);renderer.releaseLocal?.(m.geometry);m.geometry.dispose()}
+}
+function deckShape(g,{x,z,k,r,lit=true},edge){
+  const a=r*PI/2,c=cos(a),d=sin(a),oak=0x88442b,honey=0xe7a755,sea=0x288379;
+  const slab=(u,y,v,w,h,l,col)=>g.box(x+c*u+d*v,y,z-d*u+c*v,w,h,l,col,a);
+  const bud=(u,y,v,w,h,col)=>g.orb(x+c*u+d*v,y,z-d*u+c*v,w,h,w,col,0,5);
+  const streamer=(u,y,h,col)=>{
+    const pin=(t,v)=>g.point(x+c*(u+v),y-h*t,z-d*(u+v),col,19+.086*t);
+    g.quad(pin(0,-.046),pin(0,.046),pin(1,.034),pin(1,-.034));
+    g.quad(pin(0,.046),pin(0,-.046),pin(1,-.034),pin(1,.034));
+  };
+  if(edge)for(const i of [-.48,.48]){
+    slab(i,.075,0,.045,.06,1,edge);slab(0,.075,i,1,.06,.045,edge);
+  }
+  if(!k){
+    for(const i of [-1,0,1])slab(0,.025,i*.31,.93,.05,.285,i?0xc3ae89:0xe8cf9b);
+    slab(.29,.056,0,.13,.015,.13,sea);
+  }else if(k===1){
+    for(const i of [-.39,.39]){
+      slab(i,.32,0,.11,.64,.12,oak);slab(i,.66,0,.15,.08,.16,honey);
+    }
+    for(const h of [.22,.5])slab(0,h,0,.98,.082,.086,honey);
+    slab(0,.49,.07,.17,.2,.06,sea);bud(0,.5,.102,.046,.046,0xffd77b);
+  }else if(k===2){
+    slab(0,.18,0,.82,.33,.49,oak);
+    slab(0,.33,0,.9,.09,.56,honey);
+    for(const u of [-.32,.32])slab(u,.18,0,.055,.32,.51,sea);
+    for(let i=-2;i<3;i++){
+      const h=.53+.05*sin(i*4);
+      bud(i*.154,h-.1,0,.14,.17,0x6d9f37);
+      bud(i*.154,h+.08,.08,.105,.1,i%2?0xffe29c:[0xff708c,0xff643e,0xf89723,0x8bcfff][gardenSeason()]);
+      bud(i*.154,h+.06,.16,.046,.04,0xffb321);
+    }
+  }else{
+    slab(-.23,.61,0,.1,1.22,.1,oak);
+    slab(0,1.25,0,.79,.09,.12,honey);
+    slab(-.23,.11,0,.28,.22,.28,sea);
+    slab(-.23,1.135,0,.123,.106,.13,sea);
+    slab(-.23,.25,0,.156,.064,.16,honey);
+    bud(-.23,1.34,0,.08,.1,0xffbe57);
+    if(k===3){
+      const X=x+c*.12,Z=z-d*.12;
+      g.lathe(X,0,Z,[[.69,.104],[.765,.181],[.91,.204],[1.062,.181],[1.13,.104]],8,lit?0xffca62:0x46545c,lit?4:0);
+      for(const h of [.77,1.05])g.lathe(X,h,Z,[[0,.19],[.017,.19]],8,0xb64c30);
+      for(let j=0;j<4;j++){
+        const t=a+j*PI/2;
+        g.rod([X+.185*cos(t),.77,Z+.185*sin(t)],[X+.185*cos(t),1.06,Z+.185*sin(t)],.011,oak,.011,4);
+      }
+      for(const h of [.66,1.16])slab(.12,h,0,.29,.08,.29,sea);
+      streamer(.12,.63,.24,0xf45d38);
+    }else{
+      for(let i=0;i<3;i++){
+        const u=i*.15;
+        slab(u,1.08,0,.021,.27,.021,oak);
+        const X=x+c*u,Z=z-d*u,b=.77-i*.093;
+        g.lathe(X,b,Z,[[-.04,.068],[.018,.044],[1-b,.044],[1.02-b,.024]],7,[0x76dbcf,0xffc03b,0xf57152][i]);
+        g.lathe(X,b,Z,[[-.048,.069],[-.032,.07]],7,honey);
+        bud(u,b-.06,0,.028,.034,0xffcd63);
+      }
+      slab(.15,1.16,0,.48,.052,.14,sea);
+      slab(.15,.55,0,.012,.12,.012,oak);
+      bud(.15,.5,0,.044,.052,0xffbf4c);streamer(.15,.47,.31,sea);
+    }
+  }
+}
+function deckMenu(p={},note=''){
+  if(!canFurnish())return;
+  const editing=p.k!=null,old=!!p.key,mat=p.k?'wood':'sand',why=editing&&p.x!=null?deckBlock(p):'';
+  const hint=editing?decorNames[p.k]+' · '+(why||(p.x==null?'轻点木台选位置':old?'点别处可搬移':p.k?'用 1 木':'用 1 砂')):
+    '选新物或轻点旧物 · '+deckSlots.filter(key=>purse[key]).length+'/32';
+  function commit(remove){
+    const key=p.key||deckSlots.find(k=>!purse[k]);
+    if(!key)return deckMenu(p,'木台已满 · 先收回一件');
+    if(old&&purse[key]!==p.was||!remove&&deckBlock(p))return deckMenu(p);
+    if(!exchange({[mat]:remove?1:old?0:-1},{[key]:remove?0:deckCode(p)}))
+      return deckMenu(p,remove?'行囊已满 · 原物保留':p.k?'需要一份木料':'需要一份晶砂');
+    gesture(remove?'give':'build',p);sound.cue('wood');remake=true;
+    deckMenu({},remove?'已收回材料':'已摆好 · 点旧物可调整');
+  }
+  streetLine(p,note||hint,choice=>{
+    if(!editing){
+      decorNames.forEach((name,k)=>choice(k===4&&purse.bayTables<3?'铃 · '+purse.bayTables+'/3':name,()=>{
+        if(k===4&&purse.bayTables<3)return deckMenu({},'招待三桌海客即可做潮音铃');
+        deckMenu({k,r:0});
+      }));
+      choice('完成',()=>{});
+    }else{
+      if(p.x!=null&&!why)choice(old?'放好':'搭建',()=>commit(false));
+      choice('旋转',()=>deckMenu({...p,r:(p.r+1)%4}));
+      if(old)choice('回收',()=>commit(true));
+      choice('取消',()=>deckMenu());
+    }
+  },canFurnish);
+  const menu=streetTalk;
+  for(const b of menu.node.querySelectorAll('button')){
+    b.style.minWidth='64px';b.style.fontWeight='600';
+    if(['搭建','放好'].includes(b.textContent)){b.style.background='#ffe4ae';b.style.color='#153738'}
+  }
+  menu.node.style.top='11%';menu.deck=p;menu.until=Infinity;
+  menu.restore=()=>{menu.node.remove();deckDrop(ghost);ghost=null;if(old)remake=true};
+  if(old)remake=true;
+  if(p.x!=null&&onTerrace(p.x,p.z)){
+    const g=batch();deckShape(g,p,why?0xff4229:0x69ffe4);
+    ghost=g.mesh(scene);ghost.position.y=4.65;
+  }
+}
+function deckTap(e,b){
+  if(!stayClose())return endStreet();
+  const p=arranging(),eye=camera.position,v=new V(2*(e.clientX-b.left)/b.width-1,1-2*(e.clientY-b.top)/b.height,.5).unproject(camera).sub(eye);
+  if(v.y>=0)return;
+  v.multiplyScalar((4.64-eye.y)/v.y).add(eye);
+  if(p.k!=null){
+    if(!onTerrace(v.x,v.z))return deckMenu(p,'请点已经建好的木台');
+    return deckMenu({...p,x:Math.round(v.x*2)/2,z:Math.round(v.z*2)/2});
+  }
+  let best=1,hit;
+  for(const key of deckSlots)if(purse[key]){
+    const a=deckRead(purse[key]);
+    if(distanceTo(a)>5.5)continue;
+    for(const h of [0,.38,.9]){
+      if(h>(a.k===0?0:a.k<3?.7:1.4))break;
+      const t=new V(a.x,4.64+h,a.z).project(camera);
+      if(abs(t.z)>1)continue;
+      const dist=hypot((1+t.x)*b.width/2+b.left-e.clientX,(1-t.y)*b.height/2+b.top-e.clientY)/clamp(b.height*.05,25,49);
+      if(dist<best){best=dist;hit={...a,key,was:purse[key]}}
+    }
+  }
+  deckMenu(hit,hit?'':'先选一种摆设，再点木台');
+}
+events.push({
+  reset(){remake=true},
+  draw(){
+    if(!terraceShown){if(deckMesh)deckMesh.visible=false;return}
+    if(remake||bloomSeason!==gardenSeason()){
+      bloomSeason=gardenSeason();
+      deckDrop(deckMesh);deckMesh=null;remake=false;
+      const g=batch();
+      deckItems.length=0;
+      for(const key of deckSlots)if(purse[key]){
+        const a={...deckRead(purse[key]),key};
+        deckItems.push(a);if(key!==arranging()?.key)deckShape(g,a);
+      }
+      if(g.count()){deckMesh=g.mesh(scene);deckMesh.position.y=4.64}
+    }
+    if(deckMesh)deckMesh.visible=true;
+  }
+});
