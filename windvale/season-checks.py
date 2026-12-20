@@ -449,6 +449,101 @@ def play(browser,url,gl,only):
         js('wv.jump();wv.advance(.15);wv.frame(.04)')
         assert js('!wv.s.seated&&wv.s.air&&!wv.s.swimming')
         print('PASS seats, tea, pet, retry, season, grade protection, edge and jump',gl,flush=True)
+    def cottage():
+        field(-77,84.11)
+        action('进屋');frame()
+        assert d.locator('#loft').count()
+    def key(name):
+        b=d.locator('#loft button:visible',has_text=name).first
+        assert b.count() and b.is_enabled(),(name,d.locator('#loft').inner_text(),errors)
+        b.tap();frame()
+    def floor(x,z):
+        p=js("""([x,z])=>{
+          const v=wv.camera.position.clone().set(x,64,z).project(wv.trip.lens);
+          return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]
+        }""",[x,z])
+        assert js("p=>document.elementFromPoint(...p)?.id==='loft'",p),(x,z,p)
+        d.touchscreen.tap(*p);frame()
+    if only in ('all','furniture'):
+        def old(x,z):return 2+4*((round(z*10)+27)*73+round(x*10)+36)
+        load(dict(cabin=1,wood=8,berry=1,annex=1,bond=4,metPets=3,chair0=old(0,.3),chair1=old(-2,.1),
+            chair2=old(1.4,-.6),chair3=old(2,-1.6),chair4=old(0,-2.1),chair8=old(-2.5,-1.4)+20000))
+        cottage()
+        assert js("wv.trip.lens.position.distanceTo(wv.camera.position.clone().set(2.4,65,1.8))<10")
+        snap('first')
+        key('布置');snap('second')
+        key('全屋');key('隔间');key('花格屏')
+        floor(0,.3)
+        assert d.locator('#loft div button').last.is_disabled()
+        floor(-4,.5);key('旋转');key('制作并摆放')
+        assert stock()['chair10']>=40000 and stock()['wood']==7
+        wall=stock()['chair10']
+        key('花格屏');key('→');key('放好')
+        assert stock()['chair10']==wall+4 and stock()['wood']==7
+        key('撤回')
+        assert stock()['chair10']==wall
+        key('木隔墙');floor(1.6,1.5);key('取消')
+        assert stock()['chair12']==0
+        key('木隔墙');floor(-2.7,1.6);key('制作并摆放')
+        d.locator('#loft .plans button',has_text='木隔墙').nth(1).tap();frame()
+        floor(1.9,.5);key('制作并摆放')
+        key('起居');key('藤椅');floor(-2.3,2.6);key('制作并摆放')
+        key('厨卫');key('备餐台');floor(3.8,-3);key('制作并摆放')
+        key('隔间');key('矮书墙');floor(-2,-2.9);key('制作并摆放')
+        key('小物');key('果篮');floor(-2,-2.9);key('制作并摆放')
+        assert stock()['chair14']==stock()['chair24']>1
+        key('隔间');key('矮书墙');assert '搬下来' in d.locator('#loft p').inner_text()
+        key('小物');key('陶罐');key('取消')
+        snap('third')
+        key('做客');key('小杏')
+        key('漫步')
+        # A straight line to the lily intersects a partition. The fawn must go around.
+        trace=js("""()=>{
+          const out=[];
+          for(let i=0;i<95;i++){
+            if(i%15)wv.trip.advanceRoom(.11);else wv.frame(.11);
+            const p=wv.trip.visitor;
+            out.push([p.x,p.z,p.face,p.distance,p.pause]);
+            if(p.pause>2)break;
+          }
+          return out
+        }""")
+        print('Indoor path',gl,trace[0],trace[-1],flush=True)
+        assert trace[-1][3]>3 and trace[-1][4]>1.8
+        assert all(abs(x-1.9)>1.47 or abs(z-.5)>.63 for x,z,*_ in trace)
+        for (x,z,a,u,_),(y,w,b,v,_) in zip(trace,trace[1:]):
+            assert abs(a-b)<.43 and 0<=v-u<.12 and abs(((y-x)**2+(w-z)**2)**.5-(v-u))<.001
+        frame();snap('fourth')
+        key('全屋');floor(-2,.1)
+        js("for(let i=0;i<45&&document.querySelector('#loft p').innerText.includes('正在');i++)wv.trip.advanceRoom(.14);wv.frame(.03)")
+        key('坐下');key('起身')
+        key('布置');key('做客')
+        for animal in ('栗团','蓝哨'):
+            key(animal)
+            assert js("wv.trip.visitor.speed>=0")
+        key('家事');key('去花房');key('隔间');key('花格屏')
+        assert '先去主屋' in d.locator('#loft p').inner_text()
+        d.locator('#loft .plans button',has_text='花格屏').nth(1).tap();frame()
+        floor(4,1.1);assert '给来客' in d.locator('#loft p').inner_text()
+        floor(4,-1.1);key('制作并摆放')
+        assert stock()['chair11']>=80000
+        key('出屋')
+        saved=stock()
+        d.reload();ready();cottage()
+        for i in [0,1,2,3,4,8,10,11,12,13,14,16,18,24]:
+            k='chair'+str(i)
+            assert stock()[k]==saved[k]>1,(k,stock()[k],saved[k])
+        key('布置');key('小物');key('果篮');key('收起')
+        key('隔间');key('矮书墙');key('收起')
+        assert stock()['chair24']==stock()['chair14']==1
+        key('花格屏');key('收起')
+        assert stock()['chair10']==1
+        key('家事');key('去花房');key('花格屏');key('放好')
+        assert stock()['chair10']>=80000 and stock()['wood']==saved['wood']
+        d.set_viewport_size({'width':852,'height':393});frame()
+        assert js("Array.from(document.querySelectorAll('#loft header button')).every(b=>b.getBoundingClientRect().right<=innerWidth)")
+        key('出屋')
+        print('PASS room, walk, guest, both wings, migration, precision and undo',gl,flush=True)
     assert not errors,errors
     print('PASS seasons',gl,only,flush=True)
     d.close()

@@ -207,17 +207,19 @@ function littleRig(i,rare,stage=scene){
   const shade=object(stage,new THREE.PlaneGeometry(1.02,1.23),material('animalShade',{transparent:true,depthWrite:false,forceSinglePass:true}));
   const f={i,mesh,title:petNames[i]+(rare?' · '+dens[i].coat:''),size:1,face:PI,trust:0,
     hide(){mesh.visible=shade.visible=false;f.trust=0;f.hop=0;f.seek=null}};
-  f.pose=(t,lift,tilt,watch)=>{
+  f.pose=(t,lift,tilt,watch,indoor=false)=>{
+    const flight=indoor&&bird?lift:1;
     const beat=sin(t*30),nod=watch?.35+.24*sin(t*8):.07*sin(t*2.8);
     body.rotation.x=tilt;head.rotation.set(-nod,.19*sin(1.8*t),.11*sin(3*t));
     for(const {h,blade,leg,paw} of limbs){
-      blade.rotation.z=bird?h*(.16+beat*.92):-h*(.27+.1*sin(t*3+h));
+      blade.rotation.z=bird?h*(.16+beat*.92)*flight:-h*(.27+.1*sin(t*3+h));
+      if(bird)blade.rotation.y=-h*1.36*(1-flight);
       blade.rotation.x=bird?.18:.18+lift*.86+.091*sin(t*5+h);
-      leg.rotation.x=bird?-.84:-lift*.94;
+      leg.rotation.x=bird?-.84*flight:-lift*.94;
       if(paw)paw.rotation.x=.24+lift*.77;
     }
     mesh.position.set(f.x,f.y,f.z);mesh.rotation.y=-f.face;
-    const ground=bed(f.x,f.z);
+    const ground=indoor?0:bed(f.x,f.z);
     shade.visible=ground>.05;shade.position.set(f.x,ground+.048,f.z);
     shade.scale.setScalar(bird?.42:.9-lift*.31);
     skin();

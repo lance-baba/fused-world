@@ -309,11 +309,8 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 /* end sheets */
 #loft{position:fixed;inset:0;z-index:4;background:radial-gradient(ellipse at 49% 43%,transparent 31%,#001c2361 83%),linear-gradient(#17414361,transparent 30%,transparent 60%,#04151d8c);color:#fff6d8;display:flex;flex-direction:column;justify-content:space-between;padding:var(--t) var(--r) var(--b) var(--l)}
 #loft>button{align-self:center;margin-bottom:12px}
-#loft::before,#loft::after{content:"";position:absolute;pointer-events:none;left:0;width:100%;height:20%;opacity:.43;background:radial-gradient(ellipse closest-side,#ffe9a5 72%,transparent) 20% 25%/3px 3px no-repeat,radial-gradient(ellipse closest-side,#c5e8ce 66%,transparent) 86% 64%/4px 4px no-repeat,radial-gradient(ellipse closest-side,#ffe9a5 59%,transparent) 71% 13%/3px 3px no-repeat,radial-gradient(ellipse closest-side,#ffe9a5 72%,transparent) 37% 73%/4px 4px no-repeat}
-#loft::before{top:9%}
-#loft::after{bottom:7%;transform:rotate(180deg);z-index:-1}
 #loft header,#loft nav,#loft footer div{display:flex;align-items:center;justify-content:space-between;gap:6px}
-#loft strong{font:600 20px serif;color:#ffde9d;letter-spacing:4px}
+#loft strong{font:600 18px serif;text-shadow:0 2px 4px #142527;color:#ffde9d;letter-spacing:4px}
 #loft button{min-height:44px;padding:0 13px;font-weight:500;border:1px solid #f7d39052;border-radius:12px;background:#113338}
 #loft header button{border-radius:25px;color:#f5dfb7}
 #loft footer{width:min(100%,520px);align-self:center;border:1px solid #f2d38b5c;padding:10px 12px 8px;border-radius:21px;background:#102d31f7;box-shadow:0 8px 30px #05181980}
@@ -324,8 +321,18 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 #loft footer div .chore{flex:1 0 43%;font-size:13px}
 #loft footer div .treat{flex:1 0 100%;color:#ffda91;font-size:13px}
 #loft nav button{border:0;background:transparent}
-#loft div.plans{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-#loft div.plans button{min-width:0;font-size:clamp(11px,3.25vw,14px);height:59px;position:relative;background:linear-gradient(152deg,#27504c,#1a4141);border-color:#8abba750;padding:0}
+#loft div.plans{justify-content:start;overflow-x:auto;scroll-snap-type:x proximity;padding:1px 1px 5px;scrollbar-width:thin}
+#loft div.plans,#loft div.plans *{touch-action:pan-x}
+#loft div.plans button{flex:0 0 94px;scroll-snap-align:start;min-height:105px;background:linear-gradient(150deg,#42655b,#193f42);border-color:#8abba750;padding:4px}
+#loft canvas{display:block;width:80px;height:55px;margin:0 auto 3px;pointer-events:none;filter:drop-shadow(0 3px 2px #102e33)}
+#loft nav+nav{border-top:1px solid #ffffff24;margin-top:4px;padding-top:4px}
+#loft nav+nav button[aria-pressed=true]{background:#38605b;color:#ffe29d}
+#loft.living footer{width:fit-content;min-width:200px;background:#0a292de0}
+#loft.living :is(nav,div,p):empty,#loft p:empty{display:none}
+#loft.living div{margin-top:0}
+#loft.living div button{padding:0 11px}
+#loft.living p{margin:3px}
+#loft p button{width:100%}
 #loft small{display:block;margin-top:4px;color:#ffda91;font-size:11px}
 #loft .sealed small{color:#a8bcbc}
 #loft .made small{color:#8ae3bd}
@@ -335,7 +342,8 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 #loft .turns button:last-child{flex:1.5}
 @media(min-aspect-ratio:5/4){
  #loft footer{align-self:end;width:min(39vw,340px)}
- #loft div.plans button{height:48px;font-size:12px}
+ #loft header{max-width:480px;width:100%}
+ #loft footer{max-height:calc(100dvh - 95px);overflow-y:auto;touch-action:pan-y}
  #loft footer{padding:6px}
  #loft p{margin-top:5px}
 }

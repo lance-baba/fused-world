@@ -1,13 +1,13 @@
 {
-  "version": "0.1.122",
+  "version": "0.1.123",
   "standard": 1,
   "reference": {
-    "version": "0.1.121",
-    "sha256": "bb384c7f850ae780f5f510aab87b21a23736b572931affcca31b78221c0cd646",
+    "version": "0.1.122",
+    "sha256": "db09e431b9d7a34a145506c5e226e50b582810fef348506ccdf8f213bb99e3b4",
     "mae": 2,
     "rms": 8,
-    "source": "5c18f8efe4d453e93f14dcc16889ea4088e0bd0bcc92f763ef8eb2cb6961c0c6",
-    "commit": "5e34f1efc6afc02dc4abacf5dcf84e6a6053fd93"
+    "source": "9b9260084dded64ac28426db58ac12911146e67976d41b9adb959be6efb33016",
+    "commit": "03cf3d22273965f22a33bdeb269277d9fda06d84"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,30 +365,31 @@
     ]
   ],
   "release": {
-    "title": "坐看潮生",
+    "title": "住进晴湾",
     "entry": "farm=arrive",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "garden.js",
+          "cottage.js",
           "wildlife.js",
-          "adventure.js"
+          "partners.js",
+          "shell.html"
         ],
-        "source": "村民",
+        "source": "家具",
         "site": "晴湾",
-        "contact": "落座",
-        "response": "试玩 · 在晴湾木台布置海风椅和茶桌。走近椅子坐下，带一颗普通红果泡茶。推摇杆就能起身。",
-        "cost": "复用",
+        "contact": "进屋",
+        "response": "试玩 · 走进风铃小屋，点地板走动，拖动环顾。点布置，挑一扇花格屏，试着隔出自己的卧室。",
+        "cost": "复用木屋合批与角色骨架，按需创建，家具复用，路径只在目标或布局变化时求解",
         "proof": "season-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "布置与起身",
-            "饮茶与小杏休息",
-            "空座和茶席",
-            "跨日、换季与存档"
+            "走近与摆放",
+            "隔间与来客绕路",
+            "主屋与花房",
+            "收纳及跨版本读档"
           ]
         }
       }
@@ -630,18 +631,19 @@
       ]
     ],
     "economy": {
-      "first": "面海而坐",
-      "second": "一杯果茶",
-      "third": "小杏歇脚",
-      "fourth": "暮色庭院"
+      "first": "推门回家",
+      "second": "木作图样",
+      "third": "隔出卧房",
+      "fourth": "来客小憩"
     },
     "reviewed": {
-      "garden.js": "dd2eb436025f10018175b1d6ba0cc23551d0c9ebe91a095d7f321bc792196f03",
-      "wildlife.js": "1fab36f18d3af819b2e32c8aa287a2399616cf769fbd3f8c35e293164dc7c5b2",
-      "adventure.js": "e4bedb66f176267307c669d4f59ffabdb3b6739c95d4d722c9e61c24ca871e3b",
-      "build.py": "d52d340f4d2efbbf23ccd0ed5f475f4290fce7cd0c14f9fdfa696307eff29a12",
+      "cottage.js": "052f6613a27e2bfedf8d9c1586550f06690c453ac278f8349e9a682ef9779d49",
+      "wildlife.js": "1e875420792bdd02df459bce62067b3817484a0977327a56a6b57e4b7c5a0698",
+      "partners.js": "ad668e72f14a112a7812a41d4acac73f4f2eb77df993bd57fa4c5f6feeafc544",
+      "shell.html": "e2ee50d075c81ce0742f407c6f561169ef71fe4ff41c8a20f988cc4685dc2fc4",
+      "build.py": "b4c1fd2a08a183b884c35469afc7d516220274d514990b6dd17d5e8d1ebd7991",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
-      "season-checks.py": "4cbe9657a408ab7f4f911f17b8dc4a35f2339f3bcaf2adcfff850b8e859376cf",
+      "season-checks.py": "10713e00e94ec582f71a8eadbb79177b8a09e2c76562081a013871f074acb1da",
       "life-checks.py": "37135e99c58b0d839e6cda221f734cbe823992e11df358346dd6f809a575d8ec",
       "journeys.py": "c0aebd7b0baffaa9644c26f0c0a87434e9c0805ea05fefe933407498a7e9d8e3",
       "check.py": "d2ae06b681573d68a91538ef4d7d2f9feef299935240fa90cda25ad3e1c2b726",
@@ -651,7 +653,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "试玩 · 在晴湾木台布置海风椅和茶桌。走近椅子坐下，带一颗普通红果泡茶。推摇杆就能起身。"
+    "intro": "试玩 · 走进风铃小屋，点地板走动，拖动环顾。点布置，挑一扇花格屏，试着隔出自己的卧室。"
   },
   "life": {
     "village": {

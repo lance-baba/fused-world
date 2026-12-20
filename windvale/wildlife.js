@@ -133,6 +133,7 @@ function makeDeer(scene,x,z,size,face,stag,seed){
   let calm=0,fold=0,look=0;
   deer.hide=()=>{shadow.visible=mesh.visible=false};
   deer.recall=(u,v)=>{deer.x=x=u;deer.z=z=v;alarm=speed=0};
+  const turn=angle=>Math.atan2(sin(angle-face),cos(angle-face));
   deer.update=(s,dt,herd)=>{
     const distance=hypot(s.x-x,s.z-z,s.y-pawGround(x,z)),t=s.time;
     shadow.visible=mesh.visible=distance<42;
@@ -208,7 +209,6 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     }
     if(rub){wish=away+PI;target=clamp((distance-1.07)*3,0,1.9)}
     deer.escape=escape;
-    const turn=angle=>Math.atan2(sin(angle-face),cos(angle-face));
     if(target>0){
       const options=[0,.56,-.56,1.12,-1.12,1.73,-1.73,2.44,-2.44,PI];
       const angle=options.find(a=>clear(x+sin(wish+a)*1.08,z-cos(wish+a)*1.08));
@@ -225,9 +225,20 @@ function makeDeer(scene,x,z,size,face,stag,seed){
     if(!crowded&&step>.00001&&clear(nx,nz)){x=nx;z=nz;cycle+=step/(size*(speed>2?2.04:1.21))}
     deer.x=x;deer.z=z;deer.face=face;
     if(distance>17&&t-lastPose<.083)return;
-    const elapsed=t-lastPose;lastPose=t;
-    const y=pawGround(x,z),c=cos(face),a=sin(face),moving=min(1,speed/1.13);
-    const terrain=(u,v)=>(pawGround(x+size*(u*c-v*a),z+size*(u*a+v*c))-y)/size;
+    pose(s,t,dt,resting,scan,night,gap,rub,rain,away,false);
+  };
+  // Share the skeleton only. Interior positions, gait and contacts all come
+  // from the same flat path, independent of the hillside outside.
+  deer.indoor=(p,t,dt)=>{
+    x=p.x;z=p.z;face=p.face;speed=p.speed;cycle=p.distance/(size*1.21);
+    mesh.visible=true;shadow.visible=false;
+    deer.mode=p.pause>.7?'graze':'walk';
+    pose(null,t,dt,p.home&&p.pause>1.55&&p.pause<4.45,false,false,0,false,0,0,true);
+  };
+  function pose(s,t,dt,resting,scan,night,gap,rub,rain,away,inside){
+    const elapsed=inside?dt:t-lastPose;lastPose=t;
+    const y=inside?.087:pawGround(x,z),c=cos(face),a=sin(face),moving=min(1,speed/1.13);
+    const terrain=(u,v)=>inside?0:(pawGround(x+size*(u*c-v*a),z+size*(u*a+v*c))-y)/size;
     const slope=clamp((terrain(0,-.39)-terrain(0,.39))/.78,-.32,.32);
     const bounce=moving*(.021*sin(cycle*TAU*2)+.051*max(0,sin(cycle*TAU))*min(1,speed*.27));
     const beat=min(.14,elapsed);

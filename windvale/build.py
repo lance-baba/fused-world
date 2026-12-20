@@ -220,15 +220,10 @@ def pack(bank):
         return [pool.setdefault(guard.shader_numbers(body),len(pool)) for body in re.split(r'(?=^fn )',text,flags=re.M)]
     data=json.loads(bank.read_text())
     for row in data.values():row[-2:]=[parts(x) for x in row[-2:]]
-    # Share lines across functions. Gzip cannot reference common lines
-    # across the entire bank with its 32 KiB window alone.
-    counts=Counter(line for block in pool for line in block.splitlines(keepends=True))
-    dictionary=[line for line,count in counts.most_common() if count>=2 and len(line)>12]
-    index={line:i for i,line in enumerate(dictionary)}
-    packed=[[index.get(line,line) for line in block.splitlines(keepends=True)] for block in pool]
-    join="a=>a.map(v=>typeof v==='number'?w[v]:v).join('')"
-    decode="((w,p,d)=>{p=p.map("+join+").map(b=>{let n=0;return b.replace(/_e(-?[0-9]+)/g,(_,d)=>'_e'+(n+=+d))});for(const row of Object.values(d))for(const k of [5,6])row[k]=row[k].map(i=>p[i]).join('');return d})"
-    return decode+'('+','.join(json.dumps(x,separators=(',',':')) for x in (dictionary,packed,data))+')'
+    # The LZMA window covers every shader. Keep whole functions contiguous
+    # so repeated instruction runs also match across line boundaries.
+    decode="((p,d)=>{p=p.map(b=>{let n=0;return b.replace(/_e(-?[0-9]+)/g,(_,d)=>'_e'+(n+=+d))});for(const row of Object.values(d))for(const k of [5,6])row[k]=row[k].map(i=>p[i]).join('');return d})"
+    return decode+'('+','.join(json.dumps(x,separators=(',',':')) for x in (list(pool),data))+')'
 code='const FW_WGSL='+pack(bank)+';\n'
 if '--metal' in sys.argv:
     import delivery
@@ -309,13 +304,21 @@ prefix,game=code.split('\n;(()=>{\n',1)
 game=subprocess.check_output([tool,'--minify-identifiers','--minify-syntax','--minify-whitespace','--charset=utf8'],input=('(()=>{\n'+game).encode()).decode()
 # Separate dictionaries keep the renderer's vocabulary out of gameplay slots.
 cut=prefix.index('var THREE=')
+# Keep the splash and failure controls immediately usable. The remaining CSS
+# travels in the same lossless stream as the game and installs before startup.
+template=(here/'shell.html').read_text()
+front,tail=template.split('</style>',1)
+at=front.index('#fail{')
+at=front.index(chr(10),at)
+template=front[:at]+'</style>'+tail
+game='document.querySelector("style").textContent+='+json.dumps(front[at:],ensure_ascii=False)+';'+game
 chunks=[prefix[:cut],prefix[cut:]+'\n;',game]
 short=[' = ','this','const ']
 packedCode='\0\0'.join(pack_words(p.replace(w,chr(127)),True,True,i) for i,(p,w) in enumerate(zip(chunks,short,strict=True)))
 guard.require([guard.expand_words(p,True,True).replace(chr(127),w) for p,w in zip(packedCode.split('\0\0'),short,strict=True)]==chunks,'dictionary separator')
 # LZMA-JS returns byte arrays for binary payloads. Pin size to terminate at the last byte.
 plain=b'\0'+packedCode.encode()
-raw=lzma.compress(plain,format=lzma.FORMAT_ALONE,filters=[dict(id=lzma.FILTER_LZMA1,dict_size=1<<21,lc=4,pb=0)])
+raw=lzma.compress(plain,format=lzma.FORMAT_ALONE,filters=[dict(id=lzma.FILTER_LZMA1,dict_size=1<<21,lc=4,pb=0,nice_len=128,depth=150)])
 raw=raw[:5]+len(plain).to_bytes(8,'little')+raw[13:]
 digits=bytes(i for i in range(33,127) if i not in (39,60,92))
 def encode91(data):
@@ -335,7 +338,7 @@ def encode91(data):
         out.extend((digits[lo],digits[hi]))
     return bytes(out)
 payload=encode91(raw)
-html=(here/'shell.html').read_bytes().replace(b'@@VERSION@@',version.encode()).replace(b'@@BYTES@@',str(len(raw)).encode()).replace(b'@@PAYLOAD@@',payload)
+html=template.encode().replace(b'@@VERSION@@',version.encode()).replace(b'@@BYTES@@',str(len(raw)).encode()).replace(b'@@PAYLOAD@@',payload)
 readme=(here/'README.md').read_bytes()
 if checking:
     # Execute the actual JS unpacker separately, without starting the game.
