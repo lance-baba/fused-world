@@ -1138,6 +1138,19 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
         arm.quaternion.slerp(preArm,1-w);elbow.quaternion.slerp(preElbow,1-w);
       }
     }
+    if(!role&&ribbons.length)ribbons[0].part.node.scale.setScalar(s.homeAction==='bath'?.001:1);
+    if(!role)satchel.scale.setScalar(s.homeAction==='bath'||s.homeAction==='book'?.001:1);
+    if(s.homeAction){
+      const read=s.homeAction==='book',soak=s.homeAction==='bath';
+      head.rotation.x=read?-.42+.04*cos(t*2):soak?.16:-.27;
+      for(const {arm,elbow,side} of limbs){
+        const stir=s.homeAction==='cook'&&side>0;
+        if(read||soak||stir){
+          arm.rotation.set(read?.72:soak?.44:1.26+.2*sin(t*5),0,side*(soak?.65:.12));
+          elbow.rotation.set(soak?1.35:read?1.11:.36,0,side*(stir?.36*cos(t*5):.15));
+        }
+      }
+    }
     if(s.vault)crossPose(s);
     if(s.carry)carryTray(s,follow);
     if(s.fishing){

@@ -308,7 +308,9 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 #entries .yard button:disabled{opacity:.55}
 /* end sheets */
 #loft{position:fixed;inset:0;z-index:4;background:radial-gradient(ellipse at 49% 43%,transparent 31%,#001c2361 83%),linear-gradient(#17414361,transparent 30%,transparent 60%,#04151d8c);color:#fff6d8;display:flex;flex-direction:column;justify-content:space-between;padding:var(--t) var(--r) var(--b) var(--l)}
-#loft>button{align-self:center;margin-bottom:12px}
+#loft>button.place{position:absolute;transform:translate(-50%,-105%);font-size:13px;background:#10353cef;min-height:40px;border-radius:19px;padding:0 10px;border-color:#f7d48a}
+#loft>button.place:after{position:absolute;content:'';left:calc(50% - 4px);bottom:-7px;border:4px solid transparent;border-top-color:#f7d48a}
+#loft.living p svg{vertical-align:middle}
 #loft header,#loft nav,#loft footer div{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #loft strong{font:600 18px serif;text-shadow:0 2px 4px #142527;color:#ffde9d;letter-spacing:4px}
 #loft button{min-height:44px;padding:0 13px;font-weight:500;border:1px solid #f7d39052;border-radius:12px;background:#113338}
@@ -327,8 +329,14 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 #loft canvas{display:block;width:80px;height:55px;margin:0 auto 3px;pointer-events:none;filter:drop-shadow(0 3px 2px #102e33)}
 #loft nav+nav{border-top:1px solid #ffffff24;margin-top:4px;padding-top:4px}
 #loft nav+nav button[aria-pressed=true]{background:#38605b;color:#ffe29d}
-#loft.living footer{width:fit-content;min-width:200px;background:#0a292de0}
-#loft.living :is(nav,div,p):empty,#loft p:empty{display:none}
+#loft.living footer{position:absolute;right:var(--r);bottom:var(--b);width:min(355px,calc(100% - var(--l) - var(--r) - 128px));background:#0a292de0;padding:7px}
+#loft.living footer:has(div:empty):has(p:empty){display:none}
+#loft.living footer div button{padding:0 5px;white-space:normal;min-width:66px;line-height:1.24}
+#loft header button:nth-child(2){color:#ffe29d}
+#loft.living #pad{display:grid}
+#loft:not(.living) #pad{display:none}
+#loft nav+nav button{padding:0 1px}
+#loft.living footer :is(nav,div,p):empty,#loft p:empty{display:none}
 #loft.living div{margin-top:0}
 #loft.living div button{padding:0 11px}
 #loft.living p{margin:3px}
@@ -494,9 +502,10 @@ window.addEventListener('unhandledrejection',e=>problem(e.reason));
   const bytes=new Uint8Array(@@BYTES@@);
   const table=new Uint8Array(128);
   for(let i=33,n=0;i<127;i++)if(i!==39&&i!==60&&i!==92)table[i]=n++;
-  for(let i=0,j=0,x=0,b=0;i<encoded.length;i+=2){
-    x|=(table[encoded.charCodeAt(i)]+91*table[encoded.charCodeAt(i+1)])<<b;
-    b+=13;
+  for(let i=0,j=0,x=0,b=0;i<encoded.length;i++){
+    const digit=table[encoded.charCodeAt(i)];
+    x|=(digit<64?digit:digit+37)<<b;
+    b+=digit<37?6:7;
     while(b>=8&&j<bytes.length){bytes[j++]=x&255;x>>>=8;b-=8}
   }
   /* LZMA-JS 2.3.2, decoder only.

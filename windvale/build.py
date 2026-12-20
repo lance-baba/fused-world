@@ -322,20 +322,21 @@ raw=lzma.compress(plain,format=lzma.FORMAT_ALONE,filters=[dict(id=lzma.FILTER_LZ
 raw=raw[:5]+len(plain).to_bytes(8,'little')+raw[13:]
 digits=bytes(i for i in range(33,127) if i not in (39,60,92))
 def encode91(data):
-    # 13 bits per pair, no HTML or JS delimiters.
+    # Split 27 of the 64 prefixes into two. Symbol probabilities are
+    # 1/64 and 1/128, matching DEFLATE's integral code lengths in the ZIP.
     buf=bits=0
     out=bytearray()
     for v in data:
         buf|=v<<bits
         bits+=8
-        if bits>=13:
-            hi,lo=divmod(buf&8191,91)
-            out.extend((digits[lo],digits[hi]))
-            buf>>=13
-            bits-=13
-    if bits:
-        hi,lo=divmod(buf,91)
-        out.extend((digits[lo],digits[hi]))
+        while bits>=7:
+            val=buf&63
+            width=6 if val<37 else 7
+            if width==7 and buf&64:val+=27
+            out.append(digits[val])
+            buf>>=width
+            bits-=width
+    if bits:out.append(digits[buf])
     return bytes(out)
 payload=encode91(raw)
 html=template.encode().replace(b'@@VERSION@@',version.encode()).replace(b'@@BYTES@@',str(len(raw)).encode()).replace(b'@@PAYLOAD@@',payload)

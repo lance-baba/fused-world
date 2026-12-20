@@ -1187,6 +1187,8 @@ shader('animalShade',`varying vec2 local;
 void main(){local=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x,0.,position.y,1.);}`,
 `varying vec2 local;
 void main(){gl_FragColor=vec4(.081,.074,.136,.51*exp(-6.*local.x*local.x-2.86*local.y*local.y));}`);
+shader('roomShade',`attribute vec4 paint;varying vec2 local;
+void main(){local=paint.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,programs.animalShade.f);
 shader('seeds',`attribute vec4 paint;uniform float uTime;varying vec2 uvSeed;varying float opacity;
 void main(){
   float t=fract(uTime*(.169+.055*paint.y)+paint.x),a=6.2832*(t+paint.y);

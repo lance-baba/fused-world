@@ -1,13 +1,13 @@
 {
-  "version": "0.1.123",
+  "version": "0.1.124",
   "standard": 1,
   "reference": {
-    "version": "0.1.122",
-    "sha256": "db09e431b9d7a34a145506c5e226e50b582810fef348506ccdf8f213bb99e3b4",
+    "version": "0.1.123",
+    "sha256": "f5251502bc36ab087da617ce0b9a3bf7490e087c2c289d514e704c243c1a934a",
     "mae": 2,
     "rms": 8,
-    "source": "9b9260084dded64ac28426db58ac12911146e67976d41b9adb959be6efb33016",
-    "commit": "03cf3d22273965f22a33bdeb269277d9fda06d84"
+    "source": "98480ed6c28dcc8c774189ef57d7e6c4c71af7a58be0f2f2fe90b6e29ce27e4f",
+    "commit": "0596080ad2e7179cbcbb65396c1c2595e688d32e"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,31 +365,32 @@
     ]
   ],
   "release": {
-    "title": "住进晴湾",
+    "title": "家的生活感",
     "entry": "farm=arrive",
     "cards": [
       {
         "id": "journey",
         "files": [
           "cottage.js",
-          "wildlife.js",
-          "partners.js",
-          "shell.html"
+          "adventure.js",
+          "traveller.js",
+          "shell.html",
+          "shaders.js"
         ],
         "source": "家具",
         "site": "晴湾",
         "contact": "进屋",
-        "response": "试玩 · 走进风铃小屋，点地板走动，拖动环顾。点布置，挑一扇花格屏，试着隔出自己的卧室。",
-        "cost": "复用木屋合批与角色骨架，按需创建，家具复用，路径只在目标或布局变化时求解",
+        "response": "试玩 · 进屋推左摇杆，右手环顾。沿木梯上楼，到灶边煮食、衣柜收纳、窗边翻书，泡一回香柏浴。",
+        "cost": "复用木屋合批与角色骨架，按需创建，家具接触影合批，路径只在目标或布局变化时求解",
         "proof": "season-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "走近与摆放",
-            "隔间与来客绕路",
-            "主屋与花房",
-            "收纳及跨版本读档"
+            "连续操控和四层通行",
+            "沐浴、收纳、烹饪、读书",
+            "伙伴留角和新旧布局",
+            "多层存档与品质库存"
           ]
         }
       }
@@ -631,29 +632,30 @@
       ]
     ],
     "economy": {
-      "first": "推门回家",
-      "second": "木作图样",
-      "third": "隔出卧房",
-      "fourth": "来客小憩"
+      "first": "灶边炖汤",
+      "second": "窗前读书",
+      "third": "香柏热浴",
+      "fourth": "楼上人家"
     },
     "reviewed": {
-      "cottage.js": "052f6613a27e2bfedf8d9c1586550f06690c453ac278f8349e9a682ef9779d49",
-      "wildlife.js": "1e875420792bdd02df459bce62067b3817484a0977327a56a6b57e4b7c5a0698",
-      "partners.js": "ad668e72f14a112a7812a41d4acac73f4f2eb77df993bd57fa4c5f6feeafc544",
-      "shell.html": "e2ee50d075c81ce0742f407c6f561169ef71fe4ff41c8a20f988cc4685dc2fc4",
-      "build.py": "b4c1fd2a08a183b884c35469afc7d516220274d514990b6dd17d5e8d1ebd7991",
+      "cottage.js": "f2918a7b3d7f38fa0dac487668dfe2768c2270ac487446bacd43c7d0caa27a0d",
+      "adventure.js": "b02a43d4c6c5d707d28dc67d3734b601b268a54ef07686b6bdfab45593d659fd",
+      "traveller.js": "5df7a84e82ec79c669ea17262c74e1ae815c719b6cfeeb18c46fd6d2e931fcef",
+      "shell.html": "d684010a95635004f663d1110de7e97a9178264c0770adf4fa843589c9c4b6c8",
+      "shaders.js": "4b08d59cfecc7d8d892608ef8810ec8cbf29eea990815044905d3da4d972da4b",
+      "build.py": "81481321cf00dba3cd2a95e990682e50a84417c61be4cf051d28b51b710cacb3",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
-      "season-checks.py": "10713e00e94ec582f71a8eadbb79177b8a09e2c76562081a013871f074acb1da",
+      "season-checks.py": "6321cbcfabf71c9d71d02358e83b84d0ca089eb75d1d4723ad134991403249cc",
       "life-checks.py": "37135e99c58b0d839e6cda221f734cbe823992e11df358346dd6f809a575d8ec",
       "journeys.py": "c0aebd7b0baffaa9644c26f0c0a87434e9c0805ea05fefe933407498a7e9d8e3",
       "check.py": "d2ae06b681573d68a91538ef4d7d2f9feef299935240fa90cda25ad3e1c2b726",
-      "bank.json": "7a9ebf84e097ab731c4981a391baea8345820379144fa16a427979e32e55eb03",
+      "bank.json": "2770adde8583d18447b53da372df7545fe260a1fbbf1e128bb8e36081118ae0c",
       "pages.py": "782ee35f98e6c3ff49293084b2f3e6132af1b9b1419741eef90d1fc3d822ce82"
     },
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "试玩 · 走进风铃小屋，点地板走动，拖动环顾。点布置，挑一扇花格屏，试着隔出自己的卧室。"
+    "intro": "试玩 · 进屋推左摇杆，右手环顾。沿木梯上楼，到灶边煮食、衣柜收纳、窗边翻书，泡一回香柏浴。"
   },
   "life": {
     "village": {

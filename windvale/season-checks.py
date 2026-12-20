@@ -464,14 +464,94 @@ def play(browser,url,gl,only):
         }""",[x,z])
         assert js("p=>document.elementFromPoint(...p)?.id==='loft'",p),(x,z,p)
         d.touchscreen.tap(*p);frame()
+    def dailyLife():
+        def advance(n):
+            js("n=>{for(let i=0;i<n;i++)wv.trip.advanceRoom(.1);wv.frame(.04)}",n)
+        def near(x,z):
+            if not d.locator('#loft header button',has_text='近看').count():key('全屋')
+            name={-6.6:'衣柜',-6:'灶台',-2:'读书',8:'沐浴'}[x]
+            key(name)
+            js("""()=>{for(let i=0;i<180&&document.querySelector('#loft p').innerText.includes('正在');i++)wv.trip.advanceRoom(.1);wv.frame(.04)}""")
+            assert d.locator('#loft header button',has_text='全屋').count()
+            print('near',x,z,js("document.querySelector('#loft footer').innerText"),flush=True)
+        def position():return js("[wv.trip.walker.x,wv.trip.walker.z]")
+        def info():print('Room render',js("wv.renderer.info.render"),flush=True)
+        load(dict(cabin=1,wood=1,dace=1,q_dace=1,bond=4,metPets=3,chair0=40000+4*(109*39+55)))
+        cottage()
+        info()
+        assert d.locator('#loft #knob').is_visible()
+        box=d.locator('#pad').bounding_box()
+        x=box['x']+box['width']/2;y=box['y']+box['height']/2
+        start=position()
+        cdp=d.context.new_cdp_session(d)
+        for op,j in [('touchStart',0),('touchMove',-38)]:
+            cdp.send('Input.dispatchTouchEvent',dict(type=op,touchPoints=[dict(x=x,y=y+j)]))
+        advance(6)
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+        end=position()
+        advance(2)
+        assert min(start[0]-end[0],start[1]-end[1])>.6 and position()==end,(start,end,position())
+        d.keyboard.down('d');advance(4);d.keyboard.up('d')
+        assert position()[0]>end[0]+.5
+        near(-6.6,2.4);key('整理')
+        if '银线鲦' not in d.locator('#loft p').inner_text():key('下一件')
+        key('存整叠')
+        assert stock()['q_box_dace']==stock()['box_dace']==1 and stock()['dace']==0
+        key('取回');key('关柜')
+        assert stock()['dace']==stock()['q_dace']==1 and not stock()['box_dace']
+        near(-6,-4);key('鱼汤');advance(12);key('搅拌');advance(11)
+        assert stock()['dace']==1
+        snap('first');key('盛出')
+        assert stock()['soup']==stock()['q_soup']==1 and not stock()['dace']
+        near(-2,-7.6);key('窗边读书');advance(5);snap('second')
+        for _ in range(4):key('翻页')
+        assert stock()['pagesRead']==15
+        key('合书')
+        key('布置');key('做客');key('小杏');key('漫步')
+        near(-2,-7.6);key('留给小杏')
+        assert stock()['nest0']==35
+        near(8,-6.7)
+        js('wv.s.energy=.1')
+        key('泡澡');advance(51);snap('third')
+        assert js('wv.s.energy>.8')
+        d.keyboard.down('s');advance(3);d.keyboard.up('s')
+        assert not d.locator('#loft button',has_text='出浴').count()
+        key('1 楼');advance(105)
+        for level in range(2,5):
+            key('上楼');advance(23)
+            assert js('wv.trip.level')==level
+        key('全屋');snap('fourth');info()
+        key('布置');key('起居');key('松木茶几');floor(-10,6)
+        key('制作并摆放' if not stock()['level4chair0'] else '放好')
+        v=stock()['level4chair0']
+        assert v>=1000000 and stock()['chair0']<80000
+        key('漫步');key('4 楼');advance(35);key('下楼');advance(24)
+        assert js('wv.trip.level')==3
+        key('出屋')
+        assert d.locator('#hud #pad').count()
+        d.reload();ready();cottage()
+        assert stock()['nest0']==35 and stock()['pagesRead']==15 and stock()['level4chair0']==v and stock()['chair0']==40000+4*(109*39+55)
+        # Check the saved preference in the scene, including the walk and rest.
+        assert js("""()=>{
+          for(let i=0;i<450;i++){
+            wv.trip.advanceRoom(.1);
+            const p=wv.trip.visitor;
+            if(p?.id===0&&p.distance>8&&p.pause>2&&Math.hypot(p.x+2,p.z+7.6)<1.5)return true;
+          }
+          return false;
+        }"""),js("wv.trip.visitor && [wv.trip.visitor.x,wv.trip.visitor.z,wv.trip.visitor.id]")
+        key('出屋')
+        print('PASS indoor stick, keyboard, bath, recipes, cabinet, reading, stairs, pet and save',gl,flush=True)
+    if only in ('all','furniture'):dailyLife()
     if only in ('all','furniture'):
         def old(x,z):return 2+4*((round(z*10)+27)*73+round(x*10)+36)
         load(dict(cabin=1,wood=8,berry=1,annex=1,bond=4,metPets=3,chair0=old(0,.3),chair1=old(-2,.1),
             chair2=old(1.4,-.6),chair3=old(2,-1.6),chair4=old(0,-2.1),chair8=old(-2.5,-1.4)+20000))
         cottage()
+        assert d.locator('#loft #pad').is_visible(), 'Indoor movement requires the thumbstick'
         assert js("wv.trip.lens.position.distanceTo(wv.camera.position.clone().set(2.4,65,1.8))<10")
-        snap('first')
-        key('布置');snap('second')
+        frame()
+        key('布置');frame()
         key('全屋');key('隔间');key('花格屏')
         floor(0,.3)
         assert d.locator('#loft div button').last.is_disabled()
@@ -494,7 +574,7 @@ def play(browser,url,gl,only):
         assert stock()['chair14']==stock()['chair24']>1
         key('隔间');key('矮书墙');assert '搬下来' in d.locator('#loft p').inner_text()
         key('小物');key('陶罐');key('取消')
-        snap('third')
+        frame()
         key('做客');key('小杏')
         key('漫步')
         # A straight line to the lily intersects a partition. The fawn must go around.
@@ -513,7 +593,7 @@ def play(browser,url,gl,only):
         assert all(abs(x-1.9)>1.47 or abs(z-.5)>.63 for x,z,*_ in trace)
         for (x,z,a,u,_),(y,w,b,v,_) in zip(trace,trace[1:]):
             assert abs(a-b)<.43 and 0<=v-u<.12 and abs(((y-x)**2+(w-z)**2)**.5-(v-u))<.001
-        frame();snap('fourth')
+        frame();frame()
         key('全屋');floor(-2,.1)
         js("for(let i=0;i<45&&document.querySelector('#loft p').innerText.includes('正在');i++)wv.trip.advanceRoom(.14);wv.frame(.03)")
         key('坐下');key('起身')

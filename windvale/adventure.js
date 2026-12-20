@@ -1372,7 +1372,11 @@ function controls(args){
     },'image/png');
   };
   window.addEventListener('keydown',e=>{
-    if(trip?.room){if(e.code==='Escape'&&!e.repeat)trip.cancelEdit();return}
+    if(trip?.room){
+      if(e.code==='Escape'&&!e.repeat)trip.cancelEdit();
+      if(/^(Key[WASD]|Arrow)/.test(e.code)){keys.add(e.code);e.preventDefault()}
+      return;
+    }
     if(photo){
       if((e.code==='Escape'||e.code==='KeyP')&&!e.repeat){
         if(photo.url)discard();else leave();
