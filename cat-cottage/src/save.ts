@@ -24,6 +24,15 @@ export function readState(raw: unknown): State {
   };
   if (!raw || typeof raw !== "object") return bad();
   const s = raw as State;
+  const breed = (n: number) => Number.isInteger(n) && n >= 0 && n < 5;
+  if (s.breeds !== undefined && !triplet(s.breeds, breed)) return bad();
+  if (
+    s.collected !== undefined &&
+    (!Array.isArray(s.collected) ||
+      !s.collected.every(breed) ||
+      new Set(s.collected).size !== s.collected.length)
+  )
+    return bad();
   if (
     s.version !== 1 ||
     !Number.isInteger(s.selected) ||

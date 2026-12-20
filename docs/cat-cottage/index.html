@@ -9,8 +9,8 @@
     <meta name="theme-color" content="#ffd59c" />
     <title>猫猫又忘了 · 窗边小屋</title>
     <link rel="icon" href="data:," />
-    <script type="module" crossorigin src="./assets/index-Db5lrHNN.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Dg0Z6AT5.css">
+    <script type="module" crossorigin src="./assets/index-COOYjMAf.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BabfKClQ.css">
   </head>
   <body>
     <svg id="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -111,7 +111,7 @@
       </header>
       <div id="tip" role="status"></div>
       <button id="explore" data-do="explore" aria-label="跟猫散步">
-        <span>跟猫散步</span>　›
+        <span>去大客厅</span>　›
       </button>
       <nav></nav>
       <div id="react" hidden>
@@ -134,12 +134,16 @@
     <section id="walk" hidden aria-label="跟猫散步">
       <div class="walk-top">
         <button id="leave" aria-label="回小屋">‹ 回小屋</button>
-        <span id="where"></span>
+        <button id="where" aria-label="选择猫咪" aria-expanded="false"></button>
         <button id="capture" aria-label="散步拍照"></button>
       </div>
+      <div id="species" hidden></div>
+      <button id="wideRoom">全景</button>
       <div id="guide" role="status"></div>
       <div id="joystick" aria-label="拖动摇杆走路"><i></i></div>
       <div class="commands">
+        <button id="groom">洗脸</button>
+        <button id="sleep">打盹</button>
         <button id="follow">自由走</button>
         <button id="callCat">呼唤</button>
         <button id="dash">快跑</button>

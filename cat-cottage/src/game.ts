@@ -47,6 +47,8 @@ export function fresh() {
     sound: true,
     calm: false,
     selected: 0,
+    breeds: [0, 3, 2],
+    collected: [] as number[],
     decor: "",
     photos: {} as Record<string, string>,
     shots: [] as string[],

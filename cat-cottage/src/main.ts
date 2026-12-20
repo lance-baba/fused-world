@@ -1,3 +1,4 @@
+import { breeds } from "./companions";
 import { trail } from "./trail";
 import { loadHouse } from "./house";
 import { loadCoat } from "./coat";
@@ -474,6 +475,7 @@ function settings() {
   );
 }
 let trip: ReturnType<typeof trail> | undefined;
+let classic = false;
 let walking = false,
   preparing = false,
   guideUntil = 0;
@@ -493,11 +495,25 @@ async function explore() {
   el("loading").hidden = false;
   try {
     trip ??= trail(await loadHouse());
-    trip.enter(s.selected);
+    classic = false;
+    try {
+      await trip.select(s.breeds[s.selected]);
+    } catch (e) {
+      console.warn(e);
+      classic = true;
+    }
+    trip.enter(s.selected, classic);
+    doc.breed = classic ? "classic" : breeds[s.breeds[s.selected]][0];
+    delete doc.motion;
     walking = true;
     el("walk").hidden = false;
     doc.view = "roam";
-    guide("拖动画面转头 · 摇杆或 WASD 走路 · Shift 加速", 5600);
+    guide(
+      classic
+        ? "模型未加载，点上方猫名重试"
+        : "点猫名换猫 · 拖动转向 · 摇杆或 WASD 走路",
+      4800,
+    );
   } catch (e) {
     console.error(e);
     el("hud").hidden = false;
@@ -508,6 +524,8 @@ async function explore() {
   }
 }
 function leave() {
+  if (preparing) return;
+  closeBreeds();
   trip?.reset();
   walking = false;
   idle = 0;
@@ -519,7 +537,67 @@ function leave() {
   hud();
   say("");
 }
+function closeBreeds() {
+  el("species").hidden = true;
+  el("where").setAttribute("aria-expanded", "false");
+}
 function bindTrip() {
+  el("where").onclick = () => {
+    const pane = el("species");
+    if (!pane.hidden) {
+      closeBreeds();
+      return;
+    }
+    trip?.reset();
+    pane.hidden = false;
+    el("where").setAttribute("aria-expanded", "true");
+    pane.innerHTML =
+      "<strong>客厅猫册 · 已拍 " +
+      s.collected.length +
+      "/5</strong><small>给每种猫拍照，留下相遇记录</small>";
+    breeds.forEach(([key, name], index) => {
+      const b = document.createElement("button");
+      b.dataset.breed = key;
+      b.textContent = name + (s.collected.includes(index) ? "　✓" : "");
+      b.setAttribute(
+        "aria-pressed",
+        String(!classic && index === s.breeds[s.selected]),
+      );
+      b.onclick = async () => {
+        if (preparing || !walking) return;
+        preparing = true;
+        closeBreeds();
+        guide("正在迎接" + name + "…");
+        try {
+          await trip!.select(index);
+          trip!.command("sit");
+          s.breeds[s.selected] = index;
+          save();
+          classic = false;
+          doc.breed = key;
+          delete doc.motion;
+          guide(name + "来了");
+        } catch (e) {
+          console.warn(e);
+          guide("暂时没接到它，请重试");
+        } finally {
+          preparing = false;
+        }
+      };
+      pane.append(b);
+    });
+  };
+  el("wideRoom").onclick = () => {
+    closeBreeds();
+    trip!.command("wide");
+  };
+  for (const act of ["groom", "sleep"])
+    el(act).onclick = () => {
+      closeBreeds();
+      trip!.command(doc.activity === act ? "idle" : act);
+      guide("");
+    };
+
   el("capture").innerHTML = icon("photo");
   el("leave").onclick = leave;
   for (const [id, cmd] of [
@@ -532,6 +610,7 @@ function bindTrip() {
     el(id).onclick = () => {
       if (!walking) return;
       sound();
+      closeBreeds();
       trip!.command(cmd);
       if (cmd === "call") voice(s.selected, false);
       guide(
@@ -548,6 +627,7 @@ function bindTrip() {
   let drag: { id: number; x: number; y: number } | undefined;
   canvas.addEventListener("pointerdown", (e) => {
     if (!walking || drag) return;
+    closeBreeds();
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     canvas.setPointerCapture(e.pointerId);
   });
@@ -584,7 +664,11 @@ function bindTrip() {
     trip?.stick({ x: 0, z: 0 });
   };
   window.addEventListener("keydown", (e) => {
-    if (!walking) return;
+    if (!walking || preparing) return;
+    if (!el("species").hidden && e.key === "Escape") {
+      closeBreeds();
+      return;
+    }
     if (e.key === "Escape") {
       leave();
       return;
@@ -1005,40 +1089,60 @@ async function start() {
       slow = 0;
       size();
     }
-    if (preparing) return;
+    if (preparing || (walking && !el("species").hidden)) return;
     if (walking && trip) {
-      const { auto, c, take, bearing } = trip.draw(
+      const { auto, wide, c, take, bearing } = trip.draw(
         dt,
         innerWidth / innerHeight,
       );
       renderer.render(trip.scene, trip.camera);
       if (guideUntil < now && el("guide").textContent) guide("");
-      const state = {
-        rest: "张望",
-        walk: "散步",
-        run: "飞奔",
-        jump: "腾空",
-        perch: "歇脚",
-        land: "落地",
-        gather: "蓄力",
-      }[c.mode];
+      const state =
+        { groom: "洗脸", sit: "坐下", sleep: "打盹", idle: "" }[c.activity] ||
+        {
+          rest: "张望",
+          walk: "散步",
+          run: "飞奔",
+          jump: "腾空",
+          perch: "歇脚",
+          land: "落地",
+          gather: "蓄力",
+        }[c.mode];
       const arrow =
         auto || Math.abs(bearing) < 0.39 ? "" : bearing > 0 ? "← " : "→ ";
       if (
+        doc.activity !== c.activity ||
+        doc.wide !== String(wide) ||
         doc.motion !== c.mode ||
         doc.follow !== String(auto) ||
         doc.arrow !== arrow
       ) {
+        doc.activity = c.activity;
+        doc.wide = String(wide);
+        el("wideRoom").textContent = wide ? "近看" : "全景";
+        for (const a of ["sleep", "groom"]) {
+          const b = el(a) as HTMLButtonElement;
+          b.disabled = c.busy || c.onBench || classic;
+          b.textContent =
+            c.activity === a ? "去玩吧" : a === "sleep" ? "打盹" : "洗脸";
+        }
         doc.arrow = arrow;
         doc.motion = c.mode;
         doc.follow = String(auto);
-        el("where").textContent = arrow + s.names[s.selected] + " · " + state;
+        el("where").textContent =
+          arrow +
+          (classic ? s.names[s.selected] : breeds[s.breeds[s.selected]][1]) +
+          " · " +
+          state +
+          " ▾";
         el("follow").textContent = auto ? "自由走" : "跟上猫";
         el("hop").textContent = c.onBench ? "跳下来" : "跳上榻";
         for (const id of ["hop", "dash", "callCat"])
           (el(id) as HTMLButtonElement).disabled = c.busy;
       }
       if (take) {
+        const breed = s.breeds[s.selected];
+        if (!classic && !s.collected.includes(breed)) s.collected.push(breed);
         s.shots = [snap(1440), ...s.shots].slice(0, 12);
         save();
         guide("已收进猫册 · 我的照片");
@@ -1111,7 +1215,7 @@ async function start() {
     }
   }
   frame();
-  if (new URLSearchParams(location.search).get("roam") === "1") void explore();
+  if (new URLSearchParams(location.search).get("roam") !== "0") void explore();
   await renderer.setAnimationLoop(frame);
 }
 start().catch((e) => {

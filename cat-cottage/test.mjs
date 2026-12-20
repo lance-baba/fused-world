@@ -587,7 +587,7 @@ test("全身机位在横屏、竖屏与方形手帐留出耳尖和前爪", async
     delete globalThis.document;
   }
 });
-test("两道门可通行，任意目的地之间的猫路线都留有肩宽", async () => {
+test("家具阻挡直线路径，任意巡游点之间的路线都留有肩宽", async () => {
   const { route, places, clear } = await import("./src/roam.ts");
   for (const a of places)
     for (const b of places) {
@@ -630,7 +630,7 @@ test("行走时支撑爪的世界落点固定，跑动有腾空期", async () =>
     ).some(Boolean),
   );
 });
-test("三只猫都能从木廊中途改道，起跳时蓄力，着地后恢复站立", async () => {
+test("三只猫都能在客厅中途改道，起跳时蓄力，着地后恢复站立", async () => {
   const { Rover, bench, takeoff, distance, height } =
     await import("./src/roam.ts");
   for (let i = 0; i < 3; i++)
@@ -660,7 +660,7 @@ test("三只猫都能从木廊中途改道，起跳时蓄力，着地后恢复�
       assert.ok(distance(c, takeoff) < 1e-6);
     }
 });
-test("自由视角被木廊边界拦住，跟随恢复后可以呼唤和拍照", async () => {
+test("自由视角被客厅边界拦住，跟随恢复后可以呼唤和拍照", async () => {
   const T = await import("three/webgpu");
   const { trail } = await import("./src/trail.ts");
   const { free } = await import("./src/roam.ts");
@@ -806,4 +806,128 @@ test("三猫在所有地面目的地之间冲刺，途中检查净距和连续�
           }
           assert.ok(distance(c, b) < 1e-5);
         }
+});
+test("大客厅四边可达，家具和外墙限制玩家与猫", async () => {
+  const { free, route, places, solids } = await import("./src/roam.ts");
+  for (const p of [
+    { x: -19, z: 1 },
+    { x: 18, z: 9 },
+    { x: -10, z: -16 },
+    { x: 2, z: 16 },
+  ]) {
+    assert.ok(free(p, 1.25));
+    assert.ok(route(places[0], p).length);
+  }
+  assert.ok(!free({ x: 23, z: 0 }));
+  for (const solid of solids) assert.ok(!free(solid));
+});
+test("休息动作可以被呼唤打断，上榻时不能强切", async () => {
+  const { Rover, places, takeoff } = await import("./src/roam.ts");
+  const c = new Rover(1);
+  for (const action of ["sit", "groom", "sleep"]) {
+    c.relax(action);
+    c.step(1);
+    assert.equal(c.activity, action);
+    assert.ok(c.go(places[1], true));
+    assert.equal(c.activity, "idle");
+  }
+  Object.assign(c, takeoff);
+  c.hop();
+  c.step(0.1);
+  assert.ok(c.busy);
+  c.relax("sleep");
+  assert.equal(c.activity, "idle");
+});
+test("旧存档补齐客厅猫册，照片记录和品种选择可迁移", async () => {
+  const { readState, parseBackup } = await import("./src/save.ts");
+  const old = fresh();
+  delete old.breeds;
+  delete old.collected;
+  const s = readState(old);
+  assert.deepEqual(s.breeds, [0, 3, 2]);
+  assert.deepEqual(s.collected, []);
+  s.collected = [0, 4];
+  s.breeds[1] = 4;
+  assert.deepEqual(parseBackup(JSON.stringify(s)), s);
+  for (const collected of [[0, 0], [5], [-1], ["cat"]])
+    assert.throws(() => readState({ ...s, collected }));
+  assert.throws(() => readState({ ...s, breeds: [1, 2, 9] }));
+});
+test("五款 GLB 的近远层正确，原生关节在步态与起落阶段都有效", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { makeAnimalMotion, makeSurface } = await import("animajs");
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  const { breeds, motion } = await import("./src/companions.ts");
+  delete globalThis.document;
+  const { Rover, places } = await import("./src/roam.ts");
+  assert.equal(new Set(breeds.map(([k]) => k)).size, 5);
+  for (const [key] of breeds) {
+    const file = readFileSync(
+      new URL("./public/sculpts/" + key + ".glb", import.meta.url),
+    );
+    assert.equal(file.toString("ascii", 0, 4), "glTF");
+    const { scenes } = JSON.parse(
+      file.toString("utf8", 20, 20 + file.readUInt32LE(12)),
+    );
+    assert.deepEqual(
+      scenes.map((s) => [s.extras.key, s.extras.lod]),
+      [
+        [key, 0],
+        [key, 1],
+      ],
+    );
+    const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+    const { animalLibrary } = await import("animajs");
+    // Node tests decode the skeleton and geometry. Chromium checks the texture.
+    globalThis.self = globalThis;
+    globalThis.createImageBitmap = async () => ({
+      width: 1,
+      height: 1,
+      close() {},
+    });
+    let model;
+    try {
+      const parsed = await new GLTFLoader().parseAsync(
+        file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
+        "",
+      );
+      model = animalLibrary(
+        { scenes: [parsed.scenes[0]] },
+        { scenes: [parsed.scenes[1]] },
+      ).get(key);
+    } finally {
+      delete globalThis.createImageBitmap;
+      delete globalThis.self;
+    }
+    assert.ok(model.distant);
+    const sample = makeAnimalMotion({
+      model,
+      ground: makeSurface(),
+      path: (t, out) => out.set(t * 0.53, 0),
+    });
+    const c = new Rover(2);
+    c.go(places[1], true);
+    const gaits = new Set(["groom", "sleep", "jump", "sit", "idle"]);
+    for (let j = 0; j < 60; j++) {
+      c.step(1 / 90);
+      gaits.add(motion(c));
+    }
+    assert.ok(gaits.has("walk") && gaits.has("trot") && gaits.has("run"));
+    for (const gait of gaits)
+      for (const f of [-0.4, 0, 0.25, 0.5, 0.75, 1, 1.4]) {
+        const pose = sample({
+          seconds: 2 + f,
+          gait,
+          jumpPhase: f,
+          jumpSeconds: 0.39,
+        });
+        assert.equal(pose.skin.length, model.anchors.skin);
+        for (const m of pose.skin)
+          assert.ok(
+            m.elements.every(Number.isFinite) && m.determinant() > 0,
+            key + gait,
+          );
+      }
+  }
 });

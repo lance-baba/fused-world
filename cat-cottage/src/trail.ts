@@ -1,5 +1,6 @@
 import * as T from "three/webgpu";
 import {
+  bounds,
   angle,
   clamp,
   free,
@@ -11,18 +12,26 @@ import {
   type Point,
 } from "./roam.ts";
 import { house, loadHouse } from "./house.ts";
+import { companion, type Rig } from "./companions.ts";
 import { walkingCat } from "./stride.ts";
 
 export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
   const scene = house(assets),
     camera = new T.PerspectiveCamera(52, 1, 0.065, 78);
-  const rigs = new Map<number, ReturnType<typeof walkingCat>>();
+  const rigs = new Map<number, Rig>();
+  let current: Rig,
+    wide = false;
+  async function select(index: number) {
+    if (!rigs.has(index)) rigs.set(index, await companion(scene, index));
+    current = rigs.get(index)!;
+    rigs.forEach((v) => (v.root.visible = v === current));
+  }
   let c = new Rover(0),
     auto = true,
     yaw = Math.PI,
     pitch = 0.4,
     offset = 0,
-    range = 5.68;
+    range = 4.8;
   const eye = new T.Vector3(),
     focus = new T.Vector3();
   let stick = pt(0, 0),
@@ -35,18 +44,23 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     keys.clear();
     stick = pt(0, 0);
   };
-  function enter(id: number) {
+  function enter(id: number, useClassic = false) {
     reset();
     eye.y = 0;
     c = new Rover(id);
     auto = true;
-    offset = -0.16;
+    wide = false;
+    offset = -2.5;
     landingView = called = photo = false;
-    yaw = Math.PI;
-    pitch = 0.4;
-    range = 5.68;
-    if (!rigs.has(id)) rigs.set(id, walkingCat(scene, id));
-    rigs.forEach((v, k) => (v.root.visible = k === id));
+    yaw = Math.PI + offset;
+    pitch = 0.16;
+    range = 4.8;
+    if (useClassic || !current) {
+      if (!rigs.has(-id - 1))
+        rigs.set(-id - 1, { ...walkingCat(scene, id), zoom: 1 });
+      current = rigs.get(-id - 1)!;
+      rigs.forEach((v) => (v.root.visible = v === current));
+    }
   }
   function follow(value: boolean) {
     if (auto === value) return;
@@ -73,14 +87,39 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     auto = value;
   }
   function command(name: string) {
-    if (name === "follow") {
-      follow(!auto);
-      return;
-    }
     if (name === "photo") {
       photo = true;
       return;
     }
+    if (name === "wide") {
+      wide = !wide;
+      follow(true);
+      return;
+    }
+    wide = false;
+    if (
+      name === "sit" ||
+      name === "groom" ||
+      name === "sleep" ||
+      name === "idle"
+    ) {
+      if (!c.busy && !c.onBench) {
+        follow(true);
+        called = false;
+        landingView = false;
+        c.relax(name);
+        if (name !== "idle") {
+          offset = -2.88;
+          pitch = 0.18;
+        }
+      }
+      return;
+    }
+    if (name === "follow") {
+      follow(!auto);
+      return;
+    }
+
     if (c.busy) return;
     if (name === "hop") {
       follow(true);
@@ -89,24 +128,28 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     }
     if (name === "dash") {
       called = false;
+      if (auto) {
+        offset = -0.58;
+        pitch = 0.38;
+      }
       const far = places.filter((p) => distance(c, p) > 9 && p !== places[6]);
       c.go(far[Math.floor(Math.random() * far.length)], true);
     }
     if (name === "call") {
       follow(false);
       called = true;
-      pitch = 0.6;
+      pitch = 0.45;
       const target = pt(
-        eye.x + Math.sin(yaw) * 2.65,
-        eye.z + Math.cos(yaw) * 2.65,
+        eye.x + Math.sin(yaw) * 4.25,
+        eye.z + Math.cos(yaw) * 4.25,
       );
       const candidates = [
         target,
         ...places,
         ...Array.from({ length: 16 }, (_, i) =>
           pt(
-            eye.x + Math.sin(i * 0.393) * 2.65,
-            eye.z + Math.cos(i * 0.393) * 2.65,
+            eye.x + Math.sin(i * 0.393) * 4.25,
+            eye.z + Math.cos(i * 0.393) * 4.25,
           ),
         ),
       ]
@@ -123,14 +166,16 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     }
   }
   function turn(dx: number, dy: number) {
+    wide = false;
     if (auto) offset -= dx;
     else yaw -= dx;
     pitch = clamp(pitch + dy, auto ? 0.08 : -0.62, 1.14);
   }
   function draw(dt: number, aspect: number) {
-    if (camera.aspect !== aspect) {
+    const fov = wide ? (aspect < 1 ? 81 : 62) : aspect < 1 ? 67 : 52;
+    if (camera.aspect !== aspect || camera.fov !== fov) {
       camera.aspect = aspect;
-      camera.fov = aspect < 1 ? 67 : 52;
+      camera.fov = fov;
       camera.updateProjectionMatrix();
     }
     c.step(dt);
@@ -140,7 +185,10 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     const forward =
       stick.z + Number(keys.has("KeyW")) - Number(keys.has("KeyS"));
     const mag = Math.hypot(strafe, forward);
-    if (mag > 0.04) follow(false);
+    if (mag > 0.04) {
+      wide = false;
+      follow(false);
+    }
     if (auto) {
       if (
         !landingView &&
@@ -153,11 +201,16 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
       }
       if (!c.busy && !c.climb && !c.onBench && c.speed > 0) landingView = false;
       const base = (landingView ? seatAngle : c.heading) + offset;
-      const arm = aspect < 1 ? 7.55 : 5.72;
+      const arm =
+        (aspect < 1 ? 7.2 : 5.08) * (c.busy || c.onBench ? 1.18 : current.zoom);
       // Prefer a trailing view. Seek an open flank when a wall would push
       // the lens into the animal, and shorten the arm during the transition.
       const ground = c.y;
-      focus.set(c.x, ground + 1.08, c.z);
+      focus.set(
+        c.x,
+        ground + (c.activity === "sleep" ? 0.68 : 1.29) * current.zoom,
+        c.z,
+      );
       const future = c.path[0] ?? c;
       const advance = Math.min(
         1,
@@ -179,12 +232,9 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
           focus.y,
           focus.y + arm * Math.tan(pitch),
         );
-        // Stay in front of the cabinet and foliage even when the camera rises.
-        if (end.z > 9.9 && origin.z < 9.9 && end.x < 1.6 && end.x > -5.95)
-          u = Math.min(u, (9.9 - origin.z) / (end.z - origin.z));
         for (const [k, bound] of [
-          ["x", 10.59],
-          ["z", 11.59],
+          ["x", bounds.x - 0.43],
+          ["z", bounds.z - 0.43],
         ] as const) {
           const diff = end[k] - origin[k];
           if (Math.abs(diff) > 0.0001)
@@ -218,7 +268,7 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
       const rise = (arm - range) * 1.09;
       const desiredY = Math.min(
         6.85,
-        1.08 + ground * 0.51 + range * Math.tan(pitch) + rise,
+        focus.y - ground * 0.35 + range * Math.tan(pitch) + rise,
       );
       eye.set(
         c.x - range * Math.sin(yaw),
@@ -242,7 +292,7 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
         called &&
         c.mode === "rest" &&
         !c.path.length &&
-        distance(c, eye) < 4
+        distance(c, eye) < 5.7
       ) {
         const turn = angle(Math.atan2(eye.x - c.x, eye.z - c.z) - c.heading);
         c.heading += clamp(turn, -dt * 3.5, dt * 3.5);
@@ -256,16 +306,26 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
         eye.z + Math.cos(yaw),
       );
     }
-    camera.position.copy(eye);
-    camera.lookAt(focus);
+    if (wide) {
+      camera.position.set(
+        clamp(c.x * 0.38, -9, 9),
+        14.1,
+        Math.min(19, c.z + 17),
+      );
+      camera.lookAt(c.x * 0.76, 0.15, c.z * 0.75 - 1.6);
+    } else {
+      camera.position.copy(eye);
+      camera.lookAt(focus);
+    }
     camera.updateMatrixWorld();
-    rigs.get(c.id)!.pose(c, c.mode === "rest" ? 1 : 0);
+    current.pose(c, c.mode === "rest" ? 1 : 0);
     const take = photo;
     photo = false;
     const bearing = angle(Math.atan2(c.x - eye.x, c.z - eye.z) - yaw);
-    return { auto, c, take, player: eye, bearing };
+    return { auto, wide, c, take, player: eye, bearing };
   }
   return {
+    select,
     enter,
     draw,
     camera,
