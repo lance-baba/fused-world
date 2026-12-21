@@ -390,15 +390,16 @@
           "journal.ts",
           "blossom.ts",
           "check_language.py",
+          "check_map_labels.py",
           "check_bloom.py",
           "verify_pages.py"
         ],
         "source": "沿用原有行为值、数据键、章节与照片，只切换展示层。",
         "site": "扉页、小屋、手帐设置，村庄标牌与下载图片。",
-        "contact": "按英文宽度留出地图边距。玩家自定义昵称与游戏文案分开。",
+        "contact": "按英文宽度留出地图边距，按控件实测高度限制投影范围。玩家自定义昵称与游戏文案分开。",
         "response": "语言即时切换，原按钮和视角保留，英文网址可覆盖当前浏览器偏好。",
         "cost": "按节点保存原文，动态标签未变时不重写，切换时重画已加载标牌。",
-        "proof": "language.test.mjs、check_language.py、check_bloom.py en webgl2、evidence/english.webp",
+        "proof": "language.test.mjs、check_language.py、check_map_labels.py、check_bloom.py en webgl2、evidence/english.webp",
         "maturity": {
           "target": 4,
           "status": "trial",

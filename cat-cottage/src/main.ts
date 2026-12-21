@@ -1345,6 +1345,30 @@ function closeBreeds() {
   el("species").hidden = true;
   el("where").setAttribute("aria-expanded", "false");
 }
+// Keep projected labels clear of the journal, Follow and the bottom row.
+// Read layout only when the viewport or label dimensions can change.
+let mapLayout = "",
+  pinTop = 26,
+  pinBottom = 68;
+function measureMap() {
+  const key = [innerWidth, innerHeight, language, s.work.length].join("/");
+  if (key === mapLayout) return;
+  mapLayout = key;
+  const controls = Array.from(
+    document.querySelectorAll<HTMLElement>("#orchard .tools button"),
+  );
+  const toolbar = Math.max(
+    ...controls.map((button) => button.getBoundingClientRect().bottom),
+  );
+  const label = Math.max(
+    ...Array.from(el("pins").children, (b) => b.getBoundingClientRect().height),
+  );
+  pinTop = Math.max(26, (100 * (toolbar + label * 1.08 + 7)) / innerHeight);
+  pinBottom = Math.min(
+    68,
+    (100 * (el("districts").getBoundingClientRect().top - 6)) / innerHeight,
+  );
+}
 const markers = wards.map((w, i) => {
   const pin = document.createElement("button");
   pin.id = "ward" + i;
@@ -1361,7 +1385,8 @@ const markers = wards.map((w, i) => {
       language === "en" ? Math.max(14, Math.min(30, 7500 / innerWidth)) : 14;
     pin.style.left =
       Math.max(margin, Math.min(100 - margin, 50 + 50 * pos.x)) + "%";
-    pin.style.top = Math.max(26, Math.min(68, 50 - 50 * pos.y)) + "%";
+    pin.style.top =
+      Math.max(pinTop, Math.min(pinBottom, 50 - 50 * pos.y)) + "%";
     pin.classList.toggle("served", s.work.includes(i));
   };
 });
@@ -2364,6 +2389,7 @@ async function start() {
       );
       shiftHud();
       if (doc.view === "map") {
+        measureMap();
         markers.forEach((update) => update());
         const info = "点「跟随」去找动物";
         writeText(el("lotInfo"), info);
