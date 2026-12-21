@@ -1,6 +1,10 @@
 import * as T from "three/webgpu";
 import {
   bounds,
+  clearance,
+  furniture,
+  stops,
+  type Spot,
   angle,
   clamp,
   free,
@@ -38,6 +42,8 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     photo = false,
     landingView = false,
     seatAngle = 0,
+    orbit = 0,
+    vertical = 0,
     called = false;
   const keys = new Set<string>();
   const reset = () => {
@@ -103,7 +109,7 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
       name === "sleep" ||
       name === "idle"
     ) {
-      if (!c.busy && !c.onBench) {
+      if (!c.locked && !c.onBench) {
         follow(true);
         called = false;
         landingView = false;
@@ -120,7 +126,17 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
       return;
     }
 
-    if (c.busy) return;
+    if (c.locked) return;
+    if (Object.hasOwn(stops, name)) {
+      follow(true);
+      called = false;
+      landingView = false;
+      offset = 0;
+      pitch = 0.24;
+      c.visit(name as Spot);
+      return;
+    }
+    landingView = false;
     if (name === "hop") {
       follow(true);
       called = false;
@@ -153,7 +169,7 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
           ),
         ),
       ]
-        .filter((p) => free(p, 1.25))
+        .filter((p) => free(p, clearance + 0.01))
         .sort((a, b) => distance(a, target) - distance(b, target));
       for (const p of candidates) if (c.go(p, true)) break;
     }
@@ -167,8 +183,13 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
   }
   function turn(dx: number, dy: number) {
     wide = false;
-    if (auto) offset -= dx;
-    else yaw -= dx;
+    if (auto) {
+      offset -= dx;
+      if (landingView) {
+        orbit = clamp(orbit - dx, -1, 1);
+        vertical = clamp(vertical + dy, -0.15, 0.65);
+      }
+    } else yaw -= dx;
     pitch = clamp(pitch + dy, auto ? 0.08 : -0.62, 1.14);
   }
   function draw(dt: number, aspect: number) {
@@ -192,14 +213,19 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     if (auto) {
       if (
         !landingView &&
-        ((c.climb && distance(c, { x: -1.28, z: 6 }) < 3.5) ||
+        ((c.spot && distance(c, c.station[0]) < 3.35) ||
+          c.crossing ||
           c.busy ||
           c.onBench)
       ) {
         landingView = true;
-        seatAngle = 2.65 - offset;
+        orbit = vertical = 0;
+        seatAngle =
+          { bench: 2.65, sofa: 3.02, tree: -2.5, sun: -0.27, table: 3.14 }[
+            c.spot ?? "bench"
+          ] - offset;
       }
-      if (!c.busy && !c.climb && !c.onBench && c.speed > 0) landingView = false;
+      if (!c.spot && c.speed > 0) landingView = false;
       const base = (landingView ? seatAngle : c.heading) + offset;
       const arm =
         (aspect < 1 ? 7.2 : 5.08) * (c.busy || c.onBench ? 1.18 : current.zoom);
@@ -231,6 +257,9 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
           0.38,
           focus.y,
           focus.y + arm * Math.tan(pitch),
+          landingView && c.spot && c.spot !== "sun"
+            ? furniture[c.spot]
+            : undefined,
         );
         for (const [k, bound] of [
           ["x", bounds.x - 0.43],
@@ -267,14 +296,37 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
       range = Math.min(limit, range + (limit - range) * smooth);
       const rise = (arm - range) * 1.09;
       const desiredY = Math.min(
-        6.85,
-        focus.y - ground * 0.35 + range * Math.tan(pitch) + rise,
+        13.85,
+        focus.y - ground * 0.06 + range * Math.tan(pitch) + rise,
       );
       eye.set(
         c.x - range * Math.sin(yaw),
         eye.y === 0 ? desiredY : eye.y + (desiredY - eye.y) * smooth,
         c.z - range * Math.cos(yaw),
       );
+      if (landingView && c.spot === "table") {
+        // Low frontal view through the open bay, never through the apron.
+        eye.set(
+          4.6 + arm,
+          clamp(1.35 + vertical * 2, 0.85, 2.47),
+          -6 + clamp((c.z + 6) * (1 - arm / 2.64) + orbit, -3.4, 3.4),
+        );
+        focus.y = 1.03;
+      }
+      if (landingView && c.spot === "sofa") {
+        eye.set(
+          c.x - 1.1 - Math.sin(orbit) * arm,
+          Math.max(3.3, focus.y + 1.05 + vertical * arm),
+          c.z + Math.cos(orbit) * arm,
+        );
+      }
+      if (landingView && c.spot === "tree") {
+        eye.set(
+          Math.max(-22.4, c.x + arm * (0.34 - Math.sin(orbit))),
+          clamp(focus.y + 1.26 + vertical * arm, 3.8, 14.3),
+          c.z + Math.cos(orbit) * arm * 1.11,
+        );
+      }
     } else {
       const speed =
         (dt *

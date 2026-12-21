@@ -1,8 +1,10 @@
+import { transitions } from "./transitions.ts";
 import * as T from "three/webgpu";
 import {
   makeAnimalGroup,
   makeAnimalMotion,
   makeSurface,
+  type AnimalModel,
   type AnimalMotionOptions,
   type CarnivoreGait,
 } from "animajs";
@@ -24,14 +26,25 @@ export type Rig = {
   zoom: number;
 };
 export function motion(c: Rover): CarnivoreGait {
+  if (c.crossing) return "stalk";
   if (c.busy) return "jump";
+  if (c.turnWeight > 0.12 && c.activity === "idle" && c.speed < 0.1)
+    return "walk";
   if (c.mode === "rest" || c.mode === "perch") return c.activity;
   return c.gait === "gallop" ? "run" : c.gait === "trot" ? "trot" : "walk";
 }
 export async function companion(scene: T.Scene, index: number): Promise<Rig> {
-  const [key, , scale] = breeds[index];
+  const [key] = breeds[index];
   const library = await loadAnimalSculpt("./sculpts", key);
-  const model = addCloseDetail(library.get(key)!, {
+  return bindCompanion(scene, index, library.get(key)!);
+}
+export function bindCompanion(
+  scene: T.Scene,
+  index: number,
+  source: AnimalModel<(typeof breeds)[number][0]>,
+): Rig {
+  const [key, , scale] = breeds[index];
+  const model = addCloseDetail(source, {
     density: key === "norwegian-forest-cat" ? 0.88 : 1,
   });
   const root = new T.Group();
@@ -41,27 +54,13 @@ export async function companion(scene: T.Scene, index: number): Promise<Rig> {
   });
   const zoom = key === "kitten" ? 0.74 : 1;
   const shade = shadow(root, 0, 0, 1.95 * zoom, 3.9 * zoom, 0.018);
-  let vx = 0,
-    vz = 0;
+  const path = contactPath(scale);
   const sample = makeAnimalMotion({
     model,
     ground: makeSurface(),
-    path: (time, out) => out.set(time * vx, time * vz),
+    path,
   } as AnimalMotionOptions<typeof key>);
-  // Blend the old skin palette into the next action in joint space.
-  const base: T.Matrix4[] = [],
-    last: T.Matrix4[] = [];
-  const pos = new T.Vector3(),
-    q = new T.Quaternion(),
-    size = new T.Vector3();
-  const other = new T.Vector3(),
-    rot = new T.Quaternion(),
-    s = new T.Vector3();
-  let previous = "",
-    start = 0,
-    baseY = 0,
-    lastY = 0,
-    owner: Rover | undefined;
+  const blend = transitions(model.parts[0].geo);
   scene.add(root);
   return {
     root,
@@ -69,65 +68,42 @@ export async function companion(scene: T.Scene, index: number): Promise<Rig> {
     pose(c) {
       const gait = motion(c),
         t = c.time;
-      const speed = c.busy ? 0 : c.speed / scale;
-      vx = Math.sin(c.heading) * speed;
-      vz = Math.cos(c.heading) * speed;
-      const duration = (c.mode === "land" ? !c.onBench : c.onBench)
-        ? 0.37
-        : 0.39;
+      path.update(c, gait);
+      const duration = c.jumpSeconds;
       const phase =
         c.mode === "gather"
           ? -Math.max(0, c.wait) / duration
           : c.mode === "land"
             ? 1 + (0.31 - c.wait) / duration
             : c.air;
-      const stride = gait === "run" ? 5.05 : gait === "trot" ? 3.36 : 2.34;
-      const pose = sample({
+      const turning = c.turnWeight > 0.12 && c.speed < 0.1;
+      const frame = {
         seconds: t,
         heading: Math.PI / 2 - c.heading,
         gait,
         stridePhase: c.phase,
-        strideWeight: clamp(c.speed / 2, 0, 1),
-        strideSeconds: clamp(stride / Math.max(c.speed, 1), 0.28, 1.1),
+        turning,
+        strideWeight: turning
+          ? 0.65 * c.turnWeight
+          : clamp(c.speed / 1.5, 0, 1),
+        lookDown: c.crossing ? 0.44 : undefined,
+        strideSeconds: clamp(c.stride / Math.max(c.speed, 1), 0.24, 1.15),
         jumpSeconds: duration,
         jumpPhase: phase,
         lookYaw: Math.abs(c.steer) > 0.05 ? -0.32 * c.steer : undefined,
-      })!;
-      const bones = pose.skin!;
-      if (owner !== c) {
-        owner = c;
-        previous = gait;
-        start = -1;
-      }
-      if (previous !== gait) {
-        start = t;
-        baseY = lastY;
-        previous = gait;
-        last.forEach((m, i) => (base[i] ??= new T.Matrix4()).copy(m));
-      }
-      const u = clamp(
-        (t - start) / (c.busy ? 0.09 : c.speed > 0 ? 0.145 : 0.29),
-        0,
-        1,
-      );
-      const blend = u * u * (3 - 2 * u);
-      for (let i = 0; i < bones.length; i++) {
-        const m = bones[i];
-        if (blend < 1 && base[i]) {
-          base[i].decompose(pos, q, size);
-          m.decompose(other, rot, s);
-          m.compose(
-            pos.lerp(other, blend),
-            q.slerp(rot, blend),
-            size.lerp(s, blend),
-          );
-        }
-        (last[i] ??= new T.Matrix4()).copy(m);
-      }
+      };
+      const pose = sample(frame)!;
       // Rover supplies the complete arc (including the raised destination).
       const rise =
         c.mode === "jump" ? 4.905 * duration ** 2 * c.air * (1 - c.air) : 0;
-      lastY = T.MathUtils.lerp(baseY, (pose.position.y - rise) * scale, blend);
+      const lastY = blend(
+        c,
+        gait,
+        t,
+        c.busy ? 0.09 : c.speed > 0 ? 0.145 : 0.29,
+        pose.skin!,
+        (pose.position.y - rise) * scale,
+      );
       pose.scale = scale;
       pose.position.set(c.x, c.y + lastY + 0.015, c.z);
       shade.position.set(c.x, c.y + 0.018, c.z);
@@ -138,4 +114,57 @@ export async function companion(scene: T.Scene, index: number): Promise<Rig> {
       group.finish();
     },
   };
+}
+
+// animaJS samples a stance midpoint. Cache it in room space for the entire
+// support interval, even when acceleration changes the predicted midpoint.
+export function contactPath(scale: number) {
+  let x = 0,
+    z = 0,
+    t = 0,
+    vx = 0,
+    vz = 0,
+    heading = 0,
+    last: Rover | undefined,
+    mode = "";
+  const pins = new Map<
+    number,
+    { x: number; z: number; heading: number; phase: number }
+  >();
+  const path = (time: number, out: T.Vector2) =>
+    out.set(x + (time - t) * vx, z + (time - t) * vz);
+  path.update = (c: Rover, gait: string) => {
+    if (c !== last || gait !== mode || c.time - t > 0.12) pins.clear();
+    last = c;
+    mode = gait;
+    t = c.time;
+    x = c.x / scale;
+    z = c.z / scale;
+    heading = Math.PI / 2 - c.heading;
+    const speed = c.busy ? 0 : c.speed / scale;
+    vx = Math.cos(heading) * speed;
+    vz = Math.sin(heading) * speed;
+  };
+  path.stance = (index: number, u: number, duty: number, mid: number) => {
+    if (u > duty) {
+      pins.delete(index);
+      return;
+    }
+    const pin = pins.get(index);
+    const px = x + (mid - t) * vx,
+      pz = z + (mid - t) * vz;
+    if (
+      pin &&
+      u >= pin.phase &&
+      Math.abs(pin.heading - heading) < 0.62 &&
+      Math.hypot(px - pin.x, pz - pin.z) * scale < 0.55
+    ) {
+      pin.phase = u;
+      return pin;
+    }
+    const next = { x: px, z: pz, heading, phase: u };
+    pins.set(index, next);
+    return next;
+  };
+  return path;
 }

@@ -1,8 +1,26 @@
 {
-  "version": "0.8.0",
-  "baseline": "9bc61b8",
-  "reference": "v0.7.0 · c351d12 · cat-cottage/evidence/",
+  "version": "0.9.0",
+  "baseline": "663e992",
+  "reference": "v0.8.0 · 93f9926 · cat-cottage/evidence/",
   "modules": [
+    [
+      "src/estates.ts",
+      "住宅分配",
+      "按栖息地和类群登记，三款起单独分庄",
+      "test.mjs"
+    ],
+    [
+      "src/transitions.ts",
+      "骨架动作过渡",
+      "按蒙皮权重确定关节旋转中心，同步过渡身体高度",
+      "contact.mjs、test.mjs"
+    ],
+    [
+      "src/village.ts",
+      "杏子湾",
+      "分配地块、加载共享庭院动物、切换观察与步行视角",
+      "check.py village、check.py street"
+    ],
     [
       "src/companions.ts",
       "五款猫与通用渲染接口",
@@ -93,6 +111,16 @@
   "release": {
     "views": [
       [
+        "orchard",
+        "杏子湾鸟瞰",
+        "393 × 852 竖屏与 960 × 600 横屏，地图初始机位，见 src/village.ts"
+      ],
+      [
+        "furniture",
+        "客厅跟拍",
+        "704 × 396，虎斑猫，24 fps，life.py 的 0、80、176、240 帧切换起点"
+      ],
+      [
         "loft",
         "客厅首帧",
         "704 × 396，虎斑猫，1/24 秒，位置取两位小数",
@@ -154,6 +182,44 @@
       ]
     ],
     "cards": [
+      {
+        "id": "orchard",
+        "files": [
+          "village.ts",
+          "estates.ts",
+          "main.ts",
+          "transitions.ts",
+          "index.html",
+          "style.css",
+          "public/sculpts/roe-fawn.glb",
+          "public/sculpts/brown-hare.glb"
+        ],
+        "source": "自制村庄、地表、房屋、喷泉与花木。鹿兔 GLB 来自与五猫相同版本的 animaJS。",
+        "site": "花园猫庄、苹果林合院、村道",
+        "contact": "院门留出步行通道，喷泉、篱笆、动物、路灯与树干留出净距。",
+        "response": "全村、步行、近看邻居、打招呼与返回客厅。",
+        "cost": "按需创建村庄，进入街道或合院后再载入鹿兔。静态场景合批，喷泉实例化。",
+        "proof": "test.mjs、check.py village、check.py street、evidence/webgl2-village.webp"
+      },
+      {
+        "id": "landings",
+        "files": [
+          "roam.ts",
+          "house.ts",
+          "trail.ts",
+          "main.ts",
+          "companions.ts",
+          "transitions.ts",
+          "index.html",
+          "style.css"
+        ],
+        "source": "自制巡游调度和起落轨迹，使用 animaJS 关节采样。",
+        "site": "沙发、两级猫树、桌下通道、窗边软毯",
+        "contact": "高差决定腾空时间与弧线；桌下只通过两排桌腿之间。支撑期锁定位置和方向，超出关节活动范围时释放。",
+        "response": "每轮自主探索不重复抽取地点，穿过桌下或起落时限制中断。高处改道时循原路下地。",
+        "cost": "沿用 90 Hz 运动子步和原三角形预算。加载模型时计算权重中心，每帧处理关节矩阵。",
+        "proof": "test.mjs、contact.mjs、life.py、public/life.mp4、check.py village"
+      },
       {
         "id": "companions",
         "files": [

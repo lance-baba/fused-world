@@ -18,10 +18,82 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
         p.on('console',lambda m:print(m.text[:400],flush=True) )
-        p.goto(f'http://127.0.0.1:{server.server_port}/?backend={backend}'+('' if 'loft' in sys.argv else '&roam=1' if 'direct' in sys.argv else '&roam=0'))
+        p.goto(f'http://127.0.0.1:{server.server_port}/?backend={backend}'+('&village=1' if 'street' in sys.argv else '' if 'loft' in sys.argv or 'village' in sys.argv else '&roam=1' if 'direct' in sys.argv else '&roam=0'))
         p.wait_for_selector('[data-backend="'+backend+'"]',state="attached",timeout=60000)
         def capture(name):
             p.screenshot(timeout=60000,path=f'/tmp/{backend}-{name}.png')
+        if 'street' in sys.argv:
+            p.set_default_timeout(90000)
+            def visible(view):
+                p.locator(f'body[data-view="{view}"]').wait_for(state="attached")
+            visible("map")
+            capture("village")
+            p.locator("#street").tap()
+            visible("street")
+            p.wait_for_function('performance.getEntriesByType("resource").some(r=>r.name.endsWith("roe-fawn.glb"))')
+            p.keyboard.down("w")
+            p.evaluate("async()=>{for(let i=0;i<3;i++)await new Promise(r=>requestAnimationFrame(r))}")
+            p.keyboard.up("w")
+            capture("street")
+            p.locator("#gate").tap()
+            visible("yard")
+            capture("yard")
+            for key in ("roe-fawn","brown-hare"):
+                p.locator("#"+key).tap()
+                p.locator("#bell").tap()
+                p.evaluate("async()=>{for(let i=0;i<3;i++)await new Promise(r=>requestAnimationFrame(r))}")
+                capture(key)
+            p.keyboard.press("Escape")
+            visible("map")
+            p.keyboard.press("Escape")
+            visible("roam")
+            assert not errors,errors
+            continue
+        if 'village' in sys.argv:
+            p.set_default_timeout(100000)
+            def tap(id):
+                p.locator('#'+id).tap()
+            def see(k,v):
+                p.locator(f'body[data-{k}="{v}"]').wait_for(state='attached')
+            see('breed','domestic-cat')
+            tap('village')
+            see('view','map')
+            capture('village')
+            with p.expect_response(lambda r:'brown-hare.glb' in r.url):
+                tap('meadow')
+            see('view','yard')
+            p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))')
+            capture('yard')
+            def in_bounds():
+                assert p.evaluate('''()=>[...document.querySelectorAll("#orchard button")].every(b=>{const r=b.getBoundingClientRect();return !r.width||r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})''')
+            in_bounds()
+            for key in ('roe-fawn','brown-hare'):
+                tap(key)
+                see('view',key)
+                tap('bell')
+                capture(key)
+            tap('map')
+            in_bounds()
+            tap('street')
+            see('view','street')
+            p.keyboard.down('w')
+            p.evaluate('async()=>{for(let i=0;i<3;i++)await new Promise(r=>requestAnimationFrame(r))}')
+            p.keyboard.up('w')
+            capture('street')
+            tap('returnMap')
+            tap('estate')
+            see('view','roam')
+            capture('life')
+            for key,state in [('sofa','沙发洗脸'),('tree','猫树 2 层'),('table','钻桌底'),('sun','晒太阳')]:
+                tap('outing')
+                p.locator('[data-stop='+key+']').tap()
+                see('state',state)
+                if key=='table':
+                    p.evaluate('async()=>{for(let i=0;i<5;i++)await new Promise(r=>requestAnimationFrame(r))}')
+                capture(key)
+                print(key,'OK',flush=True)
+            assert not errors,errors
+            continue
         if 'loft' in sys.argv:
             p.set_default_timeout(75000)
             def expect(attr, value):
