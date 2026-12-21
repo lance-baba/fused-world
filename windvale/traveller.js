@@ -1151,6 +1151,10 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
         }
       }
     }
+    if(s.helm!=null)for(const {side,arm,elbow} of limbs){
+      arm.rotation.set(.95+side*s.helm*.27,0,side*.12);
+      elbow.rotation.set(.49+.06*sin(2*t),0,-side*.09);
+    }
     if(s.vault)crossPose(s);
     if(s.carry)carryTray(s,follow);
     if(s.fishing){

@@ -152,6 +152,7 @@ function pageOf(id=-1,text=''){
   el('teach').hidden=id===-11;
   el('teach').onclick=()=>openClass(page?id:undefined);
   label('teach','✦ 玩法指南');regionalClass(id);
+  if(id===-13)return marine.chart();
   if(id===-12)return todayPage();
   if(id===-11)return classroom();
   if(id===-10)return yearPage();
@@ -172,9 +173,10 @@ function pageOf(id=-1,text=''){
     page.render();
     if(trip?.id===id)entry('结束本次活动',abandon);
   }else{
-    if(trip)entry('结束 · '+chapters[trip.id].title,abandon,'on');
+    if(trip)entry('结束 · '+(chapters[trip.id]?.title||'掌舵'),abandon,'on');
     else if(fieldTarget)entry('正在追踪 · '+fieldTarget.title+'　'+Math.ceil(distanceTo(fieldTarget))+' m',()=>el('chart').click(),'on');
     entry('今天去哪儿　›',()=>{nextIdeas=0;showBook(-12)},'ideaLink');
+    entry('栖风号 · 航海图',()=>showBook(-13));
     entry('松帆商会 · 商单与专精',()=>showBook(-6));
     entry('预约晚席 · 菜单与熟客',()=>showBook(-7));
     if(purse.encSeen)entry('沿岸见闻',()=>showBook(-5),'townLink');

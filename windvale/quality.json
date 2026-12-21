@@ -1,13 +1,13 @@
 {
-  "version": "0.1.126",
+  "version": "0.1.127",
   "standard": 1,
   "reference": {
-    "version": "0.1.125",
-    "sha256": "304cfb76041718b17685844e81c11daecbf14c84ef0aa423fcb9ebef2448906f",
+    "version": "0.1.126",
+    "sha256": "bd0c935fb9e68356921858fdbc5538045324c693c08a0181d9726309c4386a2b",
     "mae": 2,
     "rms": 8,
-    "source": "7d4baa4d68c014ec7c955006dd8e79bce71f7430d2fdf097848c3dc168901079",
-    "commit": "663e992dc3d77a45f8aa7fc28823d9daa9e577fc"
+    "source": "7c28a5547b8c4b92cdf380e1f1536f8d182f03dc77c44402891a8fcb087eb874",
+    "commit": "456215d1d1f7b34d6d05e1f0e6990fc96f151d64"
   },
   "budget": {
     "vaultCalls": 18,
@@ -358,6 +358,12 @@
       "旧档、重播、触控、导航接管"
     ],
     [
+      "sail.js",
+      "远洋航行",
+      "晴湾南岸、船身局部坐标与海图",
+      "登船、海风、岛礁、返港、存档"
+    ],
+    [
       "adventure.js",
       "交互与相机",
       "输入、目标、存档、旅拍和渲染调度",
@@ -365,29 +371,34 @@
     ]
   ],
   "release": {
-    "title": "随心筑家",
-    "entry": "farm=arrive",
+    "title": "初次扬帆",
+    "entry": "marine=1",
     "cards": [
       {
         "id": "journey",
         "files": [
-          "cottage.js",
-          "shell.html"
+          "sail.js",
+          "adventure.js",
+          "valley.js",
+          "roam.js",
+          "traveller.js",
+          "shell.html",
+          "voyage.js"
         ],
-        "source": "家具",
-        "site": "晴湾",
-        "contact": "进屋",
-        "response": "试玩 · 回家点布置，向上拖入家具。拼接隔断和双开移门，给书桌摆上花瓶，到墙地选一组新颜色。",
-        "cost": "室内预览复用材质，旧墙面释放，门随人开合。依赖保留同版模块所需导出。",
+        "source": "晴湾码头、人物骨架与水面",
+        "site": "晴湾南海",
+        "contact": "近船登船",
+        "response": "从晴湾南栈桥登上栖风号。升帆后左右掌舵，收帆再靠岸。",
+        "cost": "分区按需造景，船身合批，水面共用。",
         "proof": "season-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "触屏上拖试摆与取消",
-            "门框通行和防碰撞",
-            "桌面组合与撤回",
-            "跨层存档和材质持久化"
+            "上船掌舵与松手",
+            "甲板、落水与再登船",
+            "浅水保护与返航",
+            "保存与旧档回归"
           ]
         }
       }
@@ -629,14 +640,19 @@
       ]
     ],
     "economy": {
-      "first": "晴湾移门",
-      "second": "墙纸试色",
-      "third": "换上新地板",
-      "fourth": "书桌一角"
+      "first": "晴湾南栈桥",
+      "second": "栖风号",
+      "third": "海上奇遇",
+      "fourth": "归航灯火"
     },
     "reviewed": {
-      "cottage.js": "9e0bc2a03a544bb43e60ed957290245cf66335ce862035e146d9ce2e9059058d",
-      "shell.html": "72dc3c00c6840793a6458c056ebed33908e7519bdd22c435ad010900397d2f0b",
+      "sail.js": "1126df04e8a16b6f5adaf2ebe54fc460883e0e26a4cc3227b39411ddef1a5d61",
+      "adventure.js": "bf134e0ecec60de305694c152081dd74f188077c888060a8706bf1d4c65fb94a",
+      "valley.js": "6d49a0b115e7058e3cb0b8c90f6aac9354cbeb7c5205441802298eaff9de5998",
+      "roam.js": "b0ec4b808ccd41baa6ef1bc990f58ee2cdfbf3340b7182cedc6898c44e4df57a",
+      "traveller.js": "f4c028e74ca54b12891e5eedafd2cc85bfc38725194698ec88e2c717b13a4079",
+      "shell.html": "c1772362f2131c45f0e15211cda828e9932fdff862e9c3e6f1f692fd7abe604f",
+      "voyage.js": "dadfaee6c5028c4b798ae97ed614a7f66231da18dd029b36d3930f7e890ddd35",
       "build.py": "81481321cf00dba3cd2a95e990682e50a84417c61be4cf051d28b51b710cacb3",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
       "season-checks.py": "af8ba4fd93e97c5209aed6ee268966a6ac9c17a638c0a3da93bf40d9214646f9",
@@ -651,7 +667,7 @@
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "试玩 · 回家点布置，向上拖入家具。拼接隔断和双开移门，给书桌摆上花瓶，到墙地选一组新颜色。"
+    "intro": "从晴湾南栈桥登上栖风号。升帆后左右掌舵，收帆再靠岸。"
   },
   "life": {
     "village": {

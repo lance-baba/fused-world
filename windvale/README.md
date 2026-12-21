@@ -1,8 +1,8 @@
-# 风铃群岛 Windvale · v0.1.126
+# 风铃群岛 Windvale · v0.1.127
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01126) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01126.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.126.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.126.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01127) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01127.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.127.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.127.zip)
 
-[版本路线与更新计划](#回家的理由) · [回晴湾](https://lance-baba.github.io/fused-world/windvale/?v=01126&farm=arrive)
+[版本路线与更新计划](#回家的理由) · [回晴湾](https://lance-baba.github.io/fused-world/windvale/?v=01127&farm=arrive)
 
 **随心筑家试玩**　回晴湾，进屋点「布置 → 隔间」。横滑挑选，向上拖到屋内试摆，松手可旋转、微调和取消。确认后才用料。试试带五份香杉木，做一扇移门、两段隔断和一张书桌，再放上免费的茶盘。
 
@@ -72,7 +72,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.126.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.127.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -161,7 +161,7 @@ Three.js 的版权归 Three.js Authors 所有，使用 MIT 许可。代码来源
 
 ### 先看这一轮
 
-v0.1.126「随心筑家」试玩。
+v0.1.127「随心筑家」试玩。
 
 - 「隔间」新增 12 段杉木隔断和 3 扇双开移门，可分别移动及旋转。把墙拖到门端或另一段墙端可自动对齐。走近时门打开，离开会关上。给伙伴和楼梯留条路。
 - 「家什」有 12 款新物件。选中长书桌或餐边柜，放好后再选茶盘、书卷、花瓶、羽笔、香料罐或烛台，拖到桌心。每个台面可放一件。选桌沿能一起搬、转向或收起，选小物可单独拆下。撤回上次摆放会把两者同时放回原处。已制作物件可以反复用，撤回首次摆放后成品留在收纳中。

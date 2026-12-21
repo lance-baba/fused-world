@@ -193,6 +193,7 @@ function move(dt){
   const k=c=>Number(keys.has(c));
   let dx=touch.x+k('KeyD')-k('KeyA')+k('ArrowRight')-k('ArrowLeft');
   let dz=touch.y+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown');
+  if(trip?.drive){s.time+=dt;trip.drive(dt,dx,dz);journeyStep(dt);return}
   const courseInput=routePilot(dx,dz,dt);
   if(courseInput)[dx,dz]=courseInput;
   if(s.leaveRock){
@@ -587,6 +588,7 @@ function magnify(factor){
   label('lens','景别');reframe();
 }
 function view(dt=1/60){
+  if(trip?.lensSea)return trip.lensSea();
   // Retract immediately at walls. Filter extension only, so the follow
   // camera never drifts through the surface it is trying to avoid.
   const blend=1-exp(-dt*7),moving=!!s.vault||s.climb||s.running;
@@ -719,6 +721,7 @@ function frame(dt){
     s.gradeWalk=clamp(ahead/.65,-.7,.7);
     s.edge=1-sstepGL(-2,-.57,ahead);
   }else s.gradeWalk=s.edge=0;
+  if(trip?.drive)s.gradeWalk=s.edge=0;
   trip?.grip?.(dt);traveller.pose(s,dt);wing(s);view(dt);journeyDraw(dt);
   if((s.depth>0&&s.depth<1)||wetLens){
     wetLens=1-sstepGL(0,.37,abs(s.depth-.61));
@@ -858,7 +861,8 @@ async function start(){
   for(const m of [traveller.mesh,traveller.contact,wing.mesh,world.chime.halo])m.layers.enable(3);
   traveller.mesh.layers.enable(4);
   castHero=movingShadow(renderer,traveller.mesh,wing.mesh,world);
-  if(args.has('snow'))snowEntry();
+  if(args.has("marine"))marine.start();
+  else if(args.has('snow'))snowEntry();
   else if(['west','east'].includes(args.get('cave')))rootEntry(Number(args.get('cave')==='east'));
   else if(args.has('whale')){
     place({x:6,z:-13.1});yaw=0;pitch=-.24;
@@ -881,7 +885,7 @@ async function start(){
   if(args.has('today'))showBook(-12);
   if(args.has('atlas'))el('quest').click();
   if(args.get('farm')==='arrive'){arrive(plot.x,plot.z+6.4);pitch=.27;if(!purse.cabin)showBook(villageHome)}else if(args.has('farm'))showBook(villageHome);else if(args.has('calendar'))showBook(-10);else if(args.has('learn'))openClass();else if(chapters[page])showBook(page);
-  if(args.has('inspect'))window.wv={dayIdeas,get escort(){return escort},walkPlan,chartState,get tour(){return tour},sound,journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  if(args.has('inspect'))window.wv={marine,dayIdeas,get escort(){return escort},walkPlan,chartState,get tour(){return tour},sound,journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){notice-=seconds;for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();clock.wake(last);clock.submitted(renderer.device?.queue);requestAnimationFrame(loop)}
