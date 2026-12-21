@@ -752,7 +752,138 @@ const marine=(()=>{
       getUp();
     }
   }
+  const wharf={x:111,z:105,title:'绯灯渡口'},customs={x:119.7,z:105.5,title:'灯塔邮站'};
+  const rare=['孔雀蓝釉','月白螺','朱砂船漆'];
+  field('hold',0,3);field('sentDay');field('delivered');field('landedDay');field('colorsSea',0,7);
+  field('via',0,3);field('shipX',0,40000);field('shipZ',0,40000);field('shipA',0,6284);
+  let keeper,consignment;
+  function dockY(x,z){
+    return x>=109.7&&x<119.52&&abs(z-105)<(x<112?2.2:1.37)?1.09+max(0,x-115)*.32:null;
+  }
+  function wharfArt(g){
+    // Plank ramp, stone footing and a two-sided post office. The canopy
+    // overhang and raised ridge keep a recognisable silhouette from sea.
+    for(let i=0;i<25;i++){
+      const x=109.9+i*.39,y=dockY(x,105),d=x<112?2.2:1.37;
+      g.box(x,y-.081,105,.38,.162,2*d,tint(0xb56a39,.93+.09*sin(i*31)),0,8);
+      if(i%4===0)for(const v of [-1,1]){
+        const z=105+v*(d-.11);
+        g.rod([x,-5,z],[x,y+.53,z],.151,edge,.13,8,8);
+        if(i===0||i===20)lantern(g,x,y+.71,z,.81);
+        bandRing(g,x,y+.32,z,.135,.028,brass,0,8);
+      }
+    }
+    const x=120,z=107.66,y=2.36;
+    g.box(x,y-.72,z,4.93,1.44,3.36,0x948369,0,14);
+    g.box(x,y,z,4.98,.17,3.46,oak,0,8);
+    g.box(x,y+1.27,z+.88,4.17,2.57,.224,linen,0,9);
+    for(const d of [-1,1]){
+      for(const v of [-1,1]){
+        g.box(x+d*2.11,y+1.38,z+v*1.21,.19,2.87,.19,edge,0,8);
+        g.box(x+d*2.11,y+2.56,z+v*1.21,.37,.21,.34,brass);
+      }
+      const p=(u,h)=>[x+u,y+3.66-1.09*h+.16*(u/2.83)**4+.22*h**4,z+2.05*h*d];
+      for(let i=0;i<24;i++){
+        const u=(i-12)*.237;
+        g.face(p(u,0),p(u+.237,0),p(u+.237,1),p(u,1),i%3?0x155b67:0x2f817b,6);
+        g.rod(p(u,0),p(u,1),.051,0x20818b,.074,6);
+        g.rod(p(u,1),p(u+.237,1),.119,brass);
+      }
+      for(const v of [-1,1])g.rod(p(2.74*v,.99),p(2.74*v,0),.116,red);
+      g.rod([x-2.93,y+3.69,z],[x+2.93,y+3.69,z],.119,teal);
+      g.box(x+1.21*d,y+1.74,z-1.59,.89,1.46,.12,teal);
+      g.box(x+1.21*d,y+1.72,z-1.66,.714,1.34,.092,red);
+      g.box(x+1.21*d,y+1.67,z-1.729,.42,.42,.096,brass);
+      lantern(g,x+d*2.34,y+2.31,z-1.58,1.43);
+      cask(g,x+d*1.81,y+.08,z-.17,1.07);
+    }
+    g.box(x,y+.59,z-1.47,3.21,1,.53,teal);
+    g.box(x,y+1.07,z-1.47,3.47,.115,.79,oak,0,8);
+    for(let j=0;j<3;j++)g.lathe(x+.54+j*.32,y+1.14,z-1.45,[[0,.13],[.16,.165],[.29,.078],[.35,.091],[.35,0]],8,[jade,linen,red][j],10);
+    for(let i=0;i<5;i++)g.box(x-.72,y+1.17+i*.056,z-1.53,.42,.051,.36,i%2?red:linen,.16*sin(i*3));
+    for(let i=0;i<3;i++){
+      const h=2.31+.17*i;
+      g.rod([123+i*.8,h,104],[123+i*.8,h+2.18,104],.047,oak);
+      lantern(g,123+i*.8,h+2.34,104,.94);
+    }
+  }
+  function portLife(dt){
+    const d=distanceTo(customs);
+    if(d<27){
+      if(!keeper)keeper={rig:makeTraveller(scene,()=>2.44,1,false,true),x:120,y:2.44,z:107,phase:0,land:0,bank:0,ring:0,work:0,glance:0,motion:0,face:0};
+      keeper.face=steer(keeper.face,Math.atan2(s.x-120,107-s.z),dt*4);
+      keeper.time=s.time;keeper.wave=d<4?.38+.38*sin(s.time*3):0;
+      keeper.rig.mesh.visible=true;keeper.rig.pose(keeper,dt);keeper.rig.contact.visible=false;
+    }else if(keeper)keeper.rig.mesh.visible=false;
+    if(!consignment&&purse.hold&&hull){
+      const g=batch();
+      g.box(0,1.36,2.98,.67,.65,.59,teal);g.box(0,1.61,2.98,.74,.12,.64,brass);
+      for(const u of [-.2,.2])g.box(u,1.37,2.98,.056,.71,.66,red);
+      g.orb(0,1.41,3.33,.11,.106,.05,jade);
+      consignment=g.mesh(hull);
+    }
+    if(consignment)consignment.visible=!!purse.hold;
+  }
+  function job(){
+    const n=(townDay()+gardenSeason())%3+1;
+    if(purse.hold)return ['问交货地点',()=>message('绕过月牙屿，隔天到晴湾南栈桥交货')];
+    if(purse.landedDay===townDay())return ['听风信',()=>message('明天有新货 · 在船篷休息或自由探索')];
+    return ['装船 · '+rare[n-1],()=>{
+      if(hypot(ship.x-wharf.x,ship.z-wharf.z)>18)return message('把船停到邮站西边的栈桥');
+      if(exchange({},{hold:n,sentDay:townDay(),via:0})){
+        gesture('pet',customs);target=1;sound.cue('wood');message('先到月牙屿，再往西 · 明日起回晴湾交货');
+      }
+    }];
+  }
+  function delivery(){
+    const n=purse.hold,name=rare[n-1];
+    if(purse.via<3)return ['查看货单',()=>{target=purse.via===0?1:0;message('还缺航印 · 驾船经过'+isles[target].title)}];
+    if(townDay()<=purse.sentDay)return ['查看到货日',()=>message('明早开始收货 · 船篷可以过夜')];
+    return ['卸下'+name,()=>{
+      const income=26+n*4;
+      if(exchange({coins:income},{hold:0,via:0,landedDay:townDay(),delivered:purse.delivered+1,colorsSea:purse.colorsSea|1<<(n-1)})){
+        sound.cue('wood');ringBell(2);gesture('pet',dock);message(name+'已交 · '+income+' 风币，船旗添一枚航印');
+      }
+    }];
+  }
+  function stamps(){
+    if(!purse.hold||transfer)return;
+    for(const i of [1,0])if(distanceTo(isles[i])<28&&!(purse.via&1<<i)){
+      if(exchange({},{via:purse.via|1<<i})){
+        target=purse.via===3?-1:1-i;message('盖上'+isles[i].title+'航印');ringBell(i);
+      }
+    }
+  }
+  // Store the last safe anchor only. No velocities, timers, half dinners
+  // or rewards are replayed on resume.
+  let checkpoint=0;
+  function logPosition(){
+    if(!afloat()||transfer)return;
+    const x=Math.round(20000+ship.x*100),z=Math.round(20000+ship.z*100),a=Math.round(((ship.a%TAU+TAU)%TAU)*1000);
+    if(purse.shipX===x&&purse.shipZ===z&&purse.shipA===a)return;
+    Object.assign(purse,{shipX:x,shipZ:z,shipA:a});bank();
+  }
+  function savedShip(){
+    if(!purse.shipX||!purse.shipZ)return;
+    const v={x:(purse.shipX-20000)*.01,z:(purse.shipZ-20000)*.01,a:purse.shipA*.001};
+    if(abs(v.x)>168||abs(v.z)>168||bed(v.x,v.z)>-.7||hypot(v.x-home.x,v.z-home.z)<7)return;
+    return v;
+  }
+  function recover(){
+    const v=savedShip();if(!v)return;
+    Object.assign(ship,v,{trim:0,v:0,cloth:0,rudder:0});
+    arrive(v.x,v.z,v.a);s.y=1;board();transfer=null;
+    if(purse.hold)target=purse.via===3?-1:purse.via===0?1:0;
+    message('已收帆 · 从上一次锚点继续');
+  }
+  function logbook(){
+    if(purse.hold)note('货舱 · '+rare[purse.hold-1]+'　'+(townDay()>purse.sentDay?'可交货':'明日起交')+'　月牙屿'+(purse.via&2?' ✓':' ○')+' 棕榈汀'+(purse.via&1?' ✓':' ○'));
+    else note('绯灯港 · 西栈桥上岸，到红幡邮站接一份跨日货单。');
+    if(!afloat()&&savedShip())entry('从上次锚点续航',()=>travel(()=>{recover();return trip}),'on');
+  }
+  window.addEventListener('pagehide',logPosition);
   function art(dt){
+    portLife(dt);
     if(resting&&!resting.cook){
       const p=local(.74,-1.16);
       traveller.mesh.rotation.set(PI/2,-ship.a+PI,0,'YXZ');
@@ -805,11 +936,18 @@ const marine=(()=>{
     const shelf=2.5-3.6*sstepGL(.44,1.19,r)-max(0,r-1.04)*34;
     const cut=q===isles[1]?4.9*exp(-.04*x*x-.028*(z+7)**2):0;
     const ledge=(q===isles[0]?1.35:q===isles[1]?2.83:3.65)*exp(-.066*(x-4)**2-.078*(z-2)**2);
-    return shelf-cut+ledge+.74*sin(.48*x)*sin(.21*z)*(q===isles[0]?1:0)+.25*sin(x*.57+z)*cos(z*.33);
+    const peak=shelf-cut+ledge+.74*sin(.48*x)*sin(.21*z)*(q===isles[0]?1:0)+.25*sin(x*.57+z)*cos(z*.33);
+    if(q===isles[2]){
+      const rise=1.09+max(0,x+11)*.32;
+      const floor=x< -7?min(rise-.17,peak):2.31;
+      return mix(floor,peak,sstepGL(1.4,3.4,max(0,abs(x+6)-1.81,abs(z-1.7)-2.19)));
+    }
+    return peak;
   }
   function blocked(x,z,y){
     if(z<84)return false;
     const q=isles[2];
+    if(abs(x-120)<2.36&&z>105.83&&z<109.19)return true;
     if(hypot(x-q.x-4,z-q.z-2)<2.06)return true;
     for(const [a,h] of [[-6,2.93],[5,4.16]])
       if(abs(z-154-(a>0?2:0))<(a>0?.98:2.24)&&abs(abs(x-28-a)-h)<1.12)return true;
@@ -897,7 +1035,7 @@ const marine=(()=>{
     // Ribbon grass rises out of the actual triangle, never the analytic hill.
     for(let i=0;i<540;i++){
       const a=r()*TAU,t=Math.sqrt(r())*.91,x=q.x+q.w*t*sin(a),z=q.z+q.d*t*cos(a),y=bed(x,z);
-      if(y<1.05||abs(x-q.x+.75*sin(z))<1.12)continue;
+      if(k===2&&x<123.3&&z>102.7&&z<109.8||y<1.05||abs(x-q.x+.75*sin(z))<1.12)continue;
       const c=tint(k===1?0x56936b:k===2?0xbaa449:0x9fbf39,.68+.54*r());
       for(let j=0;j<8;j++){
         const h=.15+r()*.37,X=x+r()-.5,Z=z+r()-.5,Y=bed(X,Z)-.041;
@@ -908,6 +1046,7 @@ const marine=(()=>{
     }
     for(let i=0;i<79;i++){
       const a=2.4*i,d=i<34?.86+.13*r():.45+.43*r(),x=q.x+q.w*d*cos(a),z=q.z+q.d*d*sin(a),y=bed(x,z);
+      if(k===2&&x<123.3&&z>102.7&&z<109.8)continue;
       if(i<34){
         const w=.22+r()**3*1.15;
         if(i%4!==1)g.lathe(x,y-.25,z,[[-1,w],[.32*w,w*1.1],[w*.74,.74*w],[w*.85,0]],6,tint(0x957f71,.87+r()*.45));
@@ -922,12 +1061,13 @@ const marine=(()=>{
         }
       }
       arch(g,q.x-6,3.12,q.z+1,1);arch(g,q.x+5,5.98,q.z+3,1.42)}
+    if(k===2)wharfArt(g);
     if(k===2)tower(g,q.x+4,5.9,q.z+2);
     for(const [u,v,h] of k===0?[[4,1,6],[6,2,4.7],[-5,-1,4],[-3,4,4.8],[2,-4,3.55]]:k===2?[[-4,-3,5],[8,-3,4.3]]:[[1,5,3.6]]){
       const x=q.x+u,z=q.z+v;palm(g,x,bed(x,z)-.13,z,h,r);
     }
     // A grove leans away from the prevailing wind on the leeward rim.
-    for(const [u,v,h] of k===0?[[-6,2,2.55],[7,-2,2.12]]:k===1?[[9,1,2.41],[-8,4,2.09]]:[[-5,4,4.3],[-7,2,2.93],[6,-6,3.7]]){
+    for(const [u,v,h] of k===0?[[-6,2,2.55],[7,-2,2.12]]:k===1?[[9,1,2.41],[-8,4,2.09]]:[[-2,8,4.3],[-7,-6,3.58],[6,-6,3.7]]){
       const x=q.x+u,z=q.z+v,y=bed(x,z),ink=k===2?0xc95132:k===1?0x578c89:0x34735a;
       g.rod([x,y-.41,z],[x+.32,y+h,z],.23,edge,.071,7,16);
       for(let j=0;j<7;j++){
@@ -988,7 +1128,7 @@ const marine=(()=>{
   }
   function chart(){
     label('bookTitle','栖风号 · 晴湾');
-    parchment();
+    logbook();parchment();
     if(purse.bottle<5)entry('漂流瓶 · '+hints[purse.bottle],()=>{target=6+purse.bottle;backToWorld();message(hints[purse.bottle])});
     else note(hints[5]);
     note('月牙屿以东有雾和移动雨带。阵风时降半帆，停在近岸等风小。');
@@ -998,15 +1138,21 @@ const marine=(()=>{
     note(['白腹海豚 · 与船同游','潮背鲸 · 母子同行','黑冠燕鸥 · 追鱼'].map((v,i)=>purse.wildSea&1<<i?'✦ '+v:['顺风满帆','在两岛之间静候','棕榈汀西北方'][i]).join('　'));
     note('从晴湾南栈桥登船。升帆后，左右掌舵，向下推摇杆减速。松舵后可走动，跳海后游回船边就能爬上来。');
     entry('人船一起回晴湾',()=>travel(start));
-    if(distanceTo(dock)<9){const option=dye();entry(...option)}
+    if(distanceTo(dock)<9){
+      const option=dye();entry(...option);
+      const upgrade=grants();
+      if(upgrade&&!afloat())entry(upgrade[0],()=>{backToWorld();upgrade[1]()});
+    }
     if(afloat())entry('继续航行',backToWorld,'on');
   }
   function offer(){
     if(s.depth>.25||s.diving||s.draft)return;
+    if(!s.swimming&&distanceTo(customs)<2.38)return [job()];
+    if(!s.swimming&&distanceTo(wharf)<2.18&&distanceTo(ship)<10)return [['登船 · 栖风号',board]];
     const clue=ashore();if(clue)return clue;
     const p=project(s);
     if(!s.swimming&&distanceTo(dock)<1.96&&closePier()){
-      const buy=grants();
+      const buy=purse.hold?delivery():savedShip()?['从锚点续航',recover]:grants();
       return [['登船 · 栖风号',board],buy||dye()];
     }
     if(abs(p.x)<2.93&&abs(p.z)<4.39||distanceTo(dock)<1.75&&closePier())
@@ -1024,12 +1170,12 @@ const marine=(()=>{
     sound.cue(transfer.wet?'splash':'wood');
   }
   function stop(){
-    getUp();hauling=false;assist=0;bow=false;helm=false;s.helm=null;ship.v=ship.trim=0;transfer=walk=null;
+    logPosition();getUp();hauling=false;assist=0;bow=false;helm=false;s.helm=null;ship.v=ship.trim=0;transfer=walk=null;
     el('run').hidden=false;delete el('goal').dataset.sea;
   }
   function leave(to,wet){
     s.helm=null;ship.v=ship.trim=0;
-    transfer={...s,age:0,wet,to};
+    logPosition();transfer={...s,age:0,wet,to};
   }
   function landAt(to,wet){
     stopTrip();arrive(to.x,to.z,ship.a);s.y=wet?0:surface(s.x,s.z,1.2);
@@ -1057,6 +1203,7 @@ const marine=(()=>{
   function alt(){
     if(transfer||resting)return;
     if(!helm&&restDeck())return ['回到舵前',()=>{getUp();walk.z=2.25;act()}];
+    if(distanceTo(wharf)<9&&abs(ship.v)<1)return ['登岸 · 绯灯港',()=>leave(wharf,false)];
     const find=flotsam();if(find)return find;
     const trade=business();if(trade)return trade;
     if(abs(ship.v)>.9)return;
@@ -1080,6 +1227,7 @@ const marine=(()=>{
   function safe(x,z,a){
     for(const [i,f] of fleet.entries())if((i!==2||purse.ropeDay!==townDay())&&hypot(f.x-x,f.z-z)<5.25&&hypot(f.x-x,f.z-z)<hypot(f.x-ship.x,f.z-ship.z))return false;
     if(hypot(x-marks[2].x,z-marks[2].z)<5.2&&hypot(x-marks[2].x,z-marks[2].z)<hypot(ship.x-marks[2].x,ship.z-marks[2].z))return false;
+    if(abs(z-105)<5.2&&x>105.45&&x<118&&hypot(x-wharf.x,z-wharf.z)<hypot(ship.x-wharf.x,ship.z-wharf.z))return false;
     if(abs(x)>168||abs(z)>168)return false;
     for(const m of [-3.84,-1.9,0,1.9,3.84]){
       const X=x-m*sin(a),Z=z+m*cos(a);
@@ -1095,6 +1243,7 @@ const marine=(()=>{
       if(distanceTo(marks[2])>7.5||abs(ship.v)>1){hauling=false;message('钩索收回了')}
       else loadNet+=dt;
     }
+    stamps();if((checkpoint+=dt)>3){checkpoint=0;logPosition()}
     onWatch(dt,dx,dz);snack=max(0,snack-dt);
     rescue(dt);
     const b=ship,turn=helm&&!transfer?clamp(dx,-1,1):0;
@@ -1158,5 +1307,5 @@ const marine=(()=>{
     camera.lookAt(s.x+sin(ship.a)*(helm?2:0),s.y+(helm?1.74:1.03),s.z-cos(ship.a)*(helm?2:0));
   }
   events.push({draw:art,reset(){Object.assign(ship,home)}});
-  return {marks,weather,band,water,get storm(){return storm},fleet,get whale(){return whale},blocked,init,isles,start,outlook,offer,chart,ship,ramp,local};
+  return {wharf,dockY,savedShip,marks,weather,band,water,get storm(){return storm},fleet,get whale(){return whale},blocked,init,isles,start,outlook,offer,chart,ship,ramp,local};
 })();

@@ -133,6 +133,10 @@ const summit={x:0,z:-85,title:'云冠',ink:0xffeeaa,css:'#fff3b8'};
 const skyRocks=[[-46,53,-118,8],[-63,41,-87,4],[52,49,-105,8],[26,39,-86,4],[5,53,-109,15]];
 // Rock shelves can be crossed both on top and at ground level.
 function surface(x,z,y){
+  if(x>109&&abs(z-105)<2.21&&y>-.7){
+    const h=marine.dockY(x,z);
+    if(h!==null)return max(h,bed(x,z));
+  }
   if(z>99&&abs(x+73)<(z>109?1.66:1.06)&&z<=113&&!(bay&&built(worksites[2]))&&y>-.6)return max(bed(x,z),marine.ramp(z));
   if(z>=98&&z<112&&y>3.82&&onTerrace(x,z))return 4.64;
   if(y>38)for(const [cx,h,cz,r] of skyRocks){
