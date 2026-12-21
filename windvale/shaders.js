@@ -2006,7 +2006,7 @@ void main(){
   float k=paint.a;
   // Six inlaid circuits share the walls' draw. Unlit ones collapse
   // below the paving, without re-uploading geometry on a turn.
-  if(k>9.5){
+  if(k>15.5){}else if(k>9.5){
     float bit=mod(floor(wakeDir.x/exp2(k-10.)),2.);
     p.y-=18.*(1.-bit);
   }else if(k>8.5)p.y+=sin(3.*uTime-.82*abs(p.x))*.29*abs(p.x);
@@ -2014,7 +2014,7 @@ void main(){
   else if(k>6.5)p+=vec3(.46*sin(uTime+p.x),.56*cos(.85*uTime+p.z),0.);
   P=(modelMatrix*vec4(p,1.)).xyz;
   N=mat3(modelMatrix)*normal;dye=paint;
-  if(k>9.5)dye.a=6.;
+  if(k>9.5&&k<15.5)dye.a=6.;
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`,`
 uniform vec3 heroPos,wakeDir;
@@ -2075,6 +2075,24 @@ void main(){
   }else if(k<6.5){
     c*=.8+.2*sin(t*3.+P.y);
   }else c*=.83+.39*sin(t*1.7+P.x);
-  c=mix(c,vec3(.074,.234,.303),min(.92,1.-exp(-d*d*.00078)));
+  vec3 haze=vec3(.074,.234,.303);
+  float density=.00078;
+  if(wakeDir.z>1.5){
+    float id=wakeDir.z;
+    haze=id<2.5?vec3(.51,.78,.65):id<3.5?vec3(1.,.51,.28):id<4.5?vec3(.25,.4,.71):id<5.5?vec3(.02,.44,.58):vec3(.49,.36,.68);
+    density=id>4.5&&id<5.5?.00086:.00052;
+    if(k>15.5){
+      float sun=length(v-vec3(.31,-.35,.88));
+      c=dye.rgb+vec3(.5,.36,.21)*exp(-sun*8.);
+      if(id<3.5)c+=.65*(1.-smoothstep(.09,.1,sun));
+      density=.00014;
+    }else if(k<1.5||k>7.5){
+      float key=max(dot(n,vec3(-.42,.63,-.65)),0.);
+      c+=key*(.44*haze+.12)*dye.rgb;
+      if(id<2.5)c*=.79+.34*smoothstep(.34,.64,texture2D(grain,P.xz*.086+vec2(.025*t,.023*sin(t))).g);
+      if(id>2.5&&id<3.5)c+=vec3(.4,.093,.012)*exp(-.51*abs(P.y));
+    }
+  }
+  c=mix(c,haze,min(.92,1.-exp(-d*d*density)));
   gl_FragColor=vec4(c,alpha);
 }`);

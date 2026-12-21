@@ -777,6 +777,57 @@ const moonVault=(()=>{
   function arriveMoon(){
     arrive(33,147.28,PI);s.y=bed(s.x,s.z);pitch=-.17;
   }
-  return {enter,facade,near,arriveMoon,entryHeight};
+  // No island is loaded at launch. The independent bundle is also
+  // embedded in both self-contained downloads.
+  const gates=[['grove','年轮树庭',-63,-38],['kiln','丹霞古窑',63,-35],['ice','极光冰廊',-14,-180],
+    ['lake','鲸歌沉城',-12,-18],['stars','云上观星台',-53,-69]].map(([id,title,x,z],i)=>({id,title,x,z,i}));
+  for(const p of gates){
+    field(p.id+'Seal',0,255);field(p.id+'Day');field(p.id+'Count');
+  }
+  field('lastChord',0,1);
+  let sites,loading;
+  function load(){
+    if(sites||loading)return;
+    const ready=()=>{sites=window.windvaleRealms({THREE,V,object,material,scene,batch,uniforms,sequence,tint,blend,arc,band,jewel,flower,votive,
+      el,label,actionLabel,traveller,renderer,camera,sound,purse,exchange,s,ringBell,message,hud,move,steer,townDay,surface,gates,
+      cameraState:()=>[yaw,pitch,zoom],orbit:(x,y,z)=>{yaw=x;pitch=y;zoom=z},
+      launch:t=>{stopTrip();endGesture();forgetRoute();stopTrail();endStreet();walkingTo=fieldTarget=null;notice=s.motion=0;trip=t},
+      stopTrip,fade:t=>notice-=t,fast:()=>sprint||keys.has('ShiftLeft')
+    })};
+    if(window.windvaleRealms)return ready();
+    const j=document.createElement('script');
+    loading=true;j.src='realms-100.js';j.onload=ready;
+    j.onerror=()=>{loading=-1;j.remove()};
+    document.head.append(j);
+  }
+  function outside(){
+    if(s.air||s.climb)return;
+    const p=gates.find(g=>hypot(s.x-g.x,s.z-g.z)<2.92);
+    if(p&&(p.i===3?s.depth>3:!s.swimming))return [['进入'+p.title,()=>{
+      if(sites)return sites.enter(p);
+      if(loading===-1)loading=false;
+      load();message('正在连接遗迹 · 离线请使用完整版');
+    }]];
+  }
+  function travelTo(id){
+    const p=gates.find(g=>g.id===id);if(!p)return false;
+    arrive(p.x,p.z+2.46);s.y=surface(s.x,s.z,s.y);
+    if(p.i===3)Object.assign(s,{swimming:true,diving:true,depth:5.6,targetDepth:5.6,y:-5.6});
+    pitch=.16;load();return true;
+  }
+  let active;
+  events.push({draw(){
+    let p;
+    // The underwater approach is shorter than the dry sight line. Keep
+    // normal dives free of an extra batch, with 2 m hysteresis at the edge.
+    for(const g of gates){
+      if(g.i===3&&!s.depth)continue;
+      if(hypot(s.x-g.x,s.z-g.z)<(g.i===3?14:24)+(active===g?2:0)){p=g;break}
+    }
+    active=p;
+    if(p)load();
+    sites?.gate(p);
+  }});
+  return {gates,outside,travelTo,enter,facade,near,arriveMoon,entryHeight};
 
 })();

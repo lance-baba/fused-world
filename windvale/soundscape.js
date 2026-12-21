@@ -403,7 +403,7 @@ function createSoundscape(){
   // The old observatory: a pentatonic harp in 6/8, with short glass
   // overtones answering the melody. Water and music have separate buses.
   let chamber,nextBar=0,bar=0,nextDrip=0;
-  function tideSong(p,restored){
+  function tideSong(p,restored,arrange){
     if(!ctx)return;
     if(!p){
       if(chamber)target(chamber.gain,0,.2);
@@ -417,6 +417,11 @@ function createSoundscape(){
     chamber??=gain(filter);
     target(chamber.gain,enabled.music?.64:0,.36);
     target(echo.gain,enabled.effects?.26:0);
+    if(arrange){
+      if(enabled.effects&&t>nextDrip)nextDrip=arrange(voice,stereo,fx,t,-1);
+      if(enabled.music&&t>=nextBar)nextBar=arrange(voice,stereo,chamber,t,bar++);
+      return;
+    }
     if(enabled.effects){
       target(air.gain,0,.18);
       if(t>nextDrip){

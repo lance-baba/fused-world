@@ -1,13 +1,13 @@
 {
-  "version": "0.1.141",
+  "version": "1.0.0",
   "standard": 1,
   "reference": {
-    "version": "0.1.136",
-    "sha256": "2ae30c73dfc74ba152d93a1f057656cbc9ccc5782334f16c13a2f058998c22bd",
+    "version": "0.1.141",
+    "sha256": "8a774270f9ee7cb97b95987ec0a04357dcada4e5dd0aad4b67a596cfbb96e15b",
     "mae": 2,
     "rms": 8,
-    "source": "013fe5337fac90881fb261eb7815c9d3eb457f96c27120ab9ef21c25c9229833",
-    "commit": "c77ac40ad151f759d62b3c846d8831a12d56e765"
+    "source": "2ae220ff572481cbf23241129cf7ba3b7a8d4ea0e8d1f665a6621c2bdb0fa915",
+    "commit": "2029fffe3315eee111ec9d3988442218867138aa"
   },
   "budget": {
     "vaultCalls": 18,
@@ -370,6 +370,12 @@
       "月牙屿、进出、解谜、复访与船上回报"
     ],
     [
+      "realms.js",
+      "遗迹群",
+      "随区域载入的场景、动作、声音和机关",
+      "五条实走路线及星环合奏"
+    ],
+    [
       "adventure.js",
       "交互与相机",
       "输入、目标、存档、旅拍和渲染调度",
@@ -377,130 +383,151 @@
     ]
   ],
   "release": {
-    "title": "月潮遗迹",
-    "entry": "moon=1",
+    "title": "风铃群岛 · 六境归风",
+    "entry": "ruin=grove",
     "cards": [
       {
-        "id": "temple",
+        "id": "grove",
         "files": [
-          "sanctum.js",
-          "valley.js",
-          "adventure.js",
           "shaders.js",
+          "realms.js",
+          "sanctum.js",
+          "adventure.js",
+          "soundscape.js",
+          "roam.js",
+          "wayfinder.js",
           "shell.html"
         ],
-        "source": "群岛石拱、船舶铜饰、旅人骨架与原创旋律",
-        "site": "观潮殿",
-        "contact": "走入回廊",
-        "response": "读取色形光影，选择左右支路，旧路线与重访",
-        "cost": "专用材质、合批、离开释放",
-        "proof": "moon-checks.py",
+        "source": "原创地貌、机关、乐句，共用月潮光照与旅人动作",
+        "site": "雾松林 · 年轮树庭",
+        "contact": "沿灯入林",
+        "response": "沿灯入林 接露育种 调转日轮 携林印回访",
+        "cost": "接近创建，静景合批，退场释放，18 次绘制上限",
+        "proof": "realm-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "走入回廊",
-            "读取色形光影",
-            "选择左右支路",
-            "旧路线与重访"
+            "沿灯入林",
+            "接露育种",
+            "调转日轮",
+            "携林印回访"
           ]
         }
       },
       {
-        "id": "moon-door",
+        "id": "kiln",
         "files": [
+          "shaders.js",
+          "realms.js",
           "sanctum.js",
-          "valley.js",
-          "sail.js",
+          "adventure.js",
+          "soundscape.js",
           "roam.js",
-          "adventure.js"
+          "wayfinder.js",
+          "shell.html"
         ],
-        "source": "群岛石拱、船舶铜饰、旅人骨架与原创旋律",
-        "site": "月牙屿双拱",
-        "contact": "发现潮纹",
-        "response": "等潮退或引潮，穿过石门，回岛再入",
-        "cost": "只在近岛生成",
-        "proof": "moon-checks.py",
+        "source": "原创地貌、机关、乐句，共用月潮光照与旅人动作",
+        "site": "赤陶岭 · 丹霞古窑",
+        "contact": "寻烟进窑",
+        "response": "寻烟进窑 敲打陶坯 调火与风 重燃窑灯",
+        "cost": "接近创建，静景合批，退场释放，18 次绘制上限",
+        "proof": "realm-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "发现潮纹",
-            "等潮退或引潮",
-            "穿过石门",
-            "回岛再入"
+            "寻烟进窑",
+            "敲打陶坯",
+            "调火与风",
+            "重燃窑灯"
           ]
         }
       },
       {
-        "id": "moon-stone",
+        "id": "ice",
         "files": [
+          "shaders.js",
+          "realms.js",
           "sanctum.js",
-          "valley.js",
-          "traveller.js"
+          "adventure.js",
+          "soundscape.js",
+          "roam.js",
+          "wayfinder.js",
+          "shell.html"
         ],
-        "source": "群岛石拱、船舶铜饰、旅人骨架与原创旋律",
-        "site": "入殿石轨",
-        "contact": "推拉月石",
-        "response": "观察压板，捧珠与放置，断线重玩",
-        "cost": "共用主角骨架",
-        "proof": "moon-checks.py",
+        "source": "原创地貌、机关、乐句，共用月潮光照与旅人动作",
+        "site": "雪线 · 极光冰廊",
+        "contact": "沿旗走近",
+        "response": "沿旗走近 滑冰止步 推晶对位 复明极光",
+        "cost": "接近创建，静景合批，退场释放，18 次绘制上限",
+        "proof": "realm-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "推拉月石",
-            "观察压板",
-            "捧珠与放置",
-            "断线重玩"
+            "沿旗走近",
+            "滑冰止步",
+            "推晶对位",
+            "复明极光"
           ]
         }
       },
       {
-        "id": "moon-light",
+        "id": "lake",
         "files": [
+          "shaders.js",
+          "realms.js",
           "sanctum.js",
-          "valley.js",
-          "soundscape.js"
+          "adventure.js",
+          "soundscape.js",
+          "roam.js",
+          "wayfinder.js",
+          "shell.html"
         ],
-        "source": "群岛石拱、船舶铜饰、旅人骨架与原创旋律",
-        "site": "分水台与镜台",
-        "contact": "开水闸",
-        "response": "驭风对光，识音辨形，跨日重访",
-        "cost": "共享音频时钟与水面材质",
-        "proof": "moon-checks.py",
+        "source": "原创地貌、机关、乐句，共用月潮光照与旅人动作",
+        "site": "青岚湖 · 鲸歌沉城",
+        "contact": "寻门",
+        "response": "寻门 入泡唤醒 借声寻群 补全鲸歌",
+        "cost": "接近创建，静景合批，退场释放，18 次绘制上限",
+        "proof": "realm-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "开水闸",
-            "驭风对光",
-            "识音辨形",
-            "跨日重访"
+            "寻门",
+            "入泡唤醒",
+            "借声寻群",
+            "补全鲸歌"
           ]
         }
       },
       {
-        "id": "moon-dial",
+        "id": "stars",
         "files": [
+          "shaders.js",
+          "realms.js",
           "sanctum.js",
-          "valley.js",
-          "sail.js"
+          "adventure.js",
+          "soundscape.js",
+          "roam.js",
+          "wayfinder.js",
+          "shell.html"
         ],
-        "source": "群岛石拱、船舶铜饰、旅人骨架与原创旋律",
-        "site": "月轮台",
-        "contact": "收集印记",
-        "response": "重启月轮，选择海上能力，复航与周期变化",
-        "cost": "复用船身与海图",
-        "proof": "moon-checks.py",
+        "source": "原创地貌、机关、乐句，共用月潮光照与旅人动作",
+        "site": "星环高地 · 云上观星台",
+        "contact": "穿过云门",
+        "response": "穿过云门 乘风浮升 拼合星座 集齐合奏",
+        "cost": "接近创建，静景合批，退场释放，18 次绘制上限",
+        "proof": "realm-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "收集印记",
-            "重启月轮",
-            "选择海上能力",
-            "复航与周期变化"
+            "穿过云门",
+            "乘风浮升",
+            "拼合星座",
+            "集齐合奏"
           ]
         }
       }
@@ -742,45 +769,57 @@
       ]
     ],
     "economy": {
-      "mouth": "月牙屿 · 潮痕",
-      "stairs": "退潮 · 露阶",
-      "vestibule": "回廊 · 引路灯",
-      "stone": "石轨与压印",
-      "pearl": "捧起月珠",
-      "court": "观潮殿 · 天井",
-      "water": "西廊 · 水轮",
-      "mirror": "东廊 · 折光",
-      "bells": "听潮台",
-      "orrery": "月轮重明",
-      "gift": "潮汐仪",
-      "returning": "重返遗迹"
+      "grove0": "雾松林 · 树门",
+      "grove1": "雾松林 · 林冠",
+      "grove2": "雾松林 · 露台",
+      "grove3": "雾松林 · 萌发",
+      "kiln0": "赤陶岭 · 窑门",
+      "kiln1": "赤陶岭 · 日晷",
+      "kiln2": "赤陶岭 · 风箱",
+      "kiln3": "赤陶岭 · 陶火",
+      "ice0": "雪线 · 雪门",
+      "ice1": "雪线 · 冰桥",
+      "ice2": "雪线 · 碎晶",
+      "ice3": "雪线 · 极光",
+      "lake0": "青岚湖 · 湖门",
+      "lake1": "青岚湖 · 沉城",
+      "lake2": "青岚湖 · 珊瑚",
+      "lake3": "青岚湖 · 鱼群",
+      "stars0": "星环高地 · 星门",
+      "stars1": "星环高地 · 浮岛",
+      "stars2": "星环高地 · 云梯",
+      "stars3": "星环高地 · 归风"
     },
     "reviewed": {
-      "adventure.js": "48fb95bf349c7954130fd73b9d44af5dd1e82974cfde079372e861864bd8c6b3",
-      "bank.json": "730b492cab072f07697292c01bf0c08033532f019d7fd2436773ae599c3d1275",
-      "build.py": "81481321cf00dba3cd2a95e990682e50a84417c61be4cf051d28b51b710cacb3",
+      "adventure.js": "d88c52c9dd225ceb56dd7ad813dd22f53faf912a8296faab5e1f6884a47ff629",
+      "bank.json": "3a4adcddd2345ed931231021c5735dbb9f84a615af39265c58b3eeeeef93521e",
+      "build.py": "e2cb369c317057be51f63fbbc54b2463fd7519bb577cb9d9822b56fdd4bcd6f7",
       "check.py": "d2ae06b681573d68a91538ef4d7d2f9feef299935240fa90cda25ad3e1c2b726",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
-      "journeys.py": "c0aebd7b0baffaa9644c26f0c0a87434e9c0805ea05fefe933407498a7e9d8e3",
+      "journeys.py": "2455e099774d2b25fa96d207c252764744579779d146666eda06b4979c0b89c7",
       "life-checks.py": "37135e99c58b0d839e6cda221f734cbe823992e11df358346dd6f809a575d8ec",
       "moon-checks.py": "571bbda5e530e6e796e88e6166f094f37a0bb0997caab209228628c7e635c065",
-      "pages.py": "79eca0545ec954dee7e6e12832340ceba9b3243c683498718536333d72d155a7",
-      "roam.js": "f6cb8b16ae5704f5697a6234bacdf4525fc11279a7e0c41a294affaf11966fa9",
+      "pages.py": "11269b8b634094cad7a3077f318013b0fd88531d14521664fe730987a7a681df",
+      "realm-checks.py": "a7c6c03b014540343111c4cfc8216adc04fdc50e7d9abe0a03031329bc5f9751",
+      "realms.js": "b6f7817019b605274c76e8555785552e3da1228d7bb6ca9b162f23aa25a90d66",
+      "roam.js": "1675593c53b62f9283c5719ea353f3cedb18fffe5423ee8be9b899e2b75a2470",
       "sail-checks.py": "110dcb6793746bd7f1ff8b551c58f678bb2c33426b2d8b8a82ed426c5cef01e4",
       "sail.js": "9c80c1ed52815afdc2268d655cebbb1b9708d29b166fb5c7f1e5a6a392622862",
-      "sanctum.js": "f3b9708bb2e5f077b4bc676e42714dd5dad1a6e656a2d455a621ab4b09db5605",
+      "sanctum.js": "92520d658d6e5e583b977b765239d271261348568d7b5c4321b6138216e0d2a2",
+      "score/pack.py": "274ab58f428333edf7196918ea77f425050ce855497d52395cd86dbda24352e5",
       "season-checks.py": "230292a3d44733ed5b3d9fa7717b867c7d024ada2edc0de419b7cac35e8a2953",
-      "shaders.js": "598d6b46794a6fc0dc2a0ed7216fe8c6ce327bed21ac44ddb15aa990af410169",
-      "shell.html": "fdb6b801d7c680b57c8cd3f9ddb577048436a0614cccdec312a3952d012c523f",
-      "soundscape.js": "cb2f7c9e3a5d1a961b163bda95e8526c40a6365ca81d7a993269229f727cb1e6",
+      "shaders.js": "78160f9a3c0bfd1253ea33a0279466e5a35a95f4f54c0df8449f5704e8442594",
+      "shell.html": "7ff9408ce238edb65ad61b387dd98196da63483fa934257b129ae42bb725dbb5",
+      "soundscape.js": "4e308e6ef437d88b6b32f91f8e5d27ba3ed0366abdd6b0e6b7e848063a73f683",
       "traveller.js": "ff7db59ec187b9e63e79666c0d7deaa9f1e408c03a41aa6d643d291954c9679b",
       "valley.js": "566cd6da2a731948276efc4d5844468790dc69acf68dc04efc20fae7f1e54d85",
-      "verify.py": "ef0cfe400891e88478be68507b426ffd4a6f34e62ec89f335fe5979be3c3ad64"
+      "verify.py": "01addecd6cf7e912a8005c121da76f2e037f019cc55f0dd027a3d819c1608591",
+      "wayfinder.js": "f4a42991f3fb8acfc032a418575aa60048296c99b65ecf8b114e137927bd19bc"
     },
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "从月牙屿的双拱出发。看潮痕，听风铃，沿灯火走进旧日的观潮殿。左上角回岛，右上角可查看线索。"
+    "intro": "第一次来，从雾松林的树门出发。走近再动手，卡住时点线索。地图上六枚菱形指向各处遗迹。把六境的回声带回星环，听一首属于你的归航曲。"
   },
   "life": {
     "village": {

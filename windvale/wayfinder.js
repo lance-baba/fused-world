@@ -185,6 +185,7 @@ function chartPoints(){
     for(const p of hollows)point(p,p.title,'⌒',3,'沿暗河找纹印');
     glyphs.forEach((p,i)=>{if(save.roots&1<<i)point(p,p.title,'✧',3,'已经触摸')});
   }else if(c.layer===2){
+    point(moonVault.gates[3],'鲸歌沉城','◇',3,'湖西南 · 下潜四米，寻找粉色光门');
     point({x:5,z:-21},'青岚潜点','≋',3,'先在浅处练习上浮');
     point({x:6,z:-16},'鲸歌峡','≋',3,'潜到八米，沿海草林向南游，抬头看鲸');
     point({x:6,z:-11},'沉星仪','✧',3,'金色日轮下，银鱼沿湖巡游');
@@ -194,6 +195,8 @@ function chartPoints(){
     if(s.depth||purse.pearl)for(const p of seals)point(p,p.title,'◇',3,'深度 '+Math.round(-p.y)+' 米');
   }else{
     goals.forEach((p,i)=>point(p,p.title,lit(i)?'◆':'◇',3,lit(i)?'已唤醒 · 可在下方传送':'敲铃后可传送'));
+    for(const p of moonVault.gates)point(p,p.title,'◇',3,purse[p.id+'Seal']&4?'已唤醒 · 隔天可再访':'走近光门');
+    point({x:33,z:153},'月潮遗迹','◇',3,'双拱东侧，沿灯上行');
     point(spawn,'启程坡','⚑',3,'练习起跳和滑翔');
     point(kitchen,'湖畔食摊','♨',1,'料理、晚席和村民委托');
     point(plot,'风铃小屋','⌂',1,'庭院与仓箱');

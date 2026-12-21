@@ -107,6 +107,7 @@ def plan():
             addition={'guide-checks.py':'wayfinder.js','audio-checks.py':'soundscape.js','ecology-checks.py':'wildlife.js','trace-checks.py':'traces.js','stride-checks.py':'traveller.js','motion-checks.py':'snow.js','school-checks.py':'school.js','snow-checks.py':'snow.js','supper-checks.py':'supper.js','route-checks.py':'caravan.js','partner-checks.py':'partners.js','mist-checks.py':'outpost.js','catch-checks.py':'angling.js','home-checks.py':'cottage.js'}.get(economyCheck,'guild.js')
         if (prev,ver)==("0.1.126","0.1.136"):addition="sail.js"
         if (prev,ver)==('0.1.136','0.1.141'):addition='sanctum.js'
+        if (prev,ver)==('0.1.141','1.0.0'):addition='realms.js'
         if addition and all(m[0]!=addition for m in base['modules']):
             modules=[m for m in modules if m[0]!=addition]
         if modules!=base['modules']:raise ValueError('module order')
@@ -130,7 +131,7 @@ def plan():
         changed={k for k in files if a[k]!=b[k]}
         # Only the packaging, presentation and runner changed in the migration.
         tools={'reef-checks.py','guide-checks.py','score-checks.py','falls-checks.py','delivery.py','life-checks.py','ENGINE.md','bank.json','guard.py','pages.py','verify.py','README.md','HISTORY.md','STANDARD.md','quality.json','build.py','check.py','capture.py','journeys.py','encounter-checks.py','economy-checks.py','supper-checks.py'}
-        tools.update({'moon-checks.py','sail-checks.py','route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','ecology-checks.py','hands-checks.py','street-checks.py','nature-checks.py','tackle-checks.py','vista-checks.py','chord-checks.py','bloom-checks.py','habitat-checks.py','orchard-checks.py','forage-checks.py','audio-checks.py','studio.py','reference.py','ui_checks.py','reports.py'})
+        tools.update({'score/pack.py','realm-checks.py','moon-checks.py','sail-checks.py','route-checks.py','partner-checks.py','mist-checks.py','catch-checks.py','home-checks.py','season-checks.py','sky-checks.py','wild-checks.py','region-checks.py','land-checks.py','snow-checks.py','school-checks.py','motion-checks.py','stride-checks.py','trace-checks.py','ecology-checks.py','hands-checks.py','street-checks.py','nature-checks.py','tackle-checks.py','vista-checks.py','chord-checks.py','bloom-checks.py','habitat-checks.py','orchard-checks.py','forage-checks.py','audio-checks.py','studio.py','reference.py','ui_checks.py','reports.py'})
         if economyCheck=='score-checks.py':
             tools.update({'score-checks.py','score/regions.py','score/moments.py','score/album.py','score/render.py','score/pack.py','score/fetch.py','score/Credits.md'})
         if economyCheck=='school-checks.py':tools.add('score/pack.py')
@@ -138,6 +139,13 @@ def plan():
         if unknown:raise ValueError('shared or unknown '+str(sorted(unknown)))
         for path in ('windvale/r170.min','src/sound.js','windvale/bank.json'):
             if path=='src/sound.js' and path not in old and 'windvale/soundscape.js' in old:continue
+            # Regional palettes use a branch in lucent only. All 38
+            # earlier entries, including the outdoor materials, stay pinned.
+            if path=='windvale/bank.json' and (prev,ver)==('0.1.141','1.0.0') and 'shaders.js' in changed:
+                prior=list(json.loads(old[path]).items())
+                current=list(json.loads((root/path).read_text()).items())
+                if (len(prior)==len(current)==39 and prior[:-1]==current[:-1] and prior[-1]!=current[-1]
+                    and sha(root/path)==q['release']['reviewed'].get('bank.json')):continue
             # One private program appended. Old shader bodies and indices must match.
             if path=='windvale/bank.json' and (prev,ver)==('0.1.136','0.1.141') and 'shaders.js' in changed:
                 prior=list(json.loads(old[path]).items())
@@ -325,7 +333,7 @@ def soundtrack():
     return files+[f'album-{tag}.html',f'windvale-music-{ver}.zip']
 
 def signature():
-    files=['index.html',f'compare-{tag}.html','standard.html',f'source-{ver}.zip',f'windvale-{ver}.zip']
+    files=['realms-100.js',f'windvale-all-{ver}.html','index.html',f'compare-{tag}.html','standard.html',f'source-{ver}.zip',f'windvale-{ver}.zip']
     files+=[f'views/ui-{key}-{tag}.webp' for key in views]
     files+=[f'views/coast-{key}-{tag}.webp' for key in coast]
     files+=[f'views/guild-{key}-{tag}.webp' for key in economy]
@@ -334,7 +342,7 @@ def signature():
     if economyCheck=='score-checks.py' or economyCheck in ('street-checks.py','falls-checks.py','guide-checks.py','reef-checks.py','season-checks.py','school-checks.py'):files+=soundtrack()
     sig={f:sha(out/f) for f in files}
     if economyCheck=='falls-checks.py':sig['test/score-checks.py']=sha(here/'score-checks.py')
-    for path in ('moon-checks.py','sail-checks.py','school-checks.py','verify.py','delivery.py','life-checks.py','score/regions.py','studio.py','ui_checks.py','reference.py','guard.py','build.py','quality.json',economyCheck,'journeys.py','check.py'):
+    for path in ('realm-checks.py','score/pack.py','moon-checks.py','sail-checks.py','school-checks.py','verify.py','delivery.py','life-checks.py','score/regions.py','studio.py','ui_checks.py','reference.py','guard.py','build.py','quality.json',economyCheck,'journeys.py','check.py'):
         if (here/path).is_file():sig['test/'+path]=sha(here/path)
     return sig
 def require_pass():
@@ -364,6 +372,7 @@ def main(dry=False):
     else:tasks+=['reference.py']
     if scope=='full' and (here/'sail.js').exists():tasks.append('sail-checks.py')
     if scope=='full' and (here/'sanctum.js').exists():tasks.append('moon-checks.py')
+    if scope=='full' and (here/'realms.js').exists():tasks.append('realm-checks.py')
     if scope in ('full','journeys'):tasks+=['journeys.py --touch']
     print('Dual backend smoke + panel interactions + media +' if views else 'Media +',tasks,flush=True)
     if scope=='traces':

@@ -288,7 +288,7 @@ function move(dt){
   const stop=onFoot?max(1-sstepGL(.02,.16,push),sstepGL(1.12,2.65,abs(turn)))*s.motion:0;
   s.braking=mix(s.braking,stop,1-exp(-dt*(stop>s.braking?21:8)));
   const x=s.x,z=s.z,prevY=s.y;
-  const speed=flight?flight.speed:s.glide?s.airspeed:s.swimming?3.35:mix(4.55,8.5,s.gait)*(trip?.march||1);
+  const speed=flight?flight.speed:s.glide?s.airspeed:s.swimming?(purse.lakeSeal&4?3.77:3.35):mix(4.55,8.5,s.gait)*(trip?.march||1);
   const travel=dt*(rolling?3.8+5.9*sin(PI*s.tumble/rollTime):speed*(s.glide?1:push));
   let vx=sin(dir)*travel+(flight?.drift||0)*dt,vz=-cos(dir)*travel;
   if(s.draft){vx=s.draft.px-x;vz=s.draft.pz-z}
@@ -464,7 +464,7 @@ function move(dt){
     sound.cue(kind);
   }
   const drain=s.glide?(save.letter===2?.066:.085)*(1-.91*risingAir(nx,s.y,nz)):s.climb&&!exhausted?.125:s.running?.071:0;
-  s.energy=clamp(s.energy+(drain?-drain*(fed>0&&!s.glide?.5:1):s.air||s.tumble?0:.226)*dt,0,1);
+  s.energy=clamp(s.energy+(drain?-drain*(purse[(s.glide?"stars":s.climb?"ice":"grove")+"Seal"]&4?.81:1)*(fed>0&&!s.glide?.5:1):s.air||s.tumble?0:purse.kilnSeal&4?.283:.226)*dt,0,1);
   s.motion+=(min(1,distance/(dt*speed)) -s.motion)*(1-exp(-dt*14));
   journeyStep(dt);
   if(save.seek[1]>0&&save.seek[1]<4)tread();
@@ -864,6 +864,7 @@ async function start(){
   for(const m of [traveller.mesh,traveller.contact,wing.mesh,world.chime.halo])m.layers.enable(3);
   traveller.mesh.layers.enable(4);
   castHero=movingShadow(renderer,traveller.mesh,wing.mesh,world);
+  if(!moonVault.travelTo(args.get('ruin'))){
   if(args.has('moon'))moonVault.arriveMoon();
   else if(args.has("marine"))marine.start();
   else if(args.has('snow'))snowEntry();
@@ -882,6 +883,7 @@ async function start(){
   else if(/^[123]$/.test(args.get('seek')))expedition(Number(args.get('seek'))-1);
   else if(['bread','tea'].includes(args.get('shop')))visitShop(args.get('shop')==='tea'?1:0);
   else if(args.get('ridge')==='1')enterRidge();else if(args.get('wind')==='1'&&save.echo===7)toCourt();else if(args.get('trail')==='1'||args.get('wind')==='1')enterTrail();else place(spawn);
+  }
   await prepared;
   controls(args);initTrailhead(args);traveller.pose(s,1);frame(1/60);
   el('load').hidden=true;

@@ -34,6 +34,9 @@ if packed.exists() and any(not p.exists() for p in compressed):
 if not packed.exists():import pages
 if not economy:import reports
 local=guard.manifest(here,q)
+# New regions stream on demand. Keep the launch and base ZIP ceilings.
+realms=here/'realms.js'
+local.remove(realms)
 checking=any(f in sys.argv for f in ('--check','--public','--affected'))
 def compute_roots(path,index):
     # Naga has already compiled the shared GLSL expressions. Replace only
@@ -356,7 +359,7 @@ guard.require(('v'+version).encode() in readme.splitlines()[0],'README version')
 files=engine+local+([] if economy else [base/'AGENTS.md'])+[here/p for p in ('build.py','guard.py','quality.json','STANDARD.md','bank.json',
                                    'shell.html','README.md','capture.py','measure.py')+tuple(metrics)]
 
-guide=readme.splitlines(keepends=True)[0]+'''轻量版另需 audio 目录。
+guide=readme.splitlines(keepends=True)[0]+'''轻量启动包另需同目录的 realms-100.js 和 audio。全内容单文件请用 windvale-all-1.0.0.html。
 摇杆或 WASD 行走，拖动环视。空格跳跃，再按滑翔。E 互动，M 地图，P 旅拍。设置里可单独关音乐和音效。进度保存在本机。
 完整音乐包见 https://lance-baba.github.io/fused-world/windvale/compare-'''.encode()+version.replace('.','').encode()+b'.html\n'
 offline=archive([(f'windvale-{version}.html',html),('README.md',guide)])
@@ -398,6 +401,11 @@ source=archive([(str(p.relative_to(base)),p.read_bytes()) for p in files if p no
 for key,data in [('html',html),('offline',offline),('source',source)]:
     guard.require(len(data)<=q['budget'][key],f'{key} exceeds budget: {len(data)}')
 products={'index.html':html,f'windvale-{version}.zip':offline,f'source-{version}.zip':source}
+extra=subprocess.check_output([tool,'--minify','--charset=utf8'],input=realms.read_bytes())
+guard.require(b'</script' not in extra.lower(),'unsafe script end')
+whole=html.replace(b'<script>',b'<script>'+extra+b'\n',1)
+guard.require(len(whole)<1000000 and len(extra)<120000,'island pack budget')
+products.update({'realms-100.js':extra,f'windvale-all-{version}.html':whole})
 prev=q['reference']['version']
 old=out/f'windvale-{prev}.zip'
 digest=q['reference']['sha256']

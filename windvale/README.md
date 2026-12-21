@@ -1,12 +1,29 @@
-# 风铃群岛 Windvale · v0.1.141
+# 风铃群岛 Windvale · v1.0.0
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01141) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01141.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.141.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.141.zip)
+## 六境归风 · 1.0 正式版
 
-[版本路线与更新计划](#回家的理由) · [回晴湾](https://lance-baba.github.io/fused-world/windvale/?v=01141&farm=arrive)
+[开始游戏](https://lance-baba.github.io/fused-world/windvale/?v=100) · [六境入口与实景](https://lance-baba.github.io/fused-world/windvale/compare-100.html) · [含音乐和语音的完整离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-1.0.0.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-1.0.0.zip) · [反馈](https://github.com/lance-baba/fused-world/issues/new?title=%5BWindvale%201.0%5D%20)
+
+从启程坡走，或在地图上找菱形。下面的入口只把人送到门外，不给答案或道具。靠近后操作，左上返回，右上线索。两边先去哪里都可以。进入新的一天再回去会遇见变奏。中途离开会放下手中物品，已完成的首通机关会保留。变奏挑战退出后从头开始，完成后当天不能重复领奖。
+
+|入口|第一条线索|带回群岛|
+|---|---|---|
+|[月潮遗迹](https://lance-baba.github.io/fused-world/windvale/?v=100&moon=1)|月牙屿东拱的水幕会退|潮汐仪|
+|[年轮树庭](https://lance-baba.github.io/fused-world/windvale/?v=100&ruin=grove)|雾松林的两朵花，哪朵更渴？|疾跑耗力减少 19%|
+|[丹霞古窑](https://lance-baba.github.io/fused-world/windvale/?v=100&ruin=kiln)|赤陶岭的火会慢慢升温|休息恢复更快|
+|[极光冰廊](https://lance-baba.github.io/fused-world/windvale/?v=100&ruin=ice)|在雪线留意发光的圆座|攀登耗力减少 19%|
+|[鲸歌沉城](https://lance-baba.github.io/fused-world/windvale/?v=100&ruin=lake)|青岚湖西南，潜下四至六米看粉色光门|游泳速度提高约 13%|
+|[云上观星台](https://lance-baba.github.io/fused-world/windvale/?v=100&ruin=stars)|旧星环以西，抬头看有孔的双环|滑翔耗力减少 19%|
+
+唤醒六处后，再触摸观星台尽头的星座台。帮过的小伙伴会为最后的合奏添上和声。曲终仍能继续旅行、生活和经营。想回家可以[直达晴湾](https://lance-baba.github.io/fused-world/windvale/?v=100&farm=arrive)。
+
+**下载**　移动端建议用在线入口。单独携带游戏可保存 [全遗迹单文件](https://lance-baba.github.io/fused-world/windvale/windvale-all-1.0.0.html)。想带走录音和教程语音请用含音乐包，解压后打开里面的 HTML。基础启动包只用于网站分发，需配套同目录 realms-100.js 和 audio。不同浏览器或网址的进度互不相通。回看上一版可另用浏览器配置打开 [v0.1.141 备份](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.141.zip)。
+
+**发布边界**　风铃群岛 1.0 是这条开发路线的正式收尾。停止主动迭代，不设定期任务。欢迎在设置里点「反馈」，注明设备、浏览器、所在地点、遇到的情况和重现步骤。反馈由玩家主动提交，需要 GitHub 账号，不自动上传存档。若再处理反馈，须由项目所有者决定。下文是历史开发记录和操作说明，旧路线不再安排排期。
 
 ## 月潮遗迹
 
-**[从月牙屿出发](https://lance-baba.github.io/fused-world/windvale/?v=01141&moon=1)**　直达只把旅人送到石阶下。也能从晴湾驾船到月牙屿，找东边双拱下的水帘。水还没退就敲引潮石。往上走到门前，进门后用左摇杆走，右手拖动画面。走近机关才出现动作。握住石柄后，摇杆前推、后拉，点「松手」随时停。想自己解谜，先别点右上角「线索」。
+**[从月牙屿出发](https://lance-baba.github.io/fused-world/windvale/?v=100&moon=1)**　直达只把旅人送到石阶下。也能从晴湾驾船到月牙屿，找东边双拱下的水帘。水还没退就敲引潮石。往上走到门前，进门后用左摇杆走，右手拖动画面。走近机关才出现动作。握住石柄后，摇杆前推、后拉，点「松手」随时停。想自己解谜，先别点右上角「线索」。
 
 | 版本 | 在场景里可以做什么 |
 |---|---|
@@ -22,7 +39,7 @@
 
 ## 群岛航海家
 
-**[从晴湾南栈桥出海](https://lance-baba.github.io/fused-world/windvale/?v=01141&marine=1)**　点「登船」再点「升帆」。船会自己走。轻轻往左推摇杆，对准椰子树就松手。收帆后船还会往前滑一点，靠近沙滩时点「系缆上岸」。遇浅滩下拉倒船。想从正面看海豚可以切到「船头」。
+**[从晴湾南栈桥出海](https://lance-baba.github.io/fused-world/windvale/?v=100&marine=1)**　点「登船」再点「升帆」。船会自己走。轻轻往左推摇杆，对准椰子树就松手。收帆后船还会往前滑一点，靠近沙滩时点「系缆上岸」。遇浅滩下拉倒船。想从正面看海豚可以切到「船头」。
 
 **海图与回家**　掌舵时点右上「旅册」选航标。「学开船」可随时重看。离船后在旅记找「栖风号 · 航海图」。靠岸时能保存锚点，续航会先收帆。船上也可以用「人船一起回晴湾」结束航程。这会结束环岛计时，保留货物。
 
@@ -98,7 +115,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.141.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-all-1.0.0.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
@@ -207,7 +224,7 @@ v0.1.124「家的生活感」试玩。主屋一楼到四楼分别以客厅、食
 - 在香柏浴桶里歇五秒，接下来的九十秒户外疾跑、攀爬消耗减半。邀请小动物后回到漫步，靠近座椅、花草或灯具，选「留给」。它会记住楼层和物件。搬动后跟着新位置走，收纳后先暂停。
 - 保留旧家具。点「布置」和「配套」查看新增陈设，确认才会保存。试试把两扇屏风放到浴桶边，给小杏留一条够宽的路。
 
-### 版本顺序和验收目标
+### 历史版本顺序和验收目标
 
 以下为目标，后续版本按上一轮的试玩结果调整。每次只集中解决一个体验问题。新内容开放和真人复玩通过分别记录。
 

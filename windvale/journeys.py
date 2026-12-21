@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 here=Path(__file__).resolve().parent
 root=here.parent/'docs/windvale'
 release=json.loads((here/'quality.json').read_text())['version']
-latest=int(release.split('.')[2])
+latest=142 if release=='1.0.0' else int(release.split('.')[2])
 flags=['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader',
        '--use-vulkan=swiftshader','--enable-features=Vulkan','--disable-gpu-watchdog']
 cases={}
@@ -947,7 +947,7 @@ def verify(d,base,n,gl,record):
         assert not d.locator('#problem').text_content(),(errors,d.locator('#problem').text_content()[:350])
         assert d.evaluate('wv.save.mask===3&&!!wv.renderer.isWebGPU')== (not gl)
         assert d.evaluate('wv.save.mask===3')
-        assert '0.1.'+str(n) in d.title()
+        assert (release if n==latest else '0.1.'+str(n)) in d.title()
     ready()
     if n>=42:
         satchel(d,ready,record,errors,n)
@@ -1094,6 +1094,7 @@ def verify(d,base,n,gl,record):
 
 with tempfile.TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=tmp)) as server, sync_playwright() as pw:
     # The lightweight build streams its sibling audio directory, as on Pages.
+    Path(tmp,'realms-100.js').symlink_to(root/'realms-100.js')
     Path(tmp,'audio').symlink_to(root/'audio',target_is_directory=True)
     Thread(target=server.serve_forever,daemon=True).start()
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=flags)

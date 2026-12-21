@@ -37,12 +37,22 @@ def publish(q, md, phone, stats):
     head=body
     if r.get('economy'):
         pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
+        if ver=='1.0.0':
+            base='./?v=100&amp;'
+            jump=''.join(f'<a href="{base}{route}">{title}</a>' for route,title in [
+                ('moon=1','月潮遗迹'),('ruin=grove','年轮树庭'),('ruin=kiln','丹霞古窑'),
+                ('ruin=ice','极光冰廊'),('ruin=lake','鲸歌沉城'),('ruin=stars','云上观星台')])
+            head+=f"""<div class="cover"><h1>六境归风</h1><p>风铃群岛　·　1.0 正式版</p>
+            <nav><a href="./?v=100">从启程坡出发</a><a href="https://github.com/lance-baba/fused-world/issues/new?title=%5BWindvale%201.0%5D%20">给我们反馈 ↗</a></nav></div>
+            <style>.cover{{background:linear-gradient(90deg,#061f28ef 0%,#091e2954 100%),url(views/guild-stars3-100.webp) right 42%/cover;margin-top:24px;padding:28px clamp(18px,5vw,54px);border-radius:20px}}.cover h1{{font-size:clamp(36px,6vw,58px);margin:.6em 0 .2em}}.cover p{{color:#ffdf9e;letter-spacing:2px}}.cover nav a{{background:#15303aab;color:white}}.cover nav a:first-child{{color:#122931;background:#ffe4a9}}</style>
+            <h2>从任意一座门开始</h2><p>轻触下方地名，直接来到门外。靠近机关才会出现操作。两条路先走哪边都可以，迷路时点右上角「线索」。</p>
+            <nav>{jump}</nav><p>唤醒六境后，回到云上观星台奏响归风。合奏结束，旅途仍会继续。</p>"""
         clip=f'<video controls playsinline preload="none" poster="views/guild-third-{tag}.webp" src="views/stride-{tag}.mp4"></video><p>水下观察 · 游戏内逐帧录制，半速无声回放</p>' if r.get('strideClip') else ''
-        body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　行旅指南</small>
-        <nav><a href="{start}">进入群岛</a><a href="windvale-music-{ver}.zip">含音乐离线包</a><a href="source-{ver}.zip">源码包</a></nav>
+        body=head+f"""<h2>带走风铃群岛</h2><small>v{ver}　/　行旅指南</small>
+        <nav><a download href="windvale-all-{ver}.html">单文件 · 全遗迹</a><a href="windvale-music-{ver}.zip">含音乐离线包</a><a href="source-{ver}.zip">源码包</a></nav>
         <p><a href="album-{tag}.html">听完整专辑　·　十三首　15 分 50 秒</a></p>
         <p>{e(r['intro'])}<a href="https://github.com/lance-baba/fused-world/tree/main/windvale/score">总谱与录音来源</a></p>
-        {clip}<section class="roam">{pictures}</section>
+        <h2>沿途风景</h2>{clip}<section class="roam">{pictures}</section>
         <p>截图取自桌面 Chromium 软件 WebGPU。<a href="compare-{prev.replace('.','')}.html">上一版实景</a>　<a href="windvale-{prev}.zip">下载 v{prev}</a></p>{phone}"""
     else:
         import reports

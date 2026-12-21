@@ -10,7 +10,7 @@ payload=b'<script>window.windvaleAudio='+json.dumps(data).encode()+b';</script>'
 voices=json.dumps({k:v for i in range(12) for k,v in json.loads((out/f'audio/lesson-1071-{i}.json').read_bytes()).items()},ensure_ascii=False).encode()
 assert b'<' not in voices and len(json.loads(voices))>100
 payload+=b'<script>window.windvaleLessons='+voices+b';</script>'
-html=(out/'index.html').read_bytes()
+html=(out/f'windvale-all-{ver}.html').read_bytes()
 assert html.count(b'<script>')==1
 full=html.replace(b'<script>',payload+b'<script>',1)
 def pack(path,entries):
