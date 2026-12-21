@@ -51,7 +51,8 @@ export function bindCompanion(
 ): Rig {
   const [key, , scale] = breeds[index];
   const model = addCloseDetail(source, {
-    density: key === "norwegian-forest-cat" ? 0.88 : 1,
+    density: key === "norwegian-forest-cat" ? 1.16 : 1.35,
+    normalStrength: 0.72,
   });
   const root = new T.Group();
   const group = makeAnimalGroup(root, model, 1);

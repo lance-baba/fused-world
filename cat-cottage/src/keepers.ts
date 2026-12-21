@@ -9,11 +9,14 @@ import {
 } from "animajs";
 import { group, box, mesh, batch, shadow } from "./art.ts";
 import { floorAt, distanceTo, type Loc } from "./valley.ts";
-import { team, DAY, shifts, type Worker } from "./shifts.ts";
+import { shifts } from "./shifts.ts";
+import { Resident } from "./instinct.ts";
+import { addCloseDetail } from "animajs/detail";
+import { makeAnimalView } from "animajs";
 import { transitions } from "./transitions.ts";
 import { clamp } from "./roam.ts";
 
-type Key = Worker["spec"]["key"];
+type Key = Resident["spec"]["key"];
 const gem = new T.IcosahedronGeometry(1, 1);
 function bud(
   p: T.Group,
@@ -83,7 +86,7 @@ export const dropSites = shifts.map((spec, i) => {
     halfDepth: bed ? 1.15 : 0.71,
   };
 });
-function reception(scene: T.Scene, a: Worker) {
+function reception(scene: T.Scene, a: Resident) {
   const i = a.id,
     { x: tx, z: tz } = dropSites[a.id];
   const p = group(scene, tx, floorAt(tx, tz), tz);
@@ -115,20 +118,34 @@ function reception(scene: T.Scene, a: Worker) {
     batch(result);
   }
   return (time: number) => {
-    const elapsed = (time % DAY) - a.reach - 2.6;
+    const elapsed = a.cargoTime - a.outing.reach - 2.6;
     result.visible = elapsed >= 0;
     if (i >= 3) result.scale.y = clamp(0.08 + elapsed / 8, 0.08, 1);
   };
 }
-async function keeper(scene: T.Scene, a: Worker) {
+async function keeper(
+  scene: T.Scene,
+  a: Resident,
+  rigs: Map<number, T.Object3D>,
+) {
   const { key, scale } = a.spec;
   const lib =
     key === "border-collie"
       ? await loadAnimalPack("./sculpts", "companions")
       : await loadAnimalSculpt("./sculpts", key);
-  const model = lib.get(key)! as AnimalModel<Key>;
+  const model = addCloseDetail(lib.get(key)! as AnimalModel<Key>, {
+    density: [1.24, 0.65, 1.55, 0.94, 1.25][a.id],
+    normalStrength: 0.73,
+  });
+  const view = makeAnimalView({ maxDistance: 90 });
+  // The village already culls residents by distance. Use the view only for LOD.
+  view.visible = () => true;
+  view.closeSpans = 0;
+  view.nearSpans = 1000;
+  view.eye.set(0, 50, 0);
   const host = group(scene);
   const rig = makeAnimalGroup(host, model, 1);
+  rigs.set(a.id, rig.root);
   const ground = makeSurface({
     height: (x, z) => floorAt(x * scale, z * scale) / scale,
     epsilon: 0.025,
@@ -141,6 +158,41 @@ async function keeper(scene: T.Scene, a: Worker) {
   const blend = transitions(model.parts[0].geo);
   const span = model.span * scale,
     shade = shadow(host, 0, 0, span * 0.5, span * 0.91);
+  const butterfly = group(host);
+  const wings =
+    a.id === 2
+      ? [-1, 1].map((d) => {
+          const wing = group(butterfly);
+          bud(wing, "#9a4522", 0, 0, d * 0.085, 0.115, 0.013, 0.11);
+          bud(wing, "#ffbf35", 0, 0.012, d * 0.085, 0.091, 0.01, 0.084);
+          bud(wing, "#fff4b8", 0.042, 0.021, d * 0.112, 0.032, 0.008, 0.021);
+          batch(wing);
+          return wing;
+        })
+      : [];
+  const treat = group(host);
+  bud(
+    treat,
+    ["#b06938", "#ce5434", "#ef9b78", "#659739", "#8bbd58"][a.id],
+    0,
+    0.075,
+    0,
+    0.135,
+    0.08,
+    0.085,
+  );
+  for (const d of [-1, 1])
+    bud(
+      treat,
+      a.id > 2 ? "#77b546" : "#ebc989",
+      0.07,
+      0.09,
+      0.065 * d,
+      0.067,
+      0.036,
+      0.04,
+    );
+  batch(treat);
   const cargo = group(host);
   parcel(cargo, a.id);
   const socket = new T.Vector3(),
@@ -158,7 +210,7 @@ async function keeper(scene: T.Scene, a: Worker) {
   );
   const correction = new T.Vector3(0.036, a.id === 0 ? -0.129 : -0.056, 0);
   host.visible = false;
-  return (active: boolean, room?: T.Scene) => {
+  return (active: boolean, room?: T.Scene, close = false) => {
     host.visible = active;
     if (!active) return;
     if (host.parent !== (room ?? scene)) (room ?? scene).add(host);
@@ -169,11 +221,18 @@ async function keeper(scene: T.Scene, a: Worker) {
       a.x,
       y +
         0.009 +
-        blend(a, a.gait, a.time, 0.16, pose.skin!, pose.position.y * scale - y),
+        blend(
+          a,
+          a.gait,
+          a.time,
+          a.speed > 0.12 ? 0.15 : 0.35,
+          pose.skin!,
+          pose.position.y * scale - y,
+        ),
       a.z,
     );
     if (room) pose.position.set(0, pose.position.y - y + 0.045, 0.52);
-    rig.reset();
+    rig.reset(close || room ? null : view);
     rig.place(pose);
     rig.finish();
     shade.position.set(a.x, y + 0.018, a.z);
@@ -194,9 +253,33 @@ async function keeper(scene: T.Scene, a: Worker) {
     shade.rotation.order = "YZX";
     shade.rotation.z = Math.atan(slope);
     shade.scale.set(span * 0.94, span * 0.48, 1);
-    const day = a.time % DAY;
+    butterfly.visible = a.action === "盯着蝴蝶" || a.action === "扑向花影";
+    if (butterfly.visible) {
+      const dir = a.heading + a.yaw,
+        r = 1.05 + 0.18 * Math.sin(a.time * 3.1);
+      butterfly.position.set(
+        a.x + r * Math.cos(dir),
+        y + 0.87 + 0.18 * Math.sin(a.time * 4.6),
+        a.z + r * Math.sin(dir),
+      );
+      butterfly.rotation.y = -dir;
+      wings.forEach(
+        (w, k) =>
+          (w.rotation.x = (k ? 1 : -1) * (0.4 + 0.71 * Math.sin(a.time * 27))),
+      );
+    }
+    treat.visible = a.care === "feed" && !room;
+    if (treat.visible) {
+      const r = [0.96, 1.68, 0.78, 0.79, 0.49][a.id];
+      treat.position.set(
+        a.x + r * Math.cos(a.heading),
+        y + 0.018,
+        a.z + r * Math.sin(a.heading),
+      );
+    }
+    const day = a.cargoTime;
     if (room) shade.position.set(0, 0.049, 0.52);
-    cargo.visible = day >= a.arrive + 1.48 && day < a.reach + 2.6;
+    cargo.visible = day >= a.outing.arrive + 1.48 && day < a.outing.reach + 2.6;
     if (!cargo.visible) return;
     if (a.id === 0 || a.id === 2)
       socket
@@ -221,8 +304,8 @@ async function keeper(scene: T.Scene, a: Worker) {
     cargo.quaternion.setFromRotationMatrix(
       basis.makeBasis(pose.forward, pose.up, pose.across!),
     );
-    const pickup = T.MathUtils.smoothstep(day - a.arrive, 1.48, 2.5);
-    const drop = T.MathUtils.smoothstep(day - a.reach, 1.32, 2.6);
+    const pickup = T.MathUtils.smoothstep(day - a.outing.arrive, 1.48, 2.5);
+    const drop = T.MathUtils.smoothstep(day - a.outing.reach, 1.32, 2.6);
     cargo.scale.setScalar(
       0.01 + 0.99 * pickup + drop * (a.id >= 3 ? -0.96 : a.id === 1 ? 0 : 0.37),
     );
@@ -234,9 +317,13 @@ async function keeper(scene: T.Scene, a: Worker) {
   };
 }
 export function keepers(scene: T.Scene) {
-  const workers = team(),
+  const rigs = new Map<number, T.Object3D>();
+  const workers = shifts.map((_, i) => new Resident(i)),
     receivers = workers.map((a) => reception(scene, a));
-  const loaded = new Map<number, (active: boolean, room?: T.Scene) => void>(),
+  const loaded = new Map<
+      number,
+      (active: boolean, room?: T.Scene, close?: boolean) => void
+    >(),
     pending = new Set<number>();
   function update(
     time: number,
@@ -244,18 +331,21 @@ export function keepers(scene: T.Scene) {
     street: boolean,
     resident = -1,
     room?: T.Scene,
+    seed = 0,
+    bonds: number[] = [],
+    player?: Loc,
   ) {
+    for (const a of workers) a.set(time, seed, player, bonds[a.id]);
     for (const a of workers) {
-      a.set(time);
       receivers[a.id](time);
       const active = room
         ? resident === a.id && a.action === "居家休息"
         : street && distanceTo(a, eye) < 36;
       const render = loaded.get(a.id);
-      if (render) render(active, room);
+      if (render) render(active, room, distanceTo(a, eye) < 8);
       else if (active && !pending.has(a.id)) {
         pending.add(a.id);
-        keeper(scene, a)
+        keeper(scene, a, rigs)
           .then((f) => loaded.set(a.id, f))
           .catch((e) => {
             console.warn(e);
@@ -264,5 +354,17 @@ export function keepers(scene: T.Scene) {
       }
     }
   }
-  return { workers, update, loaded };
+  function hit(id: number, camera: T.Camera, x: number, y: number) {
+    const rig = rigs.get(id);
+    if (!rig?.parent?.visible) return false;
+    const ray = new T.Raycaster();
+    ray.setFromCamera(new T.Vector2(x, y), camera);
+    return rig.children.some((m) => {
+      if (!m.visible || !(m instanceof T.SkinnedMesh)) return false;
+      // Bones change every frame. Only refresh bounds when the player taps.
+      m.computeBoundingSphere();
+      return ray.intersectObject(m, false).length > 0;
+    });
+  }
+  return { workers, update, loaded, hit };
 }

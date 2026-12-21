@@ -1,4 +1,4 @@
-"""Reproduce commute, delivery and shop cameras without exposing test controls to players."""
+"""Capture natural activity, habitat and rare delivery cameras without exposing test controls to players."""
 from pathlib import Path
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -21,45 +21,45 @@ renderer.setSize(832,468)
 const v=village()
 const {scene,camera}=v
 v.see('street')
-const views=[[0,34],[1,33],[2,38],[3,39],[4,53],[0,47],[1,56],[2,72],[3,51],[4,67],[0,88],[1,100],[2,146]]
+const views=[[0,11.95],[0,53],[1,8],[1,64.7],[2,7.35],[2,14],[2,45],[2,69],[3,7],[3,32],[4,4],[4,20],[0,214],[2,218,1],[0,227.2],[2,252,1]]
+const homes=[[-88,-56.6],[97,-56.6],[-35,58],[43,58],[83,58]]
+const {floorAt}=await import('./valley.ts')
 window.capture=async n=>{
  v.see('street')
- const [id,t]=views[n]??[0,80]
- if(n<views.length){
+ const [id,t,seed=14]=views[n]??[n-views.length,2]
  v.follow(id)
- v.draw(.04,16/9,[],t-.4)
+ v.draw(.04,16/9,[],t-.45,seed)
  for(let k=0;k<280&&!v.staff.loaded.has(id);k++){
-  v.draw(.04,16/9,[],t-.4)
+  v.draw(.04,16/9,[],t-.45,seed)
   await new Promise(resolve=>setTimeout(resolve,40))
  }
  if(!v.staff.loaded.has(id))throw Error('loading')
- }else{
- v.jump(n-views.length)
- v.doorway(v.door)
+ for(let k=9;k>=0;k--)v.draw(.04,16/9,[],t-k*.04,seed)
+ if(n>=views.length){
+  const [x,z]=homes[id],h=floorAt(x,z)
+  camera.position.set(x+1.65,h+2.05,z+6.4)
+  camera.lookAt(x-1.4,h+1.35,z)
  }
- for(let k=9;k>=0;k--)v.draw(.04,16/9,[],t-k*.04)
  renderer.render(v.currentScene,camera)
  return [canvas.toDataURL(),renderer.info.render.drawCalls,renderer.info.render.triangles]
 }
-// Cut only between real-time takes. Use the same renderer, daylight, rig,
-// camera and route as a player following the animal.
 const film=location.search.includes('film')
 if(film)renderer.setSize(640,360)
-const cuts=[[0,0,32.75],[48,0,45.25],[96,1,32],[144,1,54.4],[192,2,36.8],[240,2,69.7],[288,4,52],[324,3,48.75]]
+const cuts=[[0,2,5.85],[48,2,12.8],[96,0,11.15],[144,1,7.6],[192,3,2.1],[240,4,2.4],[288,0,212.5],[336,2,217.5,1]]
 window.filmFrame=async n=>{
- const [first,id,start]=cuts.filter(c=>n>=c[0]).at(-1)
+ const [first,id,start,seed=14]=cuts.filter(c=>n>=c[0]).at(-1)
  if(first===n){
    v.see("street")
    v.follow(id)
-   v.draw(0,16/9,[],start-.5)
+   v.draw(0,16/9,[],start-.5,seed)
    for(let k=0;k<250&&!v.staff.loaded.has(id);k++){
-    v.draw(0,16/9,[],start-.5)
+    v.draw(0,16/9,[],start-.5,seed)
     await new Promise(resolve=>setTimeout(resolve,40))
    }
    if(!v.staff.loaded.has(id))throw Error('missing resident')
-   for(let k=12;k>0;k--)v.draw(1/24,16/9,[],start-k/24)
+   for(let k=12;k>0;k--)v.draw(1/24,16/9,[],start-k/24,seed)
  }
- v.draw(1/24,16/9,[],start+(n-first)/24)
+ v.draw(1/24,16/9,[],start+(n-first)/24,seed)
  renderer.render(v.currentScene,camera)
  return [canvas.toDataURL(),renderer.info.render.drawCalls,renderer.info.render.triangles]
 }
@@ -72,7 +72,7 @@ await build({publicDir:false,build:{outDir:process.argv[1],emptyOutDir:false,lib
 """
 root = Path(__file__).resolve().parent
 flags = ['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan','--disable-gpu-watchdog']
-out=Path("/tmp/shift13")
+out=Path("/tmp/wild14")
 out.mkdir(exist_ok=True)
 with TemporaryDirectory() as directory, sync_playwright() as pw:
     subprocess.run(['node','--input-type=module','-e',build,directory,entry],cwd=root,check=True)
@@ -86,7 +86,7 @@ with TemporaryDirectory() as directory, sync_playwright() as pw:
     page.goto('http://127.0.0.1:%s/'%server.server_port+('?film' if 'movie' in sys.argv else ''))
     page.wait_for_function("!!window.capture",timeout=120000)
     movie="movie" in sys.argv
-    for n in range(*(map(int,sys.argv[2:4]) if movie and len(sys.argv)==4 else [384 if movie else 17])):
+    for n in range(*(map(int,sys.argv[2:4]) if movie and len(sys.argv)==4 else [384 if movie else 21])):
         data,calls,triangles=page.evaluate('n=>filmFrame(n)' if movie else 'n=>capture(n)',n)
         Path(out,f'film{n:03}.png' if movie else f'run{n:02}.png').write_bytes(base64.b64decode(data.split(',')[1]))
         print(n,calls,triangles,flush=True)

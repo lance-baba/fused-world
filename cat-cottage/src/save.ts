@@ -38,6 +38,20 @@ export function readState(raw: unknown): State {
     (!Number.isFinite(s.dayTime) || s.dayTime < 0 || s.dayTime >= 1800000)
   )
     return bad();
+  if (
+    s.bonds !== undefined &&
+    (!Array.isArray(s.bonds) ||
+      s.bonds.length !== 5 ||
+      s.bonds.some((n) => !Number.isInteger(n) || n < 0 || n > 99))
+  )
+    return bad();
+  if (
+    s.valleySeed !== undefined &&
+    (!Number.isSafeInteger(s.valleySeed) ||
+      s.valleySeed < 0 ||
+      s.valleySeed > 2147483647)
+  )
+    return bad();
   const records = s.stamps === undefined ? [] : s.stamps;
   if (
     !Array.isArray(records) ||
