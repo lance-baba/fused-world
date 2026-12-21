@@ -19,7 +19,15 @@ import { duration, profiles, touches } from "./acting";
 import { readState, parseBackup, fileLimit } from "./save";
 import { version } from "../package.json";
 
-import { WebGPURenderer } from "three/webgpu";
+import {
+  wards,
+  closest,
+  distanceTo,
+  elevation,
+  help,
+  tasks,
+} from "./valley.ts";
+import { Vector3, WebGPURenderer } from "three/webgpu";
 import { stage, loadInterior } from "./room";
 import {
   fresh,
@@ -705,7 +713,55 @@ async function goStamp(i: number) {
     if (outdoors) praise(stamps[i][1]);
   }
 }
+function assignment(i: number, hint = "") {
+  const w = wards[i],
+    task = tasks[i];
+  town?.reset();
+  show(
+    w.work,
+    "<h3>" +
+      w.role +
+      "</h3><p>" +
+      (s.work.includes(i) ? w.result : task[0]) +
+      "</p>" +
+      (s.work.includes(i)
+        ? "<p>村务 " +
+          s.work.length +
+          " / 4 · " +
+          (s.work.length === 4
+            ? "四户到齐，喷泉旁挂起了庆祝的彩旗。"
+            : "下一站，去全村地图找没有打勾的街区。") +
+          "</p>" +
+          button("close", "知道了")
+        : "<p>" +
+          hint +
+          "</p>" +
+          grid([
+            ["job" + i + "0", task[1]],
+            ["job" + i + "1", task[2]],
+          ])),
+    "book",
+  );
+}
 function journalMenu(a: string) {
+  if (a.startsWith("job")) {
+    const i = Number(a[3]);
+    if (
+      !town ||
+      doc.view !== "street" ||
+      town.ready !== i ||
+      distanceTo(town.camera.position, wards[i]) > 14
+    )
+      return true;
+    const ok = help(s.work, i, Number(a[4]));
+    if (ok) {
+      save();
+      sound(740);
+    }
+    assignment(i, ok ? "" : tasks[i][4]);
+    return true;
+  }
+
   if (a === "journal") {
     closeBreeds();
     trip?.reset();
@@ -816,7 +872,30 @@ function closeBreeds() {
   el("species").hidden = true;
   el("where").setAttribute("aria-expanded", "false");
 }
+const markers = wards.map((w, i) => {
+  const pin = document.createElement("button");
+  pin.id = "ward" + i;
+  pin.innerHTML = "<b>" + w.name + "</b><small>" + w.place + "</small>";
+  pin.onclick = () => {
+    visit("street");
+    town!.jump(i);
+  };
+  el("pins").append(pin);
+  const pos = new Vector3();
+  return () => {
+    pos.set(w.x, elevation(w.x, w.z) + 6, w.z - 10).project(town!.camera);
+    pin.style.left = Math.max(14, Math.min(86, 50 + 50 * pos.x)) + "%";
+    pin.style.top = Math.max(26, Math.min(68, 50 - 50 * pos.y)) + "%";
+    pin.classList.toggle("served", s.work.includes(i));
+  };
+});
 function bindTrip() {
+  el("duty").onclick = () => {
+    const i = town!.ready;
+    if (i >= 0 && distanceTo(town!.camera.position, wards[i]) <= 14)
+      assignment(i);
+  };
+
   for (const k of ["dogs", "ranch"] as const)
     el(k).onclick = () => void visitField(k);
   el("toMap").onclick = () => visit("map");
@@ -849,7 +928,9 @@ function bindTrip() {
   el("street").onclick = () => visit("street");
   el("meadow").onclick = () => visit("yard");
   el("gate").onclick = () => {
-    const target = address(town!.camera.position);
+    const pos = town!.camera.position,
+      i = closest(pos);
+    const target = i < 0 ? address(pos) : wards[i].home;
     if (target === "dogs" || target === "ranch") void visitField(target);
     else visit(target);
   };
@@ -1537,16 +1618,49 @@ async function start() {
       return;
     }
     if (town && !el("orchard").hidden) {
-      town.draw(dt, innerWidth / innerHeight);
+      town.draw(dt, innerWidth / innerHeight, s.work);
+      if (doc.view === "map") {
+        markers.forEach((update) => update());
+        const info = "点地标去帮忙 · 村务 " + s.work.length + "/4";
+        if (el("lotInfo").textContent !== info)
+          el("lotInfo").textContent = info;
+      }
+
       doc.deer = town.herdYard.deer.gait;
       doc.hare = town.herdYard.hare.gait;
       if (doc.view === "street") {
+        const pos = town.camera.position,
+          i = closest(pos),
+          w = wards[i];
+        const d = w ? distanceTo(pos, w) : Infinity;
+        const title = w ? w.name + " · " + w.place : "喷泉广场";
+        const info = w
+          ? w.role + " · " + Math.round(d) + " 步"
+          : "北上松林和麦坡 · 南下过桥";
+        if (el("lotTitle").textContent !== title)
+          el("lotTitle").textContent = title;
+        if (el("lotInfo").textContent !== info)
+          el("lotInfo").textContent = info;
+        el("duty").hidden = d > 14 || town.ready !== i;
+        const job = s.work.includes(i) ? "已帮忙" : "帮忙";
+        if (el("duty").textContent !== job) el("duty").textContent = job;
+        doc.ward = String(i);
+        el("heading").setAttribute(
+          "transform",
+          "translate(" +
+            pos.x +
+            " " +
+            pos.z +
+            ") rotate(" +
+            (-town.camera.rotation.y * 180) / Math.PI +
+            ")",
+        );
         const gate = {
           dogs: "进犬庄",
           ranch: "进牧场",
           home: "进猫庄",
           yard: "进合院",
-        }[address(town.camera.position)];
+        }[w ? w.home : address(pos)];
         if (el("gate").textContent !== gate) el("gate").textContent = gate;
       }
       renderer.render(town.scene, town.camera);
@@ -1734,6 +1848,10 @@ async function start() {
     await explore();
     const place = query.get("village");
     if (walking && place === "1") visit("map");
+    if (walking && place && /^ward[0-3]$/.test(place)) {
+      visit("street");
+      town!.jump(Number(place[4]));
+    }
     if (walking && (place === "dogs" || place === "ranch"))
       await visitField(place);
     if (walking && query.get("journal") === "1") journalMenu("journal");

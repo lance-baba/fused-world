@@ -25,6 +25,14 @@ export function readState(raw: unknown): State {
   };
   if (!raw || typeof raw !== "object") return bad();
   const s = raw as State;
+  if (
+    s.work !== undefined &&
+    (!Array.isArray(s.work) ||
+      s.work.length > 4 ||
+      new Set(s.work).size !== s.work.length ||
+      s.work.some((i) => !Number.isInteger(i) || i < 0 || i >= 4))
+  )
+    return bad();
   const records = s.stamps === undefined ? [] : s.stamps;
   if (
     !Array.isArray(records) ||

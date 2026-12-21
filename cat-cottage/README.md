@@ -1,10 +1,27 @@
-# 猫猫又忘了 · 窗边小屋 v0.11.0
+# 猫猫又忘了 · 窗边小屋 v0.12.0
 
 [打开 GitHub Pages 玩一会儿](https://lance-baba.github.io/fused-world/cat-cottage/) · [WebGL 2 兼容入口](https://lance-baba.github.io/fused-world/cat-cottage/?backend=webgl2) · [栗子挠下巴短片](evidence/scratch.mp4) · [年糕洗脸短片](evidence/lick.mp4)
 
+## 杏子湾 · 三桥四邻
+
+[从全村地图出发](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=0.12.0) · [看实景和测试结果](RELEASE.md)
+
+![街区与三座河桥](evidence/valley-map.webp)
+
+喷泉和原来的四户人家还在村子中心。点「逛村子」可以步行，左上角小地图的红箭头表示你的位置和朝向。向北走是松林和麦坡，向南要过河。也可以点地图上的深绿色地标直达岗位，或用下方的四个住宅按钮直接探访动物。
+
+| 街区 | 栖息地和建筑 | 居民的工作 |
+| --- | --- | --- |
+| [西北 · 松针岭](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward0&v=0.12.0) | 松林山脊、瞭望塔、木驿站 | 边牧是巡林邮差，想把信送过河。 |
+| [东北 · 风麦坡](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward1&v=0.12.0) | 高地麦田、风车、筒仓和粮仓 | 母马负责运粮，需要平衡两边的麦袋。 |
+| [西南 · 杏花渡](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward2&v=0.12.0) | 河滩花林、条纹雨棚和花铺 | 虎斑猫是花艺师，正给驿站配花。 |
+| [东南 · 青苹谷](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward3&v=0.12.0) | 向阳坡、苹果树和育苗温室 | 小鹿和野兔照料果园，要为牧场留种。 |
+
+走到岗位附近等居民出现，点「帮忙」选择做法。选错有提示，可以再试。帮过忙的门前会留下相应物品，地图上也会出现勾。四处都完成后，喷泉旁会挂起彩旗。村务与十二枚手帐印记分别记录，白天也能看到彩旗。
+
 ## 杏子湾手帐
 
-[打开我的手帐](https://lance-baba.github.io/fused-world/cat-cottage/?journal=1&v=0.11.0) · [去松果犬庄](https://lance-baba.github.io/fused-world/cat-cottage/?village=dogs&v=0.11.0) · [去风车牧场](https://lance-baba.github.io/fused-world/cat-cottage/?village=ranch&v=0.11.0) · [14 秒新住户实拍](https://lance-baba.github.io/fused-world/cat-cottage/journey.mp4?v=0.11.0)
+[打开我的手帐](https://lance-baba.github.io/fused-world/cat-cottage/?journal=1&v=0.12.0) · [去松果犬庄](https://lance-baba.github.io/fused-world/cat-cottage/?village=dogs&v=0.12.0) · [去风车牧场](https://lance-baba.github.io/fused-world/cat-cottage/?village=ranch&v=0.12.0) · [14 秒新住户实拍](https://lance-baba.github.io/fused-world/cat-cottage/journey.mp4?v=0.12.0)
 
 ![边牧叼球、德牧坐下、腊肠犬小跑和牧场母子](evidence/journey.webp)
 
@@ -21,7 +38,7 @@
 
 ## 三只猫的一天
 
-[看 16 秒游戏实拍](https://lance-baba.github.io/fused-world/cat-cottage/friends.mp4?v=0.11.0) · [和三只猫一起玩](https://lance-baba.github.io/fused-world/cat-cottage/?v=0.11.0) · [单猫散步](https://lance-baba.github.io/fused-world/cat-cottage/?solo=1&v=0.11.0)
+[看 16 秒游戏实拍](https://lance-baba.github.io/fused-world/cat-cottage/friends.mp4?v=0.12.0) · [和三只猫一起玩](https://lance-baba.github.io/fused-world/cat-cottage/?v=0.12.0) · [单猫散步](https://lance-baba.github.io/fused-world/cat-cottage/?solo=1&v=0.12.0)
 
 ![三猫追逐、互舔、同睡，合院里的小鹿与野兔](evidence/friends.webp)
 
@@ -35,9 +52,9 @@
 
 ## 杏子湾动物村
 
-[直接到动物村](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=0.11.0) · [看四种客厅互动](https://lance-baba.github.io/fused-world/cat-cottage/life.mp4?v=0.11.0)
+[直接到动物村](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=0.12.0) · [看四种客厅互动](https://lance-baba.github.io/fused-world/cat-cottage/life.mp4?v=0.12.0)
 
-![杏子湾实景](evidence/album-map.webp)
+![七个机位中的六处日间风景](evidence/valley-tour.webp)
 
 进客厅后可以放下手机，看看猫自己会去哪儿。它会登上猫树眺望、跳上沙发洗脸、低头穿过桌底，也会在窗边找个暖和的位置睡觉。想直接看其中一项，点「去哪儿」。
 
@@ -45,7 +62,7 @@
 
 ## 花园大客厅
 
-[直接进客厅](https://lance-baba.github.io/fused-world/cat-cottage/?v=0.11.0) · [12.5 秒五猫短片](https://lance-baba.github.io/fused-world/cat-cottage/roam.mp4?v=0.11.0) · [养成小屋](https://lance-baba.github.io/fused-world/cat-cottage/?roam=0) · [制作记录](RELEASE.md)
+[直接进客厅](https://lance-baba.github.io/fused-world/cat-cottage/?v=0.12.0) · [12.5 秒五猫短片](https://lance-baba.github.io/fused-world/cat-cottage/roam.mp4?v=0.12.0) · [养成小屋](https://lance-baba.github.io/fused-world/cat-cottage/?roam=0) · [制作记录](RELEASE.md)
 
 点画面上方的猫名切换虎斑猫、橘猫幼崽、挪威森林猫、蓝波斯猫或暹罗猫。每只拍一张，客厅猫册就收齐了。点右侧「全景」看猫跑过地毯和茶几，再点「近看」看它洗脸、打盹。
 
@@ -100,10 +117,11 @@
 
 ## 项目结构
 
-独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v0.11.0 交付记录](RELEASE.md)。
+独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v0.12.0 交付记录](RELEASE.md)。
 
 | 层 | 责任与扩展位置 |
 | --- | --- |
+| `src/valley.ts`、`src/keepers.ts` | 地形高度、道路、河桥、植被、住宅、工坊和岗位动物。 |
 | `src/journal.ts` | 任务、纪念照、花毯奖励、手帐和明信片。 |
 | `src/grounds.ts`、`src/field.ts` | 农舍、风车、运动场、模型加载、衔球和跟拍。 |
 | `src/tracks.ts`、`src/pasture.ts` | 鹿兔犬马共用落脚缓存。犬类巡游、取球、马匹奔跑和进食。 |
