@@ -1,5 +1,6 @@
 import {defaultConfig,valid,presets,hit,totals,rank,decision,wrap,spin,distance,R,oche,scoreLabel,closeProgress,closeDuration,viewSize,seedMotion,orbit,sway} from './rules.js';
 import {createStage,fallback} from './stage.js';
+import {actors,armPose,windup} from './motion.js';
 import {soundEnabled,unlock,cue} from './audio.js';
 const $=id=>document.getElementById(id);
 const game=$('game'),board=$('board'),button=$('throw'),sheet=$('sheet'),content=$('content'),foot=$('foot');
@@ -16,6 +17,8 @@ function notify(s){
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.hidden=true,2400);
 }
 const key='golden-darts-1';
+const cast=actors(game,cue);
+let pending=null,music=true;
 let config=structuredClone(defaultConfig),shots=[],records=[],sound=true,mode='boot',phase=0,projectile,stage,gesture,hitTime,delay=0,last=0,dirty=true,frameAt=0;
 let calibration=null,randomTime=0,seed=seedMotion(),autoTarget;
 const randomPlay=()=>config.style==='random';
@@ -43,7 +46,7 @@ try{
   const c=d.calibration;
   if(c&&c.px>=40&&c.px<=300&&c.cm>=15&&c.cm<=120)calibration=c;
   config=d.config;
-  sound=d.sound!==false;
+  sound=d.sound!==false;music=d.music??sound;
   if(Array.isArray(d.records))records=d.records.slice(0,50);
   if(Array.isArray(d.shots)&&d.shots.length<=config.count*config.rounds){
     const checked=d.shots.map(s=>hit(s.x,s.y,s.phase,config.options.length,config.style));
@@ -52,12 +55,16 @@ try{
  }
 }catch{}
 function save(){
- try{localStorage.setItem(key,JSON.stringify({config,shots,records,sound,calibration}))}
+ try{localStorage.setItem(key,JSON.stringify({config,shots,records,sound,music,calibration}))}
  catch{notify('当前浏览器仅能保存本次游戏')}
 }
 const change=m=>{
  mode=game.dataset.phase=m;dirty=true;
  if(m!=='landed')endClose();
+ if(m==='ready'||m==='result'){
+   cast.rest();
+   if(m==='ready')cast.reset()
+ }
  if(m==='ready'&&randomPlay()){randomTime=0;seed=seedMotion();sweep()}
 };
 const idx=()=>shots.length%config.count;
@@ -66,14 +73,19 @@ function playerIndex(){
  return mode==='result'&&shots.length?(shots.length-1)%config.count:idx()
 }
 function soundIcon(){
- soundEnabled(sound);$('sound').innerHTML=svg(sound?'vol':'mute');
- $('sound').setAttribute('aria-label',sound?'关闭声音':'开启声音');
+ soundEnabled(sound,music);
+ $('music').setAttribute('aria-pressed',String(music));
+ $('music').setAttribute('aria-label',(music?'关闭':'开启')+'背景音乐 · 金色余韵');
+ $('sound').setAttribute('aria-pressed',String(sound));
+ $('sound').innerHTML=svg(sound?'vol':'mute');
+ $('sound').setAttribute('aria-label',sound?'关闭音效':'开启音效');
 }
 soundIcon();
+$('music').onclick=()=>{music=!music;soundIcon();unlock();save()};
 $('sound').onclick=()=>{sound=!sound;soundIcon();unlock();cue('click');save()};
 function update(){
  let summary='';
- const locked=['fly','landed','aim'].includes(mode);
+ const locked=['windup','fly','landed','aim'].includes(mode);
  for(const k of ['match','random']){
    $(k).setAttribute('aria-pressed',String(config.style===k));$(k).disabled=locked||config.style===k;
  }
@@ -110,10 +122,10 @@ function update(){
    }
  }
  $('result').hidden=mode!=='result';
- button.disabled=mode==='boot'||mode==='fly'||mode==='landed';
+ button.disabled=mode==='boot'||mode==='windup'||mode==='fly'||mode==='landed';
  const [icon,text,tip]=mode==='result'?[finished?'again':'dart',finished?'再来一局':'下一镖',finished?(n===1?'这一镖，就这么定了':'总分最高者的最佳一镖决定结果'):'下一位 · '+config.names[idx()]]:
  mode==='aim'?['aim','松开投镖','拖动调整准星　·　松开出手']:
- mode==='fly'||mode==='landed'?['dart','投掷中','']:
+ mode==='windup'||mode==='fly'||mode==='landed'?['dart','投掷中','']:
  mode==='boot'?['dart','准备中','']:randomPlay()?['dart','一键投镖','准星自动旋转，点击出手']:['aim','按住瞄准','拖动微调，松开投镖'];
  button.innerHTML=svg(icon);add('span',button,text);$('tip').textContent=summary||tip;
 }
@@ -129,6 +141,7 @@ function next(){
 }
 function finish(){
  change('result');update();save();
+ cast.react(shots.at(-1));
  if(done())cue('win')
 }
 function showClose(s,player){
@@ -169,8 +182,8 @@ function impact(){
    delay=closeDuration;
    records.unshift({date:Date.now(),style:config.style,title:config.title,name:config.names[idx()],option:config.options[s.slot],round:1+Math.floor(shots.length/config.count),score:s.score});
    records.length=Math.min(50,records.length);
-   shots.push(s);hitTime=true;save();cue('hit');
- }else{hitTime=false;cue('miss');notify('脱靶了，再投一次')}
+   shots.push(s);hitTime=true;save();cue('hit',s);
+ }else{hitTime=false;cue('miss');cast.react(null);notify('脱靶了，再投一次')}
  navigator.vibrate?.(22);
 }
 function locate(){
@@ -189,8 +202,8 @@ function tremble(){
  const [dx,dy]=sway(gesture.time,gesture.seed);
  gesture.to=[gesture.base[0]+dx,gesture.base[1]+dy];
  point($('reticle'),gesture.to);
- const hand=$('hand').style;
- hand.setProperty('--bob-x',dx*42+'px');hand.setProperty('--bob-y',-dy*42+'px')
+ cast.move(armPose(gesture.time,0,-1,gesture.to));
+ cast.watch(gesture.time)
 }
 function aimAt(x,y){
  const k=Math.max(1,Math.hypot(x,y)/1.04);
@@ -203,9 +216,9 @@ function start(e){
  unlock();
  if(randomPlay()){
    // Freeze the last *displayed* point; no pointer coordinates or key nudges here.
-   launch(locate(),autoTarget,.52);return
+   prepare(autoTarget,0);return
  }
- cue('click');
+ cue('lift');
  const direct=e?.currentTarget===board;
  if(e){e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId)}
  gesture={id:e?.pointerId??-1,box:locate(),direct,sx:e?.clientX,sy:e?.clientY,time:0,manual:direct,seed:seedMotion()};
@@ -231,15 +244,23 @@ function cancel(){
 function release(e){
  if(mode!=='aim'||gesture.id!==(e?.pointerId??-1))return;
  if(e)move(e);
- launch(gesture.box,gesture.to,gesture.time)
+ prepare(gesture.to,gesture.time)
 }
-function launch(box,to,time){
- const hand=$('hand').getBoundingClientRect();
+function prepare(to,held){
+ if(randomPlay())cue('lift');
+ pending={...windup(held),held,to};
+ gesture=null;change('windup');update()
+}
+function launch(){
+ const {to,held}=pending,time=randomPlay()?.52:held;
+ pending=null;
+ // Anchor the 3D tip at the exact rotated fingertip pose on the release frame.
+ const tip=$('anchor').getBoundingClientRect(),box=locate();
  const eye=distance(config)/R,z=eye-2.25,k=(1-z/eye)/box.r;
- const from=[(hand.x+.072*hand.width-box.x)*k,(box.y-hand.y-.10*hand.height)*k,z];
+ const from=[(tip.x-box.x)*k,(box.y-tip.y)*k,z];
  // A held throw reaches 8.7 m/s, a quick flick stays near 6.1 m/s.
- projectile={from,to,t:0,duration:z*R/(6.1+Math.min(time,1)*2.6),age:0};
- gesture=null;change('fly');cue('throw');update()
+ projectile={from,to,t:0,gripSpan:.89*$('hand').offsetWidth/box.r,duration:z*R/(6.1+Math.min(time,1)*2.6),age:0};
+ change('fly');cue('throw');update()
 }
 for(const el of [board,button]){
  el.onpointerdown=start;el.onpointermove=move;el.onpointerup=release;
@@ -268,6 +289,7 @@ function animate(now){
  if(document.hidden||sheet.open){last=0;return}
  const dt=last?Math.min(.15,(now-last)/1000):0;last=now;
  const speed=spin(config);
+ if(!game.dataset.close)cast.tick(dt);
  if(mode==='ready'||mode==='aim'){
    phase=wrap(phase+dt*speed);
    if(mode==='ready'&&randomPlay()){randomTime+=dt;sweep()}
@@ -276,9 +298,17 @@ function animate(now){
      const hint=choice?config.options[choice.slot]+'　·　'+choice.score+' 分':'已离开得分区';
      if($('tip').textContent!==hint)$('tip').textContent=hint;
    }
+ }else if(mode==='windup'){
+   const p=pending;
+   const step=Math.min(dt,p.duration-p.elapsed);
+   phase=wrap(phase+step*speed);p.elapsed+=step;
+   cast.move(armPose(p.held+p.elapsed,p.elapsed-p.remaining,-1,p.to));
+   cast.watch(p.held+p.elapsed);
+   if(p.elapsed>=p.duration)launch()
  }else if(mode==='fly'){
    const step=Math.min(dt,(1-projectile.t)*projectile.duration);
    phase=wrap(phase+step*speed);projectile.t+=step/projectile.duration;
+   if(projectile.t>0)cast.move(armPose(1,.19,projectile.t*projectile.duration,projectile.to));
    if(projectile.t>=.999999)impact();
  }else if(mode==='landed'){
    delay-=dt;projectile.age+=dt;
@@ -292,11 +322,11 @@ function animate(now){
    }
  }else if(!dirty)return;
  // A fixed board needs no GPU submission while only the HTML sight moves.
- if(!dirty&&(mode==='ready'||mode==='aim')&&(!speed||mode==='ready'&&now-frameAt<31))return;
+ if(!dirty&&['ready','aim','windup'].includes(mode)&&(!speed||mode==='ready'&&now-frameAt<31))return;
  dirty=false;frameAt=now;stage.render(phase,projectile);
 }
 function panel(title){
- if(!stage||['fly','landed'].includes(mode))return false;
+ if(!stage||['windup','fly','landed'].includes(mode))return false;
  cancel();unlock();cue('click');$('toast').hidden=true;
  $('sheetTitle').textContent=title;content.replaceChildren();foot.replaceChildren();
  if(!sheet.open)sheet.showModal();
@@ -430,9 +460,10 @@ $('guide').onclick=()=>{
  ['看准提前量','选择旋转靶时，飞行中镖盘仍在转。竞技模式持镖一秒可达到最高镖速。镖尖触盘时，沿落点从靶心向外看，所在的大扇区就是答案。脱靶可以重来。命中后自动拉近看分数，按住结果牌可再看一次特写。'],
  ['和朋友一起玩','点计分牌上方的人数，设置 1 至 3 人、轮数和转速。共用设备，每人每轮一镖。总分高者获胜，以赢家分数最高的一镖决定答案。单人多轮选最高分的一镖。同分看离靶心最近的一镖，完全相同取先投者的答案。'],
  ['飞镖计分','每个选项的面积相同。分数按最外圈的 20 个数字区计算。外侧红绿环双倍，内侧红绿环三倍，绿心 25，红心 50。'],
+ ['酒馆之声','原创曲《金色余韵》。右上角音符控制音乐，扬声器控制投镖、掌声和酒馆环境音。首次操作后开始播放。'],
  ['键盘与存档','竞技模式按住空格瞄准，方向键微调，松开空格投镖。Esc 取消瞄准。设置、当局与最近 50 镖保存在本机浏览器。']
  ]){add('b',content,h);add('p',content,p)}
- add('small',content,'金镖酒馆　0.3.0　·　Three.js　/　'+stage.backend);
+ add('small',content,'金镖酒馆　1.0.0　·　Three.js　/　'+stage.backend);
  action(foot,'知道了',()=>sheet.close(),'gold')
 };
 async function boot(){

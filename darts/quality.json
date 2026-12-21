@@ -1,17 +1,21 @@
 {
-  "version":"0.3.0",
+  "version":"1.0.0",
   "modules":[
     ["rules.js","双模式、投影、手抖与入靶","局内配置","node --test"],
     ["art.js","剑麻纹理、竞技盘与外圈选项牌","选项","正面实景"],
     ["stage.js","Three.js 投影和渲染","飞行轨迹与镖盘","双后端入靶"],
-    ["audio.js","Web Audio","手势启动","开关与后台"],
+    ["motion.js","投镖动作与两位观众","出手时刻、落点与成绩","松指与掌声时序"],
+    ["score.js","金色余韵乐谱与乐器","Web Audio 音频时钟","离线演奏和波形测量"],
+    ["audio.js","立体声音场与混音","手势启动","双开关、避让与后台"],
     ["main.js","模式、校准、输入与本地进度","规则和场景","触屏与重载"]
   ],
   "release":{"views":[["long","远距固定靶","正面",[0,1.73,3,0,1.73,0,0,0,0]],["front","投掷线","正面",[0,1.73,2.37,0,1.73,0,0,0,0]]],
   "cards":[
+    {"id":"throw","files":["motion.js","main.js","index.html","game.css","build.mjs"],"source":"原创生成的空酒吧、持镖手、四张松指姿势和两组六张人物姿势","site":"投掷线与酒馆两侧","contact":"手腕运动结束时由镖尖锚点确定三维初始位置，命中前禁止重复出手","response":"抬手、回拉、送腕、张指、跟随，观众根据得分做出反应","cost":"复用透明图集和现有场景，无新增三维画布","proof":"tests/release.test.mjs、tests/browser.py、tests/offline.py"},
+    {"id":"afterglow","files":["audio.js","score.js","main.js","index.html"],"source":"原创乐谱和合成音色","site":"酒馆声场","contact":"按手势启用，衣袖、破风、入靶和合掌按动作触发","response":"命中音乐避让，声音与配乐分别保存，失去页面可见性时挂起","cost":"乐器短采样复用，预排 550 毫秒，独立 MP3 不参与加载","proof":"tests/release.test.mjs、tests/audio.py、tests/browser.py"},
     {"id":"impact-close","files":["rules.js","stage.js","main.js","index.html","game.css"],"source":"原创运镜和计分展示","site":"两种玩法的命中画面","contact":"按触盘坐标对焦，自动特写和按住回看复用同一镜头","response":"先展示实际命中的区间、分数和选项，再显示当局结果","cost":"相机推近 0.27 秒，静止期间无需重绘，复用现有画布","proof":"tests/rules.test.mjs、tests/browser.py 和 tests/offline.py"},
     {"id":"random-sight","files":["rules.js","main.js","index.html","game.css"],"source":"十倍角速度与同步缩短的拖尾采样间隔","site":"随机模式","contact":"按下即锁定最后显示的准星，触控坐标不参与投掷","response":"触盘时按当前盘角计分，长按结算牌查看落点","cost":"复用 8 个拖尾节点，等待时盘面限频","proof":"tests/rules.test.mjs、tests/browser.py 和 tests/offline.py"},
-    {"id":"oche","files":["art.js","stage.js","main.js","rules.js","index.html","game.css"],"source":"DRA 6.5、6.7 和原创视距校准","site":"竞技模式","contact":"直径 451 毫米，悬挂高度 1.73 米，水平距离 2.37 米，20 朝上","response":"按住瞄准，呼吸抖动与疲劳叠加，按释放时的准星投出","cost":"固定靶待投与瞄准时只移动准星和手部，无需重复渲染镖盘","proof":"tests/rules.test.mjs、tests/browser.py 和 tests/offline.py"},
+    {"id":"oche","files":["art.js","stage.js","main.js","rules.js","index.html","game.css"],"source":"DRA 6.5、6.7 和原创视距校准","site":"竞技模式","contact":"直径 451 毫米，悬挂高度 1.73 米，默认 3 米，可选标准 2.37 米，20 朝上","response":"按住瞄准，呼吸抖动与疲劳叠加，按释放时的准星投出","cost":"固定靶待投与瞄准时只移动准星和手部，无需重复渲染镖盘","proof":"tests/rules.test.mjs、tests/browser.py 和 tests/offline.py"},
     {"id":"salon","files":["art.js","stage.js","audio.js"],"source":"原创纹理与声音，生成的酒吧和持镖手部静帧，Three.js MIT","site":"飞镖酒馆独立投掷线","contact":"盘心高1.73米，按模式设置距离，镖尖触平面结算","response":"转动、瞄准、释放、命中、暂停","cost":"缓存盘面，限制像素比，停止隐藏帧","proof":"tests/browser.py"},
     {"id":"match","files":["rules.js","main.js"],"source":"原创规则与界面","site":"同屏轮流","contact":"鼠标、触屏、按键","response":"结果与回合本地保存","cost":"最多12项，保留最近50镖","proof":"tests/rules.test.mjs、tests/browser.py 和 tests/offline.py"}]}
 }

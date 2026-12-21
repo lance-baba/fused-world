@@ -26,9 +26,21 @@ with sync_playwright() as pw:
       config:{style:'random',title:'旧版题目',options:['冰茶','柠檬水'],names:['小夏','小鹿','小泉'],
               count:1,rounds:1,speed:1,matchSpeed:-1},records:[],shots:[]}))
     """)
+    d.add_init_script("""
+        window.AudioContext=class extends AudioContext{
+          constructor(options){super(options);window.checkCtx=this}
+        };
+    """)
     d.goto('https://localhost/Golden-Darts.html?backend=webgl2')
     d.wait_for_selector('[data-renderer=Canvas]')
     d.evaluate("""()=>{
+      window.events=[];
+      new MutationObserver(list=>{
+        for(const entry of list){
+          const key=entry.attributeName;
+          events.push(key+'='+entry.target.getAttribute(key));
+        }
+      }).observe(document.querySelector('main'),{subtree:true,attributes:true,attributeFilter:['data-phase','data-frame','data-reaction']});
       const capture=()=>{
         const s=document.querySelector('#reticle').style;
         window.point=[parseFloat(s.left)/50-1,1-parseFloat(s.top)/50];
@@ -58,6 +70,18 @@ with sync_playwright() as pw:
     assert sight!=d.locator('#reticle').get_attribute('style')
     d.keyboard.up('Space')
     verify()
+    events=d.evaluate('events')
+    for state in ['windup','fly','landed','result']:
+        assert events.count('data-phase='+state)==2,events
+    assert 'data-frame=-1' in events and any('data-frame='+str(i) in events for i in range(4))
+    assert any('data-reaction='+key in events for key in ['nod','applause','cheer'])
+    d.wait_for_function('window.checkCtx?.state==="running"')
+    for hidden,state in [(True,'suspended'),(False,'running')]:
+        d.evaluate("""hidden=>{
+          Object.defineProperty(document,'hidden',{configurable:true,value:hidden});
+          document.dispatchEvent(new Event('visibilitychange'))
+        }""",hidden)
+        d.wait_for_function('s=>checkCtx.state===s',arg=state)
     assert len(requests)==1 and not errors,(requests,errors)
     b.close()
     print('PASS offline ZIP, Canvas, touch, keyboard and impact coordinates')

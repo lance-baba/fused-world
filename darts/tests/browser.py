@@ -30,6 +30,7 @@ def match(b,url,backend):
   assert d.locator('#points').inner_text()=='+'+str(shot['score'])
   assert data['config']['options'][shot['slot']] in d.locator('#picked').inner_text()
   state('result')
+  assert d.locator('#hand').get_attribute('data-frame')==None
   assert not d.locator('#detail').is_visible()
   data=stored();s=data['shots'][-1];options=data['config']['options']
   a=(math.atan2(s['x'],s['y'])-s['phase'])%(math.pi*2)
@@ -39,6 +40,8 @@ def match(b,url,backend):
   assert not errors,errors
  d.goto(url);ready();state('ready')
  d.screenshot(path='/tmp/'+backend+'-mobile.jpg',quality=95)
+ assert d.locator('#left').bounding_box()['height']>150
+ assert d.locator('#right').bounding_box()['height']>150
  assert d.locator('#random').get_attribute('aria-pressed')=='true'
  large=d.locator('#board').bounding_box()['width']
  d.mouse.move(*target(0,0));d.mouse.down();d.mouse.move(*target(.98,0));d.keyboard.press('ArrowRight');d.mouse.up()
@@ -86,6 +89,9 @@ def match(b,url,backend):
  assert len(stored()['shots'])==2
  tap('#throw');state('ready')
  d.mouse.move(*target(.35,0));d.mouse.down();state('aim')
+ d.wait_for_function("document.querySelector('#left').dataset.pose==='1'&&document.querySelector('#right').dataset.pose==='1'")
+ assert d.locator('#hand').get_attribute('data-frame')=='-1'
+ d.screenshot(path='/tmp/'+backend+'-raised.jpg',quality=95)
  sight=d.locator('#reticle').get_attribute('style')
  # Compare actual animation frames even on software renderers busy compiling shaders.
  d.evaluate("()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))")
@@ -119,7 +125,9 @@ def match(b,url,backend):
  tap('#players');d.get_by_text('2 人',exact=True).tap();d.get_by_text('3 轮',exact=True).tap()
  d.get_by_text('快速',exact=True).tap();tap('#foot .gold')
  state('ready');assert stored()['config']['count']==2 and stored()['config']['rounds']==3
+ tap('#music');assert not stored()['music'] and stored()['sound']
  tap('#sound');assert not stored()['sound']
+ tap('#music');assert stored()['music'] and not stored()['sound']
  tap('#guide');assert backend in d.locator('#content').inner_text()
  tap('#close')
  assert stored()['config']['matchSpeed']==2
@@ -136,4 +144,4 @@ if __name__=='__main__':
   for backend in ['WebGPU','WebGL2']:
    match(browser,'http://127.0.0.1:'+str(srv.server_port)+'/'+('?backend=webgl2' if backend=='WebGL2' else ''),backend)
   browser.close()
- print('PASS dual renderer, touch, mouse, settings, results, save and match')
+ print('PASS spectator anticipation, arm raise, audio mixing controls, dual renderer, touch, mouse, settings, results, save and match')

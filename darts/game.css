@@ -30,9 +30,8 @@ em:last-child{transform:scaleX(-1)}
 #board{width:var(--D);height:var(--D);position:absolute;left:50%;top:var(--Y);transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 2.3vh 3.2vh 1vh #000b,0 8px 4px #1b1007,0 -4px 28px #ffc86530;background:#1f140c;cursor:crosshair}
 #stage{position:absolute;inset:-30%;pointer-events:none}
 canvas{width:100%;height:100%;display:block}
-#hand{position:absolute;bottom:-5%;right:-1%;width:min(34vw,57vh);aspect-ratio:1.5;background:url(grip.webp) center/contain no-repeat;pointer-events:none;filter:drop-shadow(0 16px 17px #000a) brightness(.93);transform-origin:80% 100%;transition:opacity .12s,transform .22s ease-out}
-[data-phase=aim] #hand{transform:translate(-6%,-11%)}
-[data-phase=fly] #hand,[data-phase=result] #hand{opacity:0;transform:translateY(38%);transition-duration:.14s}
+#hand{position:absolute;bottom:-5%;right:-1%;width:min(34vw,57vh);aspect-ratio:1.5;pointer-events:none;filter:drop-shadow(0 16px 17px #000a) brightness(.93);transform-origin:74% 81%;transition:opacity .13s,transform .2s ease-out}
+[data-phase=landed] #hand,[data-phase=result] #hand{opacity:0;transform:translateY(38%);transition-duration:.14s}
 #reticle{width:clamp(27px,5.15vmin,52px);aspect-ratio:1;position:absolute;transform:translate(-50%,-50%);pointer-events:none;color:white;border:2px solid;border-radius:50%;box-shadow:0 0 0 1px #300a,0 0 9px #271203e0,inset 0 0 9px #1f0d00;display:none}
 [data-phase=aim] #reticle{display:grid;place-items:center}
 #reticle:before,#reticle:after{content:"";position:absolute;inset:-22% 46%;background:linear-gradient(white 25%,transparent 25% 75%,white 75%);filter:drop-shadow(0 1px 2px #000)}
@@ -209,7 +208,6 @@ input{border:1px solid #c9995b50;border-radius:9px;width:100%;background:#0003;p
 #trail{display:none;pointer-events:none}
 [data-style=random][data-phase=ready] #trail{display:block}
 #trail i{position:absolute;border-radius:50%;background:#fff0b4;box-shadow:0 0 6px #ff9600,0 0 2px black;transform:translate(-50%,-50%)}
-#game[data-style=match][data-phase=aim] #hand{transform:translate(calc(-6% + var(--bob-x,0px)),calc(-11% + var(--bob-y,0px)));transition:transform .09s ease-out}
 @media(orientation:portrait){
  #game{--mast-top:max(8.4dvh,calc(env(safe-area-inset-top) + 46px));--Y:41.8%;--D:min(88vw,42dvh)}
  .mast{width:96%;gap:.9dvh}
@@ -264,3 +262,48 @@ input{border:1px solid #c9995b50;border-radius:9px;width:100%;background:#0003;p
  #detail{padding:4px 12%;font-size:13px}
  #points{font-size:30px}
 }
+
+/* Photographic pose sheets. The act of casting and the spectators run on
+   the same simulation clock as the dart, including when the tab pauses. */
+#game{--actor:min(89dvh,57vw)}
+.actor{width:var(--actor);height:var(--actor);position:absolute;bottom:-3dvh;pointer-events:none;background-size:300% 200%;background-repeat:no-repeat;filter:brightness(.82);mask-image:linear-gradient(transparent,#000 1%,#000 97%,transparent 99%);transition:opacity .15s}
+#left{left:calc(10% - var(--actor)*.5);background-image:url(spectator.webp)}
+#right{left:calc(90% - var(--actor)*.55);background-image:url(guest.webp)}
+[data-close] .actor{opacity:.12}
+#hand[data-frame]{transition:none}
+#hand i{position:absolute;display:block}
+#hand .held,#hand .open{inset:0}
+#hand .held{background:url(grip.webp) center/contain no-repeat}
+#hand .open{background:url(release.webp) 0 0/200% 200% no-repeat;opacity:0}
+#hand[data-frame]:not([data-frame="-1"]) .held{opacity:0}
+#hand[data-frame]:not([data-frame="-1"]) .open{opacity:1}
+#anchor{top:10%;left:7.2%;width:0;height:0}
+#hand .cuff:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(#08050025,#fff6c511 15%,#0007 60%,#0d0907ef)}
+#music[aria-pressed=false]{color:#967f65}
+#music[aria-pressed=false]:before{content:"";height:56%;width:1.5px;position:absolute;background:var(--gold);transform:rotate(-40deg)}
+@media(orientation:portrait){
+ #game{--actor:min(34dvh,69vw)}
+ .actor{top:54%;mask-image:linear-gradient(transparent,#000 2%,#000 54%,transparent 94%)}
+ #left{left:calc(9% - var(--actor)*.5)}
+ #right{left:calc(91% - var(--actor)*.55)}
+ #scoreboard{transition:opacity .14s}
+ [data-reaction] #scoreboard{opacity:0;pointer-events:none}
+ #hand{mask-image:none}
+}
+@media(max-width:480px), (orientation:landscape) and (max-width:790px){
+ nav{gap:4px}
+ nav button{width:32px;height:32px}
+ nav .pill#editor{padding:0 8px;font-size:12px}
+ .brand{font-size:15px}
+}
+@media(max-width:370px){
+ .brand svg{display:none}
+ #game{--edge:3vw}
+ nav button{width:29px;height:29px}
+}
+#hand .cuff{z-index:1;left:65%;top:53%;width:100%;height:50%;transform-origin:0 50%;transform:rotate(42deg);border-radius:4% 0 0 6%;background:linear-gradient(90deg,#bc9674,#ffedc9 2%,#cfb48a 6%,#30261f 6.4%,#0e0b09 8%,#26201e 14%,#110e0d 55%)}
+#hand .cuff:before{position:absolute;content:"";width:4%;aspect-ratio:1;top:58%;left:1.2%;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff7bd,#b2792b 38%,#492a0c 62%,#f1bb51 71%);box-shadow:1px 2px 4px #29160a}
+#hand .held,#hand .open{clip-path:polygon(0 0,100% 0,100% 47%,79% 59%,55% 98%,0 99%)}
+#hand[data-frame="1"] .cuff,#hand[data-frame="2"] .cuff{left:68%;top:49%;height:45%;transform:rotate(38deg)}
+#hand[data-frame="3"] .cuff{left:81%;top:34%;height:46%;transform:rotate(53deg)}
+#hand[data-frame="3"] .open{clip-path:polygon(0 0,100% 0,100% 41%,70% 78%,0 100%)}

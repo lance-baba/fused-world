@@ -49,7 +49,7 @@ export function fallback(host){
     g.save();g.rotate(-phase);g.scale(1,-1);if(framed)g.drawImage(rim,-1.43,-1.43,2.86,2.86);g.drawImage(plate,-1,-1,2,2);g.restore();
     if(!rim||framed)labels.forEach((l,i)=>{const a=phase+TAU*i/labels.length,w=framed?.392:scale(labels.length),r=framed?1.202:.574;
       g.save();g.translate(r*Math.sin(a),r*Math.cos(a));g.scale(1,-1);g.drawImage(l,-w/2,-w/2,w,w);g.restore()});
-    if(shot){const [x,y,z]=trajectory(shot.from,shot.to,shot.t,shot.duration),m=eye/(eye-z);
+    if(shot?.t>0){const [x,y,z]=trajectory(shot.from,shot.to,shot.t,shot.duration),m=eye/(eye-z);
       g.translate(x*m,y*m);g.scale(m,m);g.fillStyle='#e3b35d';g.fillRect(0,-.006,.23,.012);
       g.fillStyle='#ca2520';g.fillRect(.19,-.035,.073,.07)}
   }
@@ -130,10 +130,14 @@ export async function createStage(host){
         highlight.visible=true;
       }
     }
-    arrow.visible=!!shot;flash.visible=shadow.visible=false;
-    if(shot){
+    arrow.visible=shot?.t>0;flash.visible=shadow.visible=false;
+    if(arrow.visible){
       const {from,to,duration,t,age}=shot;
       arrow.position.fromArray(trajectory(from,to,t,duration));
+      // The close camera of the random board magnifies nearby geometry. Match
+      // the length in the throwing hand, then let perspective take over.
+      const depth=eye-arrow.position.z;
+      arrow.scale.setScalar(shot.gripSpan?Math.min(1,shot.gripSpan*depth/(.677*eye)):1);
       direction.fromArray(trajectory(from,to,t-.001,duration)).sub(arrow.position).normalize();
       // Grip release rolls the flight into line with velocity. Small damped impact flex.
       direction.x+=2.1*(1-t)**5+.055+Math.sin(age*80)*.11*Math.exp(-age*12);
