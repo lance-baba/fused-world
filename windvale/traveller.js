@@ -1139,7 +1139,7 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
       }
     }
     if(!role&&ribbons.length)ribbons[0].part.node.scale.setScalar(s.homeAction==='bath'?.001:1);
-    if(!role)satchel.scale.setScalar(s.homeAction==='bath'||s.homeAction==='book'?.001:1);
+    if(!role)satchel.scale.setScalar(s.homeAction==='sleep'||s.homeAction==='bath'||s.homeAction==='book'?.001:1);
     if(s.homeAction){
       const read=s.homeAction==='book',soak=s.homeAction==='bath';
       head.rotation.x=read?-.42+.04*cos(t*2):soak?.16:-.27;
