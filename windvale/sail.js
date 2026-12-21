@@ -295,7 +295,143 @@ const marine=(()=>{
     }
     return {mesh,update};
   }
+  // Price and dispatch records are saved in the same transaction as goods.
+  const fleet=[
+    {title:'织网渔舟',x:-84,z:135,a:0},
+    {title:'朱帆商船',x:6,z:139,a:0},
+    {title:'断桅小艇',x:74,z:141,a:0}
+  ];
+  field('ropeDay');field('kegs',0,5);field('seaTrades');field('seaAid');
+  field('haulDay');field('haulQty',0,5);
+  let assist=0;
+  function cutter(i){
+    const g=batch(),c=[0x206170,0x9c3527,0x725346][i];
+    for(let j=0;j<5;j++){
+      const y=j*.14-.1,w=.77+.079*j;
+      g.lathe(0,y,0,[[0,w,w*2.44],[.14,w+.074,w*2.44+.16]],20,j===2?brass:j?c:edge);
+    }
+    g.lathe(0,.6,0,[[0,1.15,2.84],[.15,1.13,2.81],[.15,0]],20,oak);
+    for(const d of [-1,1]){
+      for(let j=0;j<4;j++){
+        const a=.7*j,pt=t=>[d*1.12*sin(t),.96,-2.82*cos(t)];
+        g.rod(pt(a),pt(a+.7),.047,rope);g.rod(pt(a),[pt(a)[0],.69,pt(a)[2]],.061,edge);
+      }
+      g.rod([d*.65,.69,1.97],[d*.65,2.1,1.97],.052,teal);
+      lantern(g,d*.65,2.36,1.97,.87);
+      cask(g,.55*d,.75,1.11,.87);
+    }
+    if(i===1){
+      g.rod([0,.75,1.01],[0,5.46,1.01],.097,oak);
+      for(let j=0;j<10;j++){
+        const f=j*.1,p=(x,t)=>[x*(1.9-.53*t),2.5+2.82*t,1-.48*sin(PI*t)];
+        g.face(p(-1,f),p(1,f),p(1,f+.1),p(-1,f+.1),j===2||j===7?brass:j%2?red:0xd0452d,3);
+      }
+      for(let j=0;j<3;j++){
+        g.box(-.5+.47*j,.979,-1.43,.45,.46,.48,0xb86038);
+        g.box(-.5+.47*j,1,-1.43,.056,.48,.49,brass);
+      }
+    }else if(!i){
+      for(let j=0;j<9;j++){
+        const p=(d,t)=>[d,2.44+.41*cos(d),.33+t*.22];
+        g.face(p(-1.12,j),p(0,j),p(0,j+1),p(-1.12,j+1),j%2?jade:linen);
+        g.face(p(0,j),p(1.12,j),p(1.12,j+1),p(0,j+1),j%2?jade:linen);
+        g.rod([-.73+j*.17,.78,-1.12],[-.65+j*.16,1.07,-2],.015,rope);
+        g.rod([-.71,.81+j*.029,-1.18-j*.094],[.71,.81+j*.029,-1.18-j*.094],.016,rope);
+      }
+      for(const d of [-1,1])g.rod([d*.78,.73,.44],[d*.78,2.79,.44],.049,oak);
+    }else{
+      g.rod([-.71,.75,.78],[-1.1,3.4,0],.09,edge,.047);
+      g.face([-1.1,3.4,0],[-1,2.68,.22],[-2.14,3,.36],null,red);
+      g.rod([.71,.8,1.58],[1.49,1.68,-1.96],.085,oak);
+    }
+    return g.mesh(scene);
+  }
+  function traffic(dt){
+    const t=s.time;
+    for(const [i,f] of fleet.entries()){
+      const h=t*(i?.122:.171)+i,d=distanceTo(f);
+      const going=i===2&&purse.ropeDay===townDay();
+      if(i!==2&&(!afloat()||d>10)){
+        const dest={x:(i?6:-84)+(i?8:6)*sin(h),z:(i?138:137)+(i?3:7)*cos(h)};
+        const k=f.initial?1-exp(-dt*1.32):1;
+        f.x=mix(f.x,dest.x,k);f.z=mix(f.z,dest.z,k);
+        f.a=Math.atan2((i?8:6)*cos(h),(i?3:7)*sin(h));
+      }
+      const show=d<57&&!going;
+      if(show&&!f.m)f.m=cutter(i);
+      if(!f.m)continue;
+      f.m.visible=show;
+      const y=.79+swell(t,f.x,f.z);
+      if(show){
+        f.m.position.set(f.x,y-.79,f.z);
+        f.m.rotation.set(.027*sin(t),-f.a,i===2?.14*cos(t*2):.039*sin(t*2),'YXZ');
+      }
+      if(show&&d<18){
+        f.rig??=makeTraveller(scene,()=>0,1+i%2,false,true);
+        const p=f.pose??={phase:0,motion:0,bank:0,glance:0,ring:0,land:0,work:0,face:0,stretch:0};
+        const b=local(0,-.43,f);
+        Object.assign(p,b,{y,wave:i===2||d<9?.45+.44*sin(t*3.5):0,time:t});
+        p.face=steer(p.face,Math.atan2(s.x-b.x,b.z-s.z),5*dt);
+        f.rig.mesh.visible=true;f.rig.pose(p,dt);f.rig.contact.visible=false;
+      }else if(f.rig)f.rig.mesh.visible=f.rig.contact.visible=false;
+      f.initial=true;
+    }
+  }
+  function prices(){
+    const day=townDay();
+    return {cost:3+day%3,bid:8+(day+gardenSeason()*2)%5+(uniforms.weather.value.x>.35?2:0)};
+  }
+  function business(){
+    const i=fleet.findIndex((f,i)=>distanceTo(f)<9&&!(i===2&&purse.ropeDay===townDay()));
+    if(i<0)return;
+    const f=fleet[i],day=townDay(),{cost,bid}=prices(),qty=purse.haulDay===day?purse.haulQty:0;
+    if(abs(ship.v)>1)return ['减速靠船',()=>{ship.trim=0}];
+    if(i===2)return [assist?'正在牵缆':'抛绳救援',()=>{
+      if(!assist){assist=3.2;sound.cue('reel');message('在小艇旁停稳，等对方系好绳子')}
+    }];
+    if(!i)return ['收盐桶 · '+cost+'币',()=>{
+      if(qty>=3||purse.kegs>=3)return message('渔舟今日限售三桶 · 先去朱帆商船');
+      if(!exchange({coins:-cost},{haulDay:day,haulQty:qty+1,kegs:purse.kegs+1}))return message('风币不足');
+      route(4);sound.cue('wood');message('已装船 · 朱帆商船每桶收 '+bid+' 币');
+    }];
+    return [purse.kegs?'交盐桶 · '+bid*purse.kegs+'币':'打听行情',()=>{
+      if(!purse.kegs){route(3);return message('织网渔舟卖 '+cost+' 币 · 我收 '+bid+' 币')}
+      const value=purse.kegs*bid;
+      if(exchange({coins:value},{kegs:0,seaTrades:purse.seaTrades+1})){
+        ringBell(1);message('卸货入账 · '+value+' 风币');target=1;
+      }
+    }];
+  }
+  function rescue(dt){
+    if(!assist)return;
+    if(abs(ship.v)>1||distanceTo(fleet[2])>9){assist=0;message('缆绳松开了 · 收帆靠近再试');return}
+    assist=max(0,assist-dt);
+    if(!assist&&purse.ropeDay!==townDay()&&exchange({coins:13},{ropeDay:townDay(),seaAid:purse.seaAid+1})){
+      target=2;ringBell(2);message('小艇脱困 · 船主送了 13 币，指向绯灯港');
+    }
+  }
+  let line,crates=[];
+  function supply(){
+    for(let i=0;i<3;i++){
+      if(!crates[i]&&purse.kegs>i&&hull){
+        const g=batch();cask(g,.86,.97,-1.92+i*.47,.66);g.ring(.86,1.26,-1.92+i*.47,.19,.024,linen);
+        crates[i]=g.mesh(hull);
+      }
+      if(crates[i])crates[i].visible=purse.kegs>i;
+    }
+    if(assist&&!line){const g=batch();g.rod([0,0,0],[0,0,-1],.032,rope);line=g.mesh(scene)}
+    if(line){
+      line.visible=!!assist;
+      if(assist){
+        const f=fleet[2],p=local(-1,1.7);
+        line.position.set(p.x,1.48,p.z);line.rotation.y=-Math.atan2(f.x-p.x,p.z-f.z);
+        line.scale.z=hypot(f.x-p.x,f.z-p.z)*min(1,2*(3.2-assist));
+      }
+    }
+  }
+  function route(i){target=i}
   function art(dt){
+    traffic(dt);supply();
     if(s.z>95&&s.x>-118||afloat()){
       shoal??=pelagic();shoal.update(s.time,dt);
     }else if(shoal)shoal.mesh.visible=false;
@@ -329,8 +465,8 @@ const marine=(()=>{
     return isles.findIndex(p=>distanceTo(p)<p.w+5.3);
   }
   function guide(){
-    const q=isles[target]||dock;
-    if(distanceTo(q)>5)pointTo(q,target<0?'晴湾':purse.isles&1<<target?q.title:'未绘海岸');
+    const q=isles[target]||fleet[target-3]||dock;
+    if(distanceTo(q)>5)pointTo(q,target<0?'晴湾':target>=3?q.title:purse.isles&1<<target?q.title:'未绘海岸');
   }
   // Patch a few hundred lattice points after the original tree seed pass.
   // Water depth, the diagonals underfoot and the new sand share one sample.
@@ -501,6 +637,8 @@ const marine=(()=>{
       c.fillStyle='#173849';c.fillText(!i?'港':known?'✦':'?',u(q.x),v(q.z)+8);
       if(i-1===target){c.strokeStyle='#fff1a6';c.lineWidth=4;c.beginPath();c.arc(u(q.x),v(q.z),30,0,TAU);c.stroke()}
     }
+    c.fillStyle='#ffac76';
+    for(const [i,p] of fleet.entries())if(i!==2||townDay()!==purse.ropeDay)c.fillText('◆',u(p.x),v(p.z));
     c.save();c.translate(u(ship.x),v(ship.z));c.rotate(ship.a);c.fillStyle='white';c.beginPath();c.moveTo(0,-17);c.lineTo(-11,10);c.lineTo(0,6);c.lineTo(11,10);c.fill();c.restore();
     c.fillStyle='#ffedad';c.fillText('北 ↑',606,37);el('entries').append(sheet);
     for(const [i,q] of [dock,...isles].entries()){
@@ -513,6 +651,9 @@ const marine=(()=>{
   function chart(){
     label('bookTitle','栖风号 · 晴湾');
     parchment();
+    note('盐桶 '+purse.kegs+' · 渔舟卖 '+prices().cost+' 币，商船收 '+prices().bid+' 币。今日可购 '+(3-(purse.haulDay===townDay()?purse.haulQty:0))+' 桶。');
+    for(const [i,f] of fleet.entries())if(i!==2||purse.ropeDay!==townDay())
+      entry('◆ '+f.title+' · '+Math.ceil(distanceTo(f))+' m',()=>{route(3+i);backToWorld();message('靠近后收帆停稳')});
     note(['白腹海豚 · 与船同游','潮背鲸 · 母子同行','黑冠燕鸥 · 追鱼'].map((v,i)=>purse.wildSea&1<<i?'✦ '+v:['顺风满帆','在两岛之间静候','棕榈汀西北方'][i]).join('　'));
     note('从晴湾南栈桥登船。升帆后，左右掌舵，向下推摇杆减速。松舵后可走动，跳海后游回船边就能爬上来。');
     entry('人船一起回晴湾',()=>travel(start));
@@ -536,7 +677,7 @@ const marine=(()=>{
     sound.cue(transfer.wet?'splash':'wood');
   }
   function stop(){
-    bow=false;helm=false;s.helm=null;ship.v=ship.trim=0;transfer=walk=null;
+    assist=0;bow=false;helm=false;s.helm=null;ship.v=ship.trim=0;transfer=walk=null;
     el('run').hidden=false;delete el('goal').dataset.sea;
   }
   function leave(to,wet){
@@ -566,6 +707,7 @@ const marine=(()=>{
   }
   function alt(){
     if(transfer||abs(ship.v)>.9)return;
+    const trade=business();if(trade)return trade;
     if(closePier())return ['走上栈桥',()=>leave(dock,false)];
     for(const side of [0,-1,1,-2,2,3,-3,4]){
       const q=local(5.72*sin(side*PI/4),-5.72*cos(side*PI/4));
@@ -580,6 +722,7 @@ const marine=(()=>{
     return transfer?transfer.to?'离船中':'登船中':!helm?'掌舵':ship.trim?'收帆':'升帆';
   }
   function safe(x,z,a){
+    for(const [i,f] of fleet.entries())if((i!==2||purse.ropeDay!==townDay())&&hypot(f.x-x,f.z-z)<5.25&&hypot(f.x-x,f.z-z)<hypot(f.x-ship.x,f.z-ship.z))return false;
     if(abs(x)>168||abs(z)>168)return false;
     for(const m of [-3.84,-1.9,0,1.9,3.84]){
       const X=x-m*sin(a),Z=z+m*cos(a);
@@ -591,6 +734,7 @@ const marine=(()=>{
     return true;
   }
   function drive(dt,dx,dz){
+    rescue(dt);
     const b=ship,turn=helm&&!transfer?clamp(dx,-1,1):0;
     b.rudder+=(turn-b.rudder)*(1-exp(-5*dt));
     const a=b.a+b.rudder*dt*(.91+.22*b.v/6);
@@ -641,5 +785,5 @@ const marine=(()=>{
     camera.lookAt(s.x+sin(ship.a)*(helm?2:0),s.y+(helm?1.74:1.03),s.z-cos(ship.a)*(helm?2:0));
   }
   events.push({draw:art,reset(){Object.assign(ship,home)}});
-  return {get whale(){return whale},blocked,init,isles,start,outlook,offer,chart,ship,ramp,local};
+  return {fleet,get whale(){return whale},blocked,init,isles,start,outlook,offer,chart,ship,ramp,local};
 })();

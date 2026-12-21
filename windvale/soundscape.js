@@ -229,7 +229,7 @@ function createSoundscape(){
   // Same orbit and clock as the whale mesh. One direct path and one canyon return.
   let songAt=0,whaleBus,tailAt=0;
   function whaleCall(p,t,pan){
-    const shift=uniforms.whaleShift.value,a=shift.w;
+    const shift=uniforms.whaleShift?.value||{x:0,y:0,z:0,w:0},a=shift.w;
     const q=p.z>95&&marine.whale;
     const x=q?q.x-p.x:6+9.7*sin(a)+shift.x-p.x,z=q?q.z-p.z:-15.25-6*cos(a)+shift.z-p.z;
     const d=hypot(x,z,-3.14+.36*sin(2*a)+shift.y-p.y);
