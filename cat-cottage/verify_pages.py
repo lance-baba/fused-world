@@ -26,7 +26,9 @@ if __name__ == "__main__":
     if suffix:
         check(SITE + suffix + "&roam=1", PUBLIC / "index.html")
         check(SITE + "?solo=1&v=" + version, PUBLIC / "index.html")
-        check(SITE + "?village=1&v=" + version, PUBLIC / "index.html")
+        for place in ("1","dogs","ranch"):
+            check(SITE + "?village="+place+"&v=" + version, PUBLIC / "index.html")
+        check(SITE + "?journal=1&v=" + version, PUBLIC / "index.html")
     for asset in sorted(PUBLIC.rglob("*")):
         if asset.is_file() and asset != PUBLIC / "index.html":
             check(SITE + asset.relative_to(PUBLIC).as_posix() + suffix, asset)

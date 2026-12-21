@@ -9,8 +9,8 @@
     <meta name="theme-color" content="#ffd59c" />
     <title>猫猫又忘了 · 窗边小屋</title>
     <link rel="icon" href="data:," />
-    <script type="module" crossorigin src="./assets/index-CaMO7QtF.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-xA9sZSss.css">
+    <script type="module" crossorigin src="./assets/index-CAlZPd-B.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CYIi7DWm.css">
   </head>
   <body>
     <svg id="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -143,6 +143,7 @@
         ><button id="outing" aria-expanded="false">去哪儿 ▾</button>
         <button id="pack" aria-expanded="false">同伴</button>
       </div>
+      <button id="journal" data-do="journal">手帐</button>
       <div id="friends" hidden>
         <strong>客厅同伴</strong>
         <small id="togetherNames"></small>
@@ -150,6 +151,7 @@
         <button data-game="lick">互相舔毛</button>
         <button data-game="nap">一起睡觉</button>
         <button data-game="apart">各自探索</button>
+        <button data-game="yarn">毛线接力</button>
         <button id="toggleCats">单猫散步</button>
       </div>
       <div id="itinerary" hidden>
@@ -182,6 +184,8 @@
       <div class="ways" id="districts">
         <button id="estate">花园猫庄<small></small></button>
         <button id="meadow">苹果林合院<small></small></button>
+        <button id="dogs">松果犬庄<small>牧羊犬与腊肠犬</small></button>
+        <button id="ranch">风车牧场<small>母马和小马驹</small></button>
         <button id="street">逛村子</button>
       </div>
       <div class="ways" id="residents" hidden>
@@ -191,10 +195,22 @@
         <button id="brown-hare">野兔</button>
         <button id="bell">打招呼</button>
       </div>
+      <div class="tools">
+        <button data-do="journal" id="journeyBook">手帐</button
+        ><button id="outsideShot">拍照</button>
+      </div>
+      <div class="ways" id="fields" hidden>
+        <div id="switchAnimal"></div>
+        <div>
+          <button id="toMap">全村</button><button id="panorama">全景</button
+          ><button id="excite">抛球</button><button id="relax">坐下</button>
+        </div>
+      </div>
       <div class="ways" id="corners" hidden>
         <button id="returnMap">全村</button><button id="gate">进合院</button>
       </div>
     </section>
+    <div id="praise" role="status"></div>
     <div id="finder" hidden>
       <button id="back">退出</button
       ><button id="snap" aria-label="按下快门"></button>

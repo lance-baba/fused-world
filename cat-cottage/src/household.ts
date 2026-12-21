@@ -1,3 +1,4 @@
+import { Rally } from "./yarn.ts";
 import {
   Rover,
   clamp,
@@ -14,7 +15,12 @@ import {
   type Spot,
 } from "./roam.ts";
 import { ease } from "./quadruped.ts";
-export const games = { chase: "追逐玩耍", lick: "互相舔毛", nap: "一起睡觉" };
+export const games = {
+  chase: "追逐玩耍",
+  lick: "互相舔毛",
+  nap: "一起睡觉",
+  yarn: "毛线接力",
+};
 export type Game = keyof typeof games;
 export const nest = pt(-8.5, 4.6);
 
@@ -41,6 +47,7 @@ function walkTo(c: Rover, target: Point, h: number) {
 }
 export class Household {
   cats: Rover[];
+  rally?: Rally;
   focus: Rover;
   mode?: Game;
   active = false;
@@ -84,8 +91,10 @@ export class Household {
       c.drive = undefined;
       c.pace = 1;
       c.steerAround = false;
-      c.lick = c.bow = 0;
+      c.lick = c.bow = c.bat = 0;
+      c.watch = undefined;
     }
+    this.rally = undefined;
     this.mode = undefined;
     this.active = false;
     this.cooldown = 15;
@@ -146,9 +155,14 @@ export class Household {
       let t = 0,
         a = sign * 1.15;
       const target =
-        this.mode === "nap"
-          ? pt(nest.x + sign * 1.395, nest.z + 0.25 * Math.abs(sign))
-          : pt(nest.x + [-1.27, 1.27, 3.75][i], nest.z + (i === 2 ? -1.55 : 0));
+        this.mode === "yarn"
+          ? pt(nest.x + sign * 3.35, nest.z + (sign ? 1.35 : -2.6))
+          : this.mode === "nap"
+            ? pt(nest.x + sign * 1.395, nest.z + 0.25 * Math.abs(sign))
+            : pt(
+                nest.x + [-1.27, 1.27, 3.75][i],
+                nest.z + (i === 2 ? -1.55 : 0),
+              );
       c.drive = (h) => {
         t += h;
         if (this.mode === "chase") {
@@ -186,15 +200,18 @@ export class Household {
         walkTo(c, target, h);
         if (c.speed || distance(c, target) > 0.001) return;
         const yaw =
-          this.mode === "nap"
-            ? -0.09 * sign
-            : i === 0
-              ? Math.PI / 2
-              : i === 1
-                ? -Math.PI / 2
-                : -0.65;
+          this.mode === "yarn"
+            ? Math.atan2(nest.x - c.x, nest.z - c.z)
+            : this.mode === "nap"
+              ? -0.09 * sign
+              : i === 0
+                ? Math.PI / 2
+                : i === 1
+                  ? -Math.PI / 2
+                  : -0.65;
         turn(c, yaw, h);
         if (Math.abs(angle(c.heading - yaw)) > 0.04) return;
+        if (this.mode === "yarn") return;
         if (this.mode === "nap") {
           if (t > 2.6 + i * 0.31) c.activity = "sleep";
           else if (t > 2.1) c.activity = "sit";
@@ -372,11 +389,13 @@ export class Household {
           this.elapsed >
           (!this.active
             ? 20
-            : this.mode === "chase"
-              ? 10.2
-              : this.mode === "nap"
-                ? 13
-                : 9.15)
+            : this.mode === "yarn"
+              ? 32
+              : this.mode === "chase"
+                ? 10.2
+                : this.mode === "nap"
+                  ? 13
+                  : 9.15)
         )
           this.cancel();
       }
@@ -385,6 +404,10 @@ export class Household {
         if (!this.mode && c !== this.focus) this.stroll(c);
         if (!this.active) this.traffic(c);
         c.step(h);
+      }
+      if (this.active && this.mode === "yarn" && this.elapsed > 2.65) {
+        this.rally ??= new Rally(this.lineup);
+        this.rally.step(h);
       }
     }
   }

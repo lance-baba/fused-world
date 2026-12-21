@@ -891,7 +891,6 @@ body[data-view="portrait"] #explore {
   line-height: 1.65;
 }
 #walk #toggleCats {
-  grid-column: span 2;
   background: #ecd6b6;
   color: #5e3827;
 }
@@ -901,5 +900,298 @@ body[data-view="portrait"] #explore {
   }
   #walk #places button {
     padding: 6px 9px;
+  }
+}
+
+#loading {
+  z-index: 15;
+}
+#praise:not(:empty) {
+  position: fixed;
+  top: calc(var(--safe) + 112px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #203d36ed;
+  color: #fff2c6;
+  border: 1px solid #ffde9b70;
+  box-shadow: 0 6px 17px #38160f25;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: 26px;
+  padding: 10px 16px;
+  font-size: 14px;
+  max-width: 93vw;
+  width: max-content;
+  text-align: center;
+}
+#walk #journal,
+.tools {
+  position: absolute;
+  top: calc(max(18px, env(safe-area-inset-top)) + 58px);
+  right: calc(4vw + 79px);
+}
+.tools {
+  right: 4vw;
+  display: flex;
+  gap: 7px;
+}
+#walk #journal,
+#orchard #journeyBook {
+  color: #592f1a;
+  background: #fff1c8;
+}
+#fields {
+  flex-direction: column;
+}
+#fields > div {
+  display: flex;
+  gap: 7px;
+}
+#switchAnimal button,
+#outsideShot,
+#journeyBook {
+  font-size: 14px;
+}
+#fields [aria-pressed="true"],
+#fields #excite,
+#districts #dogs {
+  background: #30536a;
+  color: #fff9e6;
+}
+#districts #ranch {
+  background: #aa482b;
+  color: #fff7dd;
+}
+#districts button:not(#street) {
+  width: min(20vw, 202px);
+}
+#districts #street {
+  width: auto;
+}
+#panel:has(.journal) {
+  width: min(94vw, 575px);
+  border-color: #fffaf0;
+  padding: 21px;
+  background: linear-gradient(105deg, #fffcf1, #fff3d8);
+}
+.journal .ribbon {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #2e584a;
+}
+.ribbon span {
+  color: #9a462c;
+}
+.journal progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  accent-color: #507a5b;
+  margin: 7px 0;
+}
+.journal small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #82563d;
+}
+.journal h3 {
+  font-size: 15px;
+  margin: 16px 0 7px;
+  letter-spacing: 0.05em;
+  color: #805333;
+}
+.leaf > div,
+.fabrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.journal .ticket {
+  border: 1.5px dashed #dcb280;
+  background: #fff9e9;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 8px;
+  gap: 4px;
+  border-radius: 12px;
+  position: relative;
+}
+.ticket b {
+  font-size: 14px;
+}
+.ticket i,
+.ticket img {
+  display: block;
+  margin: 0;
+  width: 100%;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.ticket i {
+  font:
+    italic bold 26px/72px Georgia,
+    serif;
+  color: #86492d;
+  background: radial-gradient(circle, #fff3dd 21px, #ebba8c 22px, #ffdfb4 24px);
+}
+.leaf:nth-of-type(2) i {
+  filter: hue-rotate(55deg);
+}
+.leaf:nth-of-type(3) i {
+  filter: hue-rotate(163deg);
+}
+.leaf:nth-of-type(4) i {
+  filter: hue-rotate(-32deg);
+}
+.ticket.inked {
+  border: 1.5px solid #a1bf9e;
+  background: #fbfff6;
+}
+.ticket.inked:after {
+  content: "✓";
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  background: #295848;
+  color: white;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+}
+.fabrics {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 10px;
+}
+.fabrics button {
+  padding: 8px 1px;
+  background: #ffc193;
+  font-size: 14px;
+  box-shadow: none;
+  border: 2px solid transparent;
+}
+.fabrics button:nth-child(2) {
+  background: #bde3cc;
+}
+.fabrics button:nth-child(3) {
+  background: #b4dbe8;
+}
+.fabrics button:nth-child(4) {
+  background: #ebcdea;
+}
+.fabrics button[aria-pressed="true"] {
+  border-color: #466c57;
+}
+.fabrics :disabled {
+  opacity: 0.72;
+}
+.journal > .grid {
+  margin-top: 12px;
+}
+.journal > .grid button:first-child {
+  color: #fff7dc;
+  background: #40536a;
+  box-shadow: 0 3px #233b4b;
+}
+@media (max-width: 740px) {
+  #orchard #districts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  #districts button:not(#street),
+  #districts #street {
+    width: auto;
+    font-size: 14px;
+    padding: 7px 2px;
+  }
+  #districts #street {
+    grid-column: span 2;
+  }
+  #fields button {
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+  #walk #journal {
+    right: calc(4vw + 64px);
+    padding: 7px 10px;
+  }
+  #walk #places button,
+  #walk #wideRoom {
+    padding: 7px 10px;
+  }
+  #places {
+    gap: 4px;
+  }
+}
+@media (max-width: 408px) {
+  #walk #journal,
+  #walk #places button,
+  #walk #wideRoom {
+    padding: 7px 7px;
+    font-size: 12px;
+  }
+  #walk #journal {
+    right: calc(4vw + 49px);
+  }
+  #panel:has(.journal) {
+    padding: 14px;
+  }
+  .leaf > div,
+  .fabrics {
+    gap: 5px;
+  }
+  .journal .ticket {
+    padding: 5px;
+  }
+  .ticket b {
+    font-size: 12px;
+  }
+  #praise:not(:empty) {
+    font-size: 12px;
+  }
+}
+@media (max-width: 345px) {
+  #walk #journal {
+    right: 4vw;
+    top: calc(var(--safe) + 112px);
+  }
+  #fields button {
+    padding: 5px 9px;
+  }
+  .ticket b {
+    font-size: 11px;
+  }
+}
+@media (max-height: 510px) {
+  #orchard #districts {
+    display: flex;
+    gap: 4px;
+  }
+  #districts button:not(#street) {
+    width: 18vw;
+    min-height: 42px;
+  }
+  #districts small {
+    display: none;
+  }
+  #districts #street {
+    padding: 4px 7px;
+  }
+  #fields > div {
+    gap: 4px;
+  }
+  #orchard #fields {
+    flex-direction: row;
+    gap: 4px;
+  }
+  #fields button {
+    min-height: 38px;
+    padding: 4px 9px;
+    font-size: 12px;
   }
 }

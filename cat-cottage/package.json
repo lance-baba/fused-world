@@ -10,10 +10,10 @@
     "vite": "8.4.4"
   },
   "name": "cat-cottage",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "type": "module",
   "scripts": {
-    "test": "node test.mjs && node social.test.mjs",
+    "test": "node test.mjs && node social.test.mjs && node journey.test.mjs",
     "build": "tsc && vite build --base=./ --outDir=../docs/cat-cottage --emptyOutDir",
     "dev": "vite"
   }

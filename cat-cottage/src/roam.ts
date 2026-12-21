@@ -190,6 +190,9 @@ export class Rover {
   pace = 1;
   steerAround = false;
   drive?: (dt: number) => void;
+  reach = 1.34;
+  bat = 0;
+  watch: number | undefined;
   lick = 0;
   bow = 0;
 
