@@ -365,6 +365,7 @@ function move(dt){
     else if(!lodgeBlock(nx,z))nz=z;
     else{nx=x;nz=z}
   }
+  if(marine.blocked(nx,nz,s.y)){if(!marine.blocked(x,nz,s.y))nx=x;else nz=z}
   if(cabinWall(nx,nz)){if(!cabinWall(x,nz))nx=x;else nz=z}
   if(s.depth&&courtWall(nx,s.y,nz,.38)){if(!courtWall(x,s.y,nz,.38))nx=x;else nz=z}
   if(s.depth&&dialStone(nx,s.y,nz,.38)){
@@ -856,7 +857,7 @@ async function start(){
   // then build the resource index once the terrain heights exist.
   loadPurse();
   world=makeWorld(renderer,scene,save);
-  buildField();startVillage();
+  buildField();startVillage();marine.init();
   traveller=makeTraveller(scene,(x,z)=>surface(x,z,s.y));wing=makeWing(scene);sound=createSoundscape();
   for(const m of [traveller.mesh,traveller.contact,wing.mesh,world.chime.halo])m.layers.enable(3);
   traveller.mesh.layers.enable(4);

@@ -1144,6 +1144,10 @@ void main(){
   vec3 ray=normalize(P-cameraPosition);
   vec3 n=normalize(N+.00001);
   if(dot(n,ray)>0.)n=-n;
+  // At sea, taper the southern ridges into skerries. Clip along
+  // continuous relief rows so the original frustum bounds still apply.
+  float ocean=smoothstep(102.,137.,heroPos.z+.36*max(heroPos.x-60.,0.))*smoothstep(36.,159.,P.z);
+  if(ocean>.0&&zone.b>1.-ocean*(.79+.068*sin(P.x*.038)+.075*sin(P.z*.061)))discard;
   float layer=zone.r;
   vec2 uv=vec2(dot(P.xz,vec2(.75,-.55)),P.y)*.0068;
   float dust=texture2D(grain,uv).r;
@@ -1174,7 +1178,7 @@ void main(){
   float streak=1.-smoothstep(.5,5.2,abs(thinBand+2.*roll));
   float bank=clamp(lowBank*smoothstep(.21,.68,breeze+.31*(roll-.5))+
     .63*streak*smoothstep(.32,.76,roll),0.,1.);
-  float fog=clamp(.22+.343*layer+mist*(.473+.24*breeze)-.147*snow,.0,.943);
+  float fog=clamp(.22+.343*layer-.18*ocean+mist*(.473+.24*breeze)-.147*snow,.0,.943);
   vec3 air=mix(vec3(.589,.792,.905),vec3(.907,.603,.536),evening);
   air+=vec3(.346,.23,.133)*pow(max(0.,dot(ray,sun)),8.);
   air=mix(air,mix(vec3(.977,.989,.952),vec3(1.,.816,.641),evening),.72*bank);

@@ -164,6 +164,7 @@ const marine=(()=>{
     if(bow){yaw=ship.a;pitch=.08}else{yaw=ship.a-.36;pitch=.31}
   }
   function art(){
+    reveals();
     const show=distanceTo(ship)<66;
     if(show&&!hull)build();
     if(hull)hull.visible=show;
@@ -182,8 +183,201 @@ const marine=(()=>{
     Object.assign(ship,home,{v:0,trim:0,cloth:0,rudder:0});
     arrive(dock.x,dock.z,PI-.14);s.y=1.17;pitch=.26;
   }
+  const isles=[
+    {x:-49,z:151,w:12,d:10,title:'棕榈汀',hint:'南偏东的椰影',color:0x32ae83},
+    {x:28,z:153,w:14,d:10,title:'月牙屿',hint:'两道白石拱',color:0x8cbad2},
+    {x:126,z:105,w:14,d:13,title:'绯灯港',hint:'东南红顶塔',color:0xca573c}
+  ];
+  field('isles',0,7);field('pagesSea',0,65535);
+  let target=0,sector=-1;
+  function nearest(){
+    return isles.findIndex(p=>distanceTo(p)<p.w+5.3);
+  }
+  function guide(){
+    const q=isles[target]||dock;
+    if(distanceTo(q)>5)pointTo(q,target<0?'晴湾':purse.isles&1<<target?q.title:'未绘海岸');
+  }
+  // Patch a few hundred lattice points after the original tree seed pass.
+  // Water depth, the diagonals underfoot and the new sand share one sample.
+  function contour(q,x,z){
+    const a=Math.atan2(z,x),r=hypot(x/q.w,z/q.d)+.066*sin(a*5+q.x)+.034*cos(a*9);
+    const shelf=2.5-3.6*sstepGL(.44,1.19,r)-max(0,r-1.04)*34;
+    const cut=q===isles[1]?4.9*exp(-.04*x*x-.028*(z+7)**2):0;
+    const ledge=(q===isles[0]?1.35:q===isles[1]?2.83:3.65)*exp(-.066*(x-4)**2-.078*(z-2)**2);
+    return shelf-cut+ledge+.74*sin(.48*x)*sin(.21*z)*(q===isles[0]?1:0)+.25*sin(x*.57+z)*cos(z*.33);
+  }
+  function blocked(x,z,y){
+    if(z<84)return false;
+    const q=isles[2];
+    if(hypot(x-q.x-4,z-q.z-2)<2.06)return true;
+    for(const [a,h] of [[-6,2.93],[5,4.16]])
+      if(abs(z-154-(a>0?2:0))<.98&&abs(abs(x-28-a)-h)<1.12)return true;
+    return false;
+  }
+  function init(){
+    const tex=uniforms.landMap.value,map=tex.image.data;
+    for(const q of isles){
+      const n=q.w+5;
+      for(let z=-n;z<=n;z++)for(let x=-n;x<=n;x++){
+        const i=(q.z+z+192)*grid+q.x+x+192,h=contour(q,x,z);
+        if(h<=heights[i])continue;
+        heights[i]=h;
+        const v=(h+32)*255/128;
+        map[i*4]=floor(v);map[i*4+1]=Math.round(255*(v%1));map[i*4+2]=0;
+      }
+    }
+    tex.needsUpdate=true;
+  }
+  function palm(g,x,y,z,h,r){
+    const sway=.49*h*(r()-.5),v=.18*h*(r()-.5);
+    const trunk=t=>[x+sway*t*t,y+t*h,z+v*t];
+    for(let k=0;k<14;k++)g.rod(trunk(k/14),trunk((k+1)/14),.19-k*.005,tint(0xb47745,.67+.44*r()),.158-k*.005,7);
+    const [X,Y,Z]=trunk(1);
+    for(let i=0;i<12;i++){
+      const a=i*2.4,f=i/12,c=tint(i%2?0x47944c:0x7da939,.8+.34*r());
+      const p=(u,v=0)=>[X+h*u*cos(a)-v*sin(a),Y+h*(u*(1.19+f)-2.65*u*u)-abs(v)*.32,Z+h*u*sin(a)+v*cos(a)];
+      for(let j=0;j<8;j++){
+        const k=.082-.026*f,u=k*j,w=.08*h*sin(PI*(j+.5)/8);
+        for(const d of [-1,1])g.face(p(u),p(u+k),p(u+k*1.27,d*w*.76),p(u+k*.43,d*w),tint(c,1+.115*d),19+.32*u/.66);
+      }
+    }
+    for(let i=0;i<4;i++)g.orb(X+.23*cos(i*2),Y-.11,Z+.19*sin(i*2),.147,.19,.14,i%2?0xdb9634:0x916433);
+  }
+  function foliage(g,x,y,z,r,k){
+    const rose=k===2?0xe87559:k===1?0xd4b0ed:0xffca48;
+    for(let i=0;i<8;i++){
+      const a=i*2.4,h=.14+.43*r(),v=(d,l,t)=>[x+d*cos(a)-l*sin(a),y+t,z+d*sin(a)+l*cos(a)];
+      g.face(v(0,0,-.08),v(.14,.064,h*.58),v(h*.87,0,h),v(.12,-.066,h*.62),i%2?0x4a9c6d:0xa4bd47,8);
+      if(i%4===1){
+        g.rod(v(0,0,-.09),v(.07,0,h),.014,0x357051,.01,4);
+        for(let t=0;t<5;t++)g.orb(...v(.07+.074*cos(t*1.26),.074*sin(t*1.26),h+.03),.058,.055,.062,t%2?rose:linen,0,4);
+        g.orb(...v(.07,0,h+.055),.053,.052,.053,brass,0,4);
+      }
+    }
+  }
+  function arch(g,x,y,z,k){
+    const p=(a,r,d)=>[x+k*r*cos(a),y+k*r*sin(a),z+k*d];
+    for(let i=0;i<12;i++){
+      const a=i*PI/12,b=(i+1)*PI/12,c=tint(0xdbcfb4,.81+.13*cos(i*8));
+      for(const d of [-.59,.59])g.face(p(a,3.5,d),p(b,3.5,d),p(b,2.35,d),p(a,2.35,d),c);
+      for(const w of [2.35,3.5])g.face(p(a,w,-.59),p(b,w,-.59),p(b,w,.59),p(a,w,.59),c);
+      if(i>1&&i<10)g.orb(...p(a,3.46,0),.67*k,.29*k,.66*k,0x618557);
+    }
+    for(const d of [-1,1])g.lathe(x+k*d*2.93,y,z,[[-3,.94],[.06,.72],[.25,.64]],7,0xbdada2);
+  }
+  function tower(g,x,y,z){
+    const stack=(a,b,r,t,c)=>g.lathe(x,y,z,[[a,r],[b,t],[b,0]],12,c);
+    stack(-3,.69,2.44,2,edge);stack(.69,7,1.8,1.26,linen);
+    for(const h of [.74,3.2,5.88])stack(h,h+.72,1.93-.081*h,1.85-.081*h,red);
+    stack(6.94,7.23,1.83,1.86,teal);stack(7.23,8.97,.86,.86,0xffc258);
+    for(let i=0;i<12;i++){
+      const a=i*PI/6,u=cos(a),v=sin(a);
+      g.rod([x+u,y+7.1,z+v],[x+u,y+9.12,z+v],.072,edge);
+      g.rod([x+u*1.78,y+7.1,z+v*1.78],[x+u*1.78,y+7.89,z+v*1.78],.041,teal);
+      if(i%3===0){
+        g.box(x+u*1.66,y+2.17,z+v*1.66,.13,.87,.43,teal,-a);
+        g.box(x+u*1.74,y+2.17,z+v*1.74,.05,.58,.27,brass,-a);
+      }
+    }
+    g.ring(x,y+7.91,z,1.78,.065,brass);
+    stack(9,9.18,1.44,1.57,edge);stack(9.18,10.68,1.61,.13,red);
+    g.orb(x,y+10.76,z,.21,.31,.21,brass);
+  }
+  function coast(q,k){
+    let g=batch();const n=q.w+4,stride=2*n+1,r=sequence(7247+k*88);
+    for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){
+      const x=q.x+i,z=q.z+j,y=bed(x,z);
+      const shade=k===2?hypot(i-4,j-2):hypot(i+4,j-2);
+      const c=tint(blend(0xe8bc79,k===1?0x4e9678:k===2?0x849448:0x65a946,sstepGL(.51,1.63,y)),.61+.38*sstepGL(.4,4.7,shade));
+      const v=g.point(x,y,z,tint(c,.935+r()*.13),1);
+      if(i>-n&&j>-n&&y>-5)g.quad(v-stride-1,v-1,v,v-stride);
+    }
+    const sand=object(scene,g.geometry(),material('soil'));g=batch();
+    // Ribbon grass rises out of the actual triangle, never the analytic hill.
+    for(let i=0;i<540;i++){
+      const a=r()*TAU,t=Math.sqrt(r())*.91,x=q.x+q.w*t*sin(a),z=q.z+q.d*t*cos(a),y=bed(x,z);
+      if(y<1.05||abs(x-q.x+.75*sin(z))<1.12)continue;
+      const c=tint(k===1?0x56936b:k===2?0xbaa449:0x9fbf39,.68+.54*r());
+      for(let j=0;j<8;j++){
+        const h=.15+r()*.37,X=x+r()-.5,Z=z+r()-.5,Y=bed(X,Z)-.041;
+        const v=g.point(X-.047,Y,Z,tint(c,.55),19);
+        g.point(X+.047,Y,Z+.06,c,19);g.point(X+.13*sin(j),Y+h,Z+.18*cos(j),tint(c,1.18),19.19);
+        g.tri(v,v+1,v+2);
+      }
+    }
+    for(let i=0;i<79;i++){
+      const a=2.4*i,d=i<34?.86+.13*r():.45+.43*r(),x=q.x+q.w*d*cos(a),z=q.z+q.d*d*sin(a),y=bed(x,z);
+      if(i<34){
+        const w=.22+r()**3*1.15;
+        if(i%4!==1)g.lathe(x,y-.25,z,[[-1,w],[.32*w,w*1.1],[w*.74,.74*w],[w*.85,0]],6,tint(0x957f71,.87+r()*.45));
+      }else if(y>.74)foliage(g,x,y-.05,z,r,k);
+    }
+    if(k===1){arch(g,q.x-6,3.12,q.z+1,1);arch(g,q.x+5,5.98,q.z+3,1.42)}
+    if(k===2)tower(g,q.x+4,5.9,q.z+2);
+    for(const [u,v,h] of k===0?[[4,1,6],[6,2,4.7],[-5,-1,4],[-3,4,4.8],[2,-4,3.55]]:k===2?[[-4,-3,5],[8,-3,4.3]]:[[1,5,3.6]]){
+      const x=q.x+u,z=q.z+v;palm(g,x,bed(x,z)-.13,z,h,r);
+    }
+    // A grove leans away from the prevailing wind on the leeward rim.
+    for(const [u,v,h] of k===0?[[-6,2,2.55],[7,-2,2.12]]:k===1?[[9,1,2.41],[-8,4,2.09]]:[[-5,4,4.3],[-7,2,2.93],[6,-6,3.7]]){
+      const x=q.x+u,z=q.z+v,y=bed(x,z),ink=k===2?0xc95132:k===1?0x578c89:0x34735a;
+      g.rod([x,y-.41,z],[x+.32,y+h,z],.23,edge,.071,7,16);
+      for(let j=0;j<7;j++){
+        const a=j*2.4,X=x+cos(a)*1.33+.44,Y=y+h-.41+.58*sin(j*7.2),Z=z+sin(a)*1.26;
+        g.rod([x+.18,y+h*.46,z],[X,Y,Z],.11,oak,.03,6,16);
+        for(let f=0;f<3;f++)g.orb(X+.47*sin(f*2),Y+f*.25,Z+.38*cos(f*2),1,.72,.96,tint(ink,.87+.16*f),2,6);
+      }
+      g.orb(x+.39,y+h+.76,z,1.42,1.25,1.37,tint(ink,1.12),2);
+    }
+    g.mesh(sand);return sand;
+  }
+  function reveals(){
+    for(const [k,q] of isles.entries()){
+      const d=distanceTo(q),show=d<92;
+      if(show&&!q.mesh)q.mesh=coast(q,k);
+      if(q.mesh)q.mesh.visible=show;
+      if(d<23&&!(purse.isles&1<<k)){
+        exchange({},{isles:purse.isles|1<<k});ringBell(1);message('海图添上了「'+q.title+'」');
+      }
+    }
+    const col=floor((s.x+110)/70),row=floor((s.z-54)/31);
+    if(afloat()&&col>=0&&row>=0&&col<4&&row<4){
+      const bit=1<<(row*4+col);
+      if(!(purse.pagesSea&bit))exchange({},{pagesSea:purse.pagesSea|bit});
+    }
+  }
+  function parchment(){
+    const sheet=document.createElement('canvas');sheet.width=660;sheet.height=336;
+    sheet.style.cssText='width:100%;border-radius:16px;display:block;margin:.6em 0';
+    const c=sheet.getContext('2d'),u=x=>2.3*(x+113),v=z=>2.57*(z-51);
+    c.fillStyle='#185360';c.fillRect(0,0,660,336);
+    for(let i=0;i<16;i++){
+      const x=u(i%4*70-110),z=v(floor(i/4)*31+54);
+      c.fillStyle=purse.pagesSea&1<<i?'#2a8286':'#34626e';c.fillRect(x,z,159,78);
+    }
+    for(let z=51;z<182;z++)for(let x=-113;x<=172;x++){
+      if(z>125&&x<80||x>=104&&z>=78)continue;
+      const h=bed(x,z);if(h<-.6)continue;
+      c.fillStyle=h<1.34?'#f3d597':'#809762';c.fillRect(u(x),v(z),3,3);
+    }
+    c.textAlign='center';c.font='bold 23px sans-serif';
+    for(const [i,q] of [dock,...isles].entries()){
+      const known=!i||purse.isles&1<<(i-1);
+      c.fillStyle=known?'#f2d798':'#b9d2cf';c.beginPath();c.ellipse(u(q.x),v(q.z),known?25:17,17,0,0,TAU);c.fill();
+      c.fillStyle='#173849';c.fillText(!i?'港':known?'✦':'?',u(q.x),v(q.z)+8);
+      if(i-1===target){c.strokeStyle='#fff1a6';c.lineWidth=4;c.beginPath();c.arc(u(q.x),v(q.z),30,0,TAU);c.stroke()}
+    }
+    c.save();c.translate(u(ship.x),v(ship.z));c.rotate(ship.a);c.fillStyle='white';c.beginPath();c.moveTo(0,-17);c.lineTo(-11,10);c.lineTo(0,6);c.lineTo(11,10);c.fill();c.restore();
+    c.fillStyle='#ffedad';c.fillText('北 ↑',606,37);el('entries').append(sheet);
+    for(const [i,q] of [dock,...isles].entries()){
+      const name=i?(purse.isles&1<<(i-1)?q.title:q.hint):'晴湾南栈桥';
+      entry((target===i-1?'✦ ':'')+name+' · '+Math.round(hypot(ship.x-q.x,ship.z-q.z))+' m',()=>{
+        target=i-1;backToWorld();message('航标 · '+name);hud();
+      });
+    }
+  }
   function chart(){
     label('bookTitle','栖风号 · 晴湾');
+    parchment();
     note('从晴湾南栈桥登船。升帆后，左右掌舵，向下推摇杆减速。松舵后可走动，跳海后游回船边就能爬上来。');
     entry('人船一起回晴湾',()=>travel(start));
     if(afloat())entry('继续航行',backToWorld,'on');
@@ -193,6 +387,7 @@ const marine=(()=>{
     const p=project(s);
     if(abs(p.x)<2.93&&abs(p.z)<4.39||distanceTo(dock)<1.75&&closePier())
       return [[s.swimming?'爬上船':'登船 · 栖风号',board]];
+    if(!s.swimming&&distanceTo(ship)<6.42&&nearest()>=0)return [['解缆登船',board]];
     if(distanceTo(dock)<1.89)return [['召回栖风号',()=>{Object.assign(ship,home);ringBell(1)}]];
   }
   function board(){
@@ -236,19 +431,20 @@ const marine=(()=>{
   function alt(){
     if(transfer||abs(ship.v)>.9)return;
     if(closePier())return ['走上栈桥',()=>leave(dock,false)];
-    for(const side of [0,-1,1]){
-      const q=local(5*sin(side*PI/2),-5*cos(side*PI/2));
+    for(const side of [0,-1,1,-2,2,3,-3,4]){
+      const q=local(5.72*sin(side*PI/4),-5.72*cos(side*PI/4));
       if(bed(q.x,q.z)>-.5&&bed(q.x,q.z)<2.45)return ['系缆上岸',()=>leave(q,false)];
     }
   }
   function hud(){
     el('run').hidden=!helm||!!transfer;label('runLabel',bow?'船尾':'船头');el('goal').dataset.sea='';
     label('goal',transfer?transfer.to?'离船':'扶稳船舷':helm?'风 '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round((ship.breeze-ship.a)*4/PI)%8+8)%8]+'　'+(ship.v*1.944).toFixed(1)+' 节': '甲板 · 自由走动');
+    guide();
     label('jumpLabel',helm?'松舵':'跳海');
     return transfer?transfer.to?'离船中':'登船中':!helm?'掌舵':ship.trim?'收帆':'升帆';
   }
   function safe(x,z,a){
-    if(abs(x)>166||abs(z)>166)return false;
+    if(abs(x)>168||abs(z)>168)return false;
     for(const m of [-3.84,-1.9,0,1.9,3.84]){
       const X=x-m*sin(a),Z=z+m*cos(a);
       for(const d of [-1,1]){
@@ -309,5 +505,5 @@ const marine=(()=>{
     camera.lookAt(s.x+sin(ship.a)*(helm?2:0),s.y+(helm?1.74:1.03),s.z-cos(ship.a)*(helm?2:0));
   }
   events.push({draw:art,reset(){Object.assign(ship,home)}});
-  return {start,outlook,offer,chart,ship,ramp,local};
+  return {blocked,init,isles,start,outlook,offer,chart,ship,ramp,local};
 })();
