@@ -1,13 +1,25 @@
 {
-  "version": "0.13.0",
-  "baseline": "c77ac40",
-  "reference": "v0.12.0 · 91128ad · cat-cottage/evidence/",
+  "version": "0.14.0",
+  "baseline": "999a76f",
+  "reference": "v0.13.0 · 999a76f · cat-cottage/evidence/",
   "modules": [
     [
+      "src/instinct.ts",
+      "动物习性",
+      "活动区域、精力与觅食、互动反应、认人及奇遇",
+      "instinct.test.mjs、check_shifts.py、shift_feet.mjs"
+    ],
+    [
+      "src/habitats.ts",
+      "庄园布置",
+      "犬用圆环、饮水槽、户外猫树、林间水洼、兔丘及碰撞",
+      "shift_views.py、shifts.test.mjs"
+    ],
+    [
       "src/shifts.ts",
-      "居民日程",
-      "通勤、弧长路线、取件、交付、下班、时钟与步态",
-      "shifts.test.mjs、shift_feet.mjs"
+      "村庄运动曲线",
+      "弧长、转弯、制动、附带物件的奇遇路线",
+      "shifts.test.mjs、instinct.test.mjs"
     ],
     [
       "src/inside.ts",
@@ -23,9 +35,9 @@
     ],
     [
       "src/keepers.ts",
-      "工作中的动物",
-      "骨架挂点、配送台、栽种和室内外切换",
-      "shift_views.py、check_shifts.py、shift_feet.mjs"
+      "草地伙伴",
+      "近景毛发、骨骼挂点、触碰检测、蝴蝶与零食",
+      "shift_views.py、shift_feet.mjs、check_shifts.py"
     ],
     [
       "src/tracks.ts",
@@ -183,6 +195,16 @@
   "release": {
     "views": [
       [
+        "habits14",
+        "活动与奇遇",
+        "shift_views.py，832 × 468，种子 14 与 1，前十二个机位观察习性，随后四个过桥与放下物品，最后五个机位看景。"
+      ],
+      [
+        "bonds14",
+        "初次见面",
+        "check_shifts.py，WebGPU 393 × 852 和 WebGL 2 960 × 600。切换动物、陪伴、进入室内、恢复和换日。"
+      ],
+      [
         "shift13",
         "杏子湾的一天",
         "shift_views.py，832 × 468，运输、交接、回程与店铺共 17 个机位。movie 按 24 帧每秒拍八段。"
@@ -315,6 +337,97 @@
       ]
     ],
     "cards": [
+      {
+        "id": "habits14",
+        "files": [
+          "instinct.ts",
+          "shifts.ts",
+          "instinct.test.mjs",
+          "shift_feet.mjs"
+        ],
+        "source": "复用 v0.13 的弧长路径和支撑点。新增带种子的日间活动选择，按物种处理动作。",
+        "site": "五处草地范围见 lawns，Y 向上。第一天自由活动，隔日最多一位有奇遇。",
+        "contact": "入户前对准门口，运粮和带种子外出时小鹿给南街让道。互动时先沿切线刹车，再朝玩家转身。",
+        "response": "精力和觅食倾向改变落点、速度和停留动作。被唤后重新选择余下路线。",
+        "cost": "换日或受邀时才生成新路径，逐帧按时刻查表。",
+        "proof": "instinct.test.mjs、shifts.test.mjs、shift_feet.mjs、evidence/habits.webp、evidence/gifts.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "固定机位与程序验证。未采集实体手机帧率、温升和真人无提示三轮试玩记录。"
+          ]
+        }
+      },
+      {
+        "id": "lawns14",
+        "files": [
+          "habitats.ts",
+          "valley.ts",
+          "grounds.ts",
+          "inside.ts",
+          "village.ts"
+        ],
+        "source": "复用木构和程序植被配色，五组原创布置。",
+        "site": "features 定义坐标，布置在宅前草地边缘，避让门口，犬庄与牧场复用圆环与草料。",
+        "contact": "户外道具预留 3.84 × 2.52，玩家和镜头共用限制。过桥奇遇遵循原通行边界。",
+        "response": "停留和抚摸时跟随镜头靠近，奔跑时回到侧后方，仍可拖动。",
+        "cost": "每处静态小景分组合批，21 个机位的峰值为 45 次绘制及 262840 个三角形，峰值不同帧。",
+        "proof": "shift_views.py、evidence/lawns.webp、shifts.test.mjs",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "固定机位与程序验证。未采集实体手机帧率、温升和真人无提示三轮试玩记录。"
+          ]
+        }
+      },
+      {
+        "id": "coat14",
+        "files": [
+          "keepers.ts",
+          "field.ts",
+          "companions.ts",
+          "shift_views.py",
+          "shift-evidence.sh"
+        ],
+        "source": "库内 animaJS 0.6.0 detail 可选毛发生成器。沿用原有 GLB 与许可，无新增第三方贴图。",
+        "site": "村道五只动物、犬庄、马场、鹿兔合院及室内猫。比例沿用原模型。",
+        "contact": "毛束沿用皮肤权重，触碰时更新蒙皮包围球。蝴蝶绕猫视线振翅，食物按体型摆放。",
+        "response": "近处启用毛束和法线细节，街道居民到 8 个场景单位外回普通模型。",
+        "cost": "不额外下载模型，36 个场景单位外停止更新街道骨骼。",
+        "proof": "check_journey.py、check_shifts.py、public/valley.mp4、evidence/habits.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "固定机位与程序验证。未采集实体手机帧率、温升和真人无提示三轮试玩记录。"
+          ]
+        }
+      },
+      {
+        "id": "bonds14",
+        "files": [
+          "main.ts",
+          "game.ts",
+          "save.ts",
+          "index.html",
+          "check_shifts.py"
+        ],
+        "source": "复用原有存档、面板与触控入口。",
+        "site": "村庄跟随及自由行走，近处出现陪伴按钮。",
+        "contact": "轻点检测蒙皮网格，拖动环顾与摇杆行走分离。",
+        "response": "三种互动，熟悉后能主动接近，冷却防止重复触发。旧档补亲近度和种子。",
+        "cost": "每只动物保留一个亲近度数字，全村共用一个随机种子。",
+        "proof": "check_shifts.py、instinct.test.mjs、evidence/bonds.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "固定机位与程序验证。未采集实体手机帧率、温升和真人无提示三轮试玩记录。"
+          ]
+        }
+      },
       {
         "id": "shift13",
         "files": [

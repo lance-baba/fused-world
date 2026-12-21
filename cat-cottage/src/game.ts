@@ -36,6 +36,8 @@ export function fresh() {
     version: 1,
     ...journalDefaults(),
     dayTime: 0,
+    bonds: [0, 0, 0, 0, 0],
+    valleySeed: 0,
     work: [] as number[],
     names: [...names],
     met: [true, false, false],

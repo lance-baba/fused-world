@@ -1,3 +1,5 @@
+import { gardens, blocked } from "./habitats.ts";
+import { addCloseDetail } from "animajs/detail";
 import { interior, nearby, roomFree, type Door } from "./inside.ts";
 import { creek } from "./valley.ts";
 import {
@@ -93,6 +95,7 @@ export function village() {
     stone = "#bc9568",
     ivy = "#476849";
   const landscape = valley(scene);
+  gardens(scene, floorAt);
   const staff = keepers(scene);
   let ready = -1;
   function apple(x: number, z: number, h: number) {
@@ -358,7 +361,7 @@ export function village() {
   async function arrive(key: (typeof neighbors)[number]) {
     if (actors.has(key)) return;
     const lib = await loadAnimalSculpt("./sculpts", key);
-    const model = lib.get(key)!;
+    const model = addCloseDetail(lib.get(key)!, { density: 1.05 });
     const parent = group(scene);
     const herd = makeAnimalGroup(parent, model, 1);
     const deer = key === "roe-fawn";
@@ -476,6 +479,7 @@ export function village() {
   }
   const aim = new T.Vector3(),
     candidate = new T.Vector3();
+  let portrait = 0;
   function chase(dt: number, aspect: number) {
     const a = staff.workers[following];
     const size = [1, 1.52, 0.84, 0.82, 0.7][a.id];
@@ -486,17 +490,36 @@ export function village() {
       ? a.heading
       : bearing +
         Math.atan2(Math.sin(diff), Math.cos(diff)) * (1 - Math.exp(-dt * 4.6));
+    const face = a.care
+      ? 1
+      : !a.event && a.speed < 0.08 && a.pivot < 0.08
+        ? 0.78
+        : 0;
+    portrait = freshFrame
+      ? face
+      : portrait + (face - portrait) * (1 - Math.exp(-dt * 1.68));
     freshFrame = false;
     aim.set(a.x, h + size * 0.57, a.z);
-    const dir = bearing + 2.09 - pan;
-    const reach = size * (aspect < 1 ? 4.35 : 3.92);
-    const pitch = T.MathUtils.clamp(0.26 + vertical, 0.14, 1.19);
+    const dir = bearing + (a.event ? 2.09 : 1.84) - portrait * 1.16 - pan;
+    const reach =
+      size *
+      (aspect < 1 ? 4.35 : 3.92) *
+      (a.event ? 1 : 0.92 - portrait * (aspect < 1 ? 0.17 : 0.26));
+    const pitch = T.MathUtils.clamp(
+      0.26 + vertical - portrait * 0.115,
+      0.14,
+      1.19,
+    );
     // Raise the boom above terrain, pull it in at a facade and look down.
     let r = reach;
     for (let q = 0.35; q < reach; q += 0.16) {
       const x = a.x + Math.cos(dir) * q,
         z = a.z + Math.sin(dir) * q;
-      if (!outerFree(x, z) && Math.abs(z - creek(x)) > 7.3 && q > 1.3) {
+      if (
+        (!outerFree(x, z) || blocked(x, z)) &&
+        Math.abs(z - creek(x)) > 7.3 &&
+        q > 1.3
+      ) {
         r = Math.max(0.42, q - 0.18);
         break;
       }
@@ -541,6 +564,8 @@ export function village() {
     aspect: number,
     work: number[] = [],
     now = time + dt,
+    seed = 0,
+    bonds: number[] = [],
   ) {
     if (following < 0) landscape(time, work);
     const near = closest(walker);
@@ -555,6 +580,9 @@ export function village() {
       view === "street" && !inside,
       inside?.resident,
       inside ? rooms.get(inside)!.scene : undefined,
+      seed,
+      bonds,
+      view === "street" && !inside && following < 0 ? walker : undefined,
     );
     if (inside) {
       const room = rooms.get(inside)!;
@@ -707,7 +735,7 @@ export function address(p: { x: number; z: number }) {
   return p.z < -8 ? (p.x < 0 ? "dogs" : "ranch") : p.x < 0 ? "home" : "yard";
 }
 export function passable(x: number, z: number, yard?: Yard) {
-  if (!outerFree(x, z)) return false;
+  if (!outerFree(x, z) || blocked(x, z)) return false;
   if (
     dropSites.some(
       (d) => Math.abs(x - d.x) < d.halfWidth && Math.abs(z - d.z) < d.halfDepth,

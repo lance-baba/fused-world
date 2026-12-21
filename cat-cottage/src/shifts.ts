@@ -121,7 +121,7 @@ const smooth = (u: number) => {
 };
 // Round corners, then integrate a speed envelope along arc length.
 // The same table runs in reverse on the way home.
-class Lane {
+export class Lane {
   samples: { p: Point; h: number; s: number; t: number; v: number }[] = [];
   duration = 0;
   constructor(nodes: readonly XY[], v: number) {

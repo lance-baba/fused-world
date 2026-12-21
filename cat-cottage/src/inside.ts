@@ -19,7 +19,7 @@ export const doors = wards.flatMap((w, i) =>
         : bakery
           ? "麦香面包房"
           : resident >= 0
-            ? ["邮差的家", "母马的家", "花猫的家", "小鹿的家", "野兔的家"][
+            ? ["边牧的家", "母马的家", "虎斑猫的家", "小鹿的家", "野兔的家"][
                 resident
               ]
             : w.name + " · " + k + " 号屋";

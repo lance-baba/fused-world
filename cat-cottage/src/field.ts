@@ -1,3 +1,4 @@
+import { addCloseDetail } from "animajs/detail";
 import * as T from "three/webgpu";
 import { loadAnimalPack, loadAnimalSculpt } from "animajs/loader";
 import {
@@ -50,7 +51,9 @@ export async function field(place: Place) {
     return snack;
   });
   function bind(a: Runner, i: number) {
-    const model = models[i];
+    const model = addCloseDetail(models[i], {
+      density: place === "dogs" ? 1.05 : 0.68,
+    });
     const parent = group(scene);
     const rig = makeAnimalGroup(parent, model, 1);
     const motion = makeAnimalMotion({

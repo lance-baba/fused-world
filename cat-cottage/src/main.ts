@@ -1,3 +1,4 @@
+import { habitats, foods, strokes, type Care } from "./instinct.ts";
 import { shifts, clock as townClock, DAY } from "./shifts.ts";
 import { field } from "./field.ts";
 import { names as animalNames, type Place } from "./pasture.ts";
@@ -726,7 +727,7 @@ function assignment(i: number, hint = "") {
       (s.work.includes(i) ? w.result : task[0]) +
       "</p>" +
       (s.work.includes(i)
-        ? "<p>村务 " +
+        ? "<p>小故事 " +
           s.work.length +
           " / 4 · " +
           (s.work.length === 4
@@ -745,6 +746,30 @@ function assignment(i: number, hint = "") {
   );
 }
 function journalMenu(a: string) {
+  if (a === "sunrise" && town) {
+    panel.close();
+    s.dayTime = ((Math.floor(s.dayTime / DAY) + 1) % 10000) * DAY;
+    if (town.following >= 0) town.follow(town.following);
+    save();
+    return true;
+  }
+  if (/^care-(call|feed|pet)$/.test(a) && town) {
+    const animal = companionNear();
+    panel.close();
+    if (
+      animal?.interact(
+        a.slice(5) as Care,
+        town.following < 0 ? town.walker : undefined,
+      )
+    ) {
+      const id = animal.id;
+      s.bonds[id] = Math.min(99, s.bonds[id] + 1);
+      save();
+      praise(animal.spec.name + " · " + friend(id) + "　♡ " + s.bonds[id]);
+    }
+    return true;
+  }
+
   if (/^track[0-4]$/.test(a)) {
     watch(Number(a[5]));
     return true;
@@ -833,6 +858,10 @@ function visit(view: View | "home") {
     return;
   }
   town ??= village();
+  if (!s.valleySeed) {
+    s.valleySeed = 1 + Math.floor(Math.random() * 2147483646);
+    save();
+  }
   el("walk").hidden = true;
   el("orchard").hidden = false;
   doc.view = view;
@@ -900,11 +929,20 @@ function watch(i: number) {
   visit("street");
   town!.follow(i);
 }
+function friend(i: number) {
+  return s.bonds[i] >= 8
+    ? "老朋友"
+    : s.bonds[i] >= 3
+      ? "认得你"
+      : s.bonds[i]
+        ? "有点熟悉"
+        : "初次见面";
+}
 function itinerary() {
   town!.reset();
   show(
-    "村里的一天",
-    '<p>一日约三分钟。点名字跟随，拖动画面环顾。推摇杆或用 WASD 就能自己走。</p><div class="roll">' +
+    "去找谁玩？",
+    '<p>拖动环顾，摇杆或 WASD 自己走。点动物就能摸摸它，或选「陪伴」唤它、喂食。熟悉后，它也会主动靠近。</p><div class="roll">' +
       town!.staff.workers
         .map((a) =>
           button(
@@ -912,37 +950,58 @@ function itinerary() {
             "<strong>" +
               a.spec.name +
               " · " +
-              a.spec.role +
+              habitats[a.id] +
               "</strong><small>" +
+              (a.event && !a.home ? "奇遇 · " : "") +
               a.action +
-              (a.delivered ? "　✓ " : "　→　") +
-              a.spec.to +
+              "　" +
+              friend(a.id) +
               "</small>",
           ),
         )
         .join("") +
-      "</div><p>在房子正门附近可以进屋。跟随时点「下一站」可跳到下一段日程，所有居民的时间会一起前进。</p>",
+      "</div><p>动物有时会捎东西过桥。每天去向不同，入夜后会回家。</p>" +
+      button("sunrise", "在这里睡到明早"),
     "book",
   );
 }
-function fastForward() {
-  if (!town || town.following < 0) return;
-  const a = town.staff.workers[town.following],
-    t = s.dayTime % DAY;
-  const next = [
-    a.spec.start,
-    a.arrive,
-    a.depart + 1,
-    a.reach - 2,
-    a.reach + 3.2,
-    a.leave + 1,
-    a.off + 0.5,
-    a.bed + 0.2,
-    DAY + a.spec.start,
-  ].find((n) => n > t + 0.35)!;
-  s.dayTime = (s.dayTime + next - t) % (DAY * 10000);
-  town.follow(a.id);
-  save();
+function companionNear() {
+  if (!town || town.inside) return;
+  return (
+    town.staff.workers[town.following] ??
+    town.staff.workers.find((a) => distanceTo(a, town!.walker) < 5.8)
+  );
+}
+function careMenu() {
+  const a = companionNear();
+  if (!a) return;
+  town!.reset();
+  const i = a.id;
+  if (!a.canRespond) {
+    praise(
+      a.home
+        ? "让它安心睡吧"
+        : a.event
+          ? "今天有一趟奇遇，陪它一起走吧"
+          : a.time % DAY >= 135
+            ? "天色晚了，让它慢慢回家吧"
+            : "等它享受完这一刻吧",
+    );
+    return;
+  }
+  show(
+    a.spec.name + " · " + friend(i),
+    "<p>" +
+      habitats[i] +
+      "　亲近 " +
+      s.bonds[i] +
+      '</p><div class="roll">' +
+      button("care-call", "轻轻唤它") +
+      button("care-pet", strokes[i]) +
+      button("care-feed", "分享" + foods[i]) +
+      "</div>",
+    "book",
+  );
 }
 function shiftHud() {
   if (!town) return;
@@ -951,6 +1010,9 @@ function shiftHud() {
   const door = town.door;
   const street = doc.view === "street";
   doc.tracking = a ? String(a.id) : "";
+  doc.bond = a ? String(s.bonds[a.id]) : "";
+  doc.care = a?.care ?? "";
+  doc.event = String(town.staff.workers.findIndex((a) => a.event));
   doc.task = a?.action ?? "";
   doc.cargo = a?.carrying ? "yes" : "no";
   doc.received = town.staff.workers.map((a) => Number(a.delivered)).join("");
@@ -958,7 +1020,19 @@ function shiftHud() {
   const time = townClock(s.dayTime);
   const label = "跟随 · " + time;
   if (el("roster").textContent !== label) el("roster").textContent = label;
-  el("nextStop").hidden = !a || !street;
+  const near = companionNear();
+  el("nextStop").hidden = !near || !street;
+  if (near) {
+    const tag =
+      near.event && !near.home
+        ? "奇遇 · " + near.spec.goods
+        : near.home
+          ? "休息中"
+          : near.care
+            ? "♡ " + s.bonds[near.id]
+            : "陪伴 · " + near.spec.name;
+    if (el("nextStop").textContent !== tag) el("nextStop").textContent = tag;
+  }
   el("enterDoor").hidden = !street || !!inside || !door;
   if (door) {
     const label = "进屋 · " + door.name;
@@ -979,7 +1053,7 @@ function shiftHud() {
         : "喷泉广场";
   const worker = inside ? town.staff.workers[inside.resident] : undefined;
   const info = inside
-    ? inside.delivery >= 0
+    ? inside.delivery >= 0 && town.staff.workers[inside.delivery].delivered
       ? (town.staff.workers[inside.delivery].delivered ? "已收到" : "等待") +
         town.staff.workers[inside.delivery].spec.goods
       : worker
@@ -992,14 +1066,16 @@ function shiftHud() {
           ? a.spec.goods + " → " + a.spec.to
           : a.delivered
             ? "已送达 · " + a.spec.to
-            : townClock(a.depart) + " 出发 · " + a.spec.goods
+            : a.event && !a.home
+              ? "奇遇 · " + a.spec.to
+              : habitats[a.id] + " · " + friend(a.id)
       : w
         ? w.role + " · " + Math.round(d) + " 步"
         : "北上松林和麦坡 · 南下过桥";
   if (el("lotTitle").textContent !== title) el("lotTitle").textContent = title;
   if (el("lotInfo").textContent !== info) el("lotInfo").textContent = info;
   el("duty").hidden = !!a || !!inside || d > 14 || town.ready !== i;
-  const job = s.work.includes(i) ? "已帮忙" : "帮忙";
+  const job = s.work.includes(i) ? "已读过" : "小故事";
   if (el("duty").textContent !== job) el("duty").textContent = job;
   doc.ward = String(i);
   el("heading").setAttribute(
@@ -1023,7 +1099,7 @@ function shiftHud() {
 }
 function bindTrip() {
   el("roster").onclick = itinerary;
-  el("nextStop").onclick = fastForward;
+  el("nextStop").onclick = careMenu;
   el("enterDoor").onclick = () => {
     if (!town?.door) return;
     const door = town.door;
@@ -1256,6 +1332,27 @@ function bindTrip() {
     drag.y = e.clientY;
   });
   canvas.addEventListener("pointerup", (e) => {
+    if (
+      doc.view === "street" &&
+      town &&
+      drag?.id === e.pointerId &&
+      drag.travel < 9
+    ) {
+      const a = companionNear();
+      if (
+        a &&
+        town.staff.hit(
+          a.id,
+          town.camera,
+          (2 * e.clientX) / innerWidth - 1,
+          1 - (2 * e.clientY) / innerHeight,
+        )
+      ) {
+        if (a.canRespond) journalMenu("care-pet");
+        else careMenu();
+        return;
+      }
+    }
     if (
       doc.view === "roam" &&
       drag?.id === e.pointerId &&
@@ -1778,11 +1875,18 @@ async function start() {
       return;
     }
     if (town && !el("orchard").hidden) {
-      town.draw(dt, innerWidth / innerHeight, s.work, s.dayTime);
+      town.draw(
+        dt,
+        innerWidth / innerHeight,
+        s.work,
+        s.dayTime,
+        s.valleySeed,
+        s.bonds,
+      );
       shiftHud();
       if (doc.view === "map") {
         markers.forEach((update) => update());
-        const info = "点地标去帮忙 · 村务 " + s.work.length + "/4";
+        const info = "点「跟随」去找动物";
         if (el("lotInfo").textContent !== info)
           el("lotInfo").textContent = info;
       }

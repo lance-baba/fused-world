@@ -1,3 +1,4 @@
+import { shelter } from "./habitats.ts";
 import * as T from "three/webgpu";
 import { surface, group, box, mesh, batch, rod } from "./art.ts";
 import type { Place } from "./pasture.ts";
@@ -226,6 +227,7 @@ export function grounds(place: Place) {
       0.14,
     );
   }
+  shelter(rear, barn ? 1 : 0, 8.55, 0, -6.45);
   batch(near);
   batch(hills);
   batch(rear, true);
