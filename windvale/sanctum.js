@@ -119,7 +119,7 @@ const moonVault=(()=>{
           }
         }
         for(const z of [30,24,17,10,5,-5,-11,-16]){
-          const x=d*(z>11?2.26:abs(z)===5?4.92:2.16);
+          const x=d*(z===17?2.86:z>11?2.26:abs(z)===5?4.92:2.16);
           votive(g,x,0,z,1.17);solids.push([x,z,.65]);
           g.box(x,.006,z,.82,.016,.82,green,PI/4);
         }
@@ -189,6 +189,7 @@ const moonVault=(()=>{
     },true);
     return {mesh,wheel};
   }
+  field('tideSeals',0,255);
   function enter(){
     stopTrip();endGesture();forgetRoute();endStreet();stopTrail();walkingTo=fieldTarget=null;
     const last=[yaw,pitch,zoom],stage=new THREE.Scene(),solids=[];
@@ -212,7 +213,125 @@ const moonVault=(()=>{
       notice=0;traveller.pose(s,.1);
     }
     function exit(){stopTrip();hud();message('回到月牙屿')}
+    // No one-shot menu choices. A mechanism owns its radius, movement,
+    // reversible preview and the transaction at the end of the gesture.
+    const {mesh}=room,range=(x,z)=>hypot(a.x-x,a.z-z);
+    let holding=false,carried=false,work=null,lastTip=-5,tips=0,pose=0;
+    const flags=()=>purse.tideSeals,done=bit=>!!(flags()&bit);
+    function earn(bit,msg,extra={}){
+      if(!done(bit)&&exchange({},{tideSeals:flags()|bit,...extra})){
+        sound.cue('wood');ringBell(2);message(msg);tips=0;
+      }
+    }
+    function doWork(x,z,kind,finish,length=.72){
+      const dist=range(x,z),reach=.86;
+      a.face=Math.atan2(x-a.x,a.z-z);
+      work={x,z,kind,finish,length,time:0,walk:max(0,dist-reach)};
+    }
+    const stone=mesh(g=>{
+      for(const [h,w,c] of [[.13,1.51,basalt],[.26,1.48,gold],[.68,1.35,green],[1.13,1.44,gold],[1.22,1.51,rock]])
+        g.box(0,h,0,w,h===.68?.79:.13,w,c);
+      for(const d of [-1,1]){
+        for(const f of [-1,1])g.box(d*.634,.69,f*.644,.126,.86,.126,copper);
+        arc(g,0,.68,d*.69,.29,.042,gold,1,0,TAU,16);
+        jewel(g,0,.68,d*.704,.138);
+        g.rod([-.49,.94,d*.818],[.49,.94,d*.818],.059,gold);
+      }
+    });
+    stone.position.z=done(1)?20.2:25;
+    const plate=mesh(g=>{
+      g.box(0,0,0,1.87,.09,1.87,green);
+      band(g,0,.052,0,.72,.064,light,2);
+      for(let j=0;j<4;j++){
+        const t=j*PI/2;
+        g.box(.78*sin(t),.05,.78*cos(t),.24,.08,.24,honey,PI/4,2);
+      }
+    });
+    plate.position.z=20.2;
+    const pearl=mesh(g=>{
+      g.orb(0,0,0,.216,.226,.216,light,2,12);
+      band(g,0,0,0,.229,.026,gold);
+      arc(g,0,0,0,.241,.017,gold);
+    });
+    const door=mesh(g=>{
+      for(let j=-5;j<=5;j++){
+        const x=j*.51,h=4+Math.sqrt(8-x*x);
+        g.box(x,h/2,0,.511,h,.435,j%2?green:basalt);
+        g.box(x,h/2,.234,.037,h,.06,gold,0,1);
+      }
+      for(const w of [1.52,1.32,.82])arc(g,0,2.4,.25,w,.064,w===1.32?light:gold,w===1.32?2:1);
+      jewel(g,0,2.4,.33,.42,honey);
+    });
+    door.position.set(0,done(2)?7:0,13);
+    mesh(g=>{
+      for(const d of [-1,1]){
+        g.box(.66*d,.024,23.55,.07,.05,8.6,gold,0,1);
+        for(let i=0;i<5;i++)g.rod([0,.038,22+i*1.14],[d*.29,.038,22.28+i*1.14],.032,light,.013,4,2);
+        const x=d*1.78,z=15.43;
+        g.lathe(x,0,z,[[0,.55],[.23,.53],[.44,.28],[.92,.24],[1.09,.48],[1.13,0]],8,green);
+        band(g,x,1.134,z,.39,.073,gold);
+        for(let i=0;i<6;i++)g.rod([x+.41*cos(i*1.047),1.07,z+.41*sin(i*1.047)],[x+.32*cos(i*1.047),1.32,z+.32*sin(i*1.047)],.073,gold,.024,5);
+        solids.push([x,z,.73]);
+      }
+    });
+    function hand(){
+      if(a.air||work)return [];
+      if(holding)return ['松手',()=>{holding=false}];
+      const z=stone.position.z;
+      if(!done(1)&&range(0,z)<2.24)return ['握住石柄',()=>{
+        holding=true;a.x=0;a.z=z+1.32;a.face=yaw=0;pitch=.37;
+        message('推摇杆移动石块 · 对准发亮的圆盘');
+      }];
+      if(!done(2)&&done(1)&&range(carried?1.78:-1.78,15.43)<1.95){
+        const x=carried?1.78:-1.78;
+        return [carried?'嵌入月珠':'捧起月珠',()=>doWork(x,15.43,1,()=>{
+          if(carried)earn(2,'月门升起 · 跟着水声往前走');
+          carried=!carried;sound.cue('water');
+        })];
+      }
+      if(a.z>30.6)return ['走出回廊',exit];
+      return [];
+    }
+    function moveWorks(dt,dx,dz){
+      if(work){
+        const w=work;
+        if(w.walk>.01){
+          const ds=min(w.walk,dt*2.8),x=a.x+ds*sin(a.face),z=a.z-ds*cos(a.face);
+          if(allowed(x,z)){a.x=x;a.z=z;a.phase+=ds*2.82;a.motion=.74;w.walk-=ds;return true}
+          w.walk=0;
+        }
+        a.motion*=exp(-dt*16);
+        w.time+=dt;
+        pose=sin(PI*min(1,w.time/w.length));
+        if(w.time>=w.length){work=null;w.finish();pose=0}
+        return true;
+      }
+      if(holding){
+        const z=stone.position.z,delta=(dz*cos(yaw)-dx*sin(yaw))*dt*1.66;
+        stone.position.z=clamp(z-delta,19.97,27.4);
+        a.phase+=abs(stone.position.z-z)*3.49;a.motion=abs(dz)*.55;
+        a.x=0;a.z=stone.position.z+1.32;a.face=0;
+        if(floor(3*z)!==floor(3*stone.position.z))sound.cue('stone');
+        if(abs(stone.position.z-20.2)<.15){
+          stone.position.z=20.2;holding=false;earn(1,'压印落定 · 听，门左边有回声');
+        }
+        return true;
+      }
+      return false;
+    }
+    function updateWorks(dt){
+
+      plate.position.y=done(1)?-.037:.09;
+      pearl.visible=done(1);
+      if(carried)pearl.position.set(a.x+.52*sin(a.face),a.y+1.182+.025*sin(a.phase),a.z-.52*cos(a.face));
+      else pearl.position.set(done(2)?1.78:-1.78,1.51+.076*sin(clock*2.5),15.43);
+      pearl.rotation.y=clock;
+      a.vaultPose=holding?1:carried?2:work?work.kind:0;
+      a.vaultReach=work?pose:1;
+    }
+    function act(){hand()[1]?.()}
     function allowed(x,z){
+      if(abs(z-13)<.72&&door.position.y<2.32||abs(x)<1.04&&abs(z-stone.position.z)<1.04)return false;
       const X=abs(x),Z=abs(z);
       return ((z>10&&z<32.46&&X<3.18&&!(abs(z-13)<1.21&&X>2.45))||
         X<2.06&&z>=-10.5&&z<=10.42||X<5.61&&(Z<5.68||abs(z+14)<3.7)||
@@ -221,8 +340,10 @@ const moonVault=(()=>{
     }
     function drive(dt,dx,dz){
       clock+=dt;a.time+=dt;
+      if(done(2))door.position.y=min(7,door.position.y+dt*3.2);
+      if(moveWorks(dt,dx,dz))return;
       const mag=min(1,hypot(dx,dz)),dir=yaw+Math.atan2(dx,dz),oldX=a.x,oldZ=a.z;
-      const speed=mag*dt*(sprint||keys.has('ShiftLeft')?6.2:3.96);
+      const speed=mag*dt*(carried?.62:1)*(sprint||keys.has('ShiftLeft')?6.2:3.96);
       if(mag>.01){
         const x=a.x+sin(dir)*speed,z=a.z-cos(dir)*speed;
         if(allowed(x,a.z))a.x=x;
@@ -244,7 +365,7 @@ const moonVault=(()=>{
       const dx=-sin(yaw)*cos(pitch),dz=cos(yaw)*cos(pitch);
       for(let t=.25;t<d;t+=.16){
         const x=a.x+t*dx,z=a.z+t*dz;
-        if(z>33||z>12&&abs(x)>3.35||z< -16||solids.some(([u,v,w])=>hypot(x-u,z-v)<w&&t*sin(pitch)<.27)){
+        if(abs(z-13)<.48&&door.position.y<2.5||abs(z-stone.position.z)<.89&&abs(x)<.89&&1.57+t*sin(pitch)<1.48||z>33||z>12&&abs(x)>3.35||z< -16||solids.some(([u,v,w])=>hypot(x-u,z-v)<w&&t*sin(pitch)<.27)){
           d=max(.32,t-.22);break;
         }
       }
@@ -254,6 +375,10 @@ const moonVault=(()=>{
     function show(){
       el('heading').hidden=el('rest').hidden=el('energy').hidden=true;
       el('goal').hidden=el('action').hidden=el('extra').hidden=true;
+      const [word]=hand();
+      el('action').hidden=!word;
+      if(word)label('action',word);
+      el('jump').hidden=!!(holding||work||carried);
       el('notice').hidden=notice<=0;
       label('jumpLabel','跳跃');label('runLabel','疾跑');
       actionLabel('jump','跳跃');actionLabel('run','疾跑');
@@ -263,15 +388,20 @@ const moonVault=(()=>{
       const n=Math.ceil(dt*90);
       for(let j=0;j<n;j++)move(dt/n);
       room.wheel.rotation.z=.068*clock;
-      traveller.pose(a,dt);view();show();
+      updateWorks(dt);traveller.pose(a,dt);view();show();
       const {uTime,heroPos,wakeDir}=uniforms,save=[uTime.value,heroPos.value,wakeDir.value];
       uTime.value=a.time;heroPos.value=traveller.mesh.position;wakeDir.value=lightState;
       try{renderer.render(stage,camera)}finally{[uTime.value,heroPos.value,wakeDir.value]=save}
     }
     const lightState=new V();
-    function hint(){message('沿着金线，走向月轮')}
-    trip={id:-14,sanctum:true,drive,draw,stop,show,exit,hint,a,
-      jump(){if(!a.air){a.air=true;a.vy=5.6}return true}};
+    function hint(){
+      if(clock-lastTip>12)tips=0;
+      lastTip=clock;
+      const clue=!done(1)?['石块两边有轮轨','从正面握住石柄，往前推到圆盘']:!done(2)?carried?['另一边的座台是空的','绕过石块，走到门右边放下月珠']:['门左有一点蓝光','去左边的铜座捧起月珠']:['沿着金线，走向月轮'];
+      message(clue[min(tips++,clue.length-1)]);
+    }
+    trip={id:-14,sanctum:true,drive,draw,stop,show,exit,hint,act,a,
+      jump(){if(!holding&&!carried&&!work&&!a.air){a.air=true;a.vy=5.6}return true}};
     sound.mute();show();return trip;
   }
   field('moonDoor',0,1);

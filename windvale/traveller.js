@@ -1151,6 +1151,16 @@ function makeTraveller(scene,floor,role=0,host=false,travelling=false,neighbour=
         }
       }
     }
+    if(s.vaultPose){
+      const w=s.vaultReach,push=s.vaultPose===1,hold=s.vaultPose===2;
+      body.rotation.x+=w*(push?.17+.061*sin(phase)*m:.047);
+      for(const {side,arm,elbow} of limbs){
+        arm.rotation.x=mix(arm.rotation.x,hold?.58:push?1.08:1.25+side*.38*sin(t*5),w);
+        arm.rotation.z=mix(arm.rotation.z,side*(hold?.16:.04),w);
+        elbow.rotation.x=mix(elbow.rotation.x,hold?1.31:.39,w);
+        elbow.rotation.z=mix(elbow.rotation.z,-side*.18,w);
+      }
+    }
     if(s.helm!=null)for(const {side,arm,elbow} of limbs){
       arm.rotation.set(.95+side*s.helm*.27,0,side*.12);
       elbow.rotation.set(.49+.06*sin(2*t),0,-side*.09);
