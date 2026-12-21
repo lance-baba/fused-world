@@ -1,10 +1,24 @@
-# 猫猫又忘了 · 窗边小屋 v0.14.0
+# 猫猫又忘了 · 杏子湾 v1.0.0
 
 [打开 GitHub Pages 玩一会儿](https://lance-baba.github.io/fused-world/cat-cottage/) · [WebGL 2 兼容入口](https://lance-baba.github.io/fused-world/cat-cottage/?backend=webgl2) · [栗子挠下巴短片](evidence/scratch.mp4) · [年糕洗脸短片](evidence/lick.mp4)
 
+## 第一朵花
+
+[开始扑蝶](https://lance-baba.github.io/fused-world/cat-cottage/?bloom=1&v=1.0.0) · [直接进大客厅](https://lance-baba.github.io/fused-world/cat-cottage/?roam=1&v=1.0.0) · [版本和测试记录](RELEASE.md)
+
+![扉页、扑蝶、初遇照和纪念册](evidence/bloom.webp)
+
+点第一朵金色的花，等猫追到蝴蝶、抬起前爪，再点下一朵。想逗它多跑一会儿，可以直接在地毯上拖。空格键也能引蝶。收齐三朵花就有第一张花笺了。接下来的两关，花会跟着风慢慢动。五秒内再扑到一朵会连击，慢慢玩也能拿到照片。按 Esc 返回，或直接从扉页自由探索。
+
+**纪念册里每一章都能点。** 试试「借把梳子」，看看它们怎样互相舔毛。找好角度，按右上角相机。再去草地和喜欢的动物打三次招呼。点册子上方的花可以换一只猫，一起玩完就会收好它的初遇照。邀请会更换当前跟拍的外形，已在客厅的伙伴会交换位置。
+
+集齐五章，拆开伙伴们的回信，下载五色花笺。回到客厅还有一场花雨。可以在纪念册关掉花雨，设置中的「减少动态」也会暂停花雨。每天按本地日期更换花位，中断几天不会失去收藏。
+
+在客厅或村庄点「手帐 → 纪念册」回到这里。进度在当前浏览器，换设备前到「回小屋 → 设置」导出存档。没有账号，也不会上传照片。
+
 ## 杏子湾 · 草地上的朋友
 
-[去找虎斑猫](https://lance-baba.github.io/fused-world/cat-cottage/?village=follow2&v=0.14.0) · [在草坪上散步](https://lance-baba.github.io/fused-world/cat-cottage/?village=follow0&v=0.14.0) · [16 秒实拍](https://lance-baba.github.io/fused-world/cat-cottage/valley.mp4?v=0.14.0)
+[去找虎斑猫](https://lance-baba.github.io/fused-world/cat-cottage/?village=follow2&v=1.0.0) · [在草坪上散步](https://lance-baba.github.io/fused-world/cat-cottage/?village=follow0&v=1.0.0) · [16 秒实拍](https://lance-baba.github.io/fused-world/cat-cottage/valley.mp4?v=1.0.0)
 
 选「跟随」看看谁醒着。虎斑猫有时沿着花丛走，突然加快脚步追蝶，过一会儿坐下舔毛。边牧会循着气味跑远，累了就停下来吐舌头。马和小鹿低头吃草时，兔子可能正竖起耳朵。
 
@@ -16,7 +30,7 @@
 
 ## 杏子湾 · 三桥四邻
 
-[从全村地图出发](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=0.14.0) · [看实景和测试结果](RELEASE.md)
+[从全村地图出发](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=1.0.0) · [看实景和测试结果](RELEASE.md)
 
 ![街区与三座河桥](evidence/valley-map.webp)
 
@@ -24,16 +38,16 @@
 
 | 街区 | 栖息地和建筑 | 日常活动 |
 | --- | --- | --- |
-| [西北 · 松针岭](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward0&v=0.14.0) | 松林山脊、瞭望塔、木驿站 | 边牧在松果草坪嗅闻和奔跑。 |
-| [东北 · 风麦坡](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward1&v=0.14.0) | 高地麦田、风车、筒仓和粮仓 | 母马沿草坡散步，到花丛边吃草。 |
-| [西南 · 杏花渡](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward2&v=0.14.0) | 河滩花林、条纹雨棚和花铺 | 虎斑猫晒太阳、舔毛、追蝴蝶。 |
-| [东南 · 青苹谷](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward3&v=0.14.0) | 向阳坡、苹果树和育苗温室 | 小鹿和野兔各有一片草地。 |
+| [西北 · 松针岭](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward0&v=1.0.0) | 松林山脊、瞭望塔、木驿站 | 边牧在松果草坪嗅闻和奔跑。 |
+| [东北 · 风麦坡](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward1&v=1.0.0) | 高地麦田、风车、筒仓和粮仓 | 母马沿草坡散步，到花丛边吃草。 |
+| [西南 · 杏花渡](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward2&v=1.0.0) | 河滩花林、条纹雨棚和花铺 | 虎斑猫晒太阳、舔毛、追蝴蝶。 |
+| [东南 · 青苹谷](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward3&v=1.0.0) | 向阳坡、苹果树和育苗温室 | 小鹿和野兔各有一片草地。 |
 
 原来的四处问答保留在工坊附近的「小故事」里，点亮四处仍会升起彩旗。看故事、发现奇遇和收集手帐印记互不影响。
 
 ## 杏子湾手帐
 
-[打开我的手帐](https://lance-baba.github.io/fused-world/cat-cottage/?journal=1&v=0.14.0) · [去松果犬庄](https://lance-baba.github.io/fused-world/cat-cottage/?village=dogs&v=0.14.0) · [去风车牧场](https://lance-baba.github.io/fused-world/cat-cottage/?village=ranch&v=0.14.0) · [14 秒新住户实拍](https://lance-baba.github.io/fused-world/cat-cottage/journey.mp4?v=0.14.0)
+[打开我的手帐](https://lance-baba.github.io/fused-world/cat-cottage/?journal=1&v=1.0.0) · [去松果犬庄](https://lance-baba.github.io/fused-world/cat-cottage/?village=dogs&v=1.0.0) · [去风车牧场](https://lance-baba.github.io/fused-world/cat-cottage/?village=ranch&v=1.0.0) · [14 秒新住户实拍](https://lance-baba.github.io/fused-world/cat-cottage/journey.mp4?v=1.0.0)
 
 ![边牧叼球、德牧坐下、腊肠犬小跑和牧场母子](evidence/journey.webp)
 
@@ -50,7 +64,7 @@
 
 ## 三只猫的一天
 
-[看 16 秒游戏实拍](https://lance-baba.github.io/fused-world/cat-cottage/friends.mp4?v=0.14.0) · [和三只猫一起玩](https://lance-baba.github.io/fused-world/cat-cottage/?v=0.14.0) · [单猫散步](https://lance-baba.github.io/fused-world/cat-cottage/?solo=1&v=0.14.0)
+[看 16 秒游戏实拍](https://lance-baba.github.io/fused-world/cat-cottage/friends.mp4?v=1.0.0) · [和三只猫一起玩](https://lance-baba.github.io/fused-world/cat-cottage/?roam=1&v=1.0.0) · [单猫散步](https://lance-baba.github.io/fused-world/cat-cottage/?solo=1&v=1.0.0)
 
 ![三猫追逐、互舔、同睡，合院里的小鹿与野兔](evidence/friends.webp)
 
@@ -64,7 +78,7 @@
 
 ## 杏子湾动物村
 
-[直接到动物村](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=0.14.0) · [看四种客厅互动](https://lance-baba.github.io/fused-world/cat-cottage/life.mp4?v=0.14.0)
+[直接到动物村](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=1.0.0) · [看四种客厅互动](https://lance-baba.github.io/fused-world/cat-cottage/life.mp4?v=1.0.0)
 
 ![七个机位中的六处日间风景](evidence/valley-tour.webp)
 
@@ -74,7 +88,7 @@
 
 ## 花园大客厅
 
-[直接进客厅](https://lance-baba.github.io/fused-world/cat-cottage/?v=0.14.0) · [12.5 秒五猫短片](https://lance-baba.github.io/fused-world/cat-cottage/roam.mp4?v=0.14.0) · [养成小屋](https://lance-baba.github.io/fused-world/cat-cottage/?roam=0) · [制作记录](RELEASE.md)
+[直接进客厅](https://lance-baba.github.io/fused-world/cat-cottage/?roam=1&v=1.0.0) · [12.5 秒五猫短片](https://lance-baba.github.io/fused-world/cat-cottage/roam.mp4?v=1.0.0) · [养成小屋](https://lance-baba.github.io/fused-world/cat-cottage/?roam=0) · [制作记录](RELEASE.md)
 
 点画面上方的猫名切换虎斑猫、橘猫幼崽、挪威森林猫、蓝波斯猫或暹罗猫。每只拍一张，客厅猫册就收齐了。点右侧「全景」看猫跑过地毯和茶几，再点「近看」看它洗脸、打盹。
 
@@ -129,10 +143,11 @@
 
 ## 项目结构
 
-独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v0.14.0 交付记录](RELEASE.md)。
+独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v1.0.0 交付记录](RELEASE.md)。
 
 | 层 | 责任与扩展位置 |
 | --- | --- |
+| `src/bloom.ts`、`src/blossom.ts` | 花位、引蝶、连扑、纪念册进度、镜头、花雨与回信。 |
 | `src/instinct.ts` | 物种习性、活动区域、亲近行为和奇遇选择。 |
 | `src/habitats.ts` | 五种活动场地的布置与障碍。 |
 | `src/shifts.ts` | 村庄时钟、运动曲线和奇遇路线。 |

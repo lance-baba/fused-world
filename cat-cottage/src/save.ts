@@ -1,3 +1,4 @@
+import { validBook } from "./bloom.ts";
 import { stamps } from "./journal.ts";
 import { touches } from "./acting.ts";
 import { fresh, titles, type State } from "./game.ts";
@@ -25,6 +26,11 @@ export function readState(raw: unknown): State {
   };
   if (!raw || typeof raw !== "object") return bad();
   const s = raw as State;
+  if (
+    s.bloom !== undefined &&
+    (!validBook(s.bloom) || !pictures(s.bloom.photos, /^[0-4]$/))
+  )
+    return bad();
   if (
     s.work !== undefined &&
     (!Array.isArray(s.work) ||

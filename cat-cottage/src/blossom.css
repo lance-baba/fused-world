@@ -1,0 +1,305 @@
+#blossom,
+.titlepage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.titlepage {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(90deg, #25170ff5, #331d139e 32%, transparent 67%);
+  color: #fff6df;
+  padding-left: 8vw;
+  text-shadow: 0 2px 12px #3919085c;
+}
+.ink small {
+  letter-spacing: 0.13em;
+  font-size: 14px;
+  color: #ffdc97;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ink small:before {
+  content: "";
+  width: 38px;
+  height: 2px;
+  background: currentColor;
+}
+.ink h1 {
+  font:
+    900 clamp(42px, 6.8vw, 118px)/1.2 "STSong",
+    "Songti SC",
+    serif;
+  letter-spacing: -0.045em;
+  margin: 15px 0 10px;
+}
+.ink p {
+  color: #fff3cf;
+  text-shadow:
+    0 1px 4px #351907,
+    0 2px 14px #281600;
+  margin: 0;
+  font-size: clamp(14px, 1.42vw, 22px);
+  letter-spacing: 0.06em;
+}
+.startrow {
+  margin-top: clamp(24px, 7vh, 82px);
+  width: clamp(260px, 23vw, 350px);
+}
+.startrow > div {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+.startrow button {
+  flex: 1;
+  color: #fff6e7;
+  background: #39231399;
+  border: 1px solid #ffedb773;
+}
+button.sun,
+.startrow button.sun {
+  width: 100%;
+  background: #ffce65;
+  color: #572c1b;
+  box-shadow:
+    0 4px 0 #c57639,
+    0 8px 20px #45160938;
+  font-size: 18px;
+  min-height: 54px;
+  border-radius: 28px;
+  margin-bottom: 4px;
+}
+.titlepage aside {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  background: #381f12;
+  border-radius: 12px;
+  padding: 6px;
+}
+#blossom .flowerbar,
+#bloomHint {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  left: 50%;
+  translate: -50%;
+  gap: 6px;
+}
+.flowerbar {
+  top: max(12px, env(safe-area-inset-top));
+  width: min(94vw, 680px);
+}
+.flowerbar b,
+#bloomHint {
+  padding: 12px 20px;
+  background: #38271fe8;
+  color: #fff4df;
+  border-radius: 24px;
+  box-shadow: 0 3px 15px #36110425;
+}
+.flowerbar span {
+  color: #ffd575;
+}
+#bloomHint {
+  bottom: var(--safe);
+  white-space: nowrap;
+  font-size: clamp(12px, 3.4vw, 16px);
+}
+.bud,
+#bloomTarget {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+}
+.bud {
+  color: #ffe4ba;
+  background: #61311eb5;
+  box-shadow: 0 4px 6px #45200935;
+  scale: 0.8;
+}
+.bud i {
+  position: absolute;
+  font: normal 56px/1 sans-serif;
+}
+.bud b {
+  isolation: isolate;
+  background: #663b2b;
+  color: white;
+  border-radius: 50%;
+  width: 25px;
+  text-align: center;
+}
+.bud.gold {
+  background: #ff8c22;
+  color: #ffea6b;
+  outline: 3px solid #fff9da;
+  scale: 1.14;
+  box-shadow: 0 0 24px 10px #ffcb46a8;
+}
+.bud.pressed {
+  opacity: 0.44;
+  scale: 0.58;
+}
+#bloomTarget {
+  width: 74px;
+  height: 74px;
+  background: none;
+  border: 2px dashed #fff7c9;
+  animation: breathe 1.55s infinite alternate;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.55;
+  }
+}
+#panel:has(.petalbook) {
+  width: min(94vw, 630px);
+  padding: 20px;
+}
+.petalbook p {
+  margin: 10px 0;
+  text-align: center;
+  font-size: 14px;
+}
+.keepsakes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+.keepsakes button {
+  font-size: 12px;
+  padding: 4px;
+  border-radius: 10px;
+  border-bottom: 3px solid var(--tint);
+  background: white;
+}
+.keepsakes img,
+.keepsakes i {
+  display: block;
+  width: 100%;
+  height: clamp(45px, 10vw, 80px);
+  object-fit: cover;
+  border-radius: 8px;
+  font: normal 36px/1.35 sans-serif;
+  color: var(--tint);
+}
+button.leaf {
+  width: 100%;
+  display: block;
+  text-align: left;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background: #f8e8ca;
+}
+button.leaf.got {
+  background: #e2ebce;
+  color: #345139;
+}
+.leaf small,
+.photolink {
+  display: block;
+}
+.firstphoto {
+  width: 100%;
+  max-height: 48vh;
+  object-fit: contain;
+}
+.photolink {
+  text-align: center;
+  padding: 12px;
+}
+@media (max-aspect-ratio: 93/100) {
+  .titlepage {
+    display: block;
+    background: linear-gradient(
+      #2c190ee8,
+      transparent 43%,
+      transparent 58%,
+      #25160ff2
+    );
+    text-align: center;
+    padding: 0;
+  }
+  .ink {
+    padding-top: max(7vh, env(safe-area-inset-top));
+  }
+  .ink small {
+    justify-content: center;
+  }
+  .ink small:after {
+    content: "";
+    width: 38px;
+    height: 2px;
+    background: currentColor;
+  }
+  .ink h1 {
+    font-size: 12.4vw;
+  }
+  .startrow {
+    position: absolute;
+    bottom: max(7vh, var(--safe));
+    left: 50%;
+    translate: -50%;
+    width: min(75vw, 360px);
+  }
+}
+@media (max-width: 520px) {
+  .flowerbar button,
+  .flowerbar b {
+    font-size: 13px;
+    padding: 10px;
+  }
+  .petalbook small {
+    font-size: 12px;
+  }
+  #panel:has(.petalbook) {
+    padding: 12px;
+  }
+}
+@media (max-height: 480px) {
+  .ink h1 {
+    margin: 4px 0;
+  }
+  .startrow {
+    margin-top: 15px;
+  }
+  .startrow > div {
+    margin-top: 8px;
+  }
+  .flowerbar b,
+  #bloomHint {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .flowerbar {
+    top: 4px;
+  }
+  #bloomHint {
+    bottom: 4px;
+  }
+}
+@media (prefers-reduced-motion) {
+  #bloomTarget {
+    animation: none;
+  }
+}
+#bloomTarget:hover,
+#bloomTarget:active {
+  transform: none;
+}
+.flying .gold {
+  opacity: 0.23;
+}
+.bud.pressed {
+  transition:
+    scale 0.3s,
+    opacity 0.3s;
+}

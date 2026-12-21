@@ -7,8 +7,13 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#ffd59c" />
-    <title>猫猫又忘了 · 窗边小屋</title>
-    <link rel="icon" href="data:," />
+    <meta name="description" content="和五只猫咪在花毯上扑蝶、追逐、午睡。散步到杏子湾，认识草地上的新朋友，收集你的五色花笺。" />
+    <style>
+      #loading:not([hidden]){display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;letter-spacing:.11em;background:radial-gradient(#fffceb,#ffe0a5)}
+      #loading:before{content:"";width:84px;height:84px;background:center/contain no-repeat url("/apricot.svg");filter:drop-shadow(0 6px 0 #b268363b)}
+    </style>
+    <title>猫猫又忘了 · 杏子湾</title>
+    <link rel="icon" href="/apricot.svg" />
   </head>
   <body>
     <svg id="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -98,7 +103,7 @@
       </symbol>
     </svg>
     <canvas aria-label="窗边小屋，点击猫咪或羽毛"></canvas>
-    <div id="loading">正在铺好小毯子…</div>
+    <div id="loading" role="status">正在铺好小毯子…</div>
     <div id="hud" hidden>
       <header>
         <button id="cat" aria-label="猫咪伙伴"></button>
@@ -129,6 +134,7 @@
         </div>
       </div>
     </div>
+    <section id="blossom" hidden aria-label="杏子湾花笺"></section>
     <section id="walk" hidden aria-label="跟猫散步">
       <div class="walk-top">
         <button id="leave" aria-label="回小屋">‹ 回小屋</button>

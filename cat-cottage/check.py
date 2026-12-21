@@ -18,7 +18,7 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
         p.on('console',lambda m:print(m.text[:400],flush=True) )
-        p.goto(f'http://127.0.0.1:{server.server_port}/?backend={backend}'+('&village=1' if 'street' in sys.argv else '' if set(sys.argv) & {'loft','village','friends'} else '&roam=1' if 'direct' in sys.argv else '&roam=0'))
+        p.goto(f'http://127.0.0.1:{server.server_port}/?backend={backend}'+('&village=1' if 'street' in sys.argv else '&roam=1' if set(sys.argv) & {'loft','village','friends'} else '&roam=1' if 'direct' in sys.argv else '&roam=0'))
         p.wait_for_selector('[data-backend="'+backend+'"]',state="attached",timeout=60000)
         def capture(name):
             p.screenshot(timeout=60000,path=f'/tmp/{backend}-{name}.png')

@@ -36,6 +36,7 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
   sun.shadow.radius = 2.25;
   const fill = new T.DirectionalLight("#ffebe0", 0.64);
   fill.position.set(4, 7, 3);
+  fill.name = "portraitFill";
   scene.add(sun, new T.HemisphereLight("#f1f5ff", "#e6bf9d", 1.49), fill);
   let seed = 237;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

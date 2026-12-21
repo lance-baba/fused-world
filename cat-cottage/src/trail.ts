@@ -528,6 +528,12 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     return { auto, wide, c, take, player: eye, bearing, home, roster };
   }
   return {
+    show,
+    portrait(cat: Rover) {
+      wool.visible = false;
+      rigs.forEach((v) => (v.root.visible = v === current));
+      current.pose(cat, 0, "close", true);
+    },
     sendBall(x: number, y: number) {
       if (!home?.rally) return false;
       const cuts = home.cats

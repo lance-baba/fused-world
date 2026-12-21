@@ -1,8 +1,20 @@
 {
-  "version": "0.14.0",
-  "baseline": "999a76f",
-  "reference": "v0.13.0 · 999a76f · cat-cottage/evidence/",
+  "version": "1.0.0",
+  "baseline": "2029fff",
+  "reference": "v0.14.0 · a39e702 · cat-cottage/evidence/",
   "modules": [
+    [
+      "src/bloom.ts",
+      "花毯扑蝶",
+      "日期花位、靠近与制动、前爪触发、成绩和纪念册章节",
+      "bloom.test.mjs、check_bloom.py"
+    ],
+    [
+      "src/blossom.ts",
+      "花笺与镜头",
+      "双翼运动、地面投影、结算肖像、花雨和五色花笺下载",
+      "check_bloom.py"
+    ],
     [
       "src/instinct.ts",
       "动物习性",
@@ -195,6 +207,11 @@
   "release": {
     "views": [
       [
+        "bloom100",
+        "第一朵花",
+        "check_bloom.py，393 × 852 WebGPU 与 960 × 600 WebGL 2，扉页、第一关、初遇照和纪念册。花位依设备日期。"
+      ],
+      [
         "habits14",
         "活动与奇遇",
         "shift_views.py，832 × 468，种子 14 与 1，前十二个机位观察习性，随后四个过桥与放下物品，最后五个机位看景。"
@@ -337,6 +354,65 @@
       ]
     ],
     "cards": [
+      {
+        "id": "bloom100",
+        "files": [
+          "bloom.ts",
+          "blossom.ts",
+          "house.ts",
+          "trail.ts",
+          "main.ts",
+          "blossom.css",
+          "index.html",
+          "public/apricot.svg"
+        ],
+        "source": "原有花毯与五种 animaJS 骨骼，复用 Rover 分步和落脚。",
+        "site": "花毯中心 (-8.5,4.6)，沿地面投影，Y 向上。",
+        "contact": "镜头共享原场景。先转身再加速，按体型预留距离，接近且朝向满足条件时挥爪。",
+        "response": "触控、鼠标和空格，三档风力、5 秒连扑，结算留影。",
+        "cost": "共用角色、补光、几何，64 片花瓣一次实例绘制。",
+        "proof": "bloom.test.mjs、check_bloom.py、evidence/bloom.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "L1 浏览器从扉页走首局、换猫、返回客厅。",
+            "L2 追蝶、挥爪、连扑提示与初遇照有画面记录，音效未真人听验。",
+            "L3 自己拖动可自由带跑，点目标可锁定花位。测试慢玩和连扑的纪录差别。",
+            "L4 本地跨日、重开及防重复测试。待实体设备、真人无提示连续三轮及回访记录。"
+          ]
+        }
+      },
+      {
+        "id": "book100",
+        "files": [
+          "game.ts",
+          "save.ts",
+          "main.ts",
+          "bloom.ts",
+          "blossom.ts",
+          "check_bloom.py",
+          "check.py",
+          "check_journey.py",
+          "verify_pages.py"
+        ],
+        "source": "沿用 v1 键、伙伴、亲近度、舔毛印记和拍照进度。",
+        "site": "扉页、结算和手帐共享同一册。",
+        "contact": "各章直接进入原场景，换猫不复制在场伙伴。",
+        "response": "五猫初遇照、五章回信与花雨。",
+        "cost": "最多五张首次照片。生成回信时才解码。",
+        "proof": "bloom.test.mjs、check_bloom.py、check_journey.py、evidence/bloom.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "L1 浏览器从扉页走首局、换猫、返回客厅。",
+            "L2 追蝶、挥爪、连扑提示与初遇照有画面记录，音效未真人听验。",
+            "L3 先收集不同外形或先交朋友。初遇照、亲近记录分别保留，终点相同。",
+            "L4 本地跨日、重开及防重复测试。待实体设备、真人无提示连续三轮及回访记录。"
+          ]
+        }
+      },
       {
         "id": "habits14",
         "files": [

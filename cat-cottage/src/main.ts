@@ -1,3 +1,14 @@
+import {
+  Bloom,
+  achievements,
+  celebrate,
+  chapters,
+  dateKey,
+  games as rounds,
+  palette,
+} from "./bloom.ts";
+import { blossom, keepsake } from "./blossom.ts";
+import "./blossom.css";
 import { habitats, foods, strokes, type Care } from "./instinct.ts";
 import { shifts, clock as townClock, DAY } from "./shifts.ts";
 import { field } from "./field.ts";
@@ -83,15 +94,21 @@ function save() {
       s.shots.length ||
       Object.keys(s.memories).length ||
       Object.keys(s.photos).length ||
-      Object.keys(s.portraits).length
+      Object.keys(s.portraits).length ||
+      Object.keys(s.bloom.photos).length
     ) {
       const retry = db!.transaction("home", "readwrite");
-      retry
-        .objectStore("home")
-        .put(
-          { ...s, photos: {}, portraits: {}, shots: [], memories: {} },
-          "v1",
-        );
+      retry.objectStore("home").put(
+        {
+          ...s,
+          bloom: { ...s.bloom, photos: {} },
+          photos: {},
+          portraits: {},
+          shots: [],
+          memories: {},
+        },
+        "v1",
+      );
       retry.oncomplete = () => say("空间不足，仅保存了猫册进度");
       retry.onabort = () => say("存档写入失败，请导出备份");
     } else say("存档写入失败，请导出备份");
@@ -614,7 +631,13 @@ function stamp(id: number) {
           "/12" +
           (count % 3 === 0 ? " · 解锁新花毯" : " · 已留影"),
   );
+  if (id === 1 && s.bloom.games && count !== 12) praise(chapterNotice(1));
   save();
+}
+function chapterNotice(i: number) {
+  return leaves() === 5
+    ? "纪念册集齐啦！打开手帐，拆开伙伴们的回信"
+    : "纪念册　·　" + chapters[i][0] + "　" + leaves() + "/5　·　从手帐继续";
 }
 function outdoorsCapture() {
   if (!outsidePhoto) return;
@@ -745,7 +768,315 @@ function assignment(i: number, hint = "") {
     "book",
   );
 }
+async function chooseBreed(index: number) {
+  const [key, name] = breeds[index];
+  if (preparing || !walking) return;
+  preparing = true;
+  closeBreeds();
+  guide("正在迎接" + name + "…");
+  try {
+    const inRoom = trip!.roster.includes(index);
+    await trip!.select(index);
+    if (!inRoom) trip!.command("sit");
+    const old = s.breeds.indexOf(index);
+    if (old >= 0 && old !== s.selected) s.breeds[old] = s.breeds[s.selected];
+    s.breeds[s.selected] = index;
+    save();
+    classic = false;
+    doc.breed = key;
+    delete doc.motion;
+    guide(inRoom ? "跟上" + name : name + "来了");
+  } catch (e) {
+    console.warn(e);
+    guide("暂时没接到它，请重试");
+  } finally {
+    preparing = false;
+  }
+}
+let studio: ReturnType<typeof blossom> | undefined;
+let round: Bloom | undefined;
+let cover = false;
+const breedId = () => s.breeds[s.selected];
+const leaves = () => achievements(s).filter(Boolean).length;
+function lounge() {
+  panel.close();
+  round = undefined;
+  studio?.hide();
+  trip?.show();
+  el("blossom").hidden = true;
+  visit("home");
+  delete doc.progress;
+}
+function opening(level = -1) {
+  if (preparing || classic || !trip) return;
+  lounge();
+  studio ??= blossom(trip.scene, trip.camera);
+  const i = breedId(),
+    b = s.bloom;
+  cover = level < 0;
+  round = new Bloom(Math.max(0, level), dateKey(), i);
+  doc.view = cover ? "cover" : "bloom";
+  el("walk").hidden = true;
+  const root = el("blossom");
+  root.hidden = false;
+  root.innerHTML = cover
+    ? '<div class="titlepage"><div class="ink"><small>杏 子 湾　 /　 V ' +
+      version +
+      "</small><h1>猫猫又忘了</h1><p>" +
+      (b.games
+        ? "今天的花笺　·　" + leaves() + " / 5　　扑蝶纪录　" + b.best + " 连"
+        : "陪一只猫，从一朵花开始。") +
+      '</p><div class="startrow">' +
+      button("bloom0", "✿　和猫咪扑蝶", "sun") +
+      "<div>" +
+      button("lounge", "自由探索") +
+      button("petals", "纪念册") +
+      "</div></div></div>" +
+      (!db ? "<aside>当前浏览器无法保存进度</aside>" : "") +
+      "</div>"
+    : '<div class="flowerbar">' +
+      button("titlepage", "‹　返回") +
+      "<b>" +
+      rounds[level] +
+      '　<span id="score"></span></b>' +
+      button("bloom" + level, "重来") +
+      '</div><div id="buds">' +
+      round.flowers
+        .map(
+          (_, j) => '<span class="bud"><i>✿</i><b>' + (j + 1) + "</b></span>",
+        )
+        .join("") +
+      '</div><button id="bloomTarget" aria-label="引蝶到下一朵花"></button><div id="bloomHint" role="status"></div>';
+  if (!cover)
+    el("bloomTarget").onclick = () => {
+      if (round && !round.done)
+        round.aim(round.flowers[round.caught], round.caught);
+    };
+}
+function bloomFrame(dt: number, render: () => void) {
+  const g = round!,
+    v = studio!,
+    before = g.caught;
+  if (g.saved) {
+    v.paint(g, false, s.calm);
+    render();
+    return;
+  }
+  g.step(dt);
+  v.paint(g, cover, s.calm);
+  trip!.portrait(g.cat);
+  render();
+  if (cover) return;
+  if (before !== g.caught) sound([440, 554, 659, 880, 988][before]);
+  const target = el("bloomTarget") as HTMLButtonElement;
+  target.hidden = g.done;
+  target.disabled = g.burst < 0.32;
+  const n = g.caught;
+  if (doc.progress !== String(n)) {
+    doc.progress = String(n);
+    el("score").textContent = n + " / " + g.flowers.length;
+  }
+  const msg = g.done
+    ? "收齐啦！看镜头…"
+    : g.burst < 0.85
+      ? g.combo > 1
+        ? g.combo + " 连扑！"
+        : "抓到了！"
+      : g.target === n
+        ? "等它伸爪…"
+        : n
+          ? "点亮第 " + (n + 1) + " 朵花　·　5 秒内接上连扑"
+          : "点金色花朵，或在地毯上拖动引蝶";
+  if (el("bloomHint").textContent !== msg) el("bloomHint").textContent = msg;
+  el("buds").classList.toggle("flying", g.target === n);
+  if (g.done) {
+    el("buds").hidden = true;
+    if (g.burst > 2.12) {
+      const id = breedId(),
+        fresh = !(s.bloom.petals & (1 << id));
+      if (celebrate(s.bloom, g, id, () => snap(640))) {
+        save();
+        voice(s.selected, true);
+        doc.view = "souvenir";
+        el("blossom").innerHTML =
+          '<div class="titlepage"><div class="ink"><small>' +
+          rounds[g.level] +
+          "　 /　 " +
+          g.flowers.length +
+          ' 朵全收集</small><h1 class="win">' +
+          (fresh ? "收到新花笺" : "又抓到啦") +
+          "</h1><p>" +
+          breeds[id][1] +
+          "　·　本局 " +
+          g.record +
+          " 连扑　 /　今日 " +
+          s.bloom.today +
+          ' 连</p><div class="startrow">' +
+          button("petals", "✿　翻开纪念册　" + leaves() + " / 5", "sun") +
+          "<div>" +
+          button(
+            "bloom" + ((g.level + 1) % 3),
+            g.level === 2 ? "再玩一轮" : "下一关",
+          ) +
+          button("lounge", "自由探索") +
+          "</div></div></div></div>";
+      }
+    }
+    return;
+  }
+  g.flowers.forEach((p, j) => {
+    const item = el("buds").children[j] as HTMLElement,
+      q = v.project(p);
+    item.style.left = q.x + "px";
+    item.style.top = q.y + "px";
+    item.className = "bud " + (j === n ? "gold" : j < n ? "pressed" : "");
+    if (j === n) {
+      target.style.left = q.x + "px";
+      target.style.top = q.y + "px";
+    }
+  });
+}
+async function letter() {
+  const src = await keepsake(
+    s.bloom.photos,
+    breeds.map((b) => b[1]),
+    s.bloom.days,
+  );
+  if (!panel.open || !panel.querySelector(".petalbook")) return;
+  show(
+    "五位伙伴的回信",
+    '<img class="firstphoto" alt="忘了追上那只蝴蝶，还记得你回家的脚步。" src="' +
+      src +
+      '"><a href="' +
+      src +
+      '" class="photolink" download="杏子湾·五色花笺.jpg">保存五色花笺</a><div class="grid">' +
+      button("petals", "回纪念册") +
+      button("lounge", "回家看花雨", "sun") +
+      "</div>",
+    "book",
+  );
+}
+function petals() {
+  const b = s.bloom,
+    done = achievements(s),
+    total = leaves();
+  let cards = "";
+  for (let i = 0; i < 5; i++) {
+    const pic = b.photos[i];
+    cards +=
+      '<button data-do="kit' +
+      i +
+      '" style="--tint:' +
+      palette[i] +
+      '">' +
+      (pic ? '<img alt="" src="' + pic + '">' : "<i>✿</i>") +
+      breeds[i][1] +
+      (b.petals & (1 << i) ? " ✓" : "") +
+      "</button>";
+  }
+  show(
+    "杏子湾纪念册　" + total + "/5",
+    '<div class="petalbook"><p>一起玩了 ' +
+      b.games +
+      " 局　·　" +
+      b.days +
+      " 天　·　最高 " +
+      b.best +
+      ' 连扑</p><div class="keepsakes">' +
+      cards +
+      "</div>" +
+      (total === 5
+        ? button("letter", "拆开五位伙伴的回信", "sun")
+        : "<p>点猫咪收集初遇照，花位每天更新。</p>") +
+      chapters
+        .map(([title, hint, story], i) =>
+          button(
+            "leaf" + i,
+            "<strong>" +
+              (done[i] ? "✓　" : "0" + (i + 1) + "　") +
+              title +
+              "</strong><small>" +
+              (done[i] ? story : hint) +
+              "</small>",
+            done[i] ? "leaf got" : "leaf",
+          ),
+        )
+        .join("") +
+      (total === 5
+        ? button(
+            "rain",
+            "客厅花雨 · " + (s.calm ? "减少动态中" : b.rain ? "开" : "关"),
+          )
+        : "<p>集齐五章，解锁客厅花雨。</p>") +
+      '<div class="grid">' +
+      button("titlepage", "扉页") +
+      button("lounge", "大客厅") +
+      button("journal", "相遇手帐") +
+      "</div></div>",
+    "book",
+  );
+}
+async function invite(i: number) {
+  if (preparing) return;
+  if (i !== breedId() || classic) await chooseBreed(i);
+  if (i === breedId() && !classic) opening(0);
+  else show("还没等到它", button("petals", "回纪念册"));
+}
+function flowerMenu(a: string) {
+  if (a === "titlepage") opening();
+  else if (a === "lounge") lounge();
+  else if (a === "petals") petals();
+  else if (a === "letter" && leaves() === 5)
+    void letter().catch(() => praise("没有生成花笺，请重试"));
+  else if (a === "rain") {
+    s.bloom.rain = !s.bloom.rain;
+    save();
+    petals();
+  } else if (/^bloom[0-2]$/.test(a)) opening(+a[5]);
+  else if (/^kit[0-4]$/.test(a)) {
+    const i = +a[3],
+      src = s.bloom.photos[i],
+      name = breeds[i][1];
+    show(
+      name + " · 初遇",
+      (src
+        ? '<img class="firstphoto" alt="' +
+          name +
+          '" src="' +
+          src +
+          '"><a class="photolink" href="' +
+          src +
+          '" download="' +
+          name +
+          '·初遇.jpg">保存原图</a>'
+        : "<p>和它玩完一局，留下第一张花笺。</p>") +
+        '<div class="grid">' +
+        button("petals", "返回") +
+        button("invite" + i, "一起扑蝶", "sun") +
+        "</div>",
+    );
+  } else if (/^invite[0-4]$/.test(a)) void invite(+a[6]);
+  else if (a === "leaf0") opening(0);
+  else if (a === "leaf1") {
+    lounge();
+    void goStamp(1);
+  } else if (a === "leaf2") {
+    lounge();
+    guide("等它摆好姿势，点右上角相机拍照", 7000);
+  } else if (a === "leaf3") {
+    lounge();
+    watch(s.bonds.indexOf(Math.max(...s.bonds)));
+    praise("点「陪伴」和它打招呼，等它回应");
+  } else if (a === "leaf4") {
+    const i = breeds.findIndex((_, j) => !(s.bloom.petals & (1 << j)));
+    if (i < 0) lounge();
+    else void invite(i);
+  } else return false;
+  return true;
+}
+
 function journalMenu(a: string) {
+  if (flowerMenu(a)) return true;
   if (a === "sunrise" && town) {
     panel.close();
     s.dayTime = ((Math.floor(s.dayTime / DAY) + 1) % 10000) * DAY;
@@ -765,7 +1096,11 @@ function journalMenu(a: string) {
       const id = animal.id;
       s.bonds[id] = Math.min(99, s.bonds[id] + 1);
       save();
-      praise(animal.spec.name + " · " + friend(id) + "　♡ " + s.bonds[id]);
+      praise(
+        s.bloom.games && s.bonds[id] === 3
+          ? chapterNotice(3)
+          : animal.spec.name + " · " + friend(id) + "　♡ " + s.bonds[id],
+      );
     }
     return true;
   }
@@ -796,7 +1131,17 @@ function journalMenu(a: string) {
     closeBreeds();
     trip?.reset();
     town?.reset();
-    show("杏子湾手帐", journalPage(s), "book");
+    show(
+      "杏子湾手帐",
+      (classic
+        ? ""
+        : button(
+            "petals",
+            "✿　纪念册　" + leaves() + "/5　·　和猫咪扑蝶",
+            "sun",
+          )) + journalPage(s),
+      "book",
+    );
   } else if (a === "lanterns" && s.stamps.length === 12) {
     s.lanterns = !s.lanterns;
     save();
@@ -1248,31 +1593,7 @@ function bindTrip() {
         "aria-pressed",
         String(!classic && index === s.breeds[s.selected]),
       );
-      b.onclick = async () => {
-        if (preparing || !walking) return;
-        preparing = true;
-        closeBreeds();
-        guide("正在迎接" + name + "…");
-        try {
-          const inRoom = trip!.roster.includes(index);
-          await trip!.select(index);
-          if (!inRoom) trip!.command("sit");
-          const old = s.breeds.indexOf(index);
-          if (old >= 0 && old !== s.selected)
-            s.breeds[old] = s.breeds[s.selected];
-          s.breeds[s.selected] = index;
-          save();
-          classic = false;
-          doc.breed = key;
-          delete doc.motion;
-          guide(inRoom ? "跟上" + name : name + "来了");
-        } catch (e) {
-          console.warn(e);
-          guide("暂时没接到它，请重试");
-        } finally {
-          preparing = false;
-        }
-      };
+      b.onclick = () => chooseBreed(index);
       pane.append(b);
     });
   };
@@ -1316,11 +1637,23 @@ function bindTrip() {
   let drag: { id: number; x: number; y: number; travel: number } | undefined;
   canvas.addEventListener("pointerdown", (e) => {
     if (!walking || drag || preparing || panel.open) return;
+    if (round) {
+      if (!cover && !round.done) {
+        canvas.setPointerCapture(e.pointerId);
+        studio!.aim(round, e.clientX, e.clientY);
+      }
+      return;
+    }
     closeBreeds();
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, travel: 0 };
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("pointermove", (e) => {
+    if (round) {
+      if (!cover && canvas.hasPointerCapture(e.pointerId))
+        studio!.aim(round, e.clientX, e.clientY);
+      return;
+    }
     if (!walking || drag?.id !== e.pointerId) return;
     const control = el("orchard").hidden ? trip! : (outdoors ?? town!);
     control.turn(
@@ -1392,6 +1725,17 @@ function bindTrip() {
   };
   window.addEventListener("keydown", (e) => {
     if (!walking || preparing || panel.open) return;
+    if (round) {
+      if (e.key === "Escape") {
+        if (cover) lounge();
+        else opening();
+      }
+      if (e.code === "Space" && !cover && !round.done && !e.repeat) {
+        e.preventDefault();
+        round.aim(round.flowers[round.caught], round.caught);
+      }
+      return;
+    }
     if (!el("orchard").hidden) {
       if (
         e.key === "Escape" &&
@@ -1846,6 +2190,11 @@ async function start() {
           !el("friends").hidden))
     )
       return;
+    if (round && trip) {
+      const active = trip;
+      bloomFrame(dt, () => renderer.render(active.scene, active.camera));
+      return;
+    }
     if (town && walking) {
       const before = s.dayTime;
       s.dayTime = (s.dayTime + dt) % (DAY * 10000);
@@ -1912,6 +2261,10 @@ async function start() {
         dt,
         innerWidth / innerHeight,
       );
+      const rain =
+        s.bloom.rain && !s.calm && s.bloom.petals === 31 && leaves() === 5;
+      if (rain) studio ??= blossom(trip.scene, trip.camera);
+      studio?.shower(c, c.time, rain);
       renderer.render(trip.scene, trip.camera);
       if (guideUntil < now && el("guide").textContent) guide("");
       const social = home?.mode;
@@ -2000,10 +2353,16 @@ async function start() {
       }
       if (take) {
         const breed = s.breeds[s.selected];
+        const first = !classic && !s.collected.length;
         if (!classic && !s.collected.includes(breed)) s.collected.push(breed);
         s.shots = [snap(1440), ...s.shots].slice(0, 12);
         save();
-        guide("已收进猫册 · 我的照片");
+        guide(
+          first && s.bloom.games
+            ? "已收进猫册 · " + chapterNotice(2)
+            : "已收进猫册 · 我的照片",
+          4000,
+        );
       }
       return;
     }
@@ -2077,6 +2436,15 @@ async function start() {
   if (query.get("roam") !== "0") {
     await explore();
     const place = query.get("village");
+    if (
+      walking &&
+      !classic &&
+      !place &&
+      !query.has("journal") &&
+      !query.has("solo") &&
+      !query.has("roam")
+    )
+      opening(query.has("bloom") ? 0 : -1);
     if (walking && place && /^follow[0-4]$/.test(place))
       watch(Number(place[6]));
     if (walking && place === "1") visit("map");
