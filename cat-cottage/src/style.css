@@ -756,14 +756,14 @@ body[data-view="portrait"] #explore {
   }
 }
 #places,
-#itinerary {
+:is(#itinerary, #friends) {
   position: absolute;
   left: 4vw;
   top: calc(max(18px, env(safe-area-inset-top)) + 58px);
   display: flex;
   gap: 7px;
 }
-#itinerary {
+:is(#itinerary, #friends) {
   top: calc(max(18px, env(safe-area-inset-top)) + 109px);
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -777,10 +777,10 @@ body[data-view="portrait"] #explore {
   z-index: 3;
   box-shadow: 0 8px 32px #30170033;
 }
-#itinerary :is(strong, small) {
+:is(#itinerary, #friends) :is(strong, small) {
   grid-column: span 2;
 }
-#walk #itinerary button {
+#walk :is(#itinerary, #friends) button {
   color: #fff9ef;
   background: #416957;
 }
@@ -875,5 +875,31 @@ body[data-view="portrait"] #explore {
   }
   #districts #street {
     padding: 7px;
+  }
+}
+
+#walk #pack {
+  color: #492c18;
+  background: #ffda91;
+}
+#friends {
+  width: min(315px, 92vw);
+  z-index: 5;
+}
+#friends small {
+  font-size: 12px;
+  line-height: 1.65;
+}
+#walk #toggleCats {
+  grid-column: span 2;
+  background: #ecd6b6;
+  color: #5e3827;
+}
+@media (max-width: 366px) {
+  #places {
+    gap: 4px;
+  }
+  #walk #places button {
+    padding: 6px 9px;
   }
 }

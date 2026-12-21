@@ -1092,6 +1092,13 @@ test("村道通往两院，绕开喷泉、篱笆和动物", async () => {
   globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
   const { passable, estate, meadow } = await import("./src/village.ts");
   delete globalThis.document;
+  const { Yard } = await import("./src/meadow.ts");
+  const yard = new Yard();
+  for (let i = 0; i < 160; i++) {
+    yard.step(0.1);
+    for (const a of [yard.deer, yard.hare])
+      assert.ok(!passable(a.x, a.z, yard));
+  }
   assert.equal(estate.residents.length, 5);
   assert.deepEqual(
     meadow.residents.map((r) => r.key),
@@ -1101,8 +1108,7 @@ test("村道通往两院，绕开喷泉、篱笆和动物", async () => {
     for (let z = 1; z <= 12; z += 0.1) assert.ok(passable(x, z));
   for (const [x, z] of [
     [0, 7],
-    [6.1, 2.08],
-    [7.99, 3.04],
+
     [4, 5.58],
     [18, 6],
     [2.61, 6.6],

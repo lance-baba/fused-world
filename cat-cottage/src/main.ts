@@ -1,3 +1,4 @@
+import { games } from "./household.ts";
 import { village, estate, meadow, type View } from "./village";
 import { breeds } from "./companions";
 import { trail } from "./trail";
@@ -504,6 +505,14 @@ async function explore() {
       classic = true;
     }
     trip.enter(s.selected, classic);
+    if (!classic && new URLSearchParams(location.search).get("solo") !== "1") {
+      try {
+        await trip.together(true, s.breeds);
+      } catch (error) {
+        console.warn(error);
+      }
+    }
+
     doc.breed = classic ? "classic" : breeds[s.breeds[s.selected]][0];
     delete doc.motion;
     walking = true;
@@ -512,7 +521,9 @@ async function explore() {
     guide(
       classic
         ? "模型未加载，点上方猫名重试"
-        : "点猫名换猫 · 拖动转向 · 摇杆或 WASD 走路",
+        : trip.roster.length
+          ? "点「同伴」一起玩 · 点猫名换跟拍"
+          : "单猫散步 · 点「同伴」邀请另外两只",
       4800,
     );
   } catch (e) {
@@ -583,6 +594,8 @@ function visit(view: View | "home") {
     });
 }
 function closeBreeds() {
+  el("friends").hidden = true;
+  el("pack").setAttribute("aria-expanded", "false");
   el("itinerary").hidden = true;
   el("outing").setAttribute("aria-expanded", "false");
   el("species").hidden = true;
@@ -621,6 +634,48 @@ function bindTrip() {
       guide("去" + b.textContent + "啦");
     };
 
+  el("pack").onclick = () => {
+    const open = el("friends").hidden;
+    closeBreeds();
+    if (!open || preparing) return;
+    trip!.reset();
+    const multi = trip!.roster.length > 1;
+    el("friends").hidden = false;
+    el("pack").setAttribute("aria-expanded", "true");
+    el("toggleCats").textContent = multi ? "单猫散步" : "邀请同伴";
+    el("togetherNames").textContent = multi
+      ? trip!.roster.map((i) => breeds[i][1]).join(" · ")
+      : "再邀请两只猫就能一起玩";
+    for (const b of el("friends").querySelectorAll<HTMLButtonElement>(
+      "[data-game]",
+    ))
+      b.disabled = !multi;
+  };
+  for (const b of el("friends").querySelectorAll("button")) {
+    b.onclick = async () => {
+      if (preparing || !walking) return;
+      closeBreeds();
+      if (b.dataset.game) {
+        trip!.command(b.dataset.game);
+        guide(
+          b.dataset.game === "apart" ? "去自己喜欢的地方吧" : "等伙伴们跑过来…",
+          1800,
+        );
+      } else {
+        preparing = true;
+        try {
+          const join = trip!.roster.length === 0;
+          await trip!.together(join, s.breeds);
+          guide(join ? "同伴来啦" : "单猫散步");
+        } catch (error) {
+          console.warn(error);
+          guide("同伴还没到，请再试一次");
+        } finally {
+          preparing = false;
+        }
+      }
+    };
+  }
   el("where").onclick = () => {
     const pane = el("species");
     if (!pane.hidden) {
@@ -634,11 +689,14 @@ function bindTrip() {
     pane.innerHTML =
       "<strong>客厅猫册 · 已拍 " +
       s.collected.length +
-      "/5</strong><small>给每种猫拍照，留下相遇记录</small>";
+      "/5</strong><small>点在场的猫切换跟拍，其他品种会替换当前外形</small>";
     breeds.forEach(([key, name], index) => {
       const b = document.createElement("button");
       b.dataset.breed = key;
-      b.textContent = name + (s.collected.includes(index) ? "　✓" : "");
+      b.textContent =
+        name +
+        (trip!.roster.includes(index) ? " · 在场" : "") +
+        (s.collected.includes(index) ? "　✓" : "");
       b.setAttribute(
         "aria-pressed",
         String(!classic && index === s.breeds[s.selected]),
@@ -649,14 +707,18 @@ function bindTrip() {
         closeBreeds();
         guide("正在迎接" + name + "…");
         try {
+          const inRoom = trip!.roster.includes(index);
           await trip!.select(index);
-          trip!.command("sit");
+          if (!inRoom) trip!.command("sit");
+          const old = s.breeds.indexOf(index);
+          if (old >= 0 && old !== s.selected)
+            s.breeds[old] = s.breeds[s.selected];
           s.breeds[s.selected] = index;
           save();
           classic = false;
           doc.breed = key;
           delete doc.motion;
-          guide(name + "来了");
+          guide(inRoom ? "跟上" + name : name + "来了");
         } catch (e) {
           console.warn(e);
           guide("暂时没接到它，请重试");
@@ -755,7 +817,9 @@ function bindTrip() {
       return;
     }
     if (
-      (!el("species").hidden || !el("itinerary").hidden) &&
+      (!el("species").hidden ||
+        !el("itinerary").hidden ||
+        !el("friends").hidden) &&
       e.key === "Escape"
     ) {
       closeBreeds();
@@ -1188,11 +1252,16 @@ async function start() {
     }
     if (
       preparing ||
-      (walking && (!el("species").hidden || !el("itinerary").hidden))
+      (walking &&
+        (!el("species").hidden ||
+          !el("itinerary").hidden ||
+          !el("friends").hidden))
     )
       return;
     if (town && !el("orchard").hidden) {
       town.draw(dt, innerWidth / innerHeight);
+      doc.deer = town.herdYard.deer.gait;
+      doc.hare = town.herdYard.hare.gait;
       if (doc.view === "street") {
         const gate = town.camera.position.x < 0 ? "进猫庄" : "进合院";
         if (el("gate").textContent !== gate) el("gate").textContent = gate;
@@ -1201,13 +1270,23 @@ async function start() {
       return;
     }
     if (walking && trip) {
-      const { auto, wide, c, take, bearing } = trip.draw(
+      const { auto, wide, c, take, bearing, home, roster } = trip.draw(
         dt,
         innerWidth / innerHeight,
       );
       renderer.render(trip.scene, trip.camera);
       if (guideUntil < now && el("guide").textContent) guide("");
+      const social = home?.mode;
+      doc.company = String(roster.length || 1);
+      doc.game = social
+        ? home.active &&
+          home.elapsed > { chase: 1.35, lick: 3.05, nap: 3.72 }[social]
+          ? social
+          : "gather"
+        : "free";
+      (el("pack") as HTMLButtonElement).disabled = classic;
       const state =
+        (social ? (home.active ? games[social] : "集合中") : "") ||
         (c.crossing
           ? "钻桌底"
           : c.spot === "sun" && c.activity === "sleep"

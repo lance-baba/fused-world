@@ -1,20 +1,33 @@
-# 猫猫又忘了 · 窗边小屋 v0.9.0
+# 猫猫又忘了 · 窗边小屋 v0.10.0
 
 [打开 GitHub Pages 玩一会儿](https://lance-baba.github.io/fused-world/cat-cottage/) · [WebGL 2 兼容入口](https://lance-baba.github.io/fused-world/cat-cottage/?backend=webgl2) · [栗子挠下巴短片](evidence/scratch.mp4) · [年糕洗脸短片](evidence/lick.mp4)
 
+## 三只猫的一天
+
+[看 16 秒游戏实拍](https://lance-baba.github.io/fused-world/cat-cottage/friends.mp4?v=0.10.0) · [和三只猫一起玩](https://lance-baba.github.io/fused-world/cat-cottage/?v=0.10.0) · [单猫散步](https://lance-baba.github.io/fused-world/cat-cottage/?solo=1&v=0.10.0)
+
+![三猫追逐、互舔、同睡，合院里的小鹿与野兔](evidence/friends.webp)
+
+刚进客厅时，虎斑猫、蓝波斯猫和挪威森林猫会在花毯旁碰面。等一会儿，它们会各自去逛，再相约追逐、互相舔毛或挤在一起打盹。点「同伴」也能直接约它们玩。正在跳跃或钻桌底的猫会先落稳或走出通道。
+
+- 「追逐玩耍」会把镜头拉远。拖动画面调整观看方向。
+- 「互相舔毛」时，两只轮流低头，第三只坐在旁边等。「一起睡觉」时，三只会依次趴下。
+- 「各自探索」会结束本轮互动，稍后它们仍可能自己集合。「单猫散步」只留当前跟拍的猫，点「邀请同伴」让另外两只回来。
+- 点上方猫名切换跟拍对象。选择不在场的品种会更换当前猫的外形。照片可以有多只猫，猫册只记录当前跟拍的品种。
+
 ## 杏子湾动物村
 
-[直接到动物村](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=0.9.0) · [看四种客厅互动](https://lance-baba.github.io/fused-world/cat-cottage/life.mp4?v=0.9.0)
+[直接到动物村](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=0.10.0) · [看四种客厅互动](https://lance-baba.github.io/fused-world/cat-cottage/life.mp4?v=0.10.0)
 
 ![杏子湾实景](evidence/webgl2-village.webp)
 
 进客厅后可以放下手机，看看猫自己会去哪儿。它会登上猫树眺望、跳上沙发洗脸、低头穿过桌底，也会在窗边找个暖和的位置睡觉。想直接看其中一项，点「去哪儿」。
 
-点「动物村」去逛杏子湾。红瓦的花园猫庄住着猫，青瓦的苹果林合院里有鹿与兔。选择「逛村子」可用摇杆或 WASD 行走，拖动转头。走到道路左侧能进猫庄，右侧能进合院。也可以从全村直接选住宅。点「小鹿」或「野兔」近看，按「打招呼」看它们抬头。
+点「动物村」去逛杏子湾。红瓦的花园猫庄住着猫，青瓦的苹果林合院里有鹿与兔。选择「逛村子」可用摇杆或 WASD 行走，拖动转头。走到道路左侧能进猫庄，右侧能进合院。也可以从全村直接选住宅。小鹿会低头吃草，沿着院子散步或小跑。野兔会停下来觅食、轻跳或加速奔跑。点「小鹿」或「野兔」跟拍，按「打招呼」看它们停下来抬头，再继续逛。
 
 ## 花园大客厅
 
-[直接进客厅](https://lance-baba.github.io/fused-world/cat-cottage/?v=0.8.0) · [12.5 秒五猫短片](https://lance-baba.github.io/fused-world/cat-cottage/roam.mp4?v=0.8.0) · [养成小屋](https://lance-baba.github.io/fused-world/cat-cottage/?roam=0) · [制作记录](RELEASE.md)
+[直接进客厅](https://lance-baba.github.io/fused-world/cat-cottage/?v=0.10.0) · [12.5 秒五猫短片](https://lance-baba.github.io/fused-world/cat-cottage/roam.mp4?v=0.10.0) · [养成小屋](https://lance-baba.github.io/fused-world/cat-cottage/?roam=0) · [制作记录](RELEASE.md)
 
 点画面上方的猫名切换虎斑猫、橘猫幼崽、挪威森林猫、蓝波斯猫或暹罗猫。每只拍一张，客厅猫册就收齐了。点右侧「全景」看猫跑过地毯和茶几，再点「近看」看它洗脸、打盹。
 
@@ -29,7 +42,7 @@
 | 看跑跳 | 点「快跑」让猫奔向远处。点「跳上榻」让猫找路到榻边起跳。蓄力、腾空和落地期间先让它完成动作。 |
 | 留影或换猫 | 右上相机保存到「猫册 → 我的照片」。上方品种按钮切换外形。点「回小屋」或按 Esc 返回养成界面。 |
 
-一次陪一只猫。三位养成伙伴各自记住客厅外形，五种外形共用拍照收集进度。养成界面保留原有造型和互动。照片保留最近 12 张，收集标记独立保存。原有矮榻仍可跳上跳下。探索村庄期间，客厅暂停。
+同屏最多三只猫。三位养成伙伴各自记住客厅外形，五种外形共用拍照收集进度。养成界面保留原有造型和互动。照片保留最近 12 张，收集标记独立保存。原有矮榻仍可跳上跳下。探索村庄期间，客厅暂停。
 
 五款带贴图的猫、鹿、兔和关节动画来自 [animaJS 0.6.0](https://github.com/maxliebscher/animaJS/tree/bef3fd346645c4d68bac266a99fc3e52da5f2690)。原始外形与颜色由 Tripo Studio 生成，animaJS 作者为其重设姿势、贴图、关节和蒙皮。[许可、来源和动作研究署名](public/animajs-notices.txt)。
 
@@ -69,10 +82,12 @@
 
 ## 项目结构
 
-独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v0.9.0 交付记录](RELEASE.md)。
+独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v0.10.0 交付记录](RELEASE.md)。
 
 | 层 | 责任与扩展位置 |
 | --- | --- |
+| `src/household.ts` | 同住成员、独立探索、交会让行、集合与三种互动。 |
+| `src/meadow.ts` | 鹿兔巡游、共享通道、路人避让和随距离变化的步态。 |
 | `src/estates.ts`、`src/village.ts` | 住宅分配、村道、邻居与观察机位。 |
 | `src/transitions.ts` | 三种动物共用的姿态过渡和关节权重中心。 |
 | `src/companions.ts` | 按需载入 GLB，连接动作、骨骼过渡、坐标和起落高度。 |
@@ -87,7 +102,7 @@
 | `src/kitten.ts` | 将通道绑定到局部关节。虎斑、轮廓短毛、瞳孔和眼睑分开绘制，前腿曲面随肩、肘和爪更新，身体压低时保持头部比例，尾巴逐环更新。 |
 | `src/art.ts`、`src/room.ts` | 共享几何材质，合并同一关节上的固定部件。小屋处理相机、位置、道具轨迹、镜中动作和射线拾取。 |
 | `src/game.ts` | 由伙伴、操作、布置和关系决定演出。计划阶段只读，完成时结算进度与笔记。重复发现不重复计数。 |
-| `src/main.ts`、`src/save.ts` | 同时只播一个动作，弹窗或切后台暂停。管理触控、照片、合成喵声与呼噜声、存档校验和迁移。 |
+| `src/main.ts`、`src/save.ts` | 养成界面同时只播一个动作，客厅支持多只猫，弹窗或切后台暂停。管理触控、照片、合成喵声与呼噜声、存档校验和迁移。 |
 
 新增动作时先在 `test.mjs` 写明触发条件和期望反馈，再编排曲线、绑定姿态，最后把代表帧加入 `poses.py`。已有趣事编号和照片键保持稳定。当前存档按三只猫验证，扩充成员需同步设计迁移与界面布局。
 

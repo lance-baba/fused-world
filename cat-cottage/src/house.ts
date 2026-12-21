@@ -1,5 +1,6 @@
 import * as T from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { nest } from "./household.ts";
 import { surface, mesh, box, rod, ball, group, shadow, batch } from "./art.ts";
 import { solids, furniture, stops } from "./roam.ts";
 export async function loadHouse() {
@@ -128,7 +129,7 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
     d: number,
     color: string,
     r = 0.18,
-  ) => box(objects, color, x, y, z, w, h, d, r);
+  ) => box(objects, color, x, y, z, w, h, d, r, 1);
   // A crocheted oval rug, with concentric borders and small woven motifs.
   const rug = surface(1024, 768, (c) => {
     c.fillStyle = "#c17c54";
@@ -173,6 +174,64 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
   carpet.scale.set(10.4, 7.4, 1);
   carpet.rotation.x = -Math.PI / 2;
   carpet.receiveShadow = true;
+  // Quilted cotton mat. Stay below the foot plane and contact shadows.
+  const quilt = surface(768, 512, (c) => {
+    c.translate(384, 256);
+    c.scale(1, 2 / 3);
+    c.fillStyle = "#b55840";
+    c.fillRect(-384, -384, 768, 768);
+    function disc(r: number, col: string) {
+      c.fillStyle = col;
+      c.beginPath();
+      c.arc(0, 0, r, 0, 2 * Math.PI);
+      c.fill();
+    }
+    disc(373, "#fcd486");
+    disc(354, "#bc5942");
+    disc(343, "#f9c887");
+    disc(288, "#cf7552");
+    disc(281, "#f3a476");
+    c.lineWidth = 2;
+    c.strokeStyle = "#b86c5559";
+    c.setLineDash([5, 3]);
+    c.save();
+    c.beginPath();
+    c.arc(0, 0, 275, 0, 2 * Math.PI);
+    c.clip();
+    for (const a of [1, -1])
+      for (let i = -10; i <= 10; i++) {
+        c.beginPath();
+        c.moveTo(-310, i * 76 - a * 310);
+        c.lineTo(310, i * 76 + a * 310);
+        c.stroke();
+      }
+    c.restore();
+    for (let i = 0; i < 32; i++) {
+      c.rotate(Math.PI / 16);
+      c.save();
+      c.translate(315, 0);
+      for (let k = 0; k < 5; k++) {
+        c.rotate(Math.PI * 0.4);
+        c.save();
+        c.translate(12, 0);
+        disc(8, i % 2 ? "#fff2d3" : "#cd6549");
+        c.restore();
+      }
+      disc(6, "#aa4f34");
+      c.restore();
+    }
+  });
+  const mat = mesh(
+    scene,
+    carpet.geometry,
+    new T.MeshLambertMaterial({ map: quilt }),
+    nest.x,
+    0.004,
+    nest.z,
+  );
+  mat.scale.set(4.8, 3.4, 1);
+  mat.rotation.x = -Math.PI / 2;
+  mat.receiveShadow = true;
   const { sofa, tree, books, chest, basket } = furniture;
   const sx = sofa.x,
     sz = sofa.z;
@@ -412,12 +471,13 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
       );
   }
   // Distant leaves, ceramic ornaments and stems share simple silhouettes.
-  const compact = new T.SphereGeometry(1, 12, 8);
+  const compact = new T.SphereGeometry(1, 10, 6),
+    round = new T.SphereGeometry(1, 16, 10);
   const stick = new T.CylinderGeometry(1, 1, 1, 10);
   for (const part of objects.children) {
     if (!(part instanceof T.Mesh)) continue;
-    if (part.geometry.type === "SphereGeometry" && part.scale.x < 1)
-      part.geometry = compact;
+    if (part.geometry.type === "SphereGeometry")
+      part.geometry = part.scale.x < 1 ? compact : round;
     if (
       part.geometry.type === "CylinderGeometry" &&
       part.geometry.parameters.radiusTop ===

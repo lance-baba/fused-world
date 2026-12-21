@@ -127,9 +127,38 @@ const portals = solids
   )
   .concat(places)
   .filter((p) => free(p, clearance));
-export function route(a: Point, b: Point) {
-  if (clear(a, b, clearance)) return [b];
-  const nodes = [a, b, ...portals],
+export function separation(a: Point, b: Point, p: Point) {
+  const x = b.x - a.x,
+    z = b.z - a.z;
+  const u = clamp(
+    ((p.x - a.x) * x + (p.z - a.z) * z) / (x * x + z * z || 1),
+    0,
+    1,
+  );
+  return Math.hypot(a.x + u * x - p.x, a.z + u * z - p.z);
+}
+export function route(a: Point, b: Point, avoid: Point[] = []) {
+  const open = (p: Point, q: Point) =>
+    clear(p, q, clearance) &&
+    avoid.every(
+      (o) =>
+        separation(p, q, o) >=
+        Math.min(2.85, distance(a, o) - 0.00001, distance(b, o) - 0.001),
+    );
+
+  if (open(a, b)) return [b];
+  const corners = avoid
+    .flatMap((o) =>
+      Array.from({ length: 10 }, (_, i) =>
+        pt(
+          o.x + 3.1 * Math.sin((i * Math.PI) / 5),
+          o.z + 3.1 * Math.cos((i * Math.PI) / 5),
+        ),
+      ),
+    )
+    .filter((o) => free(o, clearance));
+
+  const nodes = [a, b, ...portals, ...corners],
     cost = nodes.map(() => Infinity),
     prev = nodes.map(() => -1),
     visited = new Set<number>();
@@ -143,7 +172,7 @@ export function route(a: Point, b: Point) {
     visited.add(best);
     nodes.forEach((v, i) => {
       const d = cost[best] + distance(nodes[best], v);
-      if (!visited.has(i) && d < cost[i] && clear(nodes[best], v, clearance)) {
+      if (!visited.has(i) && d < cost[i] && open(nodes[best], v)) {
         prev[i] = best;
         cost[i] = d;
       }
@@ -157,6 +186,13 @@ export function foot(phase: number, index: number, run: boolean) {
   return sample(phase, index, run ? cat.gallop : cat.walk);
 }
 export class Rover {
+  controlled = false;
+  pace = 1;
+  steerAround = false;
+  drive?: (dt: number) => void;
+  lick = 0;
+  bow = 0;
+
   paws = [0, 1, 2, 3].map((k) => neutral(cat, k));
   gait = "walk";
   gallop = 0;
@@ -238,6 +274,7 @@ export class Rover {
     if (!path.length) return false;
     this.activity = "idle";
     this.path = path;
+    this.steerAround = false;
     this.spot = spot;
     this.fast = fast;
     this.climb = !!spot && spot !== "sun" && spot !== "table";
@@ -364,6 +401,10 @@ export class Rover {
   }
   private tick(dt: number) {
     this.time += dt;
+    if (this.drive) {
+      this.drive(dt);
+      return;
+    }
     this.wait -= dt;
     if (this.mode === "gather") {
       const turn = angle(this.facing - this.heading);
@@ -438,10 +479,11 @@ export class Rover {
       return;
     }
     if (!this.path.length) {
-      if (this.wait <= 0) this.choose();
+      if (this.wait <= 0 && !this.controlled) this.choose();
       return;
     }
     while (
+      !this.steerAround &&
       this.path.length > 1 &&
       distance(this, this.path[0]) < 1.55 &&
       clear(this, this.path[1], clearance)
@@ -453,7 +495,8 @@ export class Rover {
     if (d > 0.001) this.heading += clamp(turn, -dt * 6.4, dt * 6.4);
     const cruise =
       (this.crossing ? 3.05 : this.fast ? 14.4 : 4.02) *
-      [0.94, 1.08, 1][this.id];
+      [0.94, 1.08, 1][this.id] *
+      this.pace;
     const desired =
       Math.abs(turn) > 0.22
         ? 0
@@ -463,7 +506,11 @@ export class Rover {
             cruise / (1 + Math.abs(turn) * 3),
           );
     this.speed += clamp(desired - this.speed, -39 * dt, 32 * dt);
-    const advance = Math.abs(turn) > 0.22 ? 0 : Math.min(d, this.speed * dt);
+    const advance =
+      Math.abs(turn) > 0.22 || this.pace === 0
+        ? 0
+        : Math.min(d, this.speed * dt);
+    if (!advance) this.speed = 0;
     if (d > 0) {
       this.x += ((p.x - this.x) * advance) / d;
       this.z += ((p.z - this.z) * advance) / d;
