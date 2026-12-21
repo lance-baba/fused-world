@@ -1,3 +1,4 @@
+import { shifts, clock as townClock, DAY } from "./shifts.ts";
 import { field } from "./field.ts";
 import { names as animalNames, type Place } from "./pasture.ts";
 import {
@@ -744,6 +745,10 @@ function assignment(i: number, hint = "") {
   );
 }
 function journalMenu(a: string) {
+  if (/^track[0-4]$/.test(a)) {
+    watch(Number(a[5]));
+    return true;
+  }
   if (a.startsWith("job")) {
     const i = Number(a[3]);
     if (
@@ -889,7 +894,143 @@ const markers = wards.map((w, i) => {
     pin.classList.toggle("served", s.work.includes(i));
   };
 });
+function watch(i: number) {
+  if (!shifts[i]) return;
+  panel.close();
+  visit("street");
+  town!.follow(i);
+}
+function itinerary() {
+  town!.reset();
+  show(
+    "村里的一天",
+    '<p>一日约三分钟。点名字跟随，拖动画面环顾。推摇杆或用 WASD 就能自己走。</p><div class="roll">' +
+      town!.staff.workers
+        .map((a) =>
+          button(
+            "track" + a.id,
+            "<strong>" +
+              a.spec.name +
+              " · " +
+              a.spec.role +
+              "</strong><small>" +
+              a.action +
+              (a.delivered ? "　✓ " : "　→　") +
+              a.spec.to +
+              "</small>",
+          ),
+        )
+        .join("") +
+      "</div><p>在房子正门附近可以进屋。跟随时点「下一站」可跳到下一段日程，所有居民的时间会一起前进。</p>",
+    "book",
+  );
+}
+function fastForward() {
+  if (!town || town.following < 0) return;
+  const a = town.staff.workers[town.following],
+    t = s.dayTime % DAY;
+  const next = [
+    a.spec.start,
+    a.arrive,
+    a.depart + 1,
+    a.reach - 2,
+    a.reach + 3.2,
+    a.leave + 1,
+    a.off + 0.5,
+    a.bed + 0.2,
+    DAY + a.spec.start,
+  ].find((n) => n > t + 0.35)!;
+  s.dayTime = (s.dayTime + next - t) % (DAY * 10000);
+  town.follow(a.id);
+  save();
+}
+function shiftHud() {
+  if (!town) return;
+  const a = town.staff.workers[town.following],
+    inside = town.inside;
+  const door = town.door;
+  const street = doc.view === "street";
+  doc.tracking = a ? String(a.id) : "";
+  doc.task = a?.action ?? "";
+  doc.cargo = a?.carrying ? "yes" : "no";
+  doc.received = town.staff.workers.map((a) => Number(a.delivered)).join("");
+  doc.inside = inside?.name ?? "";
+  const time = townClock(s.dayTime);
+  const label = "跟随 · " + time;
+  if (el("roster").textContent !== label) el("roster").textContent = label;
+  el("nextStop").hidden = !a || !street;
+  el("enterDoor").hidden = !street || !!inside || !door;
+  if (door) {
+    const label = "进屋 · " + door.name;
+    if (el("enterDoor").textContent !== label)
+      el("enterDoor").textContent = label;
+  }
+  if (!street) return;
+  const pos = town.walker,
+    i = closest(pos),
+    w = wards[i],
+    d = w ? distanceTo(pos, w) : Infinity;
+  const title = inside
+    ? inside.name
+    : a
+      ? a.spec.name + " · " + a.action
+      : w
+        ? w.name + " · " + w.place
+        : "喷泉广场";
+  const worker = inside ? town.staff.workers[inside.resident] : undefined;
+  const info = inside
+    ? inside.delivery >= 0
+      ? (town.staff.workers[inside.delivery].delivered ? "已收到" : "等待") +
+        town.staff.workers[inside.delivery].spec.goods
+      : worker
+        ? worker.spec.name + " · " + worker.action
+        : "拖动环顾 · 摇杆走动"
+    : a
+      ? !town.staff.loaded.has(a.id)
+        ? "正在找伙伴…"
+        : a.carrying
+          ? a.spec.goods + " → " + a.spec.to
+          : a.delivered
+            ? "已送达 · " + a.spec.to
+            : townClock(a.depart) + " 出发 · " + a.spec.goods
+      : w
+        ? w.role + " · " + Math.round(d) + " 步"
+        : "北上松林和麦坡 · 南下过桥";
+  if (el("lotTitle").textContent !== title) el("lotTitle").textContent = title;
+  if (el("lotInfo").textContent !== info) el("lotInfo").textContent = info;
+  el("duty").hidden = !!a || !!inside || d > 14 || town.ready !== i;
+  const job = s.work.includes(i) ? "已帮忙" : "帮忙";
+  if (el("duty").textContent !== job) el("duty").textContent = job;
+  doc.ward = String(i);
+  el("heading").setAttribute(
+    "transform",
+    "translate(" +
+      pos.x +
+      " " +
+      pos.z +
+      ") rotate(" +
+      (-town.camera.rotation.y * 180) / Math.PI +
+      ")",
+  );
+  const gate = inside
+    ? "出门"
+    : a
+      ? "自己走"
+      : { dogs: "进犬庄", ranch: "进牧场", home: "进猫庄", yard: "进合院" }[
+          w ? w.home : address(pos)
+        ];
+  if (el("gate").textContent !== gate) el("gate").textContent = gate;
+}
 function bindTrip() {
+  el("roster").onclick = itinerary;
+  el("nextStop").onclick = fastForward;
+  el("enterDoor").onclick = () => {
+    if (!town?.door) return;
+    const door = town.door;
+    if (town.following >= 0) town.follow(-1);
+    town.doorway(door);
+  };
+
   el("duty").onclick = () => {
     const i = town!.ready;
     if (i >= 0 && distanceTo(town!.camera.position, wards[i]) <= 14)
@@ -928,6 +1069,14 @@ function bindTrip() {
   el("street").onclick = () => visit("street");
   el("meadow").onclick = () => visit("yard");
   el("gate").onclick = () => {
+    if (town!.inside) {
+      town!.doorway();
+      return;
+    }
+    if (town!.following >= 0) {
+      town!.follow(-1);
+      return;
+    }
     const pos = town!.camera.position,
       i = closest(pos);
     const target = i < 0 ? address(pos) : wards[i].home;
@@ -1147,7 +1296,13 @@ function bindTrip() {
   window.addEventListener("keydown", (e) => {
     if (!walking || preparing || panel.open) return;
     if (!el("orchard").hidden) {
-      if (e.key === "Escape") visit(doc.view === "map" ? "home" : "map");
+      if (
+        e.key === "Escape" &&
+        doc.view === "street" &&
+        (town?.inside || town!.following >= 0)
+      )
+        el("gate").click();
+      else if (e.key === "Escape") visit(doc.view === "map" ? "home" : "map");
       else if (doc.view === "street") town?.keys.add(e.code);
       return;
     }
@@ -1594,6 +1749,11 @@ async function start() {
           !el("friends").hidden))
     )
       return;
+    if (town && walking) {
+      const before = s.dayTime;
+      s.dayTime = (s.dayTime + dt) % (DAY * 10000);
+      if (Math.floor(before / 20) !== Math.floor(s.dayTime / 20)) save();
+    }
     if (outdoors) {
       outdoors.draw(dt, innerWidth / innerHeight);
       renderer.render(outdoors.scene, outdoors.camera);
@@ -1618,7 +1778,8 @@ async function start() {
       return;
     }
     if (town && !el("orchard").hidden) {
-      town.draw(dt, innerWidth / innerHeight, s.work);
+      town.draw(dt, innerWidth / innerHeight, s.work, s.dayTime);
+      shiftHud();
       if (doc.view === "map") {
         markers.forEach((update) => update());
         const info = "点地标去帮忙 · 村务 " + s.work.length + "/4";
@@ -1628,42 +1789,7 @@ async function start() {
 
       doc.deer = town.herdYard.deer.gait;
       doc.hare = town.herdYard.hare.gait;
-      if (doc.view === "street") {
-        const pos = town.camera.position,
-          i = closest(pos),
-          w = wards[i];
-        const d = w ? distanceTo(pos, w) : Infinity;
-        const title = w ? w.name + " · " + w.place : "喷泉广场";
-        const info = w
-          ? w.role + " · " + Math.round(d) + " 步"
-          : "北上松林和麦坡 · 南下过桥";
-        if (el("lotTitle").textContent !== title)
-          el("lotTitle").textContent = title;
-        if (el("lotInfo").textContent !== info)
-          el("lotInfo").textContent = info;
-        el("duty").hidden = d > 14 || town.ready !== i;
-        const job = s.work.includes(i) ? "已帮忙" : "帮忙";
-        if (el("duty").textContent !== job) el("duty").textContent = job;
-        doc.ward = String(i);
-        el("heading").setAttribute(
-          "transform",
-          "translate(" +
-            pos.x +
-            " " +
-            pos.z +
-            ") rotate(" +
-            (-town.camera.rotation.y * 180) / Math.PI +
-            ")",
-        );
-        const gate = {
-          dogs: "进犬庄",
-          ranch: "进牧场",
-          home: "进猫庄",
-          yard: "进合院",
-        }[w ? w.home : address(pos)];
-        if (el("gate").textContent !== gate) el("gate").textContent = gate;
-      }
-      renderer.render(town.scene, town.camera);
+      renderer.render(town.currentScene, town.camera);
       if (readyYard) {
         if (greet && doc.deer === "alert" && doc.hare === "alert") {
           stamp(5);
@@ -1847,10 +1973,13 @@ async function start() {
   if (query.get("roam") !== "0") {
     await explore();
     const place = query.get("village");
+    if (walking && place && /^follow[0-4]$/.test(place))
+      watch(Number(place[6]));
     if (walking && place === "1") visit("map");
     if (walking && place && /^ward[0-3]$/.test(place)) {
       visit("street");
       town!.jump(Number(place[4]));
+      if (query.get("inside") === "1" && town!.door) town!.doorway(town!.door);
     }
     if (walking && (place === "dogs" || place === "ranch"))
       await visitField(place);

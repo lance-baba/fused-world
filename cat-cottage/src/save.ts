@@ -33,6 +33,11 @@ export function readState(raw: unknown): State {
       s.work.some((i) => !Number.isInteger(i) || i < 0 || i >= 4))
   )
     return bad();
+  if (
+    s.dayTime !== undefined &&
+    (!Number.isFinite(s.dayTime) || s.dayTime < 0 || s.dayTime >= 1800000)
+  )
+    return bad();
   const records = s.stamps === undefined ? [] : s.stamps;
   if (
     !Array.isArray(records) ||
