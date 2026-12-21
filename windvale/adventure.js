@@ -322,7 +322,7 @@ function move(dt){
     const factor=exhausted?0:min(1,2.6/(up*speed));
     vx*=factor;vz*=factor;
   }
-  let nx=clamp(x+vx,-172,172),nz=clamp(z+vz,-172-clamp(86-2*abs(nx+16),0,42),172);
+  let nx=clamp(x+vx,-172,172),nz=clamp(z+vz,-172-clamp(86-2*abs(nx+16),0,42),187);
   for(const p of barriers){
     if(s.y<(p.bottom??-Infinity)||abs(nx-p.x)>p.r+.26||abs(nz-p.z)>p.r+.26||s.y>p.top+.25)continue;
     // A return point can be inside a rock at ground height. Resolve that
@@ -1225,7 +1225,11 @@ function controls(args){
     };
   };
   el('later').onclick=close;
-  el('quest').onclick=el('chart').onclick=()=>{if(tour===8)tourSet(9);open('atlas')};
+  el('chart').onclick=()=>{if(tour===8)tourSet(9);open('atlas')};
+  el('quest').onclick=()=>{
+    if(trip?.drive)return showBook(-13);
+    el('chart').click();
+  };
   el('settings').onclick=()=>open('config');el('close').onclick=close;
   panel.onclick=e=>{if(e.target===panel)close()};
   el('pool').onclick=()=>{lakeTrip(false);close()};

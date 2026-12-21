@@ -36,7 +36,7 @@ def publish(q, md, phone, stats):
     body=brand+'<a href="standard.html">制作标准</a></header>'
     head=body
     if r.get('economy'):
-        pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="852" height="393" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
+        pictures=''.join(f'<figure><a href="views/guild-{key}-{tag}.webp"><img src="views/guild-{key}-{tag}.webp" width="393" height="852" alt="{e(name)}"></a><figcaption>{e(name)}</figcaption></figure>' for key,name in r['economy'].items())
         clip=f'<video controls playsinline preload="none" poster="views/guild-third-{tag}.webp" src="views/stride-{tag}.mp4"></video><p>水下观察 · 游戏内逐帧录制，半速无声回放</p>' if r.get('strideClip') else ''
         body=head+f"""<h1>{e(r['title'])}</h1><small>v{ver}　/　行旅指南</small>
         <nav><a href="{start}">进入群岛</a><a href="windvale-music-{ver}.zip">含音乐离线包</a><a href="source-{ver}.zip">源码包</a></nav>

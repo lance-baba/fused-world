@@ -1,5 +1,5 @@
 {
-  "version": "0.1.135",
+  "version": "0.1.136",
   "standard": 1,
   "reference": {
     "version": "0.1.126",
@@ -371,37 +371,107 @@
     ]
   ],
   "release": {
-    "title": "远洋探险",
+    "title": "群岛航海家",
     "entry": "marine=1",
     "cards": [
       {
-        "id": "journey",
+        "id": "sailing",
         "files": [
           "sail.js",
-          "shaders.js",
           "adventure.js",
           "valley.js",
-          "roam.js",
           "traveller.js",
           "shell.html",
-          "atmosphere.js",
-          "voyage.js",
-          "soundscape.js"
+          "roam.js"
         ],
-        "source": "晴湾码头、人物骨架与水面",
-        "site": "晴湾南海",
-        "contact": "近船登船",
-        "response": "从晴湾南栈桥登上栖风号。升帆后左右掌舵，收帆再靠岸。",
-        "cost": "分区按需造景，船身合批，水面共用。",
-        "proof": "season-checks.py",
+        "source": "群岛地形、声部与旅人骨架",
+        "site": "晴湾南栈桥",
+        "contact": "登船与升帆",
+        "response": "左右转舵与倒船，松舵跳海再登船，安全靠岸与重新出航",
+        "cost": "船身局部坐标，四点采浪",
+        "proof": "sail-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "上船掌舵与松手",
-            "甲板、落水与再登船",
-            "浅水保护与返航",
-            "保存与旧档回归"
+            "登船与升帆",
+            "左右转舵与倒船",
+            "松舵跳海再登船",
+            "安全靠岸与重新出航"
+          ]
+        }
+      },
+      {
+        "id": "passage",
+        "files": [
+          "sail.js",
+          "valley.js",
+          "shaders.js",
+          "atmosphere.js",
+          "soundscape.js"
+        ],
+        "source": "群岛地形、声部与旅人骨架",
+        "site": "棕榈汀、月牙屿、绯灯港",
+        "contact": "沿椰影辨向",
+        "response": "观察海豚鲸与燕鸥，阵风半帆与避风，跨海回到旧地形",
+        "cost": "按需网格，生物共用关节调色板",
+        "proof": "sail-checks.py",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "levels": [
+            "沿椰影辨向",
+            "观察海豚鲸与燕鸥",
+            "阵风半帆与避风",
+            "跨海回到旧地形"
+          ]
+        }
+      },
+      {
+        "id": "logbook",
+        "files": [
+          "sail.js",
+          "voyage.js",
+          "roam.js"
+        ],
+        "source": "群岛地形、声部与旅人骨架",
+        "site": "断桅与月洞",
+        "contact": "读漂流瓶线索",
+        "response": "绷绳拉网，听声敲铃，返航看船首饰",
+        "cost": "复用存档与声场",
+        "proof": "sail-checks.py",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "levels": [
+            "读漂流瓶线索",
+            "绷绳拉网",
+            "听声敲铃",
+            "返航看船首饰"
+          ]
+        }
+      },
+      {
+        "id": "mail",
+        "files": [
+          "sail.js",
+          "voyage.js",
+          "traveller.js"
+        ],
+        "source": "群岛地形、声部与旅人骨架",
+        "site": "红幡邮站、甲板",
+        "contact": "收盐转卖与救援",
+        "response": "改船做饭与过夜，双岛盖印重载返港，竞速留纪录与旗帜晋级",
+        "cost": "船员近场出现，货物按需建模",
+        "proof": "sail-checks.py",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "levels": [
+            "收盐转卖与救援",
+            "改船做饭与过夜",
+            "双岛盖印重载返港",
+            "竞速留纪录与旗帜晋级"
           ]
         }
       }
@@ -643,37 +713,49 @@
       ]
     ],
     "economy": {
-      "first": "晴湾南栈桥",
-      "second": "栖风号",
-      "third": "海上奇遇",
-      "fourth": "归航灯火"
+      "pier": "晴湾南栈桥",
+      "canvas": "栖风号 · 满帆",
+      "palm": "棕榈汀",
+      "moon": "月牙屿",
+      "pod": "船头 · 海豚",
+      "whale": "鲸群",
+      "rescue": "救援小艇",
+      "rain": "穿过雨带",
+      "bells": "寻宝 · 石拱",
+      "deck": "船篷与同行伙伴",
+      "galley": "甲板·开火",
+      "port": "绯灯港西栈桥",
+      "post": "红幡邮站",
+      "return": "环岛 · 返回晴湾"
     },
     "reviewed": {
-      "sail.js": "b334d8bc8ac18e698e4bf35b7cace37fdfee04dde5e7ce0d9add0b0deadd38c6",
+      "sail.js": "4b6632f6d86c72a2c67fb0b1ef3d29398fc493ba6c9320b272af60d64758e19d",
       "shaders.js": "efc48b78680579acd36ba7ff65204f7fb30a9fe6a8a54906225cb9775f246d76",
-      "adventure.js": "23fa04a3d539f47eca304cc188748dbf0c055965668ae5f9b7fd5f1a3413341a",
+      "adventure.js": "7c4b9595239aa9ab1fb70899e6d0e906f90bacbce29bdbf728c3926e5498e646",
       "valley.js": "d64b6f5b9782726a0f4a07cea910476fe220fd8a3e1d69afcf8203163aab0686",
       "roam.js": "b0ec4b808ccd41baa6ef1bc990f58ee2cdfbf3340b7182cedc6898c44e4df57a",
       "traveller.js": "5f0feac889f263f0796c95c07bb64f56b7301873e4c80adf97ebb01b574de37d",
-      "shell.html": "c1772362f2131c45f0e15211cda828e9932fdff862e9c3e6f1f692fd7abe604f",
+      "shell.html": "fdb6b801d7c680b57c8cd3f9ddb577048436a0614cccdec312a3952d012c523f",
       "atmosphere.js": "29b73fdff8b260cc7bbf2055c9aaaaf527f871d2ecec5b669242c5b1a402cea2",
       "voyage.js": "dadfaee6c5028c4b798ae97ed614a7f66231da18dd029b36d3930f7e890ddd35",
       "soundscape.js": "272ec2c13e81310f3460b166c8171145a167061ba598f84c16d4e5bc42076816",
+      "verify.py": "4452ce696be73ea94ccb56ff436e81ebd4f5727c473e60de9bad705c87507429",
+      "sail-checks.py": "110dcb6793746bd7f1ff8b551c58f678bb2c33426b2d8b8a82ed426c5cef01e4",
       "build.py": "81481321cf00dba3cd2a95e990682e50a84417c61be4cf051d28b51b710cacb3",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
-      "season-checks.py": "af8ba4fd93e97c5209aed6ee268966a6ac9c17a638c0a3da93bf40d9214646f9",
+      "season-checks.py": "230292a3d44733ed5b3d9fa7717b867c7d024ada2edc0de419b7cac35e8a2953",
       "life-checks.py": "37135e99c58b0d839e6cda221f734cbe823992e11df358346dd6f809a575d8ec",
       "journeys.py": "c0aebd7b0baffaa9644c26f0c0a87434e9c0805ea05fefe933407498a7e9d8e3",
       "check.py": "d2ae06b681573d68a91538ef4d7d2f9feef299935240fa90cda25ad3e1c2b726",
       "bank.json": "ed30521493de428e9582028ff7a87a43266951237db96efbf38e01a0d8d244c9",
-      "pages.py": "782ee35f98e6c3ff49293084b2f3e6132af1b9b1419741eef90d1fc3d822ce82",
+      "pages.py": "79eca0545ec954dee7e6e12832340ceba9b3243c683498718536333d72d155a7",
       "r170.min": "de84394bf944b2c213d6209a79e2bf4dd5f84e303f839b1ebec4ce622b4fed2e",
       "vendor.py": "02359cf510404c5d91becbb270ed31da08fec7ea5f5eeb76fe37b6b937173ea2"
     },
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "从晴湾南栈桥登上栖风号。升帆后左右掌舵，收帆再靠岸。"
+    "intro": "从晴湾南栈桥登上栖风号。升帆后左右掌舵，收帆再靠岸。掌舵时点旅册选航标或学开船。三岛航线可自由探索，也能救援、寻宝、送信和挑战环岛纪录。 "
   },
   "life": {
     "village": {

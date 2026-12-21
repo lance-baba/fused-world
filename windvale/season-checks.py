@@ -31,7 +31,7 @@ def play(browser,url,gl,only):
     def close():
         if d.locator('#panel').is_visible():tap('#close')
     def snap(key):
-        if gl or key not in ("first","second","third","fourth"):return
+        if gl or key not in json.loads((here/'quality.json').read_text())['release']['economy']:return
         path=root/'views'/f'guild-{key}-{tag}.webp'
         subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-quality','94',str(path)],
                        input=d.screenshot(),check=True)
@@ -388,7 +388,7 @@ def play(browser,url,gl,only):
             js('t=>{wv.advance(t);wv.frame(.12);wv.frame(.12)}',t)
             assert not errors,errors
         def shoreShot(key,eye,look):
-            if gl:return
+            if gl or key not in json.loads((here/'quality.json').read_text())['release']['economy']:return
             import base64
             data=js("""([eye,look])=>{const c=wv.camera;c.position.set(...eye);c.lookAt(...look);c.updateMatrixWorld();wv.draw();
                       return wv.renderer.domElement.toDataURL().split(',')[1]}""",[eye,look])

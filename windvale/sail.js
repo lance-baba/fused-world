@@ -144,11 +144,13 @@ const marine=(()=>{
   }
   function weather(dt){
     const b=ship,t=s.time,open=afloat()&&b.z>92;
+    if(!open&&!pulse&&storm===0&&!fogSea)return;
     const center=75+9*sin(.075*t);
     const shelter=closePier()||isles.some(q=>hypot(q.x-b.x,q.z-b.z)<q.w+9);
     const lane=1-sstepGL(9,26,abs(b.x-center)),squall=max(lane,world.climate.mode==='rain'?.82:0);
     const intensity=open?squall*(shelter?.11:1):0;
     storm+=(intensity-storm)*(1-exp(-dt*.97));
+    if(!open&&storm<.001)storm=0;
     fogSea=open?max(storm*.56,(1-sstepGL(4,15,abs(b.x-center+24)))*.86):0;
     if(open&&storm>.61&&!refuge){
       refuge=true;message('阵风来了 · 收到半帆，靠岛背风');sound.cue('thunder');
@@ -226,7 +228,8 @@ const marine=(()=>{
         const id=g.count();
         for(let i=0;i<n;i++){
           const a=TAU*i/n,f=sin(a),cape=whale?.22:.5+.25*sin(3*z);
-          const c=blend(dark,belly,1-sstepGL(-.96,-cape,f));
+          const flank=whale?dark:blend(dark,0x76a4ae,.59*(1-sstepGL(.04,.45,abs(f+.08+.085*sin(5*z)))));
+          const c=blend(flank,belly,1-sstepGL(-.9,-cape*.78,f));
           g.point(w*cos(a),h*f+l,z,tint(c,.9+.1*cos(a*4+1.2*z)+.07*r()),3);
         }
         if(id)for(let i=0;i<n;i++){
@@ -245,7 +248,7 @@ const marine=(()=>{
           g.orb((x+.013)*d,.013,z,.016,.024,.036,0x081420,3,8);
           g.orb((x+.028)*d,.023,z-.012,.006,.007,.007,0xffffff,3,6);
           if(!big){
-            g.face([.211*d,-.038,-.89],[.291*d,.045,-.29],[.237*d,-.036,.2],[.261*d,-.092,-.48],slate,3);
+            g.rod([.186*d,-.031,-.97],[.249*d,-.026,-.71],.014,0x36536a,.007,5,3);
             g.rod([.078*d,-.08,-1.49],[.14*d,-.107,-1.08],.007,0x16394b,.011,4,3);
           }else{
             for(let i=0;i<9;i++)g.orb(d*(.22+.15*r()),.14+r()*.072,-1.16+.39*r(),.027,.023,.032,slate,3,5);
@@ -256,14 +259,20 @@ const marine=(()=>{
             for(let i=0;i<5;i++)g.rod([d*.045*i,-.19,-1.18],[d*.069*i,-.307+.01*i,-.52],.007,slate,.01,4,3);
           }
         }
-        g.face([0,.19,-.08],[0,big?.385:.55,.34],[0,.321,.31],[0,.14,.49],ink,3);
+        const h=big?.384:.548;
+        g.lathe(0,0,0,[[.19,.056,.283,0,.17],[.33,.044,.141,0,.199],[(h+.33)*.5,.027,.078,0,.228],[h-.012,.012,.028,0,.311],[h,0,0,0,.342]],8,ink,3);
+        g.orb(0,big?.356:.321,big?-.5:-.41,.041,.009,.059,0x182f40,3,8);
       });
       const fins=[-1,1].map(d=>part(body,(big?.33:.22)*d,-.079,-.45,g=>{
-        const L=big?.78:.38;
-        g.face([0,0,-.11],[L*d,-.17,.38],[L*d,-.2,big?.92:.55],[0,0,.16],ink,3);
-        g.face([0,0,-.11],[L*d,-.17,.38],[L*.96*d,-.16,.48],[0,.014,-.05],slate,3);
+        // Tapered foil with a curved leading edge and a pale underside.
+        const L=big?.78:.39;
+        const pt=(t,a)=>[L*d*t,-.18*t+.043*sin(a)*(1-t),(.13*t+.43*t*t)*(big?1.56:1)+(.137-.119*t*t)*cos(a)];
+        for(let j=0;j<7;j++)for(let i=0;i<8;i++){
+          const a=i*PI/4,b=a+PI/4,u=j/7,v=(j+1)/7;
+          g.face(pt(u,a),pt(v,a),pt(v,b),pt(u,b),i<4?ink:i===5&&big?milk:slate,3);
+        }
       }));
-      const tail=part(body,0,0,.78,g=>profile(g,[[-.09,.225,.208,0],[.11,.17,.167,0],[.37,.105,.112,0],[.65,.068,.074,0]],ink,milk,big));
+      const tail=part(body,0,0,.78,g=>profile(g,[[-.12,big?.221:.162,big?.218:.167,0],[.08,big?.184:.137,big?.179:.147,0],[.37,.091,.112,0],[.65,.059,.058,0]],ink,milk,big));
       const fluke=part(tail,0,0,.6,g=>{
         for(const d of [-1,1]){
           g.face([0,0,-.061],[.36*d,.031,.014],[.65*d,.082,.25],[.31*d,.043,.197],ink,3);
@@ -676,7 +685,7 @@ const marine=(()=>{
     if(who===undefined)return;
     if(pal?.mesh.visible)pal.hide();
     if(who)friends[who]?.hide();
-    const x=.95,z=.56,q=local(x,z),y=deckHeight(x,z);
+    const x=.93,z=.28,q=local(x,z),y=deckHeight(x,z);
     const face=ship.a+(helm?.37*sin(.69*t):-.93);
     if(!who){
       const p=friendsAboard[0]??=makeDeer(scene,q.x,q.z,.53,face,false,397);
@@ -826,7 +835,7 @@ const marine=(()=>{
   }
   function job(){
     const n=(townDay()+gardenSeason())%3+1;
-    if(purse.hold)return ['问交货地点',()=>message('绕过月牙屿，隔天到晴湾南栈桥交货')];
+    if(purse.hold)return ['问交货地点',()=>message('经过月牙屿和棕榈汀，隔天到晴湾南栈桥交货')];
     if(purse.landedDay===townDay())return ['听风信',()=>message('明天有新货 · 在船篷休息或自由探索')];
     return ['装船 · '+rare[n-1],()=>{
       if(hypot(ship.x-wharf.x,ship.z-wharf.z)>18)return message('把船停到邮站西边的栈桥');
@@ -837,7 +846,7 @@ const marine=(()=>{
   }
   function delivery(){
     const n=purse.hold,name=rare[n-1];
-    if(purse.via<3)return ['查看货单',()=>{target=purse.via===0?1:0;message('还缺航印 · 驾船经过'+isles[target].title)}];
+    if(purse.via<3)return ['查看货单',()=>{target=purse.via&2?0:1;message('还缺航印 · 驾船经过'+isles[target].title)}];
     if(townDay()<=purse.sentDay)return ['查看到货日',()=>message('明早开始收货 · 船篷可以过夜')];
     return ['卸下'+name,()=>{
       const income=26+n*4;
@@ -866,23 +875,27 @@ const marine=(()=>{
   function savedShip(){
     if(!purse.shipX||!purse.shipZ)return;
     const v={x:(purse.shipX-20000)*.01,z:(purse.shipZ-20000)*.01,a:purse.shipA*.001};
-    if(abs(v.x)>168||abs(v.z)>168||bed(v.x,v.z)>-.7||hypot(v.x-home.x,v.z-home.z)<7)return;
+    if(abs(v.x)>168||v.z>183||v.z< -168||bed(v.x,v.z)>-.7||hypot(v.x-home.x,v.z-home.z)<7)return;
     return v;
   }
   function recover(){
     const v=savedShip();if(!v)return;
     Object.assign(ship,v,{trim:0,v:0,cloth:0,rudder:0});
     arrive(v.x,v.z,v.a);s.y=1;board();transfer=null;
-    if(purse.hold)target=purse.via===3?-1:purse.via===0?1:0;
+    if(purse.hold)target=purse.via===3?-1:purse.via&2?0:1;
     message('已收帆 · 从上一次锚点继续');
   }
   function logbook(){
     if(purse.hold)note('货舱 · '+rare[purse.hold-1]+'　'+(townDay()>purse.sentDay?'可交货':'明日起交')+'　月牙屿'+(purse.via&2?' ✓':' ○')+' 棕榈汀'+(purse.via&1?' ✓':' ○'));
     else note('绯灯港 · 西栈桥上岸，到红幡邮站接一份跨日货单。');
-    if(!afloat()&&savedShip())entry('从上次锚点续航',()=>travel(()=>{recover();return trip}),'on');
   }
   window.addEventListener('pagehide',logPosition);
+  let offshore=false;
   function art(dt){
+    // Retire visible groups once when returning to the interior.
+    const active=afloat()||s.z>45||distanceTo(ship)<68;
+    if(!active&&!offshore)return;
+    offshore=active;
     portLife(dt);
     if(resting&&!resting.cook){
       const p=local(.74,-1.16);
@@ -897,6 +910,7 @@ const marine=(()=>{
       shoal??=pelagic();shoal.update(s.time,dt);
     }else if(shoal)shoal.mesh.visible=false;
     reveals();
+    if(afloat()||s.z>98&&s.x> -105)record();
     const show=distanceTo(ship)<66;
     if(show&&!hull)build();
     if(hull)hull.visible=show;
@@ -907,11 +921,12 @@ const marine=(()=>{
     if(show){
       hull.position.set(ship.x,0,ship.z);hull.rotation.y=-ship.a;
       cloth.scale.y=.035+.965*ship.cloth;cloth.position.y=-4.4*cloth.scale.y;
-      sailingArt(ship);outfit();
+      sailingArt(ship);outfit();pennants();
       wheel.rotation.z=-ship.rudder*1.5;
     }
   }
   function start(){
+    stopTrip();
     Object.assign(ship,home,{v:0,trim:0,cloth:0,rudder:0});
     arrive(dock.x,dock.z,PI-.14);s.y=1.17;pitch=.26;
   }
@@ -921,7 +936,7 @@ const marine=(()=>{
     {x:126,z:105,w:14,d:13,title:'绯灯港',hint:'东南红顶塔',color:0xca573c}
   ];
   field('isles',0,7);field('pagesSea',0,65535);
-  let target=0,sector=-1;
+  let target=0;
   function nearest(){
     return isles.findIndex(p=>distanceTo(p)<p.w+5.3);
   }
@@ -939,7 +954,7 @@ const marine=(()=>{
     const peak=shelf-cut+ledge+.74*sin(.48*x)*sin(.21*z)*(q===isles[0]?1:0)+.25*sin(x*.57+z)*cos(z*.33);
     if(q===isles[2]){
       const rise=1.09+max(0,x+11)*.32;
-      const floor=x< -7?min(rise-.17,peak):2.31;
+      const floor=x< -6.45?min(rise-.27,peak):2.31;
       return mix(floor,peak,sstepGL(1.4,3.4,max(0,abs(x+6)-1.81,abs(z-1.7)-2.19)));
     }
     return peak;
@@ -1001,6 +1016,24 @@ const marine=(()=>{
       for(const d of [-.59,.59])g.face(p(a,3.5,d),p(b,3.5,d),p(b,2.35,d),p(a,2.35,d),c);
       for(const w of [2.35,3.5])g.face(p(a,w,-.59),p(b,w,-.59),p(b,w,.59),p(a,w,.59),c);
       if(i>1&&i<10)g.orb(...p(a,3.46,0),.67*k,.29*k,.66*k,0x618557);
+      for(const d of [-1,1]){
+        const t=d*.596;
+        g.face(p(a,2.55,t),p(b,2.55,t),p(b,2.42,t),p(a,2.42,t),0x759689);
+        g.face(p(a,3.44,t),p(a+.012,3.44,t),p(a+.012,2.39,t),p(a,2.39,t),0x958576);
+        if(i%3===1){
+          const m=(a+b)*.5;
+          g.face(p(m,3.24,t),p(m+.046,2.96,t),p(m,2.68,t),p(m-.046,2.96,t),0x947457);
+          g.orb(...p(m,2.96,t),.087*k,.094*k,.06*k,jade,4,6);
+        }
+        if(i>1&&i<11&&i!==6){
+          const [X,Y,Z]=p(a,3.46,t),l=2+i%3;
+          for(let j=0;j<l;j++){
+            const v=j*.22*k,dx=(j%2?.14:-.14)*k;
+            g.rod([X,Y-v,Z],[X,Y-v-.25*k,Z],.033,0x45865e,.021,4);
+            g.face([X,Y-v,Z],[X+dx,Y-v+.05,Z+d*.12],[X+1.3*dx,Y-v-.23,Z+d*.09],[X,Y-v-.14,Z],j%2?0x619752:0x39725d,19.17);
+          }
+        }
+      }
     }
     for(const d of [-1,1])g.lathe(x+k*d*2.93,y,z,[[-3,.94],[.06,.72],[.25,.64]],7,0xbdada2);
   }
@@ -1035,7 +1068,7 @@ const marine=(()=>{
     // Ribbon grass rises out of the actual triangle, never the analytic hill.
     for(let i=0;i<540;i++){
       const a=r()*TAU,t=Math.sqrt(r())*.91,x=q.x+q.w*t*sin(a),z=q.z+q.d*t*cos(a),y=bed(x,z);
-      if(k===2&&x<123.3&&z>102.7&&z<109.8||y<1.05||abs(x-q.x+.75*sin(z))<1.12)continue;
+      if(k===2&&x<123.3&&z>101.7&&z<109.8||y<1.05||abs(x-q.x+.75*sin(z))<1.12)continue;
       const c=tint(k===1?0x56936b:k===2?0xbaa449:0x9fbf39,.68+.54*r());
       for(let j=0;j<8;j++){
         const h=.15+r()*.37,X=x+r()-.5,Z=z+r()-.5,Y=bed(X,Z)-.041;
@@ -1046,7 +1079,7 @@ const marine=(()=>{
     }
     for(let i=0;i<79;i++){
       const a=2.4*i,d=i<34?.86+.13*r():.45+.43*r(),x=q.x+q.w*d*cos(a),z=q.z+q.d*d*sin(a),y=bed(x,z);
-      if(k===2&&x<123.3&&z>102.7&&z<109.8)continue;
+      if(k===2&&x<123.3&&z>101.7&&z<109.8)continue;
       if(i<34){
         const w=.22+r()**3*1.15;
         if(i%4!==1)g.lathe(x,y-.25,z,[[-1,w],[.32*w,w*1.1],[w*.74,.74*w],[w*.85,0]],6,tint(0x957f71,.87+r()*.45));
@@ -1067,7 +1100,7 @@ const marine=(()=>{
       const x=q.x+u,z=q.z+v;palm(g,x,bed(x,z)-.13,z,h,r);
     }
     // A grove leans away from the prevailing wind on the leeward rim.
-    for(const [u,v,h] of k===0?[[-6,2,2.55],[7,-2,2.12]]:k===1?[[9,1,2.41],[-8,4,2.09]]:[[-2,8,4.3],[-7,-6,3.58],[6,-6,3.7]]){
+    for(const [u,v,h] of k===0?[[-6,2,2.55],[7,-2,2.12]]:k===1?[[9,1,2.41],[-8,4,2.09]]:[[-2,8,4.3],[-6,-8,3.12],[6,-6,3.7]]){
       const x=q.x+u,z=q.z+v,y=bed(x,z),ink=k===2?0xc95132:k===1?0x578c89:0x34735a;
       g.rod([x,y-.41,z],[x+.32,y+h,z],.23,edge,.071,7,16);
       for(let j=0;j<7;j++){
@@ -1088,7 +1121,7 @@ const marine=(()=>{
         exchange({},{isles:purse.isles|1<<k});ringBell(1);message('海图添上了「'+q.title+'」');
       }
     }
-    const col=floor((s.x+110)/70),row=floor((s.z-54)/31);
+    const col=floor((s.x+110)/70),row=floor((s.z-54)/33);
     if(afloat()&&col>=0&&row>=0&&col<4&&row<4){
       const bit=1<<(row*4+col);
       if(!(purse.pagesSea&bit))exchange({},{pagesSea:purse.pagesSea|bit});
@@ -1097,13 +1130,13 @@ const marine=(()=>{
   function parchment(){
     const sheet=document.createElement('canvas');sheet.width=660;sheet.height=336;
     sheet.style.cssText='width:100%;border-radius:16px;display:block;margin:.6em 0';
-    const c=sheet.getContext('2d'),u=x=>2.3*(x+113),v=z=>2.57*(z-51);
+    const c=sheet.getContext('2d'),u=x=>2.3*(x+113),v=z=>2.43*(z-51);
     c.fillStyle='#185360';c.fillRect(0,0,660,336);
     for(let i=0;i<16;i++){
-      const x=u(i%4*70-110),z=v(floor(i/4)*31+54);
+      const x=u(i%4*70-110),z=v(floor(i/4)*33+54);
       c.fillStyle=purse.pagesSea&1<<i?'#2a8286':'#34626e';c.fillRect(x,z,159,78);
     }
-    for(let z=51;z<182;z++)for(let x=-113;x<=172;x++){
+    for(let z=51;z<187;z++)for(let x=-113;x<=172;x++){
       if(z>125&&x<80||x>=104&&z>=78)continue;
       const h=bed(x,z);if(h<-.6)continue;
       c.fillStyle=h<1.34?'#f3d597':'#809762';c.fillRect(u(x),v(z),3,3);
@@ -1126,29 +1159,112 @@ const marine=(()=>{
       });
     }
   }
-  function chart(){
-    label('bookTitle','栖风号 · 晴湾');
-    logbook();parchment();
-    if(purse.bottle<5)entry('漂流瓶 · '+hints[purse.bottle],()=>{target=6+purse.bottle;backToWorld();message(hints[purse.bottle])});
-    else note(hints[5]);
-    note('月牙屿以东有雾和移动雨带。阵风时降半帆，停在近岸等风小。');
-    note('盐桶 '+purse.kegs+' · 渔舟卖 '+prices().cost+' 币，商船收 '+prices().bid+' 币。今日可购 '+(capacity()-(purse.haulDay===townDay()?purse.haulQty:0))+' 桶。');
-    for(const [i,f] of fleet.entries())if(i!==2||purse.ropeDay!==townDay())
-      entry('◆ '+f.title+' · '+Math.ceil(distanceTo(f))+' m',()=>{route(3+i);backToWorld();message('靠近后收帆停稳')});
-    note(['白腹海豚 · 与船同游','潮背鲸 · 母子同行','黑冠燕鸥 · 追鱼'].map((v,i)=>purse.wildSea&1<<i?'✦ '+v:['顺风满帆','在两岛之间静候','棕榈汀西北方'][i]).join('　'));
-    note('从晴湾南栈桥登船。升帆后，左右掌舵，向下推摇杆减速。松舵后可走动，跳海后游回船边就能爬上来。');
-    entry('人船一起回晴湾',()=>travel(start));
-    if(distanceTo(dock)<9){
-      const option=dye();entry(...option);
-      const upgrade=grants();
-      if(upgrade&&!afloat())entry(upgrade[0],()=>{backToWorld();upgrade[1]()});
+  // A pilot's pennant records different skills. Repeated sales alone
+  // cannot earn every stripe. The time trial has no failure timeout.
+  field('voyageBest',0,9999999);field('regattas');field('ensign',0,5);
+  const ranks=['见习水手','见习领航员','潮汐向导','远航领队','群岛航海家','星海引航人'];
+  let circuit=null,stripes=[],lastRankCheck=-1;
+  function feats(){
+    return [
+      [purse.isles!==0,'绘出第一座岛'],[purse.wildSea&1,'跟海豚同行'],
+      [purse.isles===7,'走遍三岛'],[purse.seaTrades,'在海上完成一笔买卖'],
+      [purse.seaAid,'帮小艇脱困'],[purse.survivedSea,'在阵风里找到避风处'],
+      [purse.bottle===5,'打开月洞的藏潮匣'],[purse.delivered,'交付一次跨日邮件'],
+      [purse.wildSea===7,'见过三类海洋生灵'],[purse.regattas,'完成环岛航行']
+    ];
+  }
+  function record(){
+    if(lastRankCheck<=s.time&&s.time-lastRankCheck<.45)return;
+    lastRankCheck=s.time;
+    const rank=floor(feats().filter(a=>a[0]).length/2);
+    if(rank>purse.ensign&&exchange({},{ensign:rank})){
+      ringBell(3);message('船旗添了金线 · '+ranks[rank]);
     }
-    if(afloat())entry('继续航行',backToWorld,'on');
+  }
+  function pennants(){
+    if(!vane||!hull.visible)return;
+    for(let i=0;i<5;i++){
+      if(!stripes[i]&&purse.ensign>i){
+        const g=batch(),z=-.13-i*.164;
+        g.rod([.01,7.14-i*.008,z],[.01,7.4-i*.025,z],.027,brass);
+        stripes[i]=g.mesh(vane);
+      }
+      if(stripes[i])stripes[i].visible=i<purse.ensign;
+    }
+  }
+  function startRun(){
+    if(!closePier()||!afloat()||transfer||!helm||abs(ship.v)>.6)return message('在晴湾南栈桥停稳，掌舵后出发');
+    circuit={leg:0,age:0};target=0;backToWorld();message('追逐南风 · 棕榈汀、月牙屿、绯灯港，再回晴湾');
+  }
+  function lap(dt){
+    if(!circuit)return;
+    const q=circuit;target=q.leg===3?-1:q.leg;
+    q.age+=dt;
+    if(target>=0&&distanceTo(isles[target])<23){
+      message('绕过'+isles[target].title);q.leg++;ringBell(1);
+    }else if(target<0&&closePier()&&abs(ship.v)<.7){
+      const t=max(1,Math.round(q.age*10)),pb=!purse.voyageBest||t<purse.voyageBest;
+      if(exchange({coins:pb?23:7},{voyageBest:pb?t:purse.voyageBest,regattas:purse.regattas+1})){
+        ringBell(2);message((pb?'最佳航程':'平安返航')+' · '+t/10+' 秒');
+      }
+      circuit=null;
+    }
+  }
+  function journal(){
+    const list=feats(),grade=purse.ensign;
+    note(ranks[grade]+' · '+list.filter(a=>a[0]).length+'/10　每两项在船旗添一道金线');
+    for(const [done,title] of list)note((done?'✦  ':'◇  ')+title);
+    note('藏品 · '+rare.map((a,i)=>purse.colorsSea&1<<i?a:'未交付').join('　'));
+    note('海上交易 '+purse.seaTrades+' 次 · 救援 '+purse.seaAid+' 次 · 远邮 '+purse.delivered+' 封');
+  }
+  function racePage(){
+    note('从晴湾出发，依次靠近棕榈汀、月牙屿、绯灯港。回栈桥收帆停稳。中途离船结束计时，货物照常保留。');
+    note(purse.voyageBest?'个人最佳 '+purse.voyageBest/10+' 秒 · 环行 '+purse.regattas+' 次':'首次回港奖励 23 风币。没有时间限制。');
+    if(circuit)entry('结束计时',()=>{circuit=null;backToWorld()});
+    else if(closePier()&&afloat()&&helm&&!transfer&&abs(ship.v)<.6)entry('升旗计时',startRun,'on');
+    else note('在晴湾栈桥掌舵，停稳后可升旗。');
+  }
+  function chart(){
+    label('bookTitle','栖风号 · '+ranks[purse.ensign]);
+    label('teach','✦ 学开船');
+    el('teach').onclick=()=>{
+      const list=el('entries');
+      list.querySelector('.partitions button:nth-child(2)').click();
+      list.scrollTop=0;
+    };
+    pageGroups(['航线','船务','航印','环岛'])(
+      ()=>{
+        parchment();
+        if(!afloat()&&savedShip())entry('从上次锚点续航',()=>travel(()=>{recover();return trip}),'on');
+        if(distanceTo(dock)>8&&!afloat())entry('去晴湾南栈桥',()=>travel(start),'on');
+        if(purse.bottle<5)entry('漂流瓶 · '+hints[purse.bottle],()=>{target=6+purse.bottle;backToWorld();message(hints[purse.bottle])});
+        else note(hints[5]);
+        for(const [i,f] of fleet.entries())if(i!==2||purse.ropeDay!==townDay())
+          entry('◆ '+f.title+' · '+Math.ceil(distanceTo(f))+' m',()=>{route(3+i);backToWorld();message('靠近后收帆停稳')});
+        if(afloat())entry('人船一起回晴湾',()=>travel(start));
+      },
+      ()=>{
+        note('① 在栈桥尽头点登船。点升帆，船会自己往前走。');
+        note('② 轻轻往左推摇杆，箭头朝上就松手。前方有椰子树。点船头可以看得更清楚。');
+        note('③ 靠近沙滩点收帆。慢慢滑到岸边，点系缆上岸。碰到浅滩就下拉倒船。');
+        note('④ 去船边重新登船。打开旅册，选航线里的晴湾，跟箭头回栈桥。');
+        note('松舵后往船头走。桅杆旁有炉子，前面是卧席。跳海后游回船边即可爬上来。');
+        note('月牙屿以东有雾和移动雨带。阵风时降半帆，停在近岸等风小。');
+        if(distanceTo(dock)<9){
+          const option=dye();entry(...option);
+          const upgrade=grants();
+          if(upgrade&&!afloat())entry(upgrade[0],()=>{backToWorld();upgrade[1]()});
+        }
+        note('码头改装 · '+upgrades.map(([name,cost],i)=>name+(purse.rigging&1<<i?' ✓':' '+cost+' 币')).join('　'));
+        logbook();
+        note('盐桶 '+purse.kegs+'/'+capacity()+' · 渔舟卖 '+prices().cost+' 币，商船收 '+prices().bid+' 币。今日还能购 '+(capacity()-(purse.haulDay===townDay()?purse.haulQty:0))+' 桶。');
+        note(['白腹海豚 · 与船同游','潮背鲸 · 母子同行','黑冠燕鸥 · 追鱼'].map((v,i)=>purse.wildSea&1<<i?'✦ '+v:['顺风满帆','在两岛之间静候','棕榈汀西北方'][i]).join('　'));
+      },journal,racePage);
   }
   function offer(){
     if(s.depth>.25||s.diving||s.draft)return;
     if(!s.swimming&&distanceTo(customs)<2.38)return [job()];
-    if(!s.swimming&&distanceTo(wharf)<2.18&&distanceTo(ship)<10)return [['登船 · 栖风号',board]];
+    if(!s.swimming&&distanceTo(wharf)<2.18&&distanceTo(ship)<11.4)return [['登船 · 栖风号',board]];
     const clue=ashore();if(clue)return clue;
     const p=project(s);
     if(!s.swimming&&distanceTo(dock)<1.96&&closePier()){
@@ -1157,7 +1273,7 @@ const marine=(()=>{
     }
     if(abs(p.x)<2.93&&abs(p.z)<4.39||distanceTo(dock)<1.75&&closePier())
       return [[s.swimming?'爬上船':'登船 · 栖风号',board]];
-    if(!s.swimming&&distanceTo(ship)<6.42&&nearest()>=0)return [['解缆登船',board]];
+    if(!s.swimming&&distanceTo(ship)<6.46&&nearest()>=0)return [['解缆登船',board]];
     if(distanceTo(dock)<1.89)return [['召回栖风号',()=>{Object.assign(ship,home);ringBell(1)}]];
   }
   function board(){
@@ -1170,7 +1286,7 @@ const marine=(()=>{
     sound.cue(transfer.wet?'splash':'wood');
   }
   function stop(){
-    logPosition();getUp();hauling=false;assist=0;bow=false;helm=false;s.helm=null;ship.v=ship.trim=0;transfer=walk=null;
+    logPosition();getUp();circuit=null;hauling=false;assist=0;bow=false;helm=false;s.helm=null;ship.v=ship.trim=0;transfer=walk=null;
     el('run').hidden=false;delete el('goal').dataset.sea;
   }
   function leave(to,wet){
@@ -1216,6 +1332,7 @@ const marine=(()=>{
   function hud(){
     el('jump').hidden=!!resting;el('run').hidden=!helm||!!transfer;label('runLabel',bow?'船尾':'船头');el('goal').dataset.sea='';
     label('goal',transfer?transfer.to?'离船':'扶稳船舷':helm?(storm>.48?(ship.trim===.5?'半帆 · ':'风暴 · '):fogSea>.55?'海雾 · ':'')+'风 '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round((ship.breeze-ship.a)*4/PI)%8+8)%8]+'　'+(ship.v*1.944).toFixed(1)+' 节': '甲板 · 自由走动');
+    if(circuit)label('goal','环岛 '+circuit.leg+'/3 · '+(circuit.age).toFixed(1)+' 秒');
     guide();
     label('jumpLabel',helm?'松舵':resting?'起身':'跳海');
     if(!helm){
@@ -1228,7 +1345,7 @@ const marine=(()=>{
     for(const [i,f] of fleet.entries())if((i!==2||purse.ropeDay!==townDay())&&hypot(f.x-x,f.z-z)<5.25&&hypot(f.x-x,f.z-z)<hypot(f.x-ship.x,f.z-ship.z))return false;
     if(hypot(x-marks[2].x,z-marks[2].z)<5.2&&hypot(x-marks[2].x,z-marks[2].z)<hypot(ship.x-marks[2].x,ship.z-marks[2].z))return false;
     if(abs(z-105)<5.2&&x>105.45&&x<118&&hypot(x-wharf.x,z-wharf.z)<hypot(ship.x-wharf.x,ship.z-wharf.z))return false;
-    if(abs(x)>168||abs(z)>168)return false;
+    if(abs(x)>168||z>183||z< -168)return false;
     for(const m of [-3.84,-1.9,0,1.9,3.84]){
       const X=x-m*sin(a),Z=z+m*cos(a);
       for(const d of [-1,1]){
@@ -1243,7 +1360,7 @@ const marine=(()=>{
       if(distanceTo(marks[2])>7.5||abs(ship.v)>1){hauling=false;message('钩索收回了')}
       else loadNet+=dt;
     }
-    stamps();if((checkpoint+=dt)>3){checkpoint=0;logPosition()}
+    lap(dt);stamps();if((checkpoint+=dt)>3){checkpoint=0;logPosition()}
     onWatch(dt,dx,dz);snack=max(0,snack-dt);
     rescue(dt);
     const b=ship,turn=helm&&!transfer?clamp(dx,-1,1):0;
@@ -1257,7 +1374,7 @@ const marine=(()=>{
     b.v+=(desired-b.v)*(1-exp(-dt*(desired<b.v?2.6:1.07)));
     const q=local(0,-b.v*dt);
     if(safe(q.x,q.z,b.a))Object.assign(b,q);
-    else{if(abs(b.v)>1.2)message('浅滩 · 向下倒船，转舵离开');b.v=b.trim=0}
+    else{if(abs(b.v)>1.2)message(abs(q.x)>168||q.z>183||q.z< -168?'已到海图边缘 · 转舵返航':'前方受阻 · 下拉倒船，转舵离开');b.v=b.trim=0}
     if(!helm){
       const push=min(1,hypot(dx,dz)),dir=yaw+Math.atan2(dx,dz);
       if(push>.03){
@@ -1288,7 +1405,7 @@ const marine=(()=>{
       }
       s.x=mix(t.x,s.x,v);s.z=mix(t.z,s.z,v);s.y=mix(t.y,s.y,v)+sin(u*PI)*(t.wet?1.18:.44);
       s.motion=sin(u*PI);s.phase+=dt*11;s.helm=null;
-      if(u>=1){transfer=null;sound.cue('wood');message('升帆出港 · 左右掌舵，下拉倒船')}
+      if(u>=1){transfer=null;sound.cue('wood');if(!purse.isles&&!circuit)message('升帆出港 · 左右掌舵，下拉倒船')}
     }
   }
   function lensSea(){
@@ -1306,6 +1423,9 @@ const marine=(()=>{
     camera.position.set(s.x-r*sin(yaw),max(1.22,s.y+1.45+d*sin(pitch)),s.z+r*cos(yaw));
     camera.lookAt(s.x+sin(ship.a)*(helm?2:0),s.y+(helm?1.74:1.03),s.z-cos(ship.a)*(helm?2:0));
   }
-  events.push({draw:art,reset(){Object.assign(ship,home)}});
+  events.push({draw:art,reset(){
+    getUp();target=0;circuit=null;snack=storm=fogSea=checkpoint=0;refuge=false;
+    Object.assign(ship,home,{trim:0,v:0,cloth:0,rudder:0});
+  }});
   return {wharf,dockY,savedShip,marks,weather,band,water,get storm(){return storm},fleet,get whale(){return whale},blocked,init,isles,start,outlook,offer,chart,ship,ramp,local};
 })();
