@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#ffd59c" />
+    <meta name="description" content="和五只猫咪在花毯上扑蝶、追逐、午睡。散步到杏子湾，认识草地上的新朋友，收集你的五色花笺。" />
+    <style>#loading:not([hidden]){letter-spacing:.11em;background:radial-gradient(#fffceb,#ffe0a5);flex-direction:column;justify-content:center;align-items:center;gap:18px;display:flex}#loading:before{content:"";filter:drop-shadow(0 6px #b268363b);background:url(apricot.svg) 50%/contain no-repeat;width:84px;height:84px}</style>
+    <title>猫猫又忘了 · 杏子湾</title>
+    <link rel="icon" href="./apricot.svg" />
+    <script type="module" crossorigin src="./assets/index-Crz54nNq.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DnMACZ6k.css">
+  </head>
+  <body>
+    <svg id="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="portrait" viewBox="0 0 60 60">
+        <path
+          d="M9 26Q5 0 22 16Q30 13 38 16Q55 0 51 26C68 62 -8 62 9 26"
+          fill="currentColor"
+        />
+        <path
+          d="M13 22L13 14L19 19M41 19L47 14L47 22"
+          fill="#f68c7a"
+          stroke="none"
+        />
+        <path
+          d="M11 37Q18 39 30 30Q42 39 49 37C48 53 12 53 11 37"
+          fill="#fff2d8"
+          stroke="none"
+        />
+        <path d="M21 30v2m18-2v2M28 37h4" stroke-width="4" />
+        <path d="M3 33l9 2m36 0 9-2M25 40q2 2 5-1q3 3 5 1" fill="none" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 60 60">
+        <path d="M8 48L44 9Q51 4 50 13L14 54Q6 58 8 48" fill="#ffc763" />
+        <path d="M48 9Q58 15 44 32" fill="none" />
+        <path d="M42 33Q20 32 23 51Q38 53 42 33" fill="#68cabe" />
+        <path d="M44 32Q57 39 45 56Q34 45 44 32" fill="#ff9277" />
+        <circle cx="43" cy="31" r="5" fill="#ffd75f" />
+        <path
+          d="M14 7L16 13L22 15L16 17L14 23L12 17L6 15L12 13Z"
+          fill="#ffca46"
+          stroke="#d58c39"
+          stroke-width="1"
+        />
+      </symbol>
+      <symbol id="decor" viewBox="0 0 60 60">
+        <path d="M9 29H51V52H9Z" fill="#f5b263" />
+        <path d="M7 31L6 26L29 6L54 26L53 31L29 15Z" fill="#ff8562" />
+        <path d="M20 52V41C20 27 40 27 40 41V52" fill="#93523c" />
+        <path
+          d="M35 25Q30 16 25 25Q21 31 30 36Q39 31 35 25"
+          fill="#fffbda"
+          stroke="none"
+        />
+      </symbol>
+      <symbol id="pet" viewBox="0 0 60 60">
+        <g fill="#ff9987">
+          <ellipse
+            cx="10"
+            cy="28"
+            rx="6"
+            ry="8"
+            transform="rotate(-24 10 28)"
+          />
+          <ellipse cx="23" cy="15" rx="6" ry="8" />
+          <ellipse cx="39" cy="16" rx="6" ry="8" />
+          <ellipse cx="51" cy="29" rx="6" ry="8" transform="rotate(23 51 29)" />
+          <path
+            d="M20 33Q31 18 41 34C59 48 43 58 32 52Q30 51 26 52C12 57 4 44 20 33"
+          />
+        </g>
+        <path d="M22 40L26 36" stroke="#fff3c6" stroke-width="4" />
+      </symbol>
+      <symbol id="photo" viewBox="0 0 60 60">
+        <path
+          d="M19 16L23 9H37L41 16H50Q56 16 56 22V44Q56 51 49 51H11Q4 51 4 44V22Q4 16 11 16Z"
+          fill="#94ccc7"
+        />
+        <path d="M5 25H55V41H5Z" fill="#519ca4" stroke="none" />
+        <circle cx="30" cy="33" r="14" fill="#fff4ce" />
+        <circle cx="30" cy="33" r="9" fill="#507184" />
+        <circle cx="27" cy="30" r="3" fill="white" stroke="none" />
+        <path d="M45 21h5" stroke="#fff" />
+      </symbol>
+      <symbol id="book" viewBox="0 0 60 60">
+        <rect x="10" y="7" width="42" height="48" rx="6" fill="#ff9a69" />
+        <path d="M50 46H17Q7 50 17 55H51Z" fill="#ffefc8" />
+        <path d="M19 8V45M39 47V57L44 53L48 57V47" fill="#75bca2" />
+        <use href="#pet" x="22" y="13" width="27" height="27" />
+      </symbol>
+      <symbol id="gear" viewBox="0 0 60 60">
+        <g fill="none" stroke-width="5">
+          <circle cx="30" cy="30" r="8" />
+          <path
+            d="M24 5H36L38 12L45 15L51 14L57 24L52 30L57 36L51 46L44 45L38 48L36 55H24L22 48L16 45L9 46L3 36L8 30L3 24L9 14L16 15L22 12Z"
+          />
+        </g>
+      </symbol>
+    </svg>
+    <canvas aria-label="窗边小屋，点击猫咪或羽毛"></canvas>
+    <div id="loading" role="status">正在铺好小毯子…</div>
+    <div id="hud" hidden>
+      <header>
+        <button id="cat" aria-label="猫咪伙伴"></button>
+        <div class="right">
+          <button id="album" aria-label="猫册"></button
+          ><button id="settings" aria-label="设置"></button>
+        </div>
+      </header>
+      <div id="tip" role="status"></div>
+      <button id="explore" data-do="explore" aria-label="跟猫散步">
+        <span>去大客厅</span>　›
+      </button>
+      <nav></nav>
+      <div id="react" hidden>
+        <button data-do="wide" id="wide" aria-label="回小屋">‹ 回小屋</button>
+        <button data-do="frame" id="frame">看全身</button>
+        <button data-do="faces" id="showFaces" aria-label="表情手帐">
+          <span id="faceCount"></span>
+        </button>
+        <div class="petbar">
+          <div id="actions"></div>
+          <button data-do="scratch">挠下巴</button>
+          <button
+            data-do="photo"
+            id="closePhoto"
+            aria-label="近景拍照"
+          ></button>
+        </div>
+      </div>
+    </div>
+    <section id="blossom" hidden aria-label="杏子湾花笺"></section>
+    <section id="walk" hidden aria-label="跟猫散步">
+      <div class="walk-top">
+        <button id="leave" aria-label="回小屋">‹ 回小屋</button>
+        <button id="where" aria-label="选择猫咪" aria-expanded="false"></button>
+        <button id="capture" aria-label="散步拍照"></button>
+      </div>
+      <div id="species" hidden></div>
+      <div id="places">
+        <button id="village">动物村</button
+        ><button id="outing" aria-expanded="false">去哪儿 ▾</button>
+        <button id="pack" aria-expanded="false">同伴</button>
+      </div>
+      <button id="journal" data-do="journal">手帐</button>
+      <div id="friends" hidden>
+        <strong>客厅同伴</strong>
+        <small id="togetherNames"></small>
+        <button data-game="chase">追逐玩耍</button>
+        <button data-game="lick">互相舔毛</button>
+        <button data-game="nap">一起睡觉</button>
+        <button data-game="apart">各自探索</button>
+        <button data-game="yarn">毛线接力</button>
+        <button id="toggleCats">单猫散步</button>
+      </div>
+      <div id="itinerary" hidden>
+        <strong>带它去逛逛</strong>
+        <small>也可以不选，让它自己探索</small>
+        <button data-stop="sofa">跳上沙发</button>
+        <button data-stop="tree">爬猫树</button>
+        <button data-stop="table">钻桌底</button>
+        <button data-stop="sun">晒太阳</button>
+      </div>
+      <button id="wideRoom">全景</button>
+      <div id="guide" role="status"></div>
+      <div id="joystick" aria-label="拖动摇杆走路"><i></i></div>
+      <div class="commands">
+        <button id="groom">洗脸</button>
+        <button id="sleep">打盹</button>
+        <button id="follow">自由走</button>
+        <button id="callCat">呼唤</button>
+        <button id="dash">快跑</button>
+        <button id="hop">跳上榻</button>
+      </div>
+    </section>
+    <section id="orchard" hidden aria-label="杏子湾动物村">
+      <header>
+        <button id="home">‹ 回客厅</button
+        ><span
+          ><strong id="lotTitle">杏子湾</strong><small id="lotInfo"></small
+        ></span>
+      </header>
+      <svg id="compass" viewBox="-108 -90 216 180" aria-label="村道方位图，红箭头为当前位置">
+        <path fill="none" stroke="#70cfda" stroke-width="11" d="M-108 33Q-94 23 -74 33T-37 33T0 33T37 33T74 33T108 33"/>
+        <path fill="none" stroke="#f6daa0" stroke-width="5" d="M-97 -52H97M-97 7H97M-97 64H97M-72 -52V64M0 -52V64M72 -52V64"/>
+        <g fill="#fff1c3" stroke="#895630" stroke-width="3"><circle r="9"/><circle r="9" cx="-72" cy="-52"/><circle r="9" cx="72" cy="-52"/><circle r="9" cx="-59" cy="64"/><circle r="9" cx="59" cy="64"/></g>
+        <path id="heading" d="M0 -17L12 11L0 6L-12 11Z" stroke="white" stroke-width="3" fill="#ed4328"/>
+      </svg>
+      <div id="pins"></div><div class="ways" id="districts">
+        <button id="estate">花园猫庄<small></small></button>
+        <button id="meadow">苹果林合院<small></small></button>
+        <button id="dogs">松果犬庄<small>牧羊犬与腊肠犬</small></button>
+        <button id="ranch">风车牧场<small>母马和小马驹</small></button>
+        <button id="street">逛村子</button>
+      </div>
+      <div class="ways" id="residents" hidden>
+        <button id="map">全村</button>
+        <button id="yard">合院</button>
+        <button id="roe-fawn">小鹿</button>
+        <button id="brown-hare">野兔</button>
+        <button id="bell">打招呼</button>
+      </div>
+      <button id="enterDoor" hidden>进屋</button>
+      <button id="nextStop" hidden>陪伴</button>
+      <div class="tools">
+        <button id="roster">跟随</button>
+        <button data-do="journal" id="journeyBook">手帐</button
+        ><button id="outsideShot">拍照</button>
+      </div>
+      <div class="ways" id="fields" hidden>
+        <div id="switchAnimal"></div>
+        <div>
+          <button id="toMap">全村</button><button id="panorama">全景</button
+          ><button id="excite">抛球</button><button id="relax">坐下</button>
+        </div>
+      </div>
+      <div class="ways" id="corners" hidden>
+        <button id="duty">小故事</button><button id="returnMap">全村</button><button id="gate">进合院</button>
+      </div>
+    </section>
+    <div id="praise" role="status"></div>
+    <div id="finder" hidden>
+      <button id="back">退出</button
+      ><button id="snap" aria-label="按下快门"></button>
+    </div>
+    <dialog id="panel"></dialog>
+  </body>
+</html>
