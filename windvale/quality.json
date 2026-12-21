@@ -1,5 +1,5 @@
 {
-  "version": "0.1.129",
+  "version": "0.1.130",
   "standard": 1,
   "reference": {
     "version": "0.1.126",
@@ -371,7 +371,7 @@
     ]
   ],
   "release": {
-    "title": "未知海域",
+    "title": "海上的生命",
     "entry": "marine=1",
     "cards": [
       {
@@ -384,7 +384,8 @@
           "roam.js",
           "traveller.js",
           "shell.html",
-          "voyage.js"
+          "voyage.js",
+          "soundscape.js"
         ],
         "source": "晴湾码头、人物骨架与水面",
         "site": "晴湾南海",
@@ -647,7 +648,7 @@
       "fourth": "归航灯火"
     },
     "reviewed": {
-      "sail.js": "142f109677855d4f3f284d8bd8d8ba09416e08461d0cb27696c8e4008888211a",
+      "sail.js": "bc89c3c11d8bc65193e0c2f60d52270714f639965dec28562a387165684061aa",
       "shaders.js": "6343effb46dd9757cb4c499ccfe31bf6db4bc2196808ae946fd52519ed5f6381",
       "adventure.js": "16d1ff03f2bc66fe21d98d578c99a60288d824c34d9896559a3b45833bbf3726",
       "valley.js": "6d49a0b115e7058e3cb0b8c90f6aac9354cbeb7c5205441802298eaff9de5998",
@@ -655,13 +656,14 @@
       "traveller.js": "f4c028e74ca54b12891e5eedafd2cc85bfc38725194698ec88e2c717b13a4079",
       "shell.html": "c1772362f2131c45f0e15211cda828e9932fdff862e9c3e6f1f692fd7abe604f",
       "voyage.js": "dadfaee6c5028c4b798ae97ed614a7f66231da18dd029b36d3930f7e890ddd35",
+      "soundscape.js": "5d95018448d788a72d1eb22274d8a0f54ecb0609ef17d5bfe8fd73e9d6756ce2",
       "build.py": "81481321cf00dba3cd2a95e990682e50a84417c61be4cf051d28b51b710cacb3",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
       "season-checks.py": "af8ba4fd93e97c5209aed6ee268966a6ac9c17a638c0a3da93bf40d9214646f9",
       "life-checks.py": "37135e99c58b0d839e6cda221f734cbe823992e11df358346dd6f809a575d8ec",
       "journeys.py": "c0aebd7b0baffaa9644c26f0c0a87434e9c0805ea05fefe933407498a7e9d8e3",
       "check.py": "d2ae06b681573d68a91538ef4d7d2f9feef299935240fa90cda25ad3e1c2b726",
-      "bank.json": "bbb32e786e0392e380168e00995659d226f1a767eafd64c4006cd967b14ebe57",
+      "bank.json": "ce4f3f4e024a80495608145fcf94cecd3d51eafa85a65419f8f8d38a732f5658",
       "pages.py": "782ee35f98e6c3ff49293084b2f3e6132af1b9b1419741eef90d1fc3d822ce82",
       "r170.min": "de84394bf944b2c213d6209a79e2bf4dd5f84e303f839b1ebec4ce622b4fed2e",
       "vendor.py": "02359cf510404c5d91becbb270ed31da08fec7ea5f5eeb76fe37b6b937173ea2"

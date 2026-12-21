@@ -134,7 +134,7 @@ const marine=(()=>{
     for(const d of [-1,1])for(let i=0;i<176;i++){
       const u=r(),z=-3.4+u*14,x=d*(.82+u*3.9+sin(PI*min(1,u*3))*.35+(r()-.45)*(.31+u*1.16)),
         a=.12+.46*r(),w=.023+.078*r()*(1-u*.55);
-      g.face([x,.019,z],[x+w,.022,z+.14],[x+d*.3*a,.028,z+a],[x-w,.022,z+.09],r()>.38?0xfffee4:0x9ce8df);
+      g.face([x,.019,z],[x+w,.022,z+.14],[x+d*.3*a,.028,z+a],[x-w,.022,z+.09],r()>.38?0xcdf4ed:0x7ccad0);
     }
     const m=g.mesh(scene);m.renderOrder=4;
     return m;
@@ -163,7 +163,142 @@ const marine=(()=>{
     bow=!bow;
     if(bow){yaw=ship.a;pitch=.08}else{yaw=ship.a-.36;pitch=.31}
   }
-  function art(){
+  // A single matrix palette for the pod, the migrating cow and calf,
+  // spray and terns. Each tail has a delayed second joint.
+  field('wildSea',0,7);
+  let shoal,whale=null;
+  function pelagic(){
+    const {root,part,finish}=animalRig(scene),r=sequence(425);
+    function profile(g,rows,dark,belly,whale){
+      const n=20;
+      for(const [z,w,h,l] of rows){
+        const id=g.count();
+        for(let i=0;i<n;i++){
+          const a=TAU*i/n,f=sin(a),cape=whale?.22:.5+.25*sin(3*z);
+          const c=blend(dark,belly,1-sstepGL(-.96,-cape,f));
+          g.point(w*cos(a),h*f+l,z,tint(c,.9+.1*cos(a*4+1.2*z)+.07*r()),3);
+        }
+        if(id)for(let i=0;i<n;i++){
+          const j=(i+1)%n;g.quad(id-n+i,id-n+j,id+j,id+i);
+        }
+      }
+    }
+    function swimmer(big,k){
+      const ink=big?0x284259:0x396688,milk=big?0xbdd5d4:0xffedd4,slate=big?0x536f84:0x72a7af;
+      const body=part(root,0,0,0,g=>{
+        profile(g,big?[[-1.4,.01,.01,-.03],[-1.26,.29,.18,0],[-.94,.415,.287,.024],[-.52,.438,.34,.03],[0,.37,.314,.015],[.57,.26,.25,0],[.91,.17,.16,0]]:
+          [[-1.55,.008,.01,-.061],[-1.49,.083,.048,-.055],[-1.21,.104,.063,-.055],[-1.1,.152,.165,.016],[-.93,.219,.22,.013],[-.58,.268,.286,.01],[-.28,.286,.31,.01],[0,.26,.27,0],[.49,.204,.23,0],[.88,.128,.146,0]],ink,milk,big);
+        for(const d of [-1,1]){
+          const x=big?.41:.214,z=big?-.82:-.89;
+          g.orb(x*d,.008,z,.019,.037,.065,slate,3,8);
+          g.orb((x+.013)*d,.013,z,.016,.024,.036,0x081420,3,8);
+          g.orb((x+.028)*d,.023,z-.012,.006,.007,.007,0xffffff,3,6);
+          if(!big){
+            g.face([.211*d,-.038,-.89],[.291*d,.045,-.29],[.237*d,-.036,.2],[.261*d,-.092,-.48],slate,3);
+            g.rod([.078*d,-.08,-1.49],[.14*d,-.107,-1.08],.007,0x16394b,.011,4,3);
+          }else{
+            for(let i=0;i<9;i++)g.orb(d*(.22+.15*r()),.14+r()*.072,-1.16+.39*r(),.027,.023,.032,slate,3,5);
+            for(let i=0;i<31;i++){
+              const h=r()*.79+.1,a=r()*.24+.29,l=.438-.16*h;
+              g.orb(d*l*cos(a),.039+l*sin(a),h-.57,.016,.019,.04,i%3?ink:slate,3,4);
+            }
+            for(let i=0;i<5;i++)g.rod([d*.045*i,-.19,-1.18],[d*.069*i,-.307+.01*i,-.52],.007,slate,.01,4,3);
+          }
+        }
+        g.face([0,.19,-.08],[0,big?.385:.55,.34],[0,.321,.31],[0,.14,.49],ink,3);
+      });
+      const fins=[-1,1].map(d=>part(body,(big?.33:.22)*d,-.079,-.45,g=>{
+        const L=big?.78:.38;
+        g.face([0,0,-.11],[L*d,-.17,.38],[L*d,-.2,big?.92:.55],[0,0,.16],ink,3);
+        g.face([0,0,-.11],[L*d,-.17,.38],[L*.96*d,-.16,.48],[0,.014,-.05],slate,3);
+      }));
+      const tail=part(body,0,0,.78,g=>profile(g,[[-.09,.225,.208,0],[.11,.17,.167,0],[.37,.105,.112,0],[.65,.068,.074,0]],ink,milk,big));
+      const fluke=part(tail,0,0,.6,g=>{
+        for(const d of [-1,1]){
+          g.face([0,0,-.061],[.36*d,.031,.014],[.65*d,.082,.25],[.31*d,.043,.197],ink,3);
+          g.face([0,0,-.061],[.31*d,.043,.197],[.129*d,.016,.223],[0,0,.18],slate,3);
+        }
+      });
+      body.scale.setScalar(big?k?2.34:3.71:k===2?.68:.89);
+      return {body,fins,tail,fluke,x:0,z:0,a:0};
+    }
+    const pod=[0,1,2].map(i=>swimmer(false,i)),pair=[0,1].map(i=>swimmer(true,i));
+    const plume=part(root,0,0,0,g=>{
+      for(let i=0;i<72;i++){
+        const a=2.4*i,t=r(),d=.053+.92*t*t;
+        const q=h=>[d*cos(a)*h,3.24*t*h,d*sin(a)*h];
+        g.rod(q(.83+.16*r()),q(1),.012+r()*.018,i%2?0xa8dcef:0xe1f7fd,.004,3,3);
+      }
+    });
+    const flock=Array.from({length:6},(_,i)=>{
+      const body=part(root,0,0,0,g=>{
+        g.orb(0,0,0,.083,.092,.27,linen,3);g.orb(0,.057,-.2,.085,.08,.094,linen,3);
+        g.orb(0,.092,-.212,.084,.057,.09,edge,3);
+        g.rod([0,.04,-.24],[0,.038,-.427],.031,red,.001,5,3);
+        for(const d of [-1,1])g.face([0,0,.12],[d*.159,.04,.51],[d*.13,.02,.14],null,linen,3);
+      });
+      const wings=[-1,1].map(d=>part(body,d*.058,.01,0,g=>{
+        g.face([0,0,-.14],[d*.51,.11,-.23],[d*.49,.11,.03],[0,0,.145],linen,3);
+        for(let j=0;j<6;j++)g.face([d*.48,.11,-.23+j*.041],[d*(.97-j*.048),-.068,.067+j*.032],[d*.47,.11,-.17+j*.04],null,j<2?edge:0xe0ded3,3);
+      }));
+      return {body,wings};
+    });
+    const {mesh,skin}=finish(0);mesh.layers.enable(4);
+    function pulse(f,a,u){
+      f.tail.rotation.x=.32*sin(a);f.fluke.rotation.x=.4*sin(a-.96);
+      for(let i=0;i<2;i++)f.fins[i].rotation.z=(2*i-1)*(.13*sin(a*.44)-.17+u);
+    }
+    function observe(bit,title){
+      if(purse.wildSea&bit)return;
+      if(exchange({},{wildSea:purse.wildSea|bit}))message('海上观察 · '+title);
+    }
+    function update(t,dt){
+      let show=0;
+      for(const [i,f] of pod.entries()){
+        const lead=local((i===0?-1:1)*(2.55+.32*cos(t+i)+.29*i),-6.31+2.45*i+1.18*sin(.9*t+i));
+        const d=hypot(f.x-lead.x,f.z-lead.z);
+        if(d>11){f.x=lead.x;f.z=lead.z;f.a=ship.a}
+        if(d>.07){
+          f.a=steer(f.a,Math.atan2(lead.x-f.x,f.z-lead.z),dt*3);
+          const k=1-exp(-dt*3.24);f.x+=k*(lead.x-f.x);f.z+=k*(lead.z-f.z);
+        }
+        const a=t*2.1-i*2.09,air=max(0,sin(a)),free=bed(f.x,f.z)<-2.7&&distanceTo(ship)<23&&hypot(f.x-ship.x,f.z-ship.z)>2.22;
+        const y=(free?1:0)*sstepGL(1,3.8,ship.v);
+        f.body.position.set(f.x,-2.25+1.91*y+air*1.28*y,f.z);
+        f.body.rotation.set(.77*cos(a)*y,-f.a,.22*sin(a),'YXZ');
+        pulse(f,t*5+i,air*.12);
+        if(y>.38){show++;if(air>.36)observe(1,'白腹海豚');if(cos(a)<0&&sin(a)>0&&sin(a+dt*2.1)<=0)sound.cue('splash')}
+      }
+      const a=t*.088,u=t*.56;
+      for(const [i,f] of pair.entries()){
+        const v=a-.56*i,x=-12+(17-6*i)*sin(v),z=149+(11-4*i)*cos(v),y=-1.44+1.37*sin(u-i*.64);
+        f.body.position.set(x,y,z);
+        f.body.rotation.set(.16*cos(u),-Math.atan2(17*cos(v),11*sin(v)),.074*sin(u),'YXZ');
+        pulse(f,t*1.6+i,0);
+        if(!i){
+          whale=f.body.position;
+          const spray=max(0,sin(u)-.73)/.27;
+          plume.position.set(x+2.52*cos(v),y+1,z-2.52*sin(v));plume.scale.set(.001+spray*(1+.42*cos(u)),.001+spray,.001+spray);
+          plume.rotation.y=t;
+          if(distanceTo(whale)<28&&y>-.63)observe(2,'潮背鲸母子');
+        }
+      }
+      for(const [i,f] of flock.entries()){
+        const b=t*.36+1.047*i,center=i<3?isles[0]:isles[2],x=center.x-12+cos(b)*9,z=center.z-10+sin(b)*8;
+        f.body.position.set(x,6.34+.62*i-5.24*max(0,sin(2*b))**6,z);
+        f.body.rotation.set(-.18*cos(b*2),-Math.atan2(-sin(b),-cos(b)),.18,'YXZ');
+        f.wings[0].rotation.z=-(f.wings[1].rotation.z=.13+.41*sin(7*t+i)*max(0,sin(t+i)));
+        if(distanceTo(f.body.position)<7)observe(4,'黑冠燕鸥');
+      }
+      mesh.visible=!!show||distanceTo(whale)<62||distanceTo(isles[0])<55||distanceTo(isles[2])<53;
+      if(mesh.visible)skin();
+    }
+    return {mesh,update};
+  }
+  function art(dt){
+    if(s.z>95&&s.x>-118||afloat()){
+      shoal??=pelagic();shoal.update(s.time,dt);
+    }else if(shoal)shoal.mesh.visible=false;
     reveals();
     const show=distanceTo(ship)<66;
     if(show&&!hull)build();
@@ -378,6 +513,7 @@ const marine=(()=>{
   function chart(){
     label('bookTitle','栖风号 · 晴湾');
     parchment();
+    note(['白腹海豚 · 与船同游','潮背鲸 · 母子同行','黑冠燕鸥 · 追鱼'].map((v,i)=>purse.wildSea&1<<i?'✦ '+v:['顺风满帆','在两岛之间静候','棕榈汀西北方'][i]).join('　'));
     note('从晴湾南栈桥登船。升帆后，左右掌舵，向下推摇杆减速。松舵后可走动，跳海后游回船边就能爬上来。');
     entry('人船一起回晴湾',()=>travel(start));
     if(afloat())entry('继续航行',backToWorld,'on');
@@ -505,5 +641,5 @@ const marine=(()=>{
     camera.lookAt(s.x+sin(ship.a)*(helm?2:0),s.y+(helm?1.74:1.03),s.z-cos(ship.a)*(helm?2:0));
   }
   events.push({draw:art,reset(){Object.assign(ship,home)}});
-  return {blocked,init,isles,start,outlook,offer,chart,ship,ramp,local};
+  return {get whale(){return whale},blocked,init,isles,start,outlook,offer,chart,ship,ramp,local};
 })();

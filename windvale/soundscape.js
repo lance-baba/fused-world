@@ -230,9 +230,10 @@ function createSoundscape(){
   let songAt=0,whaleBus,tailAt=0;
   function whaleCall(p,t,pan){
     const shift=uniforms.whaleShift.value,a=shift.w;
-    const x=6+9.7*sin(a)+shift.x-p.x,z=-15.25-6*cos(a)+shift.z-p.z;
+    const q=p.z>95&&marine.whale;
+    const x=q?q.x-p.x:6+9.7*sin(a)+shift.x-p.x,z=q?q.z-p.z:-15.25-6*cos(a)+shift.z-p.z;
     const d=hypot(x,z,-3.14+.36*sin(2*a)+shift.y-p.y);
-    const level=p.depth>.61?(1-sstepGL(9,26,d))*(.37+.63*sstepGL(.61,4,p.depth)):0;
+    const level=q?.54*(1-sstepGL(12,39,d)):p.depth>.61?(1-sstepGL(9,26,d))*(.37+.63*sstepGL(.61,4,p.depth)):0;
     if(level>.04&&t>=songAt){
       if(!whaleBus){
         const dry=stereo(air,0),wet=stereo(air,0),delay=ctx.createDelay();
@@ -272,7 +273,7 @@ function createSoundscape(){
     target(air.gain,t<duck?.21:1);
     const m=c.matrixWorld.elements;
     const pan=(u,v)=>.89*(u*m[0]+v*m[2])/max(1,hypot(u,v));
-    if(t<tailAt||p.depth>.61&&t>=songAt)whaleCall(p,t,pan);
+    if(t<tailAt||(p.depth>.61||p.z>95)&&t>=songAt)whaleCall(p,t,pan);
     // Distance-weighted shoreline samples avoid hard left/right switches.
     let X=0,Z=0,w=0,d=36;
     if(y<27)for(let j=0;j<12;j++){
