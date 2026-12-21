@@ -1,5 +1,6 @@
+import { translate } from "./locale.ts";
 import * as T from "three/webgpu";
-import { group, mesh, box, batch, rod, surface } from "./art.ts";
+import { group, mesh, box, batch, rod, signSurface } from "./art.ts";
 import { wards, homes, distanceTo, type Loc } from "./valley.ts";
 import { parcel } from "./keepers.ts";
 
@@ -270,13 +271,13 @@ export function interior(door: Door) {
         0.36,
       );
   b(wood, 0, 2.86, -3.79, 2.91, 0.84, 0.16);
-  const sign = surface(512, 128, (c) => {
+  const sign = signSurface(512, 128, (c) => {
     c.fillStyle = accent;
     c.fillRect(0, 0, 512, 128);
     c.fillStyle = cream;
     c.textAlign = "center";
     c.font = "bold 54px sans-serif";
-    c.fillText(door.name, 256, 84, 488);
+    c.fillText(translate(door.name), 256, 84, 488);
   });
   mesh(
     p,

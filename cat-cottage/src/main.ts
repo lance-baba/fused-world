@@ -1,3 +1,13 @@
+import { soundtrack } from "./music.ts";
+import {
+  language,
+  localizePage,
+  isDefaultName,
+  selectLanguage,
+  translate,
+  writeText,
+  markup,
+} from "./locale.ts";
 import {
   Bloom,
   achievements,
@@ -28,6 +38,7 @@ import { trail } from "./trail";
 import { loadHouse } from "./house";
 import { loadCoat } from "./coat";
 import "./style.css";
+import "./language.css";
 import { duration, profiles, touches } from "./acting";
 import { readState, parseBackup, fileLimit } from "./save";
 import { version } from "../package.json";
@@ -68,6 +79,16 @@ const portrait = (i: number) =>
   '"><use href="#portrait"/></svg>';
 const esc = (s: string) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const catName = (name: string) =>
+  isDefaultName(name)
+    ? esc(name)
+    : '<bdi translate="no">' + esc(name) + "</bdi>";
+function noteText(note: string) {
+  const separator = note.indexOf(" · ");
+  return separator < 0
+    ? esc(note)
+    : catName(note.slice(0, separator)) + esc(note.slice(separator));
+}
 let s = fresh(),
   db: IDBDatabase | undefined;
 async function restore() {
@@ -120,7 +141,7 @@ function backup() {
   link.href = URL.createObjectURL(
     new Blob([JSON.stringify(s)], { type: "application/json" }),
   );
-  link.download = "猫猫又忘了.json";
+  link.download = translate("猫猫又忘了.json");
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
@@ -129,6 +150,8 @@ let importing = false;
 function replaceHome(next: State) {
   const apply = () => {
     Object.assign(s, next);
+    unlock();
+    syncAudio();
     importing = false;
     panel.oncancel = null;
     closeUp = false;
@@ -175,7 +198,7 @@ function pickBackup() {
       show(
         "导入小屋",
         "<p>" +
-          pending.names.map(esc).join("、") +
+          pending.names.map(catName).join(" · ") +
           "<br>已发现 " +
           pending.found.length +
           " 件趣事，保存了 " +
@@ -198,10 +221,25 @@ function pickBackup() {
 }
 
 let audio: AudioContext | undefined;
+let mix: ReturnType<typeof soundtrack> | undefined;
+function syncAudio() {
+  mix?.sync(s.music, s.sound, document.hidden);
+}
+function unlock() {
+  if (!window.AudioContext || document.hidden || !(s.sound || s.music)) return;
+  if (!audio) {
+    try {
+      audio = new AudioContext();
+      mix = soundtrack(audio);
+      syncAudio();
+    } catch {
+      return;
+    }
+  }
+  if (audio.state === "suspended") void audio.resume().catch(() => {});
+}
 function sound(note = 550) {
-  if (!s.sound || !window.AudioContext) return;
-  audio ??= new AudioContext();
-  if (audio.state === "suspended") void audio.resume();
+  if (!s.sound || !audio || !mix) return;
   const o = audio.createOscillator(),
     g = audio.createGain(),
     t = audio.currentTime;
@@ -210,7 +248,7 @@ function sound(note = 550) {
   g.gain.setValueAtTime(0.001, t);
   g.gain.exponentialRampToValueAtTime(0.055, t + 0.025);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.31);
-  o.connect(g).connect(audio.destination);
+  o.connect(g).connect(mix.fx);
   o.start();
   o.stop(t + 0.35);
 }
@@ -247,7 +285,7 @@ function voice(cat: number, soft: boolean) {
     gain.gain.linearRampToValueAtTime(0.068, start + 0.108);
   }
   gain.gain.exponentialRampToValueAtTime(0.0001, start + end);
-  osc.connect(gain).connect(context.destination);
+  osc.connect(gain).connect(mix!.fx);
   osc.start();
   osc.stop(start + end + 0.01);
 }
@@ -268,30 +306,34 @@ let action: ReturnType<typeof plan> | undefined,
   timer = 0;
 function say(message: string, ms = 4700) {
   clearTimeout(timer);
-  el("tip").textContent = message;
-  if (ms) timer = window.setTimeout(() => (el("tip").textContent = ""), ms);
+  writeText(el("tip"), message);
+  if (ms) timer = window.setTimeout(() => writeText(el("tip"), ""), ms);
 }
 function hud() {
   const i = s.selected,
     r = rank(s, i);
-  el("cat").innerHTML =
+  markup(
+    el("cat"),
     portrait(i) +
-    "<div>" +
-    esc(s.names[i]) +
-    "<small><b>" +
-    "♥".repeat(r) +
-    "</b>" +
-    "♥".repeat(3 - r) +
-    "</small></div>";
-  el("album").innerHTML =
-    icon("book") + "猫册 <span>" + s.found.length + " / 12</span>";
+      "<div>" +
+      catName(s.names[i]) +
+      "<small><b>" +
+      "♥".repeat(r) +
+      "</b>" +
+      "♥".repeat(3 - r) +
+      "</small></div>",
+  );
+  markup(
+    el("album"),
+    icon("book") + "猫册 <span>" + s.found.length + " / 12</span>",
+  );
   doc.playing = action ? "yes" : "no";
   if (!closeUp) fullBody = false;
-  el("frame").textContent = fullBody ? "看近景" : "看全身";
+  writeText(el("frame"), fullBody ? "看近景" : "看全身");
   doc.view = closeUp ? "portrait" : "room";
   el("react").hidden = !closeUp;
   document.querySelector("nav")!.hidden = closeUp;
-  el("faceCount").textContent = s.expressions.flat().length + " / 9";
+  writeText(el("faceCount"), s.expressions.flat().length + " / 9");
   el("actions")
     .querySelectorAll("button")
     .forEach((btn, j) =>
@@ -358,12 +400,14 @@ function complete() {
   sound(isNew ? 810 : 605);
 }
 function show(title: string, html: string, symbol = "pet") {
-  panel.innerHTML =
+  markup(
+    panel,
     "<h2>" +
-    icon(symbol) +
-    esc(title) +
-    '<button data-do="close" aria-label="关闭">×</button></h2>' +
-    html;
+      icon(symbol) +
+      esc(title) +
+      '<button data-do="close" aria-label="关闭">×</button></h2>' +
+      html,
+  );
   if (!panel.open) panel.showModal();
   panel.scrollTop = 0;
 }
@@ -382,7 +426,7 @@ function pets() {
           "choose" + i,
           portrait(i) +
             "<div>" +
-            esc(n) +
+            catName(n) +
             "<small>" +
             (s.met[i]
               ? stages[rank(s, i)] + " · " + profiles[i].temper
@@ -443,7 +487,7 @@ function faces() {
     });
     return (
       "<h3>" +
-      esc(s.names[i]) +
+      catName(s.names[i]) +
       '</h3><div class="stickers">' +
       items.join("") +
       "</div>"
@@ -462,7 +506,7 @@ function openNote(i: number) {
   show(
     found ? titles[i] : "待发现 · " + (i + 1),
     (s.photos[i] ? '<img alt="发现瞬间" src="' + s.photos[i] + '">' : "") +
-      s.notes[i].map((n) => "<p>" + esc(n) + "</p>").join("") +
+      s.notes[i].map((n) => "<p>" + noteText(n) + "</p>").join("") +
       "<p>小提示　" +
       clues[i] +
       "</p>" +
@@ -494,13 +538,44 @@ const snap = (width: number) => {
   c.getContext("2d")!.drawImage(canvas, 0, 0, c.width, c.height);
   return c.toDataURL("image/jpeg", 0.87);
 };
-function settings() {
+function settings(sessionOnly = false) {
+  const toggle = (key: "sound" | "music" | "calm", label: string) =>
+    '<button data-do="' +
+    key +
+    '" role="switch" aria-checked="' +
+    s[key] +
+    '">' +
+    label +
+    '<span aria-hidden="true">' +
+    (s[key] ? "开" : "关") +
+    "</span></button>";
   show(
     "小屋设置",
-    button("sound", "音效　" + (s.sound ? "开" : "关")) +
-      button("calm", "减少动态　" + (s.calm ? "开" : "关")) +
+    '<div class="preferences"><strong>语言</strong><div class="grid">' +
+      ["zh", "en"]
+        .map(
+          (code, i) =>
+            '<button lang="' +
+            code +
+            '" data-do="lang-' +
+            code +
+            '" aria-pressed="' +
+            (language === code) +
+            '">' +
+            (i ? "English" : "中文") +
+            "</button>",
+        )
+        .join("") +
+      "</div>" +
+      toggle("music", "背景音乐") +
+      toggle("sound", "音效") +
+      toggle("calm", "减少动态") +
       button("export", "导出存档") +
-      button("import", "导入存档") +
+      (walking
+        ? button("close", "返回游戏", "primary")
+        : button("import", "导入存档")) +
+      "</div>" +
+      (sessionOnly ? "<p>语言偏好仅本次有效。</p>" : "") +
       "<p>猫猫又忘了 · v" +
       version +
       " · " +
@@ -523,7 +598,7 @@ let walking = false,
   preparing = false,
   guideUntil = 0;
 const guide = (message: string, duration = 2400) => {
-  el("guide").textContent = message;
+  writeText(el("guide"), message);
   guideUntil = performance.now() + duration;
 };
 async function explore() {
@@ -534,7 +609,7 @@ async function explore() {
   }
   preparing = true;
   el("hud").hidden = true;
-  el("loading").textContent = "正在拉开木门…";
+  writeText(el("loading"), "正在拉开木门…");
   el("loading").hidden = false;
   try {
     trip ??= trail(await loadHouse());
@@ -601,14 +676,14 @@ let outdoors: Field | undefined,
   greet = false;
 let praiseTime = 0;
 function praise(message: string) {
-  el("praise").textContent = message;
+  writeText(el("praise"), message);
   clearTimeout(praiseTime);
-  praiseTime = window.setTimeout(() => (el("praise").textContent = ""), 3400);
+  praiseTime = window.setTimeout(() => writeText(el("praise"), ""), 3400);
 }
 function journalCount() {
   doc.stamps = String(s.stamps.length);
   for (const id of ["journal", "journeyBook"])
-    el(id).textContent = "手帐 " + s.stamps.length + "/12";
+    writeText(el(id), "手帐 " + s.stamps.length + "/12");
 }
 function stamp(id: number) {
   if (
@@ -619,7 +694,7 @@ function stamp(id: number) {
   )
     return;
   journalCount();
-  sound(680);
+  if (s.sound) mix?.reward();
   const count = s.stamps.length;
   praise(
     count === 12
@@ -642,9 +717,9 @@ function chapterNotice(i: number) {
 function outdoorsCapture() {
   if (!outsidePhoto) return;
   outsidePhoto = false;
+  if (s.sound) mix?.shutter();
   s.shots = [snap(1440), ...s.shots].slice(0, 12);
   save();
-  sound();
   praise("已收进手帐 · 我的照片");
 }
 function syncField(f: Field) {
@@ -655,7 +730,7 @@ function syncField(f: Field) {
   select.replaceChildren();
   labels.forEach((label, i) => {
     const b = document.createElement("button");
-    b.textContent = label;
+    writeText(b, label);
     b.id = life.animals[i].key;
     b.setAttribute("aria-pressed", String(i === life.selected && !f.wide));
     b.onclick = () => {
@@ -666,22 +741,23 @@ function syncField(f: Field) {
     };
     select.append(b);
   });
-  el("panorama").textContent = f.wide ? "近看" : "全景";
-  el("lotTitle").textContent = f.wide
-    ? dog
-      ? "松果犬庄"
-      : "风车牧场"
-    : animalNames[life.current.key];
-  el("excite").textContent = dog ? "抛球" : "结伴跑";
-  el("relax").textContent = dog ? "坐下" : "分苹果";
+  writeText(el("panorama"), f.wide ? "近看" : "全景");
+  writeText(
+    el("lotTitle"),
+    f.wide ? (dog ? "松果犬庄" : "风车牧场") : animalNames[life.current.key],
+  );
+  writeText(el("excite"), dog ? "抛球" : "结伴跑");
+  writeText(el("relax"), dog ? "坐下" : "分苹果");
 }
 async function visitField(place: Place, index = 0) {
   if (preparing) return;
   if (!town || el("orchard").hidden) visit("map");
   preparing = true;
   town!.reset();
-  el("loading").textContent =
-    place === "dogs" ? "正在找网球…" : "正在推开牧场的门…";
+  writeText(
+    el("loading"),
+    place === "dogs" ? "正在找网球…" : "正在推开牧场的门…",
+  );
   el("loading").hidden = false;
   try {
     const f = fields.get(place) ?? (await field(place));
@@ -819,34 +895,42 @@ function opening(level = -1) {
   el("walk").hidden = true;
   const root = el("blossom");
   root.hidden = false;
-  root.innerHTML = cover
-    ? '<div class="titlepage"><div class="ink"><small>杏 子 湾　 /　 V ' +
-      version +
-      "</small><h1>猫猫又忘了</h1><p>" +
-      (b.games
-        ? "今天的花笺　·　" + leaves() + " / 5　　扑蝶纪录　" + b.best + " 连"
-        : "陪一只猫，从一朵花开始。") +
-      '</p><div class="startrow">' +
-      button("bloom0", "✿　和猫咪扑蝶", "sun") +
-      "<div>" +
-      button("lounge", "自由探索") +
-      button("petals", "纪念册") +
-      "</div></div></div>" +
-      (!db ? "<aside>当前浏览器无法保存进度</aside>" : "") +
-      "</div>"
-    : '<div class="flowerbar">' +
-      button("titlepage", "‹　返回") +
-      "<b>" +
-      rounds[level] +
-      '　<span id="score"></span></b>' +
-      button("bloom" + level, "重来") +
-      '</div><div id="buds">' +
-      round.flowers
-        .map(
-          (_, j) => '<span class="bud"><i>✿</i><b>' + (j + 1) + "</b></span>",
-        )
-        .join("") +
-      '</div><button id="bloomTarget" aria-label="引蝶到下一朵花"></button><div id="bloomHint" role="status"></div>';
+  markup(
+    root,
+    cover
+      ? '<button id="titleSettings" data-do="settings" aria-label="设置">⚙　中文 / English</button><div class="titlepage"><div class="ink"><small>杏 子 湾　 /　 V ' +
+          version +
+          "</small><h1>猫猫又忘了</h1><p>" +
+          (b.games
+            ? "今天的花笺　·　" +
+              leaves() +
+              " / 5　　扑蝶纪录　" +
+              b.best +
+              " 连"
+            : "陪一只猫，从一朵花开始。") +
+          '</p><div class="startrow">' +
+          button("bloom0", "✿　和猫咪扑蝶", "sun") +
+          "<div>" +
+          button("lounge", "自由探索") +
+          button("petals", "纪念册") +
+          "</div></div></div>" +
+          (!db ? "<aside>当前浏览器无法保存进度</aside>" : "") +
+          "</div>"
+      : '<div class="flowerbar">' +
+          button("titlepage", "‹　返回") +
+          "<b>" +
+          rounds[level] +
+          '　<span id="score"></span></b>' +
+          button("bloom" + level, "重来") +
+          '</div><div id="buds">' +
+          round.flowers
+            .map(
+              (_, j) =>
+                '<span class="bud"><i>✿</i><b>' + (j + 1) + "</b></span>",
+            )
+            .join("") +
+          '</div><button id="bloomTarget" aria-label="引蝶到下一朵花"></button><div id="bloomHint" role="status"></div>',
+  );
   if (!cover)
     el("bloomTarget").onclick = () => {
       if (round && !round.done)
@@ -874,7 +958,7 @@ function bloomFrame(dt: number, render: () => void) {
   const n = g.caught;
   if (doc.progress !== String(n)) {
     doc.progress = String(n);
-    el("score").textContent = n + " / " + g.flowers.length;
+    writeText(el("score"), n + " / " + g.flowers.length);
   }
   const msg = g.done
     ? "收齐啦！看镜头…"
@@ -887,7 +971,7 @@ function bloomFrame(dt: number, render: () => void) {
         : n
           ? "点亮第 " + (n + 1) + " 朵花　·　5 秒内接上连扑"
           : "点金色花朵，或在地毯上拖动引蝶";
-  if (el("bloomHint").textContent !== msg) el("bloomHint").textContent = msg;
+  writeText(el("bloomHint"), msg);
   el("buds").classList.toggle("flying", g.target === n);
   if (g.done) {
     el("buds").hidden = true;
@@ -896,30 +980,33 @@ function bloomFrame(dt: number, render: () => void) {
         fresh = !(s.bloom.petals & (1 << id));
       if (celebrate(s.bloom, g, id, () => snap(640))) {
         save();
+        if (s.sound) mix?.reward();
         voice(s.selected, true);
         doc.view = "souvenir";
-        el("blossom").innerHTML =
+        markup(
+          el("blossom"),
           '<div class="titlepage"><div class="ink"><small>' +
-          rounds[g.level] +
-          "　 /　 " +
-          g.flowers.length +
-          ' 朵全收集</small><h1 class="win">' +
-          (fresh ? "收到新花笺" : "又抓到啦") +
-          "</h1><p>" +
-          breeds[id][1] +
-          "　·　本局 " +
-          g.record +
-          " 连扑　 /　今日 " +
-          s.bloom.today +
-          ' 连</p><div class="startrow">' +
-          button("petals", "✿　翻开纪念册　" + leaves() + " / 5", "sun") +
-          "<div>" +
-          button(
-            "bloom" + ((g.level + 1) % 3),
-            g.level === 2 ? "再玩一轮" : "下一关",
-          ) +
-          button("lounge", "自由探索") +
-          "</div></div></div></div>";
+            rounds[g.level] +
+            "　 /　 " +
+            g.flowers.length +
+            ' 朵全收集</small><h1 class="win">' +
+            (fresh ? "收到新花笺" : "又抓到啦") +
+            "</h1><p>" +
+            breeds[id][1] +
+            "　·　本局 " +
+            g.record +
+            " 连扑　 /　今日 " +
+            s.bloom.today +
+            ' 连</p><div class="startrow">' +
+            button("petals", "✿　翻开纪念册　" + leaves() + " / 5", "sun") +
+            "<div>" +
+            button(
+              "bloom" + ((g.level + 1) % 3),
+              g.level === 2 ? "再玩一轮" : "下一关",
+            ) +
+            button("lounge", "自由探索") +
+            "</div></div></div></div>",
+        );
       }
     }
     return;
@@ -970,7 +1057,7 @@ function petals() {
       palette[i] +
       '">' +
       (pic ? '<img alt="" src="' + pic + '">' : "<i>✿</i>") +
-      breeds[i][1] +
+      (i === 2 && language === "en" ? "Forest cat" : breeds[i][1]) +
       (b.petals & (1 << i) ? " ✓" : "") +
       "</button>";
   }
@@ -1139,7 +1226,9 @@ function journalMenu(a: string) {
             "petals",
             "✿　纪念册　" + leaves() + "/5　·　和猫咪扑蝶",
             "sun",
-          )) + journalPage(s),
+          )) +
+        button("settings", "⚙　设置", "journalSettings") +
+        journalPage(s),
       "book",
     );
   } else if (a === "lanterns" && s.stamps.length === 12) {
@@ -1153,7 +1242,7 @@ function journalMenu(a: string) {
       .then((src) => {
         const link = document.createElement("a");
         link.href = src;
-        link.download = "杏子湾·相遇手帐.jpg";
+        link.download = translate("杏子湾·相遇手帐.jpg");
         link.click();
       })
       .catch(() => show("没有生成明信片", "请检查照片或稍后重试。"));
@@ -1216,20 +1305,25 @@ function visit(view: View | "home") {
   el("districts").hidden = !map;
   el("residents").hidden = map || view === "street";
   el("corners").hidden = view !== "street";
-  el("gate").textContent = "进合院";
-  el("lotTitle").textContent = {
-    street: "杏子湾小径",
-    map: "杏子湾 · 动物村",
-    yard: "苹果林合院",
-    "roe-fawn": "林间小鹿",
-    "brown-hare": "欧洲野兔",
-  }[view];
-  el("lotInfo").textContent =
+  writeText(el("gate"), "进合院");
+  writeText(
+    el("lotTitle"),
+    {
+      street: "杏子湾小径",
+      map: "杏子湾 · 动物村",
+      yard: "苹果林合院",
+      "roe-fawn": "林间小鹿",
+      "brown-hare": "欧洲野兔",
+    }[view],
+  );
+  writeText(
+    el("lotInfo"),
     view === "street"
       ? "沿喷泉后小路去犬庄和牧场"
       : map
         ? "拖动环顾 · 选择要拜访的家"
-        : "拖动环顾 · 打招呼让它们抬头";
+        : "拖动环顾 · 打招呼让它们抬头",
+  );
   for (const b of el("residents").querySelectorAll("button"))
     b.setAttribute("aria-pressed", String(view === b.id));
   if (!map)
@@ -1240,7 +1334,7 @@ function visit(view: View | "home") {
       })
       .catch(() => {
         if (doc.view === view)
-          el("lotInfo").textContent = "有邻居没能到达，点合院重试";
+          writeText(el("lotInfo"), "有邻居没能到达，点合院重试");
       });
 }
 function closeBreeds() {
@@ -1251,10 +1345,34 @@ function closeBreeds() {
   el("species").hidden = true;
   el("where").setAttribute("aria-expanded", "false");
 }
+// Keep projected labels clear of the journal, Follow and the bottom row.
+// Read layout only when the viewport or label dimensions can change.
+let mapLayout = "",
+  pinTop = 26,
+  pinBottom = 68;
+function measureMap() {
+  const key = [innerWidth, innerHeight, language, s.work.length].join("/");
+  if (key === mapLayout) return;
+  mapLayout = key;
+  const controls = Array.from(
+    document.querySelectorAll<HTMLElement>("#orchard .tools button"),
+  );
+  const toolbar = Math.max(
+    ...controls.map((button) => button.getBoundingClientRect().bottom),
+  );
+  const label = Math.max(
+    ...Array.from(el("pins").children, (b) => b.getBoundingClientRect().height),
+  );
+  pinTop = Math.max(26, (100 * (toolbar + label * 1.08 + 7)) / innerHeight);
+  pinBottom = Math.min(
+    68,
+    (100 * (el("districts").getBoundingClientRect().top - 6)) / innerHeight,
+  );
+}
 const markers = wards.map((w, i) => {
   const pin = document.createElement("button");
   pin.id = "ward" + i;
-  pin.innerHTML = "<b>" + w.name + "</b><small>" + w.place + "</small>";
+  markup(pin, "<b>" + w.name + "</b><small>" + w.place + "</small>");
   pin.onclick = () => {
     visit("street");
     town!.jump(i);
@@ -1263,8 +1381,12 @@ const markers = wards.map((w, i) => {
   const pos = new Vector3();
   return () => {
     pos.set(w.x, elevation(w.x, w.z) + 6, w.z - 10).project(town!.camera);
-    pin.style.left = Math.max(14, Math.min(86, 50 + 50 * pos.x)) + "%";
-    pin.style.top = Math.max(26, Math.min(68, 50 - 50 * pos.y)) + "%";
+    const margin =
+      language === "en" ? Math.max(14, Math.min(30, 7500 / innerWidth)) : 14;
+    pin.style.left =
+      Math.max(margin, Math.min(100 - margin, 50 + 50 * pos.x)) + "%";
+    pin.style.top =
+      Math.max(pinTop, Math.min(pinBottom, 50 - 50 * pos.y)) + "%";
     pin.classList.toggle("served", s.work.includes(i));
   };
 });
@@ -1364,7 +1486,7 @@ function shiftHud() {
   doc.inside = inside?.name ?? "";
   const time = townClock(s.dayTime);
   const label = "跟随 · " + time;
-  if (el("roster").textContent !== label) el("roster").textContent = label;
+  writeText(el("roster"), label);
   const near = companionNear();
   el("nextStop").hidden = !near || !street;
   if (near) {
@@ -1376,13 +1498,12 @@ function shiftHud() {
           : near.care
             ? "♡ " + s.bonds[near.id]
             : "陪伴 · " + near.spec.name;
-    if (el("nextStop").textContent !== tag) el("nextStop").textContent = tag;
+    writeText(el("nextStop"), tag);
   }
   el("enterDoor").hidden = !street || !!inside || !door;
   if (door) {
     const label = "进屋 · " + door.name;
-    if (el("enterDoor").textContent !== label)
-      el("enterDoor").textContent = label;
+    writeText(el("enterDoor"), label);
   }
   if (!street) return;
   const pos = town.walker,
@@ -1417,11 +1538,11 @@ function shiftHud() {
       : w
         ? w.role + " · " + Math.round(d) + " 步"
         : "北上松林和麦坡 · 南下过桥";
-  if (el("lotTitle").textContent !== title) el("lotTitle").textContent = title;
-  if (el("lotInfo").textContent !== info) el("lotInfo").textContent = info;
+  writeText(el("lotTitle"), title);
+  writeText(el("lotInfo"), info);
   el("duty").hidden = !!a || !!inside || d > 14 || town.ready !== i;
   const job = s.work.includes(i) ? "已读过" : "小故事";
-  if (el("duty").textContent !== job) el("duty").textContent = job;
+  writeText(el("duty"), job);
   doc.ward = String(i);
   el("heading").setAttribute(
     "transform",
@@ -1440,7 +1561,7 @@ function shiftHud() {
       : { dogs: "进犬庄", ranch: "进牧场", home: "进猫庄", yard: "进合院" }[
           w ? w.home : address(pos)
         ];
-  if (el("gate").textContent !== gate) el("gate").textContent = gate;
+  writeText(el("gate"), gate);
 }
 function bindTrip() {
   el("roster").onclick = itinerary;
@@ -1482,10 +1603,14 @@ function bindTrip() {
     };
   el("village").onclick = () => visit("map");
   el("home").onclick = el("estate").onclick = () => visit("home");
-  el("estate").querySelector("small")!.textContent =
-    estate.residents.length + " 款猫咪 · 进入客厅";
-  el("meadow").querySelector("small")!.textContent =
-    meadow.residents.length + " 位邻居 · 鹿与兔";
+  writeText(
+    el("estate").querySelector("small")!,
+    estate.residents.length + " 款猫咪 · 进入客厅",
+  );
+  writeText(
+    el("meadow").querySelector("small")!,
+    meadow.residents.length + " 位邻居 · 鹿与兔",
+  );
   el("returnMap").onclick = () => visit("map");
   el("street").onclick = () => visit("street");
   el("meadow").onclick = () => visit("yard");
@@ -1510,7 +1635,7 @@ function bindTrip() {
     greet = true;
     town!.call();
     sound();
-    el("lotInfo").textContent = "听见啦！它们抬头了";
+    writeText(el("lotInfo"), "听见啦！它们抬头了");
   };
   el("outing").onclick = () => {
     const closed = el("itinerary").hidden;
@@ -1534,10 +1659,13 @@ function bindTrip() {
     const multi = trip!.roster.length > 1;
     el("friends").hidden = false;
     el("pack").setAttribute("aria-expanded", "true");
-    el("toggleCats").textContent = multi ? "单猫散步" : "邀请同伴";
-    el("togetherNames").textContent = multi
-      ? trip!.roster.map((i) => breeds[i][1]).join(" · ")
-      : "再邀请两只猫就能一起玩";
+    writeText(el("toggleCats"), multi ? "单猫散步" : "邀请同伴");
+    writeText(
+      el("togetherNames"),
+      multi
+        ? trip!.roster.map((i) => breeds[i][1]).join(" · ")
+        : "再邀请两只猫就能一起玩",
+    );
     for (const b of el("friends").querySelectorAll<HTMLButtonElement>(
       "[data-game]",
     ))
@@ -1578,17 +1706,21 @@ function bindTrip() {
     trip?.reset();
     pane.hidden = false;
     el("where").setAttribute("aria-expanded", "true");
-    pane.innerHTML =
+    markup(
+      pane,
       "<strong>客厅猫册 · 已拍 " +
-      s.collected.length +
-      "/5</strong><small>点在场的猫切换跟拍，其他品种会替换当前外形</small>";
+        s.collected.length +
+        "/5</strong><small>点在场的猫切换跟拍，其他品种会替换当前外形</small>",
+    );
     breeds.forEach(([key, name], index) => {
       const b = document.createElement("button");
       b.dataset.breed = key;
-      b.textContent =
+      writeText(
+        b,
         name +
-        (trip!.roster.includes(index) ? " · 在场" : "") +
-        (s.collected.includes(index) ? "　✓" : "");
+          (trip!.roster.includes(index) ? " · 在场" : "") +
+          (s.collected.includes(index) ? "　✓" : ""),
+      );
       b.setAttribute(
         "aria-pressed",
         String(!classic && index === s.breeds[s.selected]),
@@ -1608,7 +1740,7 @@ function bindTrip() {
       guide("");
     };
 
-  el("capture").innerHTML = icon("photo");
+  markup(el("capture"), icon("photo"));
   el("leave").onclick = leave;
   for (const [id, cmd] of [
     ["callCat", "call"],
@@ -1817,10 +1949,20 @@ function menu(a: string) {
 
   if (a.startsWith("note")) return openNote(+a.slice(4));
   if (a === "settings") return settings();
-  if (a === "sound" || a === "calm") {
+  if (a === "lang-zh" || a === "lang-en") {
+    const saved = selectLanguage(a === "lang-en" ? "en" : "zh");
+    settings(!saved);
+    panel.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    return;
+  }
+  if (a === "music" || a === "sound" || a === "calm") {
     s[a] = !s[a];
+    unlock();
+    syncAudio();
+    if (a === "sound" && s.sound) sound(660);
     save();
     settings();
+    panel.querySelector<HTMLButtonElement>('[data-do="' + a + '"]')?.focus();
     return;
   }
   if (a === "export") return backup();
@@ -1866,7 +2008,6 @@ function menu(a: string) {
     el("finder").hidden = !on;
     if (a === "snap") {
       shutter = true;
-      sound(980);
     }
     return;
   }
@@ -2042,23 +2183,29 @@ function wire(room: ReturnType<typeof stage>) {
   canvas.addEventListener("pointermove", point);
   canvas.addEventListener("pointerdown", point);
   canvas.addEventListener("pointerleave", () => (attention = 0));
-  el("actions").innerHTML = touches
-    .map((m, j) => button(m, ["揉额头", "挠脸颊", "点鼻尖"][j]))
-    .join("");
-  el("closePhoto").innerHTML = icon("photo");
+  markup(
+    el("actions"),
+    touches
+      .map((m, j) => button(m, ["揉额头", "挠脸颊", "点鼻尖"][j]))
+      .join(""),
+  );
+  markup(el("closePhoto"), icon("photo"));
   el("showFaces").insertAdjacentHTML("afterbegin", icon("pet"));
 
-  document.querySelector("nav")!.innerHTML = [
-    ["decor", "布置"],
-    ["play", "陪玩"],
-    ["pet", "摸摸"],
-    ["photo", "拍照"],
-  ]
-    .map(([a, t]) => button(a, icon(a) + t))
-    .join("");
+  markup(
+    document.querySelector("nav")!,
+    [
+      ["decor", "布置"],
+      ["play", "陪玩"],
+      ["pet", "摸摸"],
+      ["photo", "拍照"],
+    ]
+      .map(([a, t]) => button(a, icon(a) + t))
+      .join(""),
+  );
   for (const id of ["cat", "album", "settings", "back", "snap"])
     el(id).dataset.do = id;
-  el("settings").innerHTML = icon("gear");
+  markup(el("settings"), icon("gear"));
   panel.addEventListener("click", (e) => {
     const r = panel.getBoundingClientRect();
     if (
@@ -2074,7 +2221,7 @@ function wire(room: ReturnType<typeof stage>) {
   document.addEventListener("click", (e) => {
     const target = (e.target as Element).closest("button");
     if (target?.dataset.do) {
-      sound();
+      if (target.dataset.do !== "sound") sound();
       menu(target.dataset.do);
     }
     if (e.target === canvas && !walking && !preparing) {
@@ -2109,7 +2256,14 @@ function wire(room: ReturnType<typeof stage>) {
       else if (closeUp) menu("wide");
     }
   });
+  document.addEventListener("pointerdown", unlock, true);
+  document.addEventListener("click", unlock, true);
+  document.addEventListener("keydown", unlock, true);
   document.addEventListener("visibilitychange", () => {
+    syncAudio();
+    if (document.hidden) {
+      if (audio?.state === "running") void audio.suspend().catch(() => {});
+    } else if (audio) unlock();
     if (document.hidden) {
       town?.reset();
       trip?.reset();
@@ -2132,6 +2286,7 @@ function fail() {
   panel.oncancel = (e) => e.preventDefault();
 }
 async function start() {
+  localizePage();
   try {
     await restore();
   } catch {
@@ -2218,7 +2373,7 @@ async function start() {
         free: "自由活动",
       }[life.stage];
       const info = label + " · 拖动画面转视角";
-      if (el("lotInfo").textContent !== info) el("lotInfo").textContent = info;
+      writeText(el("lotInfo"), info);
       if (!outdoors.wide) stamp(fieldStamp(life));
       outdoorsCapture();
       return;
@@ -2234,10 +2389,10 @@ async function start() {
       );
       shiftHud();
       if (doc.view === "map") {
+        measureMap();
         markers.forEach((update) => update());
         const info = "点「跟随」去找动物";
-        if (el("lotInfo").textContent !== info)
-          el("lotInfo").textContent = info;
+        writeText(el("lotInfo"), info);
       }
 
       doc.deer = town.herdYard.deer.gait;
@@ -2330,24 +2485,28 @@ async function start() {
         doc.state = state;
         doc.activity = c.activity;
         doc.wide = String(wide);
-        el("wideRoom").textContent = wide ? "近看" : "全景";
+        writeText(el("wideRoom"), wide ? "近看" : "全景");
         for (const a of ["sleep", "groom"]) {
           const b = el(a) as HTMLButtonElement;
           b.disabled = c.locked || c.onBench || classic;
-          b.textContent =
-            c.activity === a ? "去玩吧" : a === "sleep" ? "打盹" : "洗脸";
+          writeText(
+            b,
+            c.activity === a ? "去玩吧" : a === "sleep" ? "打盹" : "洗脸",
+          );
         }
         doc.arrow = arrow;
         doc.motion = c.mode;
         doc.follow = String(auto);
-        el("where").textContent =
+        writeText(
+          el("where"),
           arrow +
-          (classic ? s.names[s.selected] : breeds[s.breeds[s.selected]][1]) +
-          " · " +
-          state +
-          " ▾";
-        el("follow").textContent = auto ? "自由走" : "跟上猫";
-        el("hop").textContent = c.onBench ? "跳下来" : "跳上榻";
+            (classic ? s.names[s.selected] : breeds[s.breeds[s.selected]][1]) +
+            " · " +
+            state +
+            " ▾",
+        );
+        writeText(el("follow"), auto ? "自由走" : "跟上猫");
+        writeText(el("hop"), c.onBench ? "跳下来" : "跳上榻");
         for (const id of ["hop", "dash", "callCat", "outing"])
           (el(id) as HTMLButtonElement).disabled = c.locked;
       }
@@ -2355,6 +2514,7 @@ async function start() {
         const breed = s.breeds[s.selected];
         const first = !classic && !s.collected.length;
         if (!classic && !s.collected.includes(breed)) s.collected.push(breed);
+        if (s.sound) mix?.shutter();
         s.shots = [snap(1440), ...s.shots].slice(0, 12);
         save();
         guide(
@@ -2426,6 +2586,7 @@ async function start() {
     if (f === 1) complete();
     if (shutter) {
       shutter = false;
+      if (s.sound) mix?.shutter();
       s.shots = [snap(1440), ...s.shots].slice(0, 12);
       save();
       menu("pic0");

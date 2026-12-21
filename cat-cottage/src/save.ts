@@ -122,6 +122,7 @@ export function readState(raw: unknown): State {
     !Number.isSafeInteger(s.last) ||
     s.last < 0 ||
     typeof s.sound !== "boolean" ||
+    (s.music !== undefined && typeof s.music !== "boolean") ||
     typeof s.calm !== "boolean" ||
     !Number.isInteger(s.fabric) ||
     s.fabric < 0 ||
@@ -162,6 +163,7 @@ export function readState(raw: unknown): State {
     return bad();
   // In v0.1 the page could be hidden mid-invitation, before finish() marked the guest met.
   const defaults = fresh();
+  if (s.music === undefined) defaults.music = s.sound;
   if (!s.met[s.selected]) return readState({ ...s, selected: 0 });
   return Object.fromEntries(
     Object.entries(defaults).map(([key, v]) => [

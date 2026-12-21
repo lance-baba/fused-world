@@ -1,10 +1,20 @@
-# 猫猫又忘了 · 杏子湾 v1.0.0
+# 猫猫又忘了 · 杏子湾 v1.0.1
 
 [打开 GitHub Pages 玩一会儿](https://lance-baba.github.io/fused-world/cat-cottage/) · [WebGL 2 兼容入口](https://lance-baba.github.io/fused-world/cat-cottage/?backend=webgl2) · [栗子挠下巴短片](evidence/scratch.mp4) · [年糕洗脸短片](evidence/lick.mp4)
 
+## 中文、English 与声音
+
+[Play in English](https://lance-baba.github.io/fused-world/cat-cottage/?lang=en&v=1.0.1) · [English guide](README.en.md) · [试听游戏音乐](evidence/apricot-bay.mp3)
+
+在首页右上角点「中文 / English」，也可以在客厅或村庄打开「手帐 → 设置」，或在小屋点齿轮。语言立即切换，浏览器会记住选择。带 `?lang=en` 或 `?lang=zh` 的直达链接可指定本次打开的语言。
+
+第一次操作后会听到音乐。背景音乐与音效分别开关，切到后台会暂停。原本关闭声音的旧存档升级后默认保留安静模式。拍照有快门声，收集印记和扑蝶完成有短和弦。
+
+![英文版首页、语言和音频开关、村庄地图](evidence/english.webp)
+
 ## 第一朵花
 
-[开始扑蝶](https://lance-baba.github.io/fused-world/cat-cottage/?bloom=1&v=1.0.0) · [直接进大客厅](https://lance-baba.github.io/fused-world/cat-cottage/?roam=1&v=1.0.0) · [版本和测试记录](RELEASE.md)
+[开始扑蝶](https://lance-baba.github.io/fused-world/cat-cottage/?bloom=1&v=1.0.1) · [直接进大客厅](https://lance-baba.github.io/fused-world/cat-cottage/?roam=1&v=1.0.1) · [版本和测试记录](RELEASE.md)
 
 ![扉页、扑蝶、初遇照和纪念册](evidence/bloom.webp)
 
@@ -18,7 +28,7 @@
 
 ## 杏子湾 · 草地上的朋友
 
-[去找虎斑猫](https://lance-baba.github.io/fused-world/cat-cottage/?village=follow2&v=1.0.0) · [在草坪上散步](https://lance-baba.github.io/fused-world/cat-cottage/?village=follow0&v=1.0.0) · [16 秒实拍](https://lance-baba.github.io/fused-world/cat-cottage/valley.mp4?v=1.0.0)
+[去找虎斑猫](https://lance-baba.github.io/fused-world/cat-cottage/?village=follow2&v=1.0.1) · [在草坪上散步](https://lance-baba.github.io/fused-world/cat-cottage/?village=follow0&v=1.0.1) · [16 秒实拍](https://lance-baba.github.io/fused-world/cat-cottage/valley.mp4?v=1.0.1)
 
 选「跟随」看看谁醒着。虎斑猫有时沿着花丛走，突然加快脚步追蝶，过一会儿坐下舔毛。边牧会循着气味跑远，累了就停下来吐舌头。马和小鹿低头吃草时，兔子可能正竖起耳朵。
 
@@ -30,7 +40,7 @@
 
 ## 杏子湾 · 三桥四邻
 
-[从全村地图出发](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=1.0.0) · [看实景和测试结果](RELEASE.md)
+[从全村地图出发](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=1.0.1) · [看实景和测试结果](RELEASE.md)
 
 ![街区与三座河桥](evidence/valley-map.webp)
 
@@ -38,16 +48,16 @@
 
 | 街区 | 栖息地和建筑 | 日常活动 |
 | --- | --- | --- |
-| [西北 · 松针岭](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward0&v=1.0.0) | 松林山脊、瞭望塔、木驿站 | 边牧在松果草坪嗅闻和奔跑。 |
-| [东北 · 风麦坡](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward1&v=1.0.0) | 高地麦田、风车、筒仓和粮仓 | 母马沿草坡散步，到花丛边吃草。 |
-| [西南 · 杏花渡](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward2&v=1.0.0) | 河滩花林、条纹雨棚和花铺 | 虎斑猫晒太阳、舔毛、追蝴蝶。 |
-| [东南 · 青苹谷](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward3&v=1.0.0) | 向阳坡、苹果树和育苗温室 | 小鹿和野兔各有一片草地。 |
+| [西北 · 松针岭](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward0&v=1.0.1) | 松林山脊、瞭望塔、木驿站 | 边牧在松果草坪嗅闻和奔跑。 |
+| [东北 · 风麦坡](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward1&v=1.0.1) | 高地麦田、风车、筒仓和粮仓 | 母马沿草坡散步，到花丛边吃草。 |
+| [西南 · 杏花渡](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward2&v=1.0.1) | 河滩花林、条纹雨棚和花铺 | 虎斑猫晒太阳、舔毛、追蝴蝶。 |
+| [东南 · 青苹谷](https://lance-baba.github.io/fused-world/cat-cottage/?village=ward3&v=1.0.1) | 向阳坡、苹果树和育苗温室 | 小鹿和野兔各有一片草地。 |
 
 原来的四处问答保留在工坊附近的「小故事」里，点亮四处仍会升起彩旗。看故事、发现奇遇和收集手帐印记互不影响。
 
 ## 杏子湾手帐
 
-[打开我的手帐](https://lance-baba.github.io/fused-world/cat-cottage/?journal=1&v=1.0.0) · [去松果犬庄](https://lance-baba.github.io/fused-world/cat-cottage/?village=dogs&v=1.0.0) · [去风车牧场](https://lance-baba.github.io/fused-world/cat-cottage/?village=ranch&v=1.0.0) · [14 秒新住户实拍](https://lance-baba.github.io/fused-world/cat-cottage/journey.mp4?v=1.0.0)
+[打开我的手帐](https://lance-baba.github.io/fused-world/cat-cottage/?journal=1&v=1.0.1) · [去松果犬庄](https://lance-baba.github.io/fused-world/cat-cottage/?village=dogs&v=1.0.1) · [去风车牧场](https://lance-baba.github.io/fused-world/cat-cottage/?village=ranch&v=1.0.1) · [14 秒新住户实拍](https://lance-baba.github.io/fused-world/cat-cottage/journey.mp4?v=1.0.1)
 
 ![边牧叼球、德牧坐下、腊肠犬小跑和牧场母子](evidence/journey.webp)
 
@@ -64,7 +74,7 @@
 
 ## 三只猫的一天
 
-[看 16 秒游戏实拍](https://lance-baba.github.io/fused-world/cat-cottage/friends.mp4?v=1.0.0) · [和三只猫一起玩](https://lance-baba.github.io/fused-world/cat-cottage/?roam=1&v=1.0.0) · [单猫散步](https://lance-baba.github.io/fused-world/cat-cottage/?solo=1&v=1.0.0)
+[看 16 秒游戏实拍](https://lance-baba.github.io/fused-world/cat-cottage/friends.mp4?v=1.0.1) · [和三只猫一起玩](https://lance-baba.github.io/fused-world/cat-cottage/?roam=1&v=1.0.1) · [单猫散步](https://lance-baba.github.io/fused-world/cat-cottage/?solo=1&v=1.0.1)
 
 ![三猫追逐、互舔、同睡，合院里的小鹿与野兔](evidence/friends.webp)
 
@@ -78,7 +88,7 @@
 
 ## 杏子湾动物村
 
-[直接到动物村](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=1.0.0) · [看四种客厅互动](https://lance-baba.github.io/fused-world/cat-cottage/life.mp4?v=1.0.0)
+[直接到动物村](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=1.0.1) · [看四种客厅互动](https://lance-baba.github.io/fused-world/cat-cottage/life.mp4?v=1.0.1)
 
 ![七个机位中的六处日间风景](evidence/valley-tour.webp)
 
@@ -88,7 +98,7 @@
 
 ## 花园大客厅
 
-[直接进客厅](https://lance-baba.github.io/fused-world/cat-cottage/?roam=1&v=1.0.0) · [12.5 秒五猫短片](https://lance-baba.github.io/fused-world/cat-cottage/roam.mp4?v=1.0.0) · [养成小屋](https://lance-baba.github.io/fused-world/cat-cottage/?roam=0) · [制作记录](RELEASE.md)
+[直接进客厅](https://lance-baba.github.io/fused-world/cat-cottage/?roam=1&v=1.0.1) · [12.5 秒五猫短片](https://lance-baba.github.io/fused-world/cat-cottage/roam.mp4?v=1.0.1) · [养成小屋](https://lance-baba.github.io/fused-world/cat-cottage/?roam=0) · [制作记录](RELEASE.md)
 
 点画面上方的猫名切换虎斑猫、橘猫幼崽、挪威森林猫、蓝波斯猫或暹罗猫。每只拍一张，客厅猫册就收齐了。点右侧「全景」看猫跑过地毯和茶几，再点「近看」看它洗脸、打盹。
 
@@ -143,10 +153,12 @@
 
 ## 项目结构
 
-独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v1.0.0 交付记录](RELEASE.md)。
+独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v1.0.1 交付记录](RELEASE.md)。
 
 | 层 | 责任与扩展位置 |
 | --- | --- |
+| `src/locale.ts`、`src/english.ts` | 双语文案、动态标签、切换偏好和场景招牌刷新。 |
+| `src/music.ts` | 原创音乐、拍照与收集提示，音乐和音效独立控制。 |
 | `src/bloom.ts`、`src/blossom.ts` | 花位、引蝶、连扑、纪念册进度、镜头、花雨与回信。 |
 | `src/instinct.ts` | 物种习性、活动区域、亲近行为和奇遇选择。 |
 | `src/habitats.ts` | 五种活动场地的布置与障碍。 |

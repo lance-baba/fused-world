@@ -1,3 +1,4 @@
+import { translate } from "./locale.ts";
 import type { State } from "./game.ts";
 import type { FieldLife } from "./pasture.ts";
 export const chapters = ["花园猫庄", "苹果林合院", "松果犬庄", "风车牧场"];
@@ -183,10 +184,10 @@ export async function postcard(s: State) {
   g.textAlign = "center";
   g.fillStyle = "#2e5c50";
   g.font = "bold 68px sans-serif";
-  g.fillText("杏子湾 · 相遇手帐", 700, 107);
+  g.fillText(translate("杏子湾 · 相遇手帐"), 700, 107);
   g.fillStyle = "#ad6540";
   g.font = "bold 26px sans-serif";
-  g.fillText("猫猫又忘了     /     12 个一起度过的瞬间", 700, 168);
+  g.fillText(translate("猫猫又忘了     /     12 个一起度过的瞬间"), 700, 168);
   let y = 213;
   for (const [i, [title]] of stamps.entries()) {
     const x = 53 + (i % 3) * 436,
@@ -219,7 +220,7 @@ export async function postcard(s: State) {
     }
     g.fillStyle = "#643c2b";
     g.font = "bold 29px sans-serif";
-    g.fillText("✓   " + title, x + 209, y + h + 52);
+    g.fillText(translate("✓   " + title), x + 209, y + h + 52, 400);
     if (i % 3 === 2) y += h + 92;
   }
   return c.toDataURL("image/jpeg", 0.92);

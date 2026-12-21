@@ -1,3 +1,4 @@
+import { onLanguageChange } from "./locale.ts";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import * as T from "three/webgpu";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -184,4 +185,18 @@ export function batch(g: Parent, recursive = false) {
     material.vertexColors = true;
     mesh(g, mergeGeometries(geometries), material);
   }
+}
+
+export function signSurface(
+  w: number,
+  h: number,
+  draw: (ctx: CanvasRenderingContext2D) => void,
+) {
+  const texture = surface(w, h, draw);
+  const detach = onLanguageChange(() => {
+    draw(texture.image.getContext("2d")!);
+    texture.needsUpdate = true;
+  });
+  texture.addEventListener("dispose", detach);
+  return texture;
 }
