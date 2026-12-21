@@ -9,8 +9,8 @@
     <meta name="theme-color" content="#ffd59c" />
     <title>猫猫又忘了 · 窗边小屋</title>
     <link rel="icon" href="data:," />
-    <script type="module" crossorigin src="./assets/index-CAlZPd-B.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CYIi7DWm.css">
+    <script type="module" crossorigin src="./assets/index-DyxdKK4k.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DLG4yA33.css">
   </head>
   <body>
     <svg id="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -181,7 +181,13 @@
           ><strong id="lotTitle">杏子湾</strong><small id="lotInfo"></small
         ></span>
       </header>
-      <div class="ways" id="districts">
+      <svg id="compass" viewBox="-108 -90 216 180" aria-label="村道方位图，红箭头为当前位置">
+        <path fill="none" stroke="#70cfda" stroke-width="11" d="M-108 33Q-94 23 -74 33T-37 33T0 33T37 33T74 33T108 33"/>
+        <path fill="none" stroke="#f6daa0" stroke-width="5" d="M-97 -52H97M-97 7H97M-97 64H97M-72 -52V64M0 -52V64M72 -52V64"/>
+        <g fill="#fff1c3" stroke="#895630" stroke-width="3"><circle r="9"/><circle r="9" cx="-72" cy="-52"/><circle r="9" cx="72" cy="-52"/><circle r="9" cx="-59" cy="64"/><circle r="9" cx="59" cy="64"/></g>
+        <path id="heading" d="M0 -17L12 11L0 6L-12 11Z" stroke="white" stroke-width="3" fill="#ed4328"/>
+      </svg>
+      <div id="pins"></div><div class="ways" id="districts">
         <button id="estate">花园猫庄<small></small></button>
         <button id="meadow">苹果林合院<small></small></button>
         <button id="dogs">松果犬庄<small>牧羊犬与腊肠犬</small></button>
@@ -207,7 +213,7 @@
         </div>
       </div>
       <div class="ways" id="corners" hidden>
-        <button id="returnMap">全村</button><button id="gate">进合院</button>
+        <button id="duty">帮忙</button><button id="returnMap">全村</button><button id="gate">进合院</button>
       </div>
     </section>
     <div id="praise" role="status"></div>

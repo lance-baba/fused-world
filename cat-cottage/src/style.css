@@ -1195,3 +1195,83 @@ body[data-view="portrait"] #explore {
     font-size: 12px;
   }
 }
+body:not([data-view="map"]) #pins {
+  display: none;
+}
+#pins button {
+  white-space: nowrap;
+  position: absolute;
+  transform: translate(-50%, -108%);
+  pointer-events: auto;
+  padding: 6px 13px;
+  color: #fffbe3;
+  background: #324b42ed;
+  border: 1px solid #ffe8b3;
+  border-radius: 14px;
+  font-size: 15px;
+  line-height: 1.25;
+}
+#pins button:after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 6px);
+  top: 100%;
+  border: 6px solid transparent;
+  border-top-color: #ffe8b3;
+}
+#pins button.served b:before {
+  content: "✓ ";
+  color: #ffcd73;
+}
+#pins small {
+  color: #ffd9a5;
+}
+#corners #duty {
+  background: #9f492c;
+  color: white;
+}
+@media (max-width: 600px) {
+  #orchard #corners {
+    left: 37vw;
+  }
+  #corners button {
+    padding: 10px;
+    font-size: 14px;
+  }
+  #pins button {
+    font-size: 14px;
+    padding: 6px 10px;
+  }
+}
+@media (max-height: 520px) {
+  #pins small {
+    display: none;
+  }
+  #pins button {
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+}
+#compass {
+  display: none;
+  height: auto;
+  aspect-ratio: 6 / 5;
+  overflow: hidden;
+  position: absolute;
+  left: 4vw;
+  top: calc(max(18px, env(safe-area-inset-top)) + 58px);
+  width: clamp(92px, 15vw, 150px);
+  padding: 5px;
+  border: 2px solid #fff4ca;
+  background: #274d42d9;
+  box-shadow: 0 3px 8px #34201642;
+  border-radius: 19px;
+}
+body[data-view="street"] #compass {
+  display: block;
+}
+@media (max-height: 460px) {
+  body[data-view="street"] #compass {
+    width: 72px;
+  }
+}

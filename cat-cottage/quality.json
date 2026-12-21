@@ -1,8 +1,20 @@
 {
-  "version": "0.11.0",
-  "baseline": "456215d",
-  "reference": "v0.10.0 · 9d02695 · cat-cottage/evidence/",
+  "version": "0.12.0",
+  "baseline": "cb7aa84",
+  "reference": "v0.11.0 · cb7aa84 · cat-cottage/evidence/",
   "modules": [
+    [
+      "src/valley.ts",
+      "三桥四邻",
+      "高度场、河道、建筑、人行约束和岗位任务",
+      "journey.test.mjs、valley_views.py"
+    ],
+    [
+      "src/keepers.ts",
+      "岗位居民",
+      "按距离加载、世界坐标放置与动作更新",
+      "check_valley.py、valley_views.py"
+    ],
     [
       "src/tracks.ts",
       "动物足迹",
@@ -159,6 +171,16 @@
   "release": {
     "views": [
       [
+        "valley12",
+        "三桥四邻",
+        "valley_views.py，832 × 468，桥头、河岸、四街区与傍晚中心。机位与目标见 views 数组。"
+      ],
+      [
+        "work12",
+        "四处村务",
+        "check_valley.py，393 × 852 和 960 × 600，从全村选择四个地标。"
+      ],
+      [
         "village11",
         "四宅广场",
         "960 × 600，进入村庄首帧，村庄白天",
@@ -271,6 +293,57 @@
       ]
     ],
     "cards": [
+      {
+        "id": "valley12",
+        "files": [
+          "valley.ts",
+          "village.ts",
+          "journey.test.mjs",
+          "valley_views.py",
+          "valley-evidence.sh"
+        ],
+        "source": "自建地形与四种工坊。沿用 grounds.ts 的风车、老宅色板、低多边形植被与方向光。",
+        "site": "Y 向上，步行边界 x ±106，z -86 至 90。喷泉 (0,7)。河桥 x -72、0、72。桥头至南岸保留视廊。",
+        "contact": "道路、溪床、木桥和步行高度共用地形函数。过河限桥面，避开工坊、树干、住房与田畦。南岸工坊从桥头移到路侧。",
+        "response": "全村俯瞰可转动，点地标直达，也可沿村道绕行。完成村务后场景显示对应物件及彩旗。",
+        "cost": "变密度地形，静态建筑按街区合批，七个专用机位最高 34 次绘制，208657 个三角形。",
+        "proof": "journey.test.mjs、valley_views.py、evidence/valley-tour.webp、evidence/valley-map.webp、evidence/valley-fair.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": ["自动检查与实景。未做真机性能和真人无提示试玩。"]
+        }
+      },
+      {
+        "id": "work12",
+        "files": [
+          "keepers.ts",
+          "main.ts",
+          "game.ts",
+          "save.ts",
+          "index.html",
+          "style.css",
+          "check_valley.py",
+          "verify_pages.py",
+          "README.md",
+          "quality.json",
+          "RELEASE.md",
+          "package.json",
+          "package-lock.json",
+          "../docs/cat-cottage/"
+        ],
+        "source": "沿用 animaJS 0.6.0 五种动物和原始动作。村务、方位图与招牌独立制作。",
+        "site": "松针岭、风麦坡、杏花渡、青苹谷，居民站在入口前。",
+        "contact": "宿主变换转换为世界位姿，岗位前保留安全间距，靠近 14 个场景单位后答题。",
+        "response": "四道独立村务，错误提示、重试、完成、再次查看、刷新与导入。保留原手帐与老宅入口。",
+        "cost": "距离小于 32 时加载本区居民，远处停止更新并隐藏，模型留在本次会话缓存。",
+        "proof": "check_valley.py、journey.test.mjs、verify_pages.py、evidence/valley-keepers.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": ["待真机触控与真人无提示试玩。"]
+        }
+      },
       {
         "id": "rally",
         "files": [

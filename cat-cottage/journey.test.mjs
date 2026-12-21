@@ -210,3 +210,52 @@ test("明信片按行适配竖拍，混排时保留横拍照片的宽度", async
   assert.equal(rowHeight([600 / 960]), 247);
   assert.equal(rowHeight([]), 217);
 });
+
+test("村道与三座桥双向连通，避开水面、岗位、房屋和林带", async () => {
+  const { passable } = await import("./src/village.ts");
+  const { wards, closest, creek, floorAt, onRoad } =
+    await import("./src/valley.ts");
+  function route(x, z, endX, endZ) {
+    const n = Math.ceil(Math.hypot(endX - x, endZ - z) * 10);
+    let y = floorAt(x, z);
+    for (let k = 0; k <= n; k++) {
+      const u = x + ((endX - x) * k) / n,
+        v = z + ((endZ - z) * k) / n;
+      assert.ok(passable(u, v), "blocked " + [u, v]);
+      assert.ok(onRoad(u, v), "path " + [u, v]);
+      assert.ok(Math.abs(floorAt(u, v) - y) < 0.17, "step " + [u, v]);
+      y = floorAt(u, v);
+    }
+  }
+  for (const [i, w] of wards.entries()) {
+    assert.equal(closest({ x: w.x, z: w.z + 9 }), i);
+    assert.ok(!passable(w.x, w.z - 10));
+    assert.ok(!passable(w.x - 20, w.z - 10));
+    route(w.x, w.z, 0, w.z);
+    route(72 * Math.sign(w.x), 7.6, 72 * Math.sign(w.x), w.z);
+    if (i >= 2) route(72 * Math.sign(w.x), w.z, w.x, w.z);
+    route(72 * Math.sign(w.x), 7.6, 3 * Math.sign(w.x), 7.6);
+  }
+  route(0, 4, 0, -52);
+  route(0, 10, 0, 64);
+  for (let x = -101; x <= 101; x++) {
+    if (Math.abs(x - 72 * Math.round(x / 72)) > 2.5)
+      assert.ok(!passable(x, creek(x)));
+  }
+  assert.ok(!passable(107, 0) && !passable(0, -87));
+});
+test("村务重试与完成幂等，旧档默认未完成，拒绝未知岗位", async () => {
+  const { help, tasks } = await import("./src/valley.ts");
+  const s = fresh();
+  const { work, ...old } = s;
+  assert.deepEqual(readState(old).work, []);
+  for (const [i, t] of tasks.entries()) {
+    assert.equal(help(s.work, i, 1 - t[3]), false);
+    assert.equal(s.work.length, i);
+    assert.ok(help(s.work, i, t[3]) && help(s.work, i, t[3]));
+    assert.deepEqual(parseBackup(JSON.stringify(s)), s);
+  }
+  assert.equal(s.work.length, 4);
+  for (const work of [[3, 3], [4], ["0"], null])
+    assert.throws(() => readState({ ...s, work }));
+});

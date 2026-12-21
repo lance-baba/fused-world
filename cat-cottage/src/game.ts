@@ -35,6 +35,7 @@ export function fresh() {
   return {
     version: 1,
     ...journalDefaults(),
+    work: [] as number[],
     names: [...names],
     met: [true, false, false],
     likes: [[], [], []] as string[][],

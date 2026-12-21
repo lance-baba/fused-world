@@ -1,3 +1,12 @@
+import {
+  valley,
+  outerFree,
+  floorAt,
+  wards,
+  closest,
+  distanceTo,
+} from "./valley.ts";
+import { keepers } from "./keepers.ts";
 import { dogs, horses } from "./pasture.ts";
 import { lodge, mill } from "./grounds.ts";
 import { Yard } from "./meadow.ts";
@@ -9,7 +18,7 @@ import {
   makeAnimalMotion,
 } from "animajs";
 import { loadAnimalSculpt } from "animajs/loader";
-import { box, mesh, group, rod, shadow, batch, surface } from "./art.ts";
+import { box, mesh, group, rod, shadow, batch } from "./art.ts";
 import { breeds } from "./companions.ts";
 import { allocate } from "./estates.ts";
 
@@ -81,36 +90,11 @@ export function village() {
     cream = "#ffedc6",
     stone = "#bc9568",
     ivy = "#476849";
-  const grass = surface(512, 512, (c) => {
-    c.fillStyle = "#99ba65";
-    c.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 12000; i++) {
-      c.fillStyle = i % 3 ? "#52774727" : "#fff9c42b";
-      const x = rand() * 512,
-        y = rand() * 512;
-      c.fillRect(x, y, 1 + rand() * 4, 1 + rand() * 3);
-    }
-  });
-  grass.wrapS = grass.wrapT = T.RepeatWrapping;
-  grass.repeat.set(19, 19);
-  const lawn = mesh(
-    scene,
-    new T.PlaneGeometry(140, 140),
-    new T.MeshLambertMaterial({ map: grass }),
-  );
-  lawn.rotation.x = -Math.PI / 2;
-  lawn.receiveShadow = true;
-  for (let i = 0; i < 18; i++)
-    oval(
-      i % 2 ? "#739863" : "#587f68",
-      rand() * 98 - 49,
-      -1,
-      -24 - rand() * 19,
-      10 + rand() * 16,
-      4 + rand() * 10,
-      11,
-    );
+  const landscape = valley(scene);
+  const updateKeeper = keepers(scene);
+  let ready = -1;
   function apple(x: number, z: number, h: number) {
+    const start = land.children.length;
     board(wood, x, h * 0.3, z, 0.36, h * 0.6, 0.36);
     for (let k = 0; k < 3; k++)
       oval(
@@ -128,12 +112,15 @@ export function village() {
         z + h * 0.304,
         0.125,
       );
+    for (const item of land.children.slice(start))
+      item.position.y += floorAt(x, z);
   }
   for (let x = -27; x < 29; x += 3.5)
-    apple(x, -26 - rand() * 6, 5 + rand() * 6);
+    if (Math.abs(x) > 3) apple(x, -26 - rand() * 6, 5 + rand() * 6);
   for (const sign of [-1, 1]) {
     for (let i = 0; i < 6; i++)
-      apple(sign * (18.3 + rand() * 2), i * 4 - 7, 4 + rand() * 3);
+      if (i !== 3 && i !== 4)
+        apple(sign * (18.3 + rand() * 2), i * 4 - 7, 4 + rand() * 3);
     apple(sign * 3.5, -4, 4.3);
     // Hide foreground trees together with the fence on the yard cameras.
     const start = land.children.length;
@@ -156,7 +143,7 @@ export function village() {
       oval("#739445", x - 4.5 + j * 1.5, 0.56, -9.8, 0.98, 0.76, 0.81);
   }
   board(sand, 0, 0.006, 7, 22, 0.012, 2.3);
-  board(sand, 0, 0.006, 34, 2.6, 0.012, 55);
+  board(sand, 0, 0.006, 15.5, 2.6, 0.012, 17);
   rod(land, sand, 0, 0.017, 7, 3.4, 0.012);
   rod(land, stone, 0, 0.24, 7, 1.86, 0.48);
   rod(land, "#67bcbd", 0, 0.49, 7, 1.65, 0.05);
@@ -291,7 +278,7 @@ export function village() {
     oval(ivy, x, 0.085, z, 0.18, 0.13, 0.14);
     oval(["#ffcd43", "#fff5d6", "#f08677"][i % 3], x, 0.23, z, 0.09);
   }
-  batch(land);
+  batch(land, true);
   batch(fence);
   land.traverse((m) => {
     if (m instanceof T.Mesh) m.receiveShadow = m.castShadow = true;
@@ -430,6 +417,7 @@ export function village() {
       if (passable(x, walker.z, herdYard)) walker.x = x;
       if (passable(walker.x, z, herdYard)) walker.z = z;
     }
+    walker.y = floorAt(walker.x, walker.z) + 1.86;
     camera.position.copy(walker);
     camera.rotation.set(-vertical, pan, 0, "YXZ");
   }
@@ -437,7 +425,21 @@ export function village() {
     vertical = 0,
     pan = 0,
     view: View = "map";
-  function draw(dt: number, aspect: number) {
+  function draw(dt: number, aspect: number, work: number[] = []) {
+    landscape(time, work);
+    const near = closest(walker);
+    const job =
+      view === "street" && near >= 0 && distanceTo(walker, wards[near]) < 32
+        ? near
+        : -1;
+    ready = updateKeeper(job, time) ? job : -1;
+    const centreX = view === "street" ? walker.x : 0,
+      centreZ = view === "street" ? walker.z : 0;
+    const groundY = floorAt(centreX, centreZ);
+    sun.position.set(centreX - 14, groundY + 22, centreZ + 9);
+    sun.target.position.set(centreX, groundY, centreZ);
+    sun.target.updateMatrixWorld();
+
     time += dt;
     herdYard.step(dt, view === "street" ? walker : undefined);
     fountain(time);
@@ -447,8 +449,9 @@ export function village() {
     camera.aspect = aspect;
     if (view === "street") {
       const fog = scene.fog as T.Fog;
-      fog.near = 37;
-      fog.far = 92;
+      fog.near = 52;
+      fog.far = 128;
+      camera.far = 160;
       camera.fov = aspect < 1 ? 76 : 62;
       camera.updateProjectionMatrix();
       walk(dt);
@@ -463,20 +466,20 @@ export function village() {
     const target = new T.Vector3(
       far ? 0 : yard ? centre : animal.x,
       far ? 1 : yard ? 0.9 : deer ? 0.87 : 0.45,
-      far ? -5.8 : yard ? 2.8 : animal.z,
+      far ? 12 : yard ? 2.8 : animal.z,
     );
     const radius = far
-      ? Math.max(46, 41 / aspect)
+      ? Math.max(201, 195 / aspect)
       : yard
         ? Math.max(9, (width * 1.27 + 1) / aspect)
         : deer
           ? Math.max(4.7, 3.65 / aspect)
           : Math.max(3.4, 2.85 / aspect);
     const fog = scene.fog as T.Fog;
-    fog.near = far ? radius + 4 : 45;
+    fog.near = far ? radius + 34 : 45;
     fog.far = fog.near + 59;
-    camera.far = Math.max(180, radius + 78);
-    const pitch = (far ? 0.815 : yard ? 0.27 : 0.156) + vertical;
+    camera.far = Math.max(180, radius + 210);
+    const pitch = (far ? 1.06 : yard ? 0.27 : 0.156) + vertical;
     camera.aspect = aspect;
     camera.fov = far ? 50 : yard && aspect < 1 ? 61 : 46;
     camera.updateProjectionMatrix();
@@ -484,13 +487,22 @@ export function village() {
       .setFromSphericalCoords(
         radius,
         Math.PI / 2 - pitch,
-        pan + (far ? -0.1 : deer ? 0.05 : view === "brown-hare" ? -0.07 : 0),
+        pan + (far ? -0.046 : deer ? 0.05 : view === "brown-hare" ? -0.07 : 0),
       )
       .add(target);
     camera.lookAt(target);
   }
   return {
     scene,
+    get ready() {
+      return ready;
+    },
+    jump(i: number) {
+      const w = wards[i];
+      walker.set(w.x, 1.86, w.z + 9);
+      pan = 0;
+      vertical = -0.075;
+    },
     evening,
     herdYard,
     camera,
@@ -540,13 +552,20 @@ export function address(p: { x: number; z: number }) {
   return p.z < -8 ? (p.x < 0 ? "dogs" : "ranch") : p.x < 0 ? "home" : "yard";
 }
 export function passable(x: number, z: number, yard?: Yard) {
+  if (!outerFree(x, z)) return false;
+  if (Math.abs(Math.abs(x) - 9) < 0.28 && Math.abs(Math.abs(z - 7) - 3) < 0.28)
+    return false;
+  if (z > 14.2 || z < -34 || Math.abs(x) > 21) return true;
+  if (z <= -16.1)
+    return (
+      z < -24 || (Math.abs(x) < 0.86 && Math.hypot(x - 2.2, z + 21) > 2.02)
+    );
+  if (Math.abs(x) > 15.9) return z >= 7.05 && z <= 8.3;
   if (z < 0.91) {
-    if (z <= -16.1 || Math.abs(x) > 15.9) return false;
     if (z > -12) return Math.abs(x) < 1.58;
     return true;
   }
-  if (Math.abs(x) > 15.9 || z > 14.2 || Math.hypot(x, z - 7) < 2.2)
-    return false;
+  if (Math.hypot(x, z - 7) < 2.2) return false;
   if (
     Math.abs(z - 5.58) < 0.36 &&
     Math.abs(x) > 2.25 &&
