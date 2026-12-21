@@ -193,7 +193,7 @@ function move(dt){
   const k=c=>Number(keys.has(c));
   let dx=touch.x+k('KeyD')-k('KeyA')+k('ArrowRight')-k('ArrowLeft');
   let dz=touch.y+k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown');
-  if(trip?.drive){s.time+=dt;trip.drive(dt,dx,dz);journeyStep(dt);return}
+  if(trip?.drive){s.time+=dt;trip.drive(dt,dx,dz);if(!trip?.sanctum)journeyStep(dt);return}
   const courseInput=routePilot(dx,dz,dt);
   if(courseInput)[dx,dz]=courseInput;
   if(s.leaveRock){
@@ -651,6 +651,7 @@ function actionLabel(id,plain){
   caption.toggleAttribute('data-plain',label===plain);
 }
 function hud(){
+  if(trip?.sanctum)return trip.show();
   const cave=inGrotto(),rune=cave?stoneHere():-1;
   if(cave&&hollows.includes(walkingTo))walkingTo=null;
   const lane=inLane(),offer=lane&&laneAction();
@@ -708,6 +709,7 @@ function hud(){
 let wetLens=0;
 function frame(dt){
   if(paused)return;
+  if(trip?.sanctum)return trip.draw(dt);
   if(trip?.room){sound.mute();return trip.room(dt)}
   notice-=dt;
   for(let n=Math.ceil(dt*90),i=0;i<n;i++)move(dt/n);
@@ -858,11 +860,12 @@ async function start(){
   loadPurse();
   world=makeWorld(renderer,scene,save);
   buildField();startVillage();marine.init();
-  traveller=makeTraveller(scene,(x,z)=>surface(x,z,s.y));wing=makeWing(scene);sound=createSoundscape();
+  traveller=makeTraveller(scene,(x,z)=>trip?.sanctum?0:surface(x,z,s.y));wing=makeWing(scene);sound=createSoundscape();
   for(const m of [traveller.mesh,traveller.contact,wing.mesh,world.chime.halo])m.layers.enable(3);
   traveller.mesh.layers.enable(4);
   castHero=movingShadow(renderer,traveller.mesh,wing.mesh,world);
-  if(args.has("marine"))marine.start();
+  if(args.has('moon'))moonVault.enter();
+  else if(args.has("marine"))marine.start();
   else if(args.has('snow'))snowEntry();
   else if(['west','east'].includes(args.get('cave')))rootEntry(Number(args.get('cave')==='east'));
   else if(args.has('whale')){
@@ -886,7 +889,7 @@ async function start(){
   if(args.has('today'))showBook(-12);
   if(args.has('atlas'))el('quest').click();
   if(args.get('farm')==='arrive'){arrive(plot.x,plot.z+6.4);pitch=.27;if(!purse.cabin)showBook(villageHome)}else if(args.has('farm'))showBook(villageHome);else if(args.has('calendar'))showBook(-10);else if(args.has('learn'))openClass();else if(chapters[page])showBook(page);
-  if(args.has('inspect'))window.wv={marine,dayIdeas,get escort(){return escort},walkPlan,chartState,get tour(){return tour},sound,journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
+  if(args.has('inspect'))window.wv={moonVault,marine,dayIdeas,get escort(){return escort},walkPlan,chartState,get tour(){return tour},sound,journeyDraw,friends,get pal(){return pal},locals,lodge,shoreCast,steer(x,z=0){touch.x=x;touch.y=z},purse,get trip(){return trip},get school(){return school},archStone,archRoute,lakeTrip,frameClock,benchmarkTick,draw(full=false){if(submerged())return lakeView();renderView(renderer,scene,camera,world.grass,full)},bridge,obstacle,castHero,trail,relics,surface,camera,traveller,wing,s,uniforms,frame,scene,view,world,renderer,save,place,sites,goals,bed,jump,action,
     advance(seconds){notice-=seconds;for(let i=0;i<Math.round(seconds*90);i++)move(1/90);hud()},
     orbit(a,p){yaw=a;pitch=p},resume:()=>requestAnimationFrame(loop)};
   else{last=performance.now();clock.wake(last);clock.submitted(renderer.device?.queue);requestAnimationFrame(loop)}
@@ -947,7 +950,7 @@ function controls(args){
     if(e.pointerId===padID){padID=null;stick()}
   };
   run.onpointerdown=e=>{
-    if(trip?.drive){marine.outlook();hud();return}
+    if(trip?.drive&&!trip.sanctum){marine.outlook();hud();return}
     if(runID!==null)return;
     runStart=e.timeStamp;canTap=freeStride();
     runID=e.pointerId;run.setPointerCapture(runID);sprint=true;run.classList.add('held');
@@ -1075,7 +1078,7 @@ function controls(args){
         el('entries').querySelector('.partitions [aria-pressed=true]')||el('close')).focus({preventScroll:true});
     }
   };
-  el('bag').onclick=()=>{if(tour===4)tourSet(5);showBook(-2)};
+  el('bag').onclick=()=>{if(trip?.sanctum)return trip.hint();if(tour===4)tourSet(5);showBook(-2)};
   el('extra').onclick=()=>useField(true);
   function open(tab){
     endStreet();
@@ -1227,6 +1230,7 @@ function controls(args){
   el('later').onclick=close;
   el('chart').onclick=()=>{if(tour===8)tourSet(9);open('atlas')};
   el('quest').onclick=()=>{
+    if(trip?.sanctum)return trip.exit();
     if(trip?.drive)return showBook(-13);
     el('chart').click();
   };
@@ -1382,6 +1386,11 @@ function controls(args){
     },'image/png');
   };
   window.addEventListener('keydown',e=>{
+    if(trip?.sanctum&&!paused){
+      if(e.repeat)return;
+      if(e.code==='Escape')return trip.exit();
+      if(['KeyP','KeyM','KeyB'].includes(e.code))return trip.hint();
+    }
     if(trip?.room){
       if(e.code==='Escape'&&!e.repeat)trip.cancelEdit();
       if(/^(Key[WASD]|Arrow)/.test(e.code)){keys.add(e.code);e.preventDefault()}

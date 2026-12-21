@@ -1,0 +1,278 @@
+// Windvale vault kit. Rooms share a survey in local metres, with the sea
+// and its clocks held outside. Static walls, animated objects and effects
+// have separate lifetimes. Colours are display-space paints.
+const moonVault=(()=>{
+  const basalt=0x233752,rock=0x405369,jade=0x168787,green=0x376269,ivory=0xd3ccaf,
+    gold=0xe6ab56,copper=0x995639,light=0x60ffeb,honey=0xffc467;
+  const arc=(g,x,y,z,r,w,c,k=1,start=0,end=TAU,n=36)=>{
+    const p=i=>[x+r*cos(mix(start,end,i/n)),y+r*sin(mix(start,end,i/n)),z];
+    for(let i=0;i<n;i++)g.rod(p(i),p(i+1),w,c,w,5,k);
+  };
+  function band(g,x,y,z,r,w,c,k=1,n=32){
+    const p=(i,d)=>[x+(r+d)*cos(TAU*i/n),y,z+(r+d)*sin(TAU*i/n)];
+    for(let j=0;j<n;j++)g.face(p(j,w),p(j+1,w),p(j+1,-w),p(j,-w),c,k);
+  }
+  function jewel(g,x,y,z,r,c=light){
+    g.lathe(x,y,z,[[-1.55*r,0],[-.07*r,r],[.24*r,r],[1.44*r,0]],6,c,2);
+    g.lathe(x,y,z,[[-.043,r*1.06],[.04,r*1.06]],6,gold,1);
+  }
+  function votive(g,x,y,z,r=1){
+    const rows=[[-.16,.38],[.08,.35],[.19,.2],[.55,.12],[.77,.36],[.85,.37],[.85,0]];
+    g.lathe(x,y,z,rows.map(([a,b])=>[a*r,b*r]),8,green);
+    g.lathe(x,y,z,[[.78*r,.375*r],[.83*r,.375*r]],8,gold,1);
+    g.orb(x,y+1.04*r,z,.19*r,.29*r,.19*r,honey,2,6);
+    for(let i=0;i<6;i++){
+      const a=i*PI/3,p=(k,h,d=0)=>[x+r*k*cos(a+d),y+r*h,z+r*k*sin(a+d)];
+      g.face(p(.12,.82),p(.33,1.03,-.43),p(.38,1.25),p(.33,1.03,.43),i%2?copper:gold,1);
+    }
+  }
+  function arch(g,x,z,w,h,c){
+    for(const d of [-1,1]){
+      const X=x+d*(w+.47);
+      g.lathe(X,0,z,[[-1,.92],[.24,.94],[.46,.61],[h-.4,.54],[h-.25,.82],[h+.18,.81],[h+.2,0]],8,c);
+      for(const v of [.36,.6,h-.34,h])g.lathe(X,v,z,[[0,v>h-1?.84:.69],[.095,v>h-1?.84:.69]],8,gold,1);
+      for(let j=0;j<5;j++)g.box(X,.89+j*.52,z+.57,.22,.22,.09,j===2?light:gold,0,j===2?2:1);
+    }
+    const p=(a,r,d)=>[x+r*cos(a),h+r*sin(a),z+d];
+    for(let i=0;i<18;i++){
+      const a=i*PI/18,b=a+.173,base=tint(c,.83+.19*sin(i*45));
+      for(const d of [-.63,.63])g.face(p(a,w,d),p(a,w+1,d),p(b,w+1,d),p(b,w,d),base);
+      g.face(p(a,w,-.63),p(a,w,.63),p(b,w,.63),p(b,w,-.63),green);
+      g.face(p(a,w+1,-.63),p(a,w+1,.63),p(b,w+1,.63),p(b,w+1,-.63),base);
+      if(i%3===0)g.rod(p(a+.083,w+.16,.66),p(a+.083,w+.84,.66),.074,gold,.05,5,1);
+    }
+    for(const r of [w+.09,w+.94])arc(g,x,h,z+.66,r,.056,gold,1,0,PI,22);
+    jewel(g,x,h+w+.33,z+.77,.343);
+  }
+  function flower(g,x,y,z,r,seed){
+    for(let i=0;i<9;i++){
+      const a=i*2.4,k=r*(.6+.4*seed()),p=(l,h,d)=>[x+k*l*cos(a+d),y+k*h,z+k*l*sin(a+d)];
+      g.face(p(.04,0,0),p(.44,.24,-.42),p(.88,.47+seed()*.62,0),p(.49,.22,.43),i%2?jade:0x48ae92,8);
+    }
+    for(let i=0;i<3;i++){
+      const u=x+(seed()-.5)*r,v=z+(seed()-.5)*r,h=y+r*(.54+.86*seed());
+      g.rod([x,y,z],[u,h,v],.017,green,.01,4,8);
+      g.lathe(u,h,v,[[-.1,0],[0,.076],[.09,0]],4,i?0x8fffe7:0xffad7e,2);
+    }
+  }
+  function construct(stage,solids){
+    const paint=material('lucent'),mist=material('lucent',{transparent:true,depthWrite:false,forceSinglePass:true});
+    function mesh(fn,glass=false){
+      const g=batch();fn(g);
+      const m=object(stage,g.geometry(),glass?mist:paint);
+      return m;
+    }
+    const r=sequence(29451);
+    mesh(g=>{
+      // Broken basalt ribs run up to a real oculus. The bright cap is
+      // behind the cornice, seen through the aperture from below.
+      const count=48;
+      for(let j=0;j<count;j++){
+        const a=TAU*j/count,b=a+TAU/count;
+        const p=(t,k,h)=>[k*1.12*cos(t),h,-4+k*sin(t)*(sin(t)>.84&&h<10?1.85:1)];
+        for(const [lo,hi,u,v] of [[-5,9,29,27],[9,15,27,18],[15,20,18,7],[20,23,7,7],[23,24,7,0]]){
+          g.face(p(a,u,lo),p(b,u,lo),p(b,v,hi),p(a,v,hi),hi===24?0xb4f8ff:tint(basalt,.68+.41*r()),hi===24?2:0);
+        }
+        const x=27*cos(a),z=-4+24*sin(a),h=7+9*r(),w=2.1+r()*1.65;
+        if(z<12||abs(x)>8)g.lathe(x,-3,z,[[0,w*1.43],[h*.59,w],[h,.61*w],[h+.69,0]],7,tint(rock,.48+.44*r()));
+        for(let i=0;i<3;i++){
+          const d=8+11*r(),X=d*cos(a),Z=-4+d*sin(a);
+          g.rod([X,20,Z],[X,10+r()*7,Z],.23+r(),basalt,.014,5);
+        }
+      }
+      for(const d of [-1,1]){
+        g.box(d*5.45,4.1,24,1.5,11,24,basalt);
+        g.box(d*13.6,6,13,21,16,2,basalt);
+        for(let j=0;j<10;j++){
+          const z=14.3+2.13*j;
+          g.lathe(4.77*d,0,z,[[-1,1.44],[3.9,.8+r()*.54],[10.4,.73]],6,tint(rock,.56+r()*.33));
+        }
+      }
+      g.box(0,4,34.6,13,11,2,rock);g.box(0,10,24,12,1,24,basalt);
+      g.box(0,12,13,7,8,2,basalt);
+      for(const z of [32,26,19,13])arch(g,0,z,2.78,4,z===13?ivory:green);
+      for(const d of [-1,1])for(let i=0;i<9;i++){
+        const z=13.44+2.25*i;
+        g.box(d*3.43,.11,z,.29,.28,2.18,green);
+        if(i%2)continue;
+        g.rod([2*d,9,z],[2*d,3.45,z],.022,gold);
+        jewel(g,2*d,3.17,z,.18,honey);
+      }
+      // A sunken plaza framed by the processional path and transepts.
+      const paving=(x,z,w,d)=>{
+        g.box(x,-1.48,z,w,2.82,d,basalt);
+        const u=Math.ceil(w/1.6),v=Math.ceil(d/1.75);
+        for(let i=0;i<u;i++)for(let j=0;j<v;j++)
+          g.box(x-w*.5+(i+.5)*w/u,-.097,z-d*.5+(j+.5)*d/v,w/u-.022,.194,d/v-.022,tint(0x667887,.72+.31*r()));
+      };
+      paving(0,22,7.2,24);paving(0,8,5,4);paving(0,0,12,12);
+      paving(0,-8,5,4);paving(0,-14,12,8);
+      for(const d of [-1,1]){
+        paving(d*9,0,6,4.6);paving(d*16,0,8,14);
+        for(const e of [-1,1]){
+          const x=d*9,z=e*7;
+          arch(g,x,z,2.27,7.1,rock);
+          for(const f of [-1,1]){
+            const X=x+f*2.74;
+            g.lathe(X,0,z,[[-4,1.45],[.4,1.35],[.54,0]],8,green);
+            for(let i=0;i<6;i++)flower(g,X+r()*2-1,.42,z+r()*1.53-.77,.36+r()*.51,r);
+          }
+        }
+        for(const z of [30,24,17,10,5,-5,-11,-16]){
+          const x=d*(z>11?2.26:abs(z)===5?4.92:2.16);
+          votive(g,x,0,z,1.17);solids.push([x,z,.65]);
+          g.box(x,.006,z,.82,.016,.82,green,PI/4);
+        }
+        for(let i=0;i<31;i++)flower(g,d*(2.84+r()*.6),0,13+r()*19,.29+.49*r(),r);
+        if(d===1)for(const z of [-14,0,22]){
+          const h=z===22?2.4:4.62;
+          for(let j=0;j<3;j++)band(g,0,.012,z,h-j*.13,.027,j===2?jade:gold,1,40);
+        }
+        g.box(d*1.62,.006,8,.06,.014,29,gold,0,1);
+      }
+      for(let j=0;j<12;j++){
+        const a=j*PI/6;
+        g.box(3.36*sin(a),.013,3.36*cos(a),.18,.03,1.31,gold,a,1);
+      }
+      for(let i=0;i<176;i++){
+        const x=r()*46-23,z=r()*31-19;
+        if(abs(x)<6.3||abs(z)<2.42||abs(x)>11.8&&abs(z)<7.3)continue;
+        const w=.19+r()*.47;
+        g.lathe(x,-.56,z,[[0,w],[.045,w],[.059,0]],8,tint(jade,.55+.49*r()));
+        if(i%3)continue;
+        for(let j=0;j<7;j++){
+          const a=j*TAU/7;
+          g.lathe(x+.15*cos(a),-.465,z+.15*sin(a),[[-.1,0],[.01,.11],[.24,0]],4,j%2?0xf4a4b2:0xffd795,2);
+        }
+      }
+      for(const d of [-1,1]){
+        arch(g,d*15,-9.4,3.15,5.7,green);
+        for(let j=0;j<11;j++){
+          const x=d*(12.4+j*.52),y=8.6+Math.sqrt(max(0,9-(j*.52-2.6)**2));
+          g.box(x,(y-1)/2,-10.6,.53,y+1,.24,j%2?0x248fa0:0x23738a,0,4);
+        }
+      }
+      arch(g,0,-18.5,5.4,7.7,ivory);
+      for(const d of [-1,1])for(let i=0;i<8;i++){
+        const x=d*(4.53+i*.94),y=9+r()*6;
+        g.rod([x,19,-17],[x,y,-17],.03,gold);
+        jewel(g,x,y-.4,-17,.18+r()*.29,i%2?honey:light);
+      }
+    });
+    mesh(g=>g.box(0,-.66,-1,68,.22,60,jade,0,3));
+    const wheel=mesh(g=>{
+      for(const [radius,c] of [[4.8,gold],[4.55,copper],[3.91,gold],[3.84,light],[2.6,gold]])
+        arc(g,0,0,0,radius,.075,c,c===light?2:1,0,TAU,64);
+      for(let i=0;i<48;i++){
+        const a=i*PI/24;
+        const f=i%4?4.13:3.92;g.rod([f*sin(a),f*cos(a),0],[4.56*sin(a),4.56*cos(a),0],i%4?.031:.075,gold,.035,4,1);
+      }
+    });
+    wheel.position.set(0,7.2,-16.5);
+    mesh(g=>{
+      // Concave crescent, pale stone inlaid with gold.
+      for(let j=0;j<32;j++){
+        const p=(k,t)=>{
+          const a=(k/32-.5)*PI;
+          return [2.33*sin(a),7.2-2.33*cos(a)*(t?.42:1),-16.26];
+        };
+        g.face(p(j,0),p(j+1,0),p(j+1,1),p(j,1),ivory,2);
+      }
+      jewel(g,0,7.24,-16.27,.52,honey);
+      for(let i=0;i<250;i++)g.lathe(r()*42-21,r()*13,r()*42-17,[[-.048,0],[0,.035],[.048,0]],3,i%4?light:honey,7);
+    });
+    mesh(g=>{
+      for(const d of [-1,1])for(let i=0;i<4;i++){
+        const x=d*(i+1)*1.14,z=-7+i*.73;
+        g.face([x,20,z],[x+.78,20,z],[x-6.38,0,z+1],[x-9,0,z+1],0x9eefff,5);
+      }
+    },true);
+    return {mesh,wheel};
+  }
+  function enter(){
+    stopTrip();endGesture();forgetRoute();endStreet();stopTrail();walkingTo=fieldTarget=null;
+    const last=[yaw,pitch,zoom],stage=new THREE.Scene(),solids=[];
+    const a={...s,x:0,y:0,z:29,face:0,air:false,vy:0,motion:0,gradeWalk:0,edge:0,phase:0,
+      idle:0,gait:0,glance:0,pickUntil:0,land:0,sit:0,gesture:null,running:false};
+    const room=construct(stage,solids);
+    stage.add(traveller.mesh,traveller.contact);
+    yaw=0;pitch=.14;zoom=5;
+    const buttons=['quest','bag'],old=buttons.map(k=>el(k).lastChild.nodeValue);
+    buttons.forEach((k,i)=>el(k).lastChild.nodeValue=i?'线索':'回岛');
+    let live=true,clock=0;
+    function stop(){
+      if(!live)return;
+      live=false;scene.add(traveller.mesh,traveller.contact);
+      const mats=new Set();
+      stage.traverse(m=>{if(m.geometry){m.geometry.dispose();mats.add(m.material)}});
+      for(const m of mats)m.dispose();
+      [yaw,pitch,zoom]=last;
+      buttons.forEach((k,i)=>el(k).lastChild.nodeValue=old[i]);
+      el('run').hidden=false;el('jump').hidden=false;
+      notice=0;traveller.pose(s,.1);
+    }
+    function exit(){stopTrip();hud();message('回到月牙屿')}
+    function allowed(x,z){
+      const X=abs(x),Z=abs(z);
+      return ((z>10&&z<32.46&&X<3.18&&!(abs(z-13)<1.21&&X>2.45))||
+        X<2.06&&z>=-10.5&&z<=10.42||X<5.61&&(Z<5.68||abs(z+14)<3.7)||
+        Z<1.97&&X<12.73||abs(X-16)<3.66&&Z<6.66)&&
+        !solids.some(([u,v,w])=>hypot(x-u,z-v)<w);
+    }
+    function drive(dt,dx,dz){
+      clock+=dt;a.time+=dt;
+      const mag=min(1,hypot(dx,dz)),dir=yaw+Math.atan2(dx,dz),oldX=a.x,oldZ=a.z;
+      const speed=mag*dt*(sprint||keys.has('ShiftLeft')?6.2:3.96);
+      if(mag>.01){
+        const x=a.x+sin(dir)*speed,z=a.z-cos(dir)*speed;
+        if(allowed(x,a.z))a.x=x;
+        if(allowed(a.x,z))a.z=z;
+        a.face=steer(a.face,dir,dt*9.4);
+      }
+      const d=hypot(a.x-oldX,a.z-oldZ),prev=floor(a.phase/PI);
+      a.motion+=(min(1,d/(dt*3.65))-a.motion)*(1-exp(-17*dt));
+      a.phase+=d*2.81;
+      if(!a.air&&prev!==floor(a.phase/PI))sound.cue('stone');
+      if(a.air){
+        a.y+=(a.vy-=dt*19)*dt;
+        if(a.y<0){a.air=false;a.y=a.vy=0;a.land=1;a.landingAt=a.time;sound.cue('stone')}
+      }
+      a.land=max(0,a.land-4*dt);
+    }
+    function view(){
+      let d=zoom;
+      const dx=-sin(yaw)*cos(pitch),dz=cos(yaw)*cos(pitch);
+      for(let t=.25;t<d;t+=.16){
+        const x=a.x+t*dx,z=a.z+t*dz;
+        if(z>33||z>12&&abs(x)>3.35||z< -16||solids.some(([u,v,w])=>hypot(x-u,z-v)<w&&t*sin(pitch)<.27)){
+          d=max(.32,t-.22);break;
+        }
+      }
+      camera.position.set(a.x+d*dx,max(.52,1.57+a.y*.63+d*sin(pitch)),a.z+d*dz);
+      camera.lookAt(a.x+.82*sin(yaw),1.16+a.y*.63,a.z-.82*cos(yaw));
+    }
+    function show(){
+      el('heading').hidden=el('rest').hidden=el('energy').hidden=true;
+      el('goal').hidden=el('action').hidden=el('extra').hidden=true;
+      el('notice').hidden=notice<=0;
+      label('jumpLabel','跳跃');label('runLabel','疾跑');
+      actionLabel('jump','跳跃');actionLabel('run','疾跑');
+    }
+    function draw(dt){
+      notice-=dt;
+      const n=Math.ceil(dt*90);
+      for(let j=0;j<n;j++)move(dt/n);
+      room.wheel.rotation.z=.068*clock;
+      traveller.pose(a,dt);view();show();
+      const {uTime,heroPos,wakeDir}=uniforms,save=[uTime.value,heroPos.value,wakeDir.value];
+      uTime.value=a.time;heroPos.value=traveller.mesh.position;wakeDir.value=lightState;
+      try{renderer.render(stage,camera)}finally{[uTime.value,heroPos.value,wakeDir.value]=save}
+    }
+    const lightState=new V();
+    function hint(){message('沿着金线，走向月轮')}
+    trip={id:-14,sanctum:true,drive,draw,stop,show,exit,hint,a,
+      jump(){if(!a.air){a.air=true;a.vy=5.6}return true}};
+    sound.mute();show();return trip;
+  }
+  return {enter};
+})();

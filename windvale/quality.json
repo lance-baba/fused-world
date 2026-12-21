@@ -1,13 +1,13 @@
 {
-  "version": "0.1.136",
+  "version": "0.1.137",
   "standard": 1,
   "reference": {
-    "version": "0.1.126",
-    "sha256": "bd0c935fb9e68356921858fdbc5538045324c693c08a0181d9726309c4386a2b",
+    "version": "0.1.136",
+    "sha256": "2ae30c73dfc74ba152d93a1f057656cbc9ccc5782334f16c13a2f058998c22bd",
     "mae": 2,
     "rms": 8,
-    "source": "7c28a5547b8c4b92cdf380e1f1536f8d182f03dc77c44402891a8fcb087eb874",
-    "commit": "456215d1d1f7b34d6d05e1f0e6990fc96f151d64"
+    "source": "013fe5337fac90881fb261eb7815c9d3eb457f96c27120ab9ef21c25c9229833",
+    "commit": "c77ac40ad151f759d62b3c846d8831a12d56e765"
   },
   "budget": {
     "vaultCalls": 18,
@@ -364,6 +364,12 @@
       "登船、海风、岛礁、返港、存档"
     ],
     [
+      "sanctum.js",
+      "月潮遗迹",
+      "遗迹独立场景、脚下与镜头、机关账本",
+      "月牙屿、进出、解谜、复访与船上回报"
+    ],
+    [
       "adventure.js",
       "交互与相机",
       "输入、目标、存档、旅拍和渲染调度",
@@ -371,107 +377,125 @@
     ]
   ],
   "release": {
-    "title": "群岛航海家",
-    "entry": "marine=1",
+    "title": "失落文明",
+    "entry": "moon=1",
     "cards": [
       {
-        "id": "sailing",
+        "id": "temple",
         "files": [
-          "sail.js",
+          "sanctum.js",
           "adventure.js",
-          "valley.js",
-          "traveller.js",
-          "shell.html",
-          "roam.js"
-        ],
-        "source": "群岛地形、声部与旅人骨架",
-        "site": "晴湾南栈桥",
-        "contact": "登船与升帆",
-        "response": "左右转舵与倒船，松舵跳海再登船，安全靠岸与重新出航",
-        "cost": "船身局部坐标，四点采浪",
-        "proof": "sail-checks.py",
-        "maturity": {
-          "target": 4,
-          "status": "trial",
-          "levels": [
-            "登船与升帆",
-            "左右转舵与倒船",
-            "松舵跳海再登船",
-            "安全靠岸与重新出航"
-          ]
-        }
-      },
-      {
-        "id": "passage",
-        "files": [
-          "sail.js",
-          "valley.js",
           "shaders.js",
-          "atmosphere.js",
-          "soundscape.js"
+          "shell.html"
         ],
-        "source": "群岛地形、声部与旅人骨架",
-        "site": "棕榈汀、月牙屿、绯灯港",
-        "contact": "沿椰影辨向",
-        "response": "观察海豚鲸与燕鸥，阵风半帆与避风，跨海回到旧地形",
-        "cost": "按需网格，生物共用关节调色板",
-        "proof": "sail-checks.py",
+        "source": "群岛石拱、船舶铜饰、旅人骨架与原创旋律",
+        "site": "观潮殿",
+        "contact": "走入回廊",
+        "response": "读取色形光影，选择左右支路，旧路线与重访",
+        "cost": "专用材质、合批、离开释放",
+        "proof": "moon-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "沿椰影辨向",
-            "观察海豚鲸与燕鸥",
-            "阵风半帆与避风",
-            "跨海回到旧地形"
+            "走入回廊",
+            "读取色形光影",
+            "选择左右支路",
+            "旧路线与重访"
           ]
         }
       },
       {
-        "id": "logbook",
+        "id": "moon-door",
         "files": [
+          "sanctum.js",
           "sail.js",
-          "voyage.js",
-          "roam.js"
+          "roam.js",
+          "adventure.js"
         ],
-        "source": "群岛地形、声部与旅人骨架",
-        "site": "断桅与月洞",
-        "contact": "读漂流瓶线索",
-        "response": "绷绳拉网，听声敲铃，返航看船首饰",
-        "cost": "复用存档与声场",
-        "proof": "sail-checks.py",
+        "source": "群岛石拱、船舶铜饰、旅人骨架与原创旋律",
+        "site": "月牙屿双拱",
+        "contact": "发现潮纹",
+        "response": "等潮退或引潮，穿过石门，回岛再入",
+        "cost": "只在近岛生成",
+        "proof": "moon-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "读漂流瓶线索",
-            "绷绳拉网",
-            "听声敲铃",
-            "返航看船首饰"
+            "发现潮纹",
+            "等潮退或引潮",
+            "穿过石门",
+            "回岛再入"
           ]
         }
       },
       {
-        "id": "mail",
+        "id": "moon-stone",
         "files": [
-          "sail.js",
-          "voyage.js",
+          "sanctum.js",
           "traveller.js"
         ],
-        "source": "群岛地形、声部与旅人骨架",
-        "site": "红幡邮站、甲板",
-        "contact": "收盐转卖与救援",
-        "response": "改船做饭与过夜，双岛盖印重载返港，竞速留纪录与旗帜晋级",
-        "cost": "船员近场出现，货物按需建模",
-        "proof": "sail-checks.py",
+        "source": "群岛石拱、船舶铜饰、旅人骨架与原创旋律",
+        "site": "入殿石轨",
+        "contact": "推拉月石",
+        "response": "观察压板，捧珠与放置，断线重玩",
+        "cost": "共用主角骨架",
+        "proof": "moon-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "收盐转卖与救援",
-            "改船做饭与过夜",
-            "双岛盖印重载返港",
-            "竞速留纪录与旗帜晋级"
+            "推拉月石",
+            "观察压板",
+            "捧珠与放置",
+            "断线重玩"
+          ]
+        }
+      },
+      {
+        "id": "moon-light",
+        "files": [
+          "sanctum.js",
+          "soundscape.js"
+        ],
+        "source": "群岛石拱、船舶铜饰、旅人骨架与原创旋律",
+        "site": "分水台与镜台",
+        "contact": "开水闸",
+        "response": "驭风对光，识音辨形，跨日重访",
+        "cost": "共享音频时钟与水面材质",
+        "proof": "moon-checks.py",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "levels": [
+            "开水闸",
+            "驭风对光",
+            "识音辨形",
+            "跨日重访"
+          ]
+        }
+      },
+      {
+        "id": "moon-dial",
+        "files": [
+          "sanctum.js",
+          "sail.js"
+        ],
+        "source": "群岛石拱、船舶铜饰、旅人骨架与原创旋律",
+        "site": "月轮台",
+        "contact": "收集印记",
+        "response": "重启月轮，选择海上能力，复航与周期变化",
+        "cost": "复用船身与海图",
+        "proof": "moon-checks.py",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "levels": [
+            "收集印记",
+            "重启月轮",
+            "选择海上能力",
+            "复航与周期变化"
           ]
         }
       }
@@ -713,49 +737,43 @@
       ]
     ],
     "economy": {
-      "pier": "晴湾南栈桥",
-      "canvas": "栖风号 · 满帆",
-      "palm": "棕榈汀",
-      "moon": "月牙屿",
-      "pod": "船头 · 海豚",
-      "whale": "鲸群",
-      "rescue": "救援小艇",
-      "rain": "穿过雨带",
-      "bells": "寻宝 · 石拱",
-      "deck": "船篷与同行伙伴",
-      "galley": "甲板·开火",
-      "port": "绯灯港西栈桥",
-      "post": "红幡邮站",
-      "return": "环岛 · 返回晴湾"
+      "mouth": "月牙屿 · 潮痕",
+      "stairs": "退潮 · 露阶",
+      "vestibule": "回廊 · 引路灯",
+      "stone": "石轨与压印",
+      "pearl": "捧起月珠",
+      "court": "观潮殿 · 天井",
+      "water": "西廊 · 水轮",
+      "mirror": "东廊 · 折光",
+      "bells": "听潮台",
+      "orrery": "月轮重明",
+      "gift": "潮汐仪",
+      "returning": "重返遗迹"
     },
     "reviewed": {
-      "sail.js": "4b6632f6d86c72a2c67fb0b1ef3d29398fc493ba6c9320b272af60d64758e19d",
-      "shaders.js": "efc48b78680579acd36ba7ff65204f7fb30a9fe6a8a54906225cb9775f246d76",
-      "adventure.js": "7c4b9595239aa9ab1fb70899e6d0e906f90bacbce29bdbf728c3926e5498e646",
-      "valley.js": "d64b6f5b9782726a0f4a07cea910476fe220fd8a3e1d69afcf8203163aab0686",
-      "roam.js": "b0ec4b808ccd41baa6ef1bc990f58ee2cdfbf3340b7182cedc6898c44e4df57a",
-      "traveller.js": "5f0feac889f263f0796c95c07bb64f56b7301873e4c80adf97ebb01b574de37d",
-      "shell.html": "fdb6b801d7c680b57c8cd3f9ddb577048436a0614cccdec312a3952d012c523f",
-      "atmosphere.js": "29b73fdff8b260cc7bbf2055c9aaaaf527f871d2ecec5b669242c5b1a402cea2",
-      "voyage.js": "dadfaee6c5028c4b798ae97ed614a7f66231da18dd029b36d3930f7e890ddd35",
-      "soundscape.js": "272ec2c13e81310f3460b166c8171145a167061ba598f84c16d4e5bc42076816",
-      "verify.py": "4452ce696be73ea94ccb56ff436e81ebd4f5727c473e60de9bad705c87507429",
-      "sail-checks.py": "110dcb6793746bd7f1ff8b551c58f678bb2c33426b2d8b8a82ed426c5cef01e4",
+      "adventure.js": "7f1c2bfdfc3b7502e0d201716f0a2f678bae5933cb4656e8c8827ce928e9c033",
+      "bank.json": "d1833fbbfad337641c89f6c9a4b60e260afd53113596304aef23ca6848019304",
       "build.py": "81481321cf00dba3cd2a95e990682e50a84417c61be4cf051d28b51b710cacb3",
-      "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
-      "season-checks.py": "230292a3d44733ed5b3d9fa7717b867c7d024ada2edc0de419b7cac35e8a2953",
-      "life-checks.py": "37135e99c58b0d839e6cda221f734cbe823992e11df358346dd6f809a575d8ec",
-      "journeys.py": "c0aebd7b0baffaa9644c26f0c0a87434e9c0805ea05fefe933407498a7e9d8e3",
       "check.py": "d2ae06b681573d68a91538ef4d7d2f9feef299935240fa90cda25ad3e1c2b726",
-      "bank.json": "ed30521493de428e9582028ff7a87a43266951237db96efbf38e01a0d8d244c9",
+      "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
+      "journeys.py": "c0aebd7b0baffaa9644c26f0c0a87434e9c0805ea05fefe933407498a7e9d8e3",
+      "life-checks.py": "37135e99c58b0d839e6cda221f734cbe823992e11df358346dd6f809a575d8ec",
       "pages.py": "79eca0545ec954dee7e6e12832340ceba9b3243c683498718536333d72d155a7",
-      "r170.min": "de84394bf944b2c213d6209a79e2bf4dd5f84e303f839b1ebec4ce622b4fed2e",
-      "vendor.py": "02359cf510404c5d91becbb270ed31da08fec7ea5f5eeb76fe37b6b937173ea2"
+      "roam.js": "b0ec4b808ccd41baa6ef1bc990f58ee2cdfbf3340b7182cedc6898c44e4df57a",
+      "sail-checks.py": "110dcb6793746bd7f1ff8b551c58f678bb2c33426b2d8b8a82ed426c5cef01e4",
+      "sail.js": "4b6632f6d86c72a2c67fb0b1ef3d29398fc493ba6c9320b272af60d64758e19d",
+      "sanctum.js": "6d2bf5c3e1e48347ddb1cb30cc2674b77801783592ae4b3f8e838548b9364ab8",
+      "season-checks.py": "230292a3d44733ed5b3d9fa7717b867c7d024ada2edc0de419b7cac35e8a2953",
+      "shaders.js": "f817e463b0f9332942f8c90d143ad3d2658c4f046685d16e5cccf0732aec971d",
+      "shell.html": "fdb6b801d7c680b57c8cd3f9ddb577048436a0614cccdec312a3952d012c523f",
+      "soundscape.js": "272ec2c13e81310f3460b166c8171145a167061ba598f84c16d4e5bc42076816",
+      "traveller.js": "5f0feac889f263f0796c95c07bb64f56b7301873e4c80adf97ebb01b574de37d",
+      "verify.py": "4452ce696be73ea94ccb56ff436e81ebd4f5727c473e60de9bad705c87507429"
     },
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "从晴湾南栈桥登上栖风号。升帆后左右掌舵，收帆再靠岸。掌舵时点旅册选航标或学开船。三岛航线可自由探索，也能救援、寻宝、送信和挑战环岛纪录。 "
+    "intro": "从月牙屿的双拱出发。看潮痕，听风铃，沿灯火走进旧日的观潮殿。左上角回岛，右上角可听取线索。"
   },
   "life": {
     "village": {

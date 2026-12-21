@@ -1992,3 +1992,78 @@ void main(){
   if(hue.w>17.5)c=hue.rgb*(1.+.31*evening);
   gl_FragColor=vec4(c,1.);
 }`);
+
+// Moon vault. Paint channels distinguish mineral, brass, light, water,
+// motes, curtains of spray and the suspended wings. No new render targets.
+shader('lucent',`
+attribute vec4 paint;
+uniform float uTime;
+varying vec4 dye;
+varying vec3 P,N;
+void main(){
+  vec3 p=position;
+  float k=paint.a;
+  if(k>8.5)p.y+=sin(3.*uTime-.82*abs(p.x))*.29*abs(p.x);
+  else if(k>7.5)p.x+=.1*sin(2.*uTime+p.y+p.z);
+  else if(k>6.5)p+=vec3(.46*sin(uTime+p.x),.56*cos(.85*uTime+p.z),0.);
+  P=(modelMatrix*vec4(p,1.)).xyz;
+  N=mat3(modelMatrix)*normal;dye=paint;
+  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+}`,`
+uniform vec3 heroPos,wakeDir;
+uniform float uTime;
+uniform sampler2D grain;
+varying vec4 dye;
+varying vec3 P,N;
+void main(){
+  float k=dye.a,t=uTime;
+  vec3 n=normalize(N+vec3(.00001)),v=normalize(cameraPosition-P);
+  if(dot(n,v)<0.)n=-n;
+  float d=length(P-cameraPosition);
+  vec2 uv=vec2(P.x+.68*P.y,P.z+.44*P.y);
+  vec3 g=texture2D(grain,.113*uv).rgb;
+  vec3 q=P-heroPos-vec3(0.,1.,0.);
+  float lamp=1./(1.+.25*dot(q,q));
+  float caustic=sin(3.8*uv.x+.8*t+1.4*sin(uv.y*3.+t))+sin(4.1*uv.y-t+cos(uv.x*2.-t));
+  float glint=smoothstep(1.46,2.,caustic);
+  vec2 light=P.xz-vec2(.31*P.y,-7.);
+  float pool=exp(-.013*dot(light,light));
+  vec3 c=dye.rgb;
+  float alpha=1.;
+  if(k<1.5||k>7.5){
+    float top=max(dot(n,vec3(.34,.81,-.42)),0.);
+    c*=.65+.44*g.r+.14*texture2D(grain,uv*1.37).g;
+    c*=vec3(.39,.58,.71)+vec3(.49,.51,.44)*top+vec3(.03,.34,.36)*pool;
+    c+=vec3(.51,.26,.08)*lamp*(dye.rgb+.31);
+    c+=vec3(.01,.16,.19)*glint*max(0.,1.-abs(P.y)*.34);
+    float s=P.z>12.?2.26:2.16;
+    float a=abs(abs(P.x)-s);
+    float b=abs(mod(P.z+.5,6.)-3.);
+    if(P.z>12.)b=min(abs(P.z-17.),min(abs(P.z-24.),abs(P.z-30.)));
+    float l=a*a+b*b;
+    c+=vec3(.81,.34,.073)/(.96+l+pow(abs(P.y-1.31),2.));
+    c*=.98-.59*exp(-2.77*l);
+    c+=vec3(.6,.45,.19)*exp(-.78*abs(length(P.xy-vec2(0.,7.2))-3.86)-.5*abs(P.z+16.5));
+    c+=vec3(.18,.39,.47)*pool*max(0.,.53-P.y*.124)*(.52+.48*cos(1.75*P.x+.52*P.z));
+    c+=vec3(.11,.23,.27)*pow(1.-abs(dot(v,n)),3.);
+    if(k>.5&&k<1.5)c+=vec3(.69,.47,.23)*pow(max(.0,dot(n,normalize(v+vec3(.4,.8,.3)))),8.);
+  }else if(k<2.5){
+    c*=1.14+.15*sin(2.*t+P.z)+.3*wakeDir.y;
+  }else if(k<3.5){
+    float rip=.5+.5*sin(7.*uv.y+.63*t+cos(6.*uv.x+t));
+    float moon=exp(-.19*abs(P.x+.48*caustic+.29*(rip-.5)));
+    c=mix(vec3(.022,.17,.25),vec3(.04,.65,.66),.26+.2*rip+.14*caustic);
+    c+=vec3(.41,.89,.84)*(glint*.34+moon*rip*pool*.68+lamp*.31);
+    c+=vec3(.19,.31,.37)*pow(1.-abs(v.y),4.);
+  }else if(k<4.5){
+    c+=.24*sin(7.*P.x+5.*P.z+2.*sin(P.y*3.+t*7.));
+    c+=.5*(1.-smoothstep(-.22,.49,P.y));
+  }else if(k<5.5){
+    alpha=.08+.045*sin(4.*P.x+P.z+.5*t);
+    alpha*=smoothstep(-.5,3.,P.y);
+  }else if(k<6.5){
+    c*=.8+.2*sin(t*3.+P.y);
+  }else c*=.83+.39*sin(t*1.7+P.x);
+  c=mix(c,vec3(.074,.234,.303),min(.92,1.-exp(-d*d*.00078)));
+  gl_FragColor=vec4(c,alpha);
+}`);
