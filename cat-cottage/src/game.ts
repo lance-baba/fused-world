@@ -1,3 +1,4 @@
+import { journalDefaults } from "./journal.ts";
 import { profiles, touches } from "./acting.ts";
 export const titles = [
   "刚才要干嘛",
@@ -33,6 +34,7 @@ export const stages = ["初来乍到", "有点熟了", "小屋熟客", "已经�
 export function fresh() {
   return {
     version: 1,
+    ...journalDefaults(),
     names: [...names],
     met: [true, false, false],
     likes: [[], [], []] as string[][],

@@ -23,6 +23,20 @@ import { walkingCat } from "./stride.ts";
 export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
   const scene = house(assets),
     camera = new T.PerspectiveCamera(52, 1, 0.065, 78);
+  let original: HTMLCanvasElement | undefined,
+    dyeIndex = 0;
+  const wool = new T.Group();
+  scene.add(wool);
+  const coral = new T.MeshLambertMaterial({ color: "#df443b" });
+  const peach = new T.MeshLambertMaterial({ color: "#ffaf74" });
+  wool.add(new T.Mesh(new T.SphereGeometry(0.242, 16, 10), coral));
+  const stitch = new T.TorusGeometry(0.241, 0.014, 4, 28);
+  for (let i = 0; i < 10; i++) {
+    const loop = new T.Mesh(stitch, i % 3 ? coral : peach);
+    loop.rotation.set(i * 0.37, 1.3 + i * 0.48, i * 0.34);
+    wool.add(loop);
+  }
+  wool.visible = false;
   const rigs = new Map<number, Rig>();
   let current: Rig,
     wide = false;
@@ -274,6 +288,10 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
+    if (home)
+      home.cats.forEach(
+        (cat, i) => (cat.reach = [1.4, 1.06, 1.54, 1.22, 1.4][roster[i]]),
+      );
     if (home) home.step(dt);
     else c.step(dt);
     const smooth = 1 - Math.exp(-dt * 6);
@@ -440,12 +458,14 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
       const chase = home.mode === "chase",
         lick = home.mode === "lick";
       const size = aspect < 1 ? Math.min(2.1, 0.92 / aspect) : 1;
-      const radius = chase ? 13.5 : lick ? 5.6 : 5.62;
+      const radius =
+        home.mode === "yarn" ? 9.1 : chase ? 13.5 : lick ? 5.6 : 5.62;
       const targetX =
         nest.x + (chase ? 0.23 * (c.x - nest.x) : lick ? 0.12 : 0);
       const targetZ = chase ? 1.5 : nest.z;
       const phi = groupYaw + (chase ? 0.12 : lick ? -0.21 : 0.16);
-      const lift = chase ? 10.8 : lick ? 2.67 : 2.94;
+      const lift =
+        home.mode === "yarn" ? 7.5 : chase ? 10.8 : lick ? 2.67 : 2.94;
       camera.position.set(
         clamp(targetX + Math.sin(phi) * radius * size, -20, -2),
         clamp((lift + groupPitch * radius) * size, 1.65, 14.5),
@@ -496,12 +516,46 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
         rigs.get(roster[i])!.pose(cat, 0, detail, cat === c && cast);
       });
     } else current.pose(c, c.mode === "rest" ? 1 : 0);
+    wool.visible = !!home?.rally;
+    if (home?.rally) {
+      const { position, roll, lift } = home.rally;
+      wool.position.set(position.x, 0.265 + lift, position.z);
+      wool.rotation.set(roll, 0.46, -roll * 0.5);
+    }
     const take = photo;
     photo = false;
     const bearing = angle(Math.atan2(c.x - eye.x, c.z - eye.z) - yaw);
     return { auto, wide, c, take, player: eye, bearing, home, roster };
   }
   return {
+    sendBall(x: number, y: number) {
+      if (!home?.rally) return false;
+      const cuts = home.cats
+        .map((cat) => {
+          const p = new T.Vector3(cat.x, 0.9, cat.z).project(camera);
+          return { cat, d: Math.hypot((p.x - x) * camera.aspect, p.y - y) };
+        })
+        .sort((a, b) => a.d - b.d);
+      return cuts[0].d < 0.44 && home.rally.request(cuts[0].cat);
+    },
+    dye(i: number) {
+      const mat = scene.getObjectByName("quilt") as T.Mesh<
+        T.CircleGeometry,
+        T.MeshLambertMaterial
+      >;
+      if (i === dyeIndex) return;
+      const map = mat.material.map!;
+      original ??= map.image as HTMLCanvasElement;
+      const canvas = document.createElement("canvas");
+      canvas.width = original.width;
+      canvas.height = original.height;
+      const brush = canvas.getContext("2d")!;
+      brush.filter = "hue-rotate(" + [0, 126, 184, 269][i] + "deg)";
+      brush.drawImage(original, 0, 0);
+      map.image = canvas;
+      map.needsUpdate = true;
+      dyeIndex = i;
+    },
     select,
     together,
     get roster() {

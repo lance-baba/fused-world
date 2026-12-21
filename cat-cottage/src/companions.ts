@@ -71,6 +71,9 @@ export function bindCompanion(
   // Each actor's owner decides the level after budgeting the entire room.
   view.visible = () => true;
   const nose = new T.Vector3().fromArray(model.anchors!.nose as number[]);
+  const shoulder = new T.Vector3().fromArray(
+    (model.anchors!.legs as number[][][])[0][0],
+  );
   const mouth = new T.Vector3(),
     delta = new T.Vector3();
   const tongue = new T.Mesh(
@@ -104,16 +107,23 @@ export function bindCompanion(
         strideWeight: turning
           ? 0.65 * c.turnWeight
           : clamp(c.speed / 1.5, 0, 1),
-        lookDown: c.crossing ? 0.44 : c.bow * 0.98 + c.lick * 0.53,
+        lookDown:
+          c.watch !== undefined
+            ? 0.63
+            : c.crossing
+              ? 0.44
+              : c.bow * 0.98 + c.lick * 0.53,
         strideSeconds: clamp(c.stride / Math.max(c.speed, 1), 0.24, 1.15),
         jumpSeconds: duration,
         jumpPhase: phase,
         lookYaw:
-          c.bow + c.lick > 0
-            ? 0
-            : Math.abs(c.steer) > 0.05
-              ? -0.32 * c.steer
-              : undefined,
+          c.watch !== undefined
+            ? -c.watch
+            : c.bow + c.lick > 0
+              ? 0
+              : Math.abs(c.steer) > 0.05
+                ? -0.32 * c.steer
+                : undefined,
       };
       const pose = sample(frame)!;
       // Rover supplies the complete arc (including the raised destination).
@@ -129,6 +139,16 @@ export function bindCompanion(
       );
       // A short stroke, then a pause. Align the muzzle on a shared plane
       // rather than assuming all five breeds have the same nose length.
+      if (c.bat > 0) {
+        const pivot = shoulder.clone().applyMatrix4(pose.skin![18]);
+        const swing = new T.Matrix4()
+          .makeTranslation(pivot.x, pivot.y, pivot.z)
+          .multiply(new T.Matrix4().makeRotationZ(c.bat * 0.53))
+          .multiply(
+            new T.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z),
+          );
+        for (let i = 18; i < 22; i++) pose.skin![i].premultiply(swing);
+      }
       tongue.visible = false;
       if (c.bow + c.lick > 0) {
         const u = (t * 2.15) % 1;

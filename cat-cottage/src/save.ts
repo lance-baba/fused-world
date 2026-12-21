@@ -1,3 +1,4 @@
+import { stamps } from "./journal.ts";
 import { touches } from "./acting.ts";
 import { fresh, titles, type State } from "./game.ts";
 
@@ -24,6 +25,34 @@ export function readState(raw: unknown): State {
   };
   if (!raw || typeof raw !== "object") return bad();
   const s = raw as State;
+  const records = s.stamps === undefined ? [] : s.stamps;
+  if (
+    !Array.isArray(records) ||
+    records.length > stamps.length ||
+    records.some((v) => !Number.isInteger(v) || !stamps[v]) ||
+    new Set(records).size !== records.length
+  )
+    return bad();
+  if (
+    s.memories !== undefined &&
+    (!pictures(s.memories, /^(?:[0-9]|1[01])$/) ||
+      Object.keys(s.memories).some((k) => !records.includes(+k)))
+  )
+    return bad();
+  if (
+    s.quilt !== undefined &&
+    (!Number.isInteger(s.quilt) ||
+      s.quilt < 0 ||
+      s.quilt > 3 ||
+      s.quilt * 3 > records.length)
+  )
+    return bad();
+  if (
+    s.lanterns !== undefined &&
+    (typeof s.lanterns !== "boolean" ||
+      (s.lanterns && records.length !== stamps.length))
+  )
+    return bad();
   const breed = (n: number) => Number.isInteger(n) && n >= 0 && n < 5;
   if (s.breeds !== undefined && !triplet(s.breeds, breed)) return bad();
   if (

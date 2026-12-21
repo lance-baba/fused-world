@@ -1,12 +1,48 @@
 {
-  "version": "0.10.0",
-  "baseline": "b9effd0",
-  "reference": "v0.9.0 · b9effd0 · cat-cottage/evidence/",
+  "version": "0.11.0",
+  "baseline": "456215d",
+  "reference": "v0.10.0 · 9d02695 · cat-cottage/evidence/",
   "modules": [
+    [
+      "src/tracks.ts",
+      "动物足迹",
+      "沿局部轨迹取样，支撑阶段锁定世界坐标",
+      "footwork.mjs、social.test.mjs"
+    ],
+    [
+      "src/pasture.ts",
+      "犬马运动",
+      "抛球、衔回、坐下、马匹结伴跑和进食",
+      "journey.test.mjs、footwork.mjs"
+    ],
+    [
+      "src/grounds.ts",
+      "户外住宅",
+      "鸟瞰与近景共享房屋和风车，合批围栏与草地",
+      "journey.py、check_journey.py"
+    ],
+    [
+      "src/field.ts",
+      "庄园视角",
+      "模型、骨骼、道具、接触阴影和跟拍",
+      "journey.py、check_journey.py"
+    ],
+    [
+      "src/yarn.ts",
+      "毛线接力",
+      "注视目标、滚动轨迹、触球与接球队员",
+      "journey.test.mjs、check_journey.py yarn"
+    ],
+    [
+      "src/journal.ts",
+      "杏子湾手帐",
+      "首次留影、印记、花毯、明信片",
+      "journey.test.mjs、check_journey.py"
+    ],
     [
       "src/household.ts",
       "同住猫群",
-      "三只猫的空间预约、绕行、自由探索、集合与三种互动",
+      "三只猫的空间预约、绕行、自由探索、集合与四种互动",
       "social.test.mjs、traffic.mjs"
     ],
     [
@@ -123,6 +159,32 @@
   "release": {
     "views": [
       [
+        "village11",
+        "四宅广场",
+        "960 × 600，进入村庄首帧，村庄白天",
+        [-3.15, 34.48, 25.59, 0, 1, -5.8, 50, 0, 0]
+      ],
+      [
+        "kennel",
+        "犬庄抛球",
+        "704 × 396，按 journey.py 第 0、72、142、167 帧，选择边牧、德牧和腊肠犬"
+      ],
+      [
+        "paddock",
+        "两匹马",
+        "704 × 396，按 journey.py 第 180、242、302 帧，俯瞰、跟拍和分苹果"
+      ],
+      [
+        "rally",
+        "三猫拨球",
+        "客厅左侧花毯，跟拍视角，三猫集合后 2.68 秒，check_journey.py yarn"
+      ],
+      [
+        "stampbook",
+        "手帐结局",
+        "十二格留影、灯会与照片下载，见 check_journey.py"
+      ],
+      [
         "friends",
         "花毯旁三只猫",
         "704 × 396，24 fps。friends.py 第 0、88、184 帧分别开始追逐、互舔、同睡。"
@@ -209,6 +271,111 @@
       ]
     ],
     "cards": [
+      {
+        "id": "rally",
+        "files": [
+          "household.ts",
+          "companions.ts",
+          "house.ts",
+          "roam.ts",
+          "trail.ts",
+          "yarn.ts"
+        ],
+        "source": "自制毛线球、前爪绕肩摆动和注视。五猫沿用本地 animaJS 骨骼。",
+        "site": "花毯中心 (-8.5, 4.6)，三角形三处站位。",
+        "contact": "在集合完成后按体型调整触球距离，球在地面滚动和短跳，退出时解除前爪和视线约束。",
+        "response": "点接球猫改变下一传，也能让它们自发轮传。三档花毯奖励随存档。",
+        "cost": "复用一份环线几何和已有猫模型。只在接力时显示毛线球。",
+        "proof": "journey.test.mjs、check_journey.py yarn、evidence/album-yarn.webp、contact.mjs、traffic.mjs",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "有自动化复现与实景。真人无提示三轮试玩及实际设备性能、听感待验。"
+          ]
+        }
+      },
+      {
+        "id": "kennel",
+        "files": [
+          "field.ts",
+          "grounds.ts",
+          "pasture.ts",
+          "tracks.ts",
+          "meadow.ts",
+          "public/sculpts/animals-companions.glb",
+          "public/sculpts/animals-companions-far.glb",
+          "public/sculpts/horse.glb",
+          "public/sculpts/foal.glb",
+          "footwork.mjs",
+          "journey.py",
+          "journey-evidence.sh",
+          "public/journey.mp4"
+        ],
+        "source": "maxliebscher/animaJS bef3fd3。原生模型包 MIT。马匹为 Tripo 雕塑改编，见 public/animajs-notices.txt。模型 +X 向前，Y 向上，原点和材质完整保留，GLB 未重压缩。犬模型原长 1.319、1.635、0.886，倍率 2.08、2.08、2.35，马原长 2.847、1.634，倍率 1.48。",
+        "site": "庄园局部场地，围栏 x=±12，犬的三条活动带 z=0、±3.9，马场半轴 7、4.1。",
+        "contact": "支撑脚锁定，转弯和超限解锁。球根据鼻尖关节更新。跟拍时隐藏挡住视线的前景同伴。",
+        "response": "犬只叼回、切换中断、坐下，马匹同行与进食。离开即暂停。",
+        "cost": "各场地首次访问时加载并复用，犬包 5366656 B，马匹 3383304 B。14 秒实拍峰值 17 次绘制、156912 三角形。",
+        "proof": "journey.test.mjs、footwork.mjs、journey.py、evidence/journey.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "有自动化复现与实景。真人无提示三轮试玩及实际设备性能、听感待验。"
+          ]
+        }
+      },
+      {
+        "id": "village11",
+        "files": ["village.ts", "grounds.ts"],
+        "source": "自制两栋住宅、后街、风车、晚霞和灯笼。复用现有分庄规则。",
+        "site": "中心路穿过两排房屋，犬庄 (-10,-19)，牧场 (10,-19)。",
+        "contact": "步行绕开喷泉和宅邸，村道与场内跟拍分离。",
+        "response": "步行及地图选择，点亮灯会，存档重开保留。",
+        "cost": "静态几何合批。40 个灯笼和 8 扇窗各自实例化，无独立点光源。",
+        "proof": "journey.test.mjs、check_journey.py、evidence/album-map.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "有自动化复现与实景。真人无提示三轮试玩及实际设备性能、听感待验。"
+          ]
+        }
+      },
+      {
+        "id": "stampbook",
+        "files": [
+          "main.ts",
+          "game.ts",
+          "save.ts",
+          "journal.ts",
+          "index.html",
+          "style.css",
+          "package.json",
+          "package-lock.json",
+          "check_journey.py",
+          "journey.test.mjs",
+          "verify_pages.py",
+          "README.md",
+          "RELEASE.md",
+          "quality.json",
+          "../docs/cat-cottage/"
+        ],
+        "source": "本地游戏画面生成收藏和明信片，沿用游戏图标和原存档格式。",
+        "site": "客厅、村道、合院、犬庄与牧场共用手帐入口。",
+        "contact": "菜单暂停时间，合院等待两只动物回应，抛球只记录完成事件。",
+        "response": "四章自由顺序，每个格子首次达成时留影，重玩保留，集满后切换灯会、导出整页。",
+        "cost": "最多 12 张缩略图，摄制时限制长宽。手动照片沿用十二张滚动上限。",
+        "proof": "npm test、check_journey.py、check_journey.py direct webgl2、verify_pages.py、evidence/album-card.webp、evidence/album-evening.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "有自动化复现与实景。真人无提示三轮试玩及实际设备性能、听感待验。"
+          ]
+        }
+      },
       {
         "id": "friends",
         "files": [

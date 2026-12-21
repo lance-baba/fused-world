@@ -1,3 +1,5 @@
+import { dogs, horses } from "./pasture.ts";
+import { lodge, mill } from "./grounds.ts";
 import { Yard } from "./meadow.ts";
 import { transitions } from "./transitions.ts";
 import * as T from "three/webgpu";
@@ -14,12 +16,16 @@ import { allocate } from "./estates.ts";
 const neighbors = ["roe-fawn", "brown-hare"] as const;
 const lots = allocate([
   ...breeds.map(([key]) => ({ key, family: "cats", habitat: "garden" })),
+  ...dogs.map((key) => ({ key, family: "dogs", habitat: "park" })),
+  ...horses.map((key) => ({ key, family: "horses", habitat: "pasture" })),
   ...neighbors.map((key, i) => ({
     key,
     family: i ? "hares" : "deer",
     habitat: "meadow",
   })),
 ]);
+export const park = lots.find((l) => l.id === "park/dogs")!;
+export const ranch = lots.find((l) => l.id === "pasture/shared")!;
 export const estate = lots.find((l) => l.id === "garden/cats")!;
 export const meadow = lots.find((l) => l.id === "meadow/shared")!;
 export type View = "street" | "map" | "yard" | (typeof neighbors)[number];
@@ -41,7 +47,8 @@ export function village() {
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.mapSize.set(1536, 1536);
   sun.shadow.bias = -0.00025;
-  scene.add(sun, new T.HemisphereLight("#fff9ee", "#f1c9a5", 1.63));
+  const fill = new T.HemisphereLight("#fff9ee", "#f1c9a5", 1.63);
+  scene.add(sun, fill);
   let seed = 27041;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const land = group(scene),
@@ -123,7 +130,7 @@ export function village() {
       );
   }
   for (let x = -27; x < 29; x += 3.5)
-    apple(x, -11 - rand() * 6, 5 + rand() * 6);
+    apple(x, -26 - rand() * 6, 5 + rand() * 6);
   for (const sign of [-1, 1]) {
     for (let i = 0; i < 6; i++)
       apple(sign * (18.3 + rand() * 2), i * 4 - 7, 4 + rand() * 3);
@@ -134,6 +141,20 @@ export function village() {
     for (const part of land.children.slice(start)) fence.add(part);
   }
   const sand = "#edd29c";
+  lodge(group(land, -10, 0, -19), "dogs", true);
+  lodge(group(land, 10, 0, -19), "ranch", true);
+  const blades = mill(group(scene, 2.2, 0, -21));
+  board(sand, 0, 0.012, -12.8, 21, 0.024, 1.65);
+  board(sand, 0, 0.01, -2.8, 1.84, 0.02, 20);
+  for (const x of [-10, 10]) {
+    board(sand, x, 0.011, -15.1, 1.7, 0.022, 5);
+    for (const dx of [-5, 5]) {
+      box(land, wood, x + dx, 0.65, -11.6, 0.18, 1.3, 0.18);
+      box(land, cream, x + dx * 0.68, 0.76, -11.6, 4.52, 0.19, 0.18);
+    }
+    for (let j = 0; j < 7; j++)
+      oval("#739445", x - 4.5 + j * 1.5, 0.56, -9.8, 0.98, 0.76, 0.81);
+  }
   board(sand, 0, 0.006, 7, 22, 0.012, 2.3);
   board(sand, 0, 0.006, 34, 2.6, 0.012, 55);
   rod(land, sand, 0, 0.017, 7, 3.4, 0.012);
@@ -213,13 +234,13 @@ export function village() {
     board(roof, x - 3.6, 8, z, 1.25, 0.31, 1.25);
     for (let i = 0; i < 17; i++) {
       const dx = i - 8;
-      if (Math.abs(dx) < 2) continue;
+      if (Math.abs(dx) < 2 || Math.abs(x + dx) < 3) continue;
       box(fence, cream, x + dx, 0.49, 5.58, 0.17, 0.96, 0.18);
       box(fence, cream, x + dx, 0.55, 5.58, 1, 0.13, 0.12);
     }
   }
-  for (const [i, lot] of lots.entries())
-    manor((i % 2 ? 1 : -1) * (10 + Math.floor(i / 2) * 20), lot.shared);
+  manor(-10, estate.shared);
+  manor(10, meadow.shared);
   for (const sign of [-1, 1]) {
     for (const i of [0, 1, 2, 3, 4]) {
       const x = sign * (3 + i * 1.18);
@@ -301,6 +322,48 @@ export function village() {
     }
     water.instanceMatrix.needsUpdate = true;
   }
+  // Instanced lanterns share a single warm unlit material. Their cords
+  // are suspended above the walking camera.
+  const lanterns = group(scene);
+  const paper = new T.MeshBasicMaterial({ color: "#ffba44" });
+  const lamps = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), paper, 40);
+  lanterns.add(lamps);
+  const m = new T.Matrix4();
+  for (let k = 0; k < 40; k++) {
+    const x = (k % 20) - 9.5,
+      z = k < 20 ? 5.61 : -11.9;
+    const y = 4.1 + 0.9 * (x / 10) ** 2;
+    lamps.setMatrixAt(k, m.makeScale(0.24, 0.35, 0.24).setPosition(x, y, z));
+    box(lanterns, "#7c4838", x, y + 0.35, z, 1.05, 0.041, 0.04).rotation.z =
+      0.018 * x;
+  }
+  batch(lanterns);
+  const windowGlow = new T.InstancedMesh(
+    new T.BoxGeometry(1, 1, 1),
+    new T.MeshBasicMaterial({ color: "#ffd686" }),
+    8,
+  );
+  lanterns.add(windowGlow);
+  for (let i = 0; i < 8; i++) {
+    const back = i >= 4,
+      x = (i % 4 < 2 ? -10 : 10) + (i % 2 ? -3.22 : 3.22);
+    windowGlow.setMatrixAt(
+      i,
+      m
+        .makeScale(1.71, 1.51, 0.018)
+        .setPosition(x, 2.45, back ? -16.16 : -1.21),
+    );
+  }
+  lanterns.visible = false;
+  function evening(on: boolean) {
+    lanterns.visible = on;
+    sun.intensity = on ? 0.72 : 2.61;
+    sun.color.set(on ? "#faac91" : "#ffebbe");
+    fill.intensity = on ? 0.94 : 1.63;
+    fill.color.set(on ? "#959fff" : "#fff9ee");
+    (scene.background as T.Color).set(on ? "#332e63" : "#ffe6bb");
+    (scene.fog as T.Fog).color.set(on ? "#514570" : "#ffe5b4");
+  }
   const herdYard = new Yard();
   const actors = new Map<string, (t: number) => void>();
   async function arrive(key: (typeof neighbors)[number]) {
@@ -378,6 +441,7 @@ export function village() {
     time += dt;
     herdYard.step(dt, view === "street" ? walker : undefined);
     fountain(time);
+    blades.rotation.z = time * 0.41;
     for (const pose of actors.values()) pose(time);
     fence.visible = view === "map" || view === "street";
     camera.aspect = aspect;
@@ -399,10 +463,10 @@ export function village() {
     const target = new T.Vector3(
       far ? 0 : yard ? centre : animal.x,
       far ? 1 : yard ? 0.9 : deer ? 0.87 : 0.45,
-      far ? 1 : yard ? 2.8 : animal.z,
+      far ? -5.8 : yard ? 2.8 : animal.z,
     );
     const radius = far
-      ? Math.max(37, 39 / aspect)
+      ? Math.max(46, 41 / aspect)
       : yard
         ? Math.max(9, (width * 1.27 + 1) / aspect)
         : deer
@@ -412,7 +476,7 @@ export function village() {
     fog.near = far ? radius + 4 : 45;
     fog.far = fog.near + 59;
     camera.far = Math.max(180, radius + 78);
-    const pitch = (far ? 0.59 : yard ? 0.27 : 0.156) + vertical;
+    const pitch = (far ? 0.815 : yard ? 0.27 : 0.156) + vertical;
     camera.aspect = aspect;
     camera.fov = far ? 50 : yard && aspect < 1 ? 61 : 46;
     camera.updateProjectionMatrix();
@@ -427,6 +491,7 @@ export function village() {
   }
   return {
     scene,
+    evening,
     herdYard,
     camera,
     draw,
@@ -471,10 +536,22 @@ export function village() {
   };
 }
 
+export function address(p: { x: number; z: number }) {
+  return p.z < -8 ? (p.x < 0 ? "dogs" : "ranch") : p.x < 0 ? "home" : "yard";
+}
 export function passable(x: number, z: number, yard?: Yard) {
-  if (Math.abs(x) > 15.9 || z < 0.91 || z > 14.2 || Math.hypot(x, z - 7) < 2.2)
+  if (z < 0.91) {
+    if (z <= -16.1 || Math.abs(x) > 15.9) return false;
+    if (z > -12) return Math.abs(x) < 1.58;
+    return true;
+  }
+  if (Math.abs(x) > 15.9 || z > 14.2 || Math.hypot(x, z - 7) < 2.2)
     return false;
-  if (Math.abs(z - 5.58) < 0.36 && Math.abs(Math.abs(x) - 10) > 1.17)
+  if (
+    Math.abs(z - 5.58) < 0.36 &&
+    Math.abs(x) > 2.25 &&
+    Math.abs(Math.abs(x) - 10) > 1.17
+  )
     return false;
   if (
     yard &&

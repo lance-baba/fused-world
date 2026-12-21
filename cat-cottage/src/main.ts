@@ -1,5 +1,15 @@
+import { field } from "./field.ts";
+import { names as animalNames, type Place } from "./pasture.ts";
+import {
+  collect,
+  earned,
+  journalPage,
+  stamps,
+  fieldStamp,
+  postcard,
+} from "./journal.ts";
 import { games } from "./household.ts";
-import { village, estate, meadow, type View } from "./village";
+import { village, address, estate, meadow, type View } from "./village";
 import { breeds } from "./companions";
 import { trail } from "./trail";
 import { loadHouse } from "./house";
@@ -61,13 +71,17 @@ function save() {
   tx.onabort = () => {
     if (
       s.shots.length ||
+      Object.keys(s.memories).length ||
       Object.keys(s.photos).length ||
       Object.keys(s.portraits).length
     ) {
       const retry = db!.transaction("home", "readwrite");
       retry
         .objectStore("home")
-        .put({ ...s, photos: {}, portraits: {}, shots: [] }, "v1");
+        .put(
+          { ...s, photos: {}, portraits: {}, shots: [], memories: {} },
+          "v1",
+        );
       retry.oncomplete = () => say("空间不足，仅保存了猫册进度");
       retry.onabort = () => say("存档写入失败，请导出备份");
     } else say("存档写入失败，请导出备份");
@@ -505,6 +519,8 @@ async function explore() {
       classic = true;
     }
     trip.enter(s.selected, classic);
+    trip.dye(s.quilt);
+    journalCount();
     if (!classic && new URLSearchParams(location.search).get("solo") !== "1") {
       try {
         await trip.together(true, s.breeds);
@@ -550,7 +566,200 @@ function leave() {
   say("");
 }
 let town: ReturnType<typeof village> | undefined;
+type Field = Awaited<ReturnType<typeof field>>;
+const fields = new Map<Place, Field>();
+let outdoors: Field | undefined,
+  outsidePhoto = false,
+  readyYard = false,
+  greet = false;
+let praiseTime = 0;
+function praise(message: string) {
+  el("praise").textContent = message;
+  clearTimeout(praiseTime);
+  praiseTime = window.setTimeout(() => (el("praise").textContent = ""), 3400);
+}
+function journalCount() {
+  doc.stamps = String(s.stamps.length);
+  for (const id of ["journal", "journeyBook"])
+    el(id).textContent = "手帐 " + s.stamps.length + "/12";
+}
+function stamp(id: number) {
+  if (
+    id < 0 ||
+    !collect(s, id, () =>
+      snap(Math.min(540, Math.round((620 * canvas.width) / canvas.height))),
+    )
+  )
+    return;
+  journalCount();
+  sound(680);
+  const count = s.stamps.length;
+  praise(
+    count === 12
+      ? "满印啦！打开手帐，点亮杏子湾灯会"
+      : "✦ " +
+          stamps[id][0] +
+          "　" +
+          count +
+          "/12" +
+          (count % 3 === 0 ? " · 解锁新花毯" : " · 已留影"),
+  );
+  save();
+}
+function outdoorsCapture() {
+  if (!outsidePhoto) return;
+  outsidePhoto = false;
+  s.shots = [snap(1440), ...s.shots].slice(0, 12);
+  save();
+  sound();
+  praise("已收进手帐 · 我的照片");
+}
+function syncField(f: Field) {
+  const life = f.life,
+    dog = life.place === "dogs";
+  const labels = dog ? ["边牧", "德牧", "腊肠犬"] : ["母马", "小马驹"];
+  const select = el("switchAnimal");
+  select.replaceChildren();
+  labels.forEach((label, i) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.id = life.animals[i].key;
+    b.setAttribute("aria-pressed", String(i === life.selected && !f.wide));
+    b.onclick = () => {
+      life.select(i);
+      f.zoom(false);
+      syncField(f);
+      sound();
+    };
+    select.append(b);
+  });
+  el("panorama").textContent = f.wide ? "近看" : "全景";
+  el("lotTitle").textContent = f.wide
+    ? dog
+      ? "松果犬庄"
+      : "风车牧场"
+    : animalNames[life.current.key];
+  el("excite").textContent = dog ? "抛球" : "结伴跑";
+  el("relax").textContent = dog ? "坐下" : "分苹果";
+}
+async function visitField(place: Place, index = 0) {
+  if (preparing) return;
+  if (!town || el("orchard").hidden) visit("map");
+  preparing = true;
+  town!.reset();
+  el("loading").textContent =
+    place === "dogs" ? "正在找网球…" : "正在推开牧场的门…";
+  el("loading").hidden = false;
+  try {
+    const f = fields.get(place) ?? (await field(place));
+    fields.set(place, f);
+    outdoors = f;
+    f.life.stop();
+    f.life.select(index);
+    f.zoom(false);
+    doc.view = place;
+    outsidePhoto = false;
+    el("walk").append(el("joystick"));
+    for (const id of ["districts", "residents", "corners"])
+      el(id).hidden = true;
+    el("fields").hidden = false;
+    syncField(f);
+  } catch (error) {
+    console.warn(error);
+    visit("map");
+    praise("邻居还没到，点住宅再试一次");
+  } finally {
+    el("loading").hidden = true;
+    preparing = false;
+  }
+}
+async function goStamp(i: number) {
+  panel.close();
+  if (i < 3) {
+    visit("home");
+    if (classic) {
+      guide("先点猫名重新载入模型");
+      return;
+    }
+    if (!trip!.roster.length) {
+      preparing = true;
+      try {
+        await trip!.together(true, s.breeds);
+      } catch {
+        guide("邀请失败，请稍后重试");
+        return;
+      } finally {
+        preparing = false;
+      }
+    }
+    trip!.command(["chase", "lick", "nap"][i]);
+    guide("等伙伴们到齐…");
+  } else if (i < 6) {
+    visit((["roe-fawn", "brown-hare", "yard"] as const)[i - 3]);
+    praise(stamps[i][1]);
+  } else {
+    await visitField(
+      i < 9 ? "dogs" : "ranch",
+      i < 9 ? i - 6 : i === 10 ? 1 : 0,
+    );
+    if (outdoors) praise(stamps[i][1]);
+  }
+}
+function journalMenu(a: string) {
+  if (a === "journal") {
+    closeBreeds();
+    trip?.reset();
+    town?.reset();
+    show("杏子湾手帐", journalPage(s), "book");
+  } else if (a === "lanterns" && s.stamps.length === 12) {
+    s.lanterns = !s.lanterns;
+    save();
+    panel.close();
+    visit("map");
+    praise(s.lanterns ? "杏子湾灯会 · 谢谢你来过我们每一个家" : "太阳升起来了");
+  } else if (a === "postcard" && s.stamps.length === 12) {
+    void postcard(s)
+      .then((src) => {
+        const link = document.createElement("a");
+        link.href = src;
+        link.download = "杏子湾·相遇手帐.jpg";
+        link.click();
+      })
+      .catch(() => show("没有生成明信片", "请检查照片或稍后重试。"));
+  } else if (a.startsWith("cloth")) {
+    const i = Number(a.slice(5));
+    if (earned(s, i)) {
+      s.quilt = i;
+      trip?.dye(i);
+      save();
+      journalMenu("journal");
+      panel.scrollTop = panel.scrollHeight;
+    }
+  } else if (a.startsWith("stamp")) {
+    const i = Number(a.slice(5));
+    if (!s.stamps.includes(i)) void goStamp(i);
+    else
+      show(
+        stamps[i][0],
+        (s.memories[i]
+          ? '<img alt="纪念照" src="' + s.memories[i] + '">'
+          : "") +
+          "<p>" +
+          stamps[i][2] +
+          "</p>" +
+          button("repeat" + i, "再去看看") +
+          button("journal", "返回手帐"),
+        "book",
+      );
+  } else if (a.startsWith("repeat")) void goStamp(Number(a.slice(6)));
+  else return false;
+  return true;
+}
+
 function visit(view: View | "home") {
+  outdoors = undefined;
+  outsidePhoto = greet = false;
+  el("fields").hidden = true;
   closeBreeds();
   trip?.reset();
   town?.reset();
@@ -567,6 +776,7 @@ function visit(view: View | "home") {
   el("orchard").hidden = false;
   doc.view = view;
   town.see(view);
+  town.evening(s.lanterns);
   const map = view === "map";
   el("districts").hidden = !map;
   el("residents").hidden = map || view === "street";
@@ -581,17 +791,22 @@ function visit(view: View | "home") {
   }[view];
   el("lotInfo").textContent =
     view === "street"
-      ? "摇杆或 WASD 走路 · 拖动转头"
+      ? "沿喷泉后小路去犬庄和牧场"
       : map
         ? "拖动环顾 · 选择要拜访的家"
         : "拖动环顾 · 打招呼让它们抬头";
   for (const b of el("residents").querySelectorAll("button"))
     b.setAttribute("aria-pressed", String(view === b.id));
   if (!map)
-    void town.load().catch(() => {
-      if (doc.view === view)
-        el("lotInfo").textContent = "有邻居没能到达，点合院重试";
-    });
+    void town
+      .load()
+      .then(() => {
+        readyYard = true;
+      })
+      .catch(() => {
+        if (doc.view === view)
+          el("lotInfo").textContent = "有邻居没能到达，点合院重试";
+      });
 }
 function closeBreeds() {
   el("friends").hidden = true;
@@ -602,6 +817,28 @@ function closeBreeds() {
   el("where").setAttribute("aria-expanded", "false");
 }
 function bindTrip() {
+  for (const k of ["dogs", "ranch"] as const)
+    el(k).onclick = () => void visitField(k);
+  el("toMap").onclick = () => visit("map");
+  el("outsideShot").onclick = () => {
+    if (!preparing) outsidePhoto = true;
+  };
+  el("panorama").onclick = () => {
+    if (!outdoors) return;
+    outdoors.zoom(!outdoors.wide);
+    syncField(outdoors);
+  };
+  for (const id of ["excite", "relax"])
+    el(id).onclick = () => {
+      if (!outdoors) return;
+      const dog = outdoors.life.place === "dogs";
+      outdoors.zoom(false);
+      outdoors.life.order(
+        id === "excite" ? (dog ? "fetch" : "canter") : dog ? "sit" : "picnic",
+      );
+      syncField(outdoors);
+      sound(dog ? 670 : 485);
+    };
   el("village").onclick = () => visit("map");
   el("home").onclick = el("estate").onclick = () => visit("home");
   el("estate").querySelector("small")!.textContent =
@@ -611,11 +848,15 @@ function bindTrip() {
   el("returnMap").onclick = () => visit("map");
   el("street").onclick = () => visit("street");
   el("meadow").onclick = () => visit("yard");
-  el("gate").onclick = () =>
-    visit(town!.camera.position.x < 0 ? "home" : "yard");
+  el("gate").onclick = () => {
+    const target = address(town!.camera.position);
+    if (target === "dogs" || target === "ranch") void visitField(target);
+    else visit(target);
+  };
   for (const v of ["map", "yard", "roe-fawn", "brown-hare"] as const)
     el(v).onclick = () => visit(v);
   el("bell").onclick = () => {
+    greet = true;
     town!.call();
     sound();
     el("lotInfo").textContent = "听见啦！它们抬头了";
@@ -766,22 +1007,35 @@ function bindTrip() {
       );
     };
   }
-  let drag: { id: number; x: number; y: number } | undefined;
+  let drag: { id: number; x: number; y: number; travel: number } | undefined;
   canvas.addEventListener("pointerdown", (e) => {
-    if (!walking || drag) return;
+    if (!walking || drag || preparing || panel.open) return;
     closeBreeds();
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, travel: 0 };
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!walking || drag?.id !== e.pointerId) return;
-    const control = el("orchard").hidden ? trip! : town!;
+    const control = el("orchard").hidden ? trip! : (outdoors ?? town!);
     control.turn(
       ((e.clientX - drag.x) * 4.5) / innerWidth,
       ((e.clientY - drag.y) * 2.8) / innerHeight,
     );
+    drag.travel += Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
     drag.x = e.clientX;
     drag.y = e.clientY;
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (
+      doc.view === "roam" &&
+      drag?.id === e.pointerId &&
+      drag.travel < 9 &&
+      trip?.sendBall(
+        (2 * e.clientX) / innerWidth - 1,
+        1 - (2 * e.clientY) / innerHeight,
+      )
+    )
+      sound(440);
   });
   canvas.addEventListener("lostpointercapture", (e) => {
     if (drag?.id === e.pointerId) drag = undefined;
@@ -810,7 +1064,7 @@ function bindTrip() {
     (doc.view === "street" ? town : trip)?.stick({ x: 0, z: 0 });
   };
   window.addEventListener("keydown", (e) => {
-    if (!walking || preparing) return;
+    if (!walking || preparing || panel.open) return;
     if (!el("orchard").hidden) {
       if (e.key === "Escape") visit(doc.view === "map" ? "home" : "map");
       else if (doc.view === "street") town?.keys.add(e.code);
@@ -851,6 +1105,7 @@ function bindTrip() {
 }
 
 function menu(a: string) {
+  if (walking && journalMenu(a)) return;
   if (a === "explore") {
     void explore();
     return;
@@ -1258,15 +1513,54 @@ async function start() {
           !el("friends").hidden))
     )
       return;
+    if (outdoors) {
+      outdoors.draw(dt, innerWidth / innerHeight);
+      renderer.render(outdoors.scene, outdoors.camera);
+      const life = outdoors.life;
+      doc.animal = life.current.key;
+      doc.play = life.stage;
+      doc.gait = life.current.gait;
+      const label = {
+        throw: "追球中",
+        pick: "找到了！",
+        return: "叼回来啦",
+        done: "球送到啦",
+        sit: "坐下等你",
+        race: "结伴跑",
+        graze: "苹果野餐",
+        free: "自由活动",
+      }[life.stage];
+      const info = label + " · 拖动画面转视角";
+      if (el("lotInfo").textContent !== info) el("lotInfo").textContent = info;
+      if (!outdoors.wide) stamp(fieldStamp(life));
+      outdoorsCapture();
+      return;
+    }
     if (town && !el("orchard").hidden) {
       town.draw(dt, innerWidth / innerHeight);
       doc.deer = town.herdYard.deer.gait;
       doc.hare = town.herdYard.hare.gait;
       if (doc.view === "street") {
-        const gate = town.camera.position.x < 0 ? "进猫庄" : "进合院";
+        const gate = {
+          dogs: "进犬庄",
+          ranch: "进牧场",
+          home: "进猫庄",
+          yard: "进合院",
+        }[address(town.camera.position)];
         if (el("gate").textContent !== gate) el("gate").textContent = gate;
       }
       renderer.render(town.scene, town.camera);
+      if (readyYard) {
+        if (greet && doc.deer === "alert" && doc.hare === "alert") {
+          stamp(5);
+          greet = false;
+        }
+        if (doc.view === "roe-fawn" && ["walk", "trot"].includes(doc.deer))
+          stamp(3);
+        if (doc.view === "brown-hare" && ["bound", "run"].includes(doc.hare))
+          stamp(4);
+      }
+      outdoorsCapture();
       return;
     }
     if (walking && trip) {
@@ -1280,10 +1574,26 @@ async function start() {
       doc.company = String(roster.length || 1);
       doc.game = social
         ? home.active &&
-          home.elapsed > { chase: 1.35, lick: 3.05, nap: 3.72 }[social]
+          home.elapsed >
+            { chase: 1.35, lick: 3.05, nap: 3.72, yarn: 2.68 }[social]
           ? social
           : "gather"
         : "free";
+      if (home?.rally) {
+        const count = String(home.rally.directed);
+        if (doc.passes !== count) {
+          doc.passes = count;
+          guide("点另一只猫传球 · 已传 " + count + " 次", 4500);
+        }
+      } else if (doc.passes !== undefined) delete doc.passes;
+      if (
+        auto &&
+        !wide &&
+        home?.active &&
+        home.elapsed >
+          { chase: 2, lick: 3.3, nap: 3.9, yarn: Infinity }[home.mode!]
+      )
+        stamp(["chase", "lick", "nap"].indexOf(home.mode!));
       (el("pack") as HTMLButtonElement).disabled = classic;
       const state =
         (social ? (home.active ? games[social] : "集合中") : "") ||
@@ -1422,7 +1732,11 @@ async function start() {
   const query = new URLSearchParams(location.search);
   if (query.get("roam") !== "0") {
     await explore();
-    if (walking && query.get("village") === "1") visit("map");
+    const place = query.get("village");
+    if (walking && place === "1") visit("map");
+    if (walking && (place === "dogs" || place === "ranch"))
+      await visitField(place);
+    if (walking && query.get("journal") === "1") journalMenu("journal");
   }
   await renderer.setAnimationLoop(frame);
 }

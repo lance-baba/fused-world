@@ -229,6 +229,7 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
     0.004,
     nest.z,
   );
+  mat.name = "quilt";
   mat.scale.set(4.8, 3.4, 1);
   mat.rotation.x = -Math.PI / 2;
   mat.receiveShadow = true;

@@ -1,25 +1,21 @@
 import { clamp, distance, pt, type Point } from "./roam.ts";
-import type { Vector2 } from "three/webgpu";
+import { Tracks } from "./tracks.ts";
 
 // Overlapping grazing circuits. The central strip is reserved for only one
 // animal at a time. Distance along each curve drives both gait and pose.
-export class Grazer {
+export class Grazer extends Tracks {
   deer: boolean;
-  x = 0;
-  z = 0;
-  heading = 0;
-  speed = 0;
-  phase = 0;
-  time = 0;
+
   wait: number;
   alert = 0;
   travel = 0;
   fast = false;
   angle: number;
-  scale: number;
+
   cycles = 0;
   blocked = false;
   constructor(deer: boolean) {
+    super();
     this.deer = deer;
     this.scale = deer ? 3.35 : 2.55;
     this.wait = deer ? 1.55 : 2.7;
@@ -113,52 +109,8 @@ export class Grazer {
       this.wait = 1.65 + 1.33 * Math.cos(this.cycles) ** 2;
     }
   }
-  // Approximate the local tangent at sub-frame stride samples. Pin each
-  // stance in world space until the foot swings or exceeds reach.
-  private pins = new Map<
-    number,
-    { x: number; z: number; heading: number; u: number }
-  >();
-  private last = -1;
-  private previous = "";
-  path = Object.assign(
-    (t: number, out: Vector2) => {
-      const delta = (t - this.time) * this.speed;
-      return out.set(
-        (this.x + delta * Math.cos(this.heading)) / this.scale,
-        (this.z + delta * Math.sin(this.heading)) / this.scale,
-      );
-    },
-    {
-      stance: (i: number, u: number, duty: number, mid: number) => {
-        if (u > duty) {
-          this.pins.delete(i);
-          return;
-        }
-        const p = this.pins.get(i);
-        const d = (mid - this.time) * this.speed;
-        const x = (this.x + d * Math.cos(this.heading)) / this.scale,
-          z = (this.z + d * Math.sin(this.heading)) / this.scale;
-        if (
-          p &&
-          u >= p.u &&
-          Math.cos(p.heading - this.heading) > 0.75 &&
-          Math.hypot(p.x - x, p.z - z) * this.scale < 0.4
-        ) {
-          p.u = u;
-          return p;
-        }
-        const point = { x, z, heading: this.heading, u };
-        this.pins.set(i, point);
-        return point;
-      },
-    },
-  );
   frame() {
-    if (this.time - this.last > 0.14 || this.gait !== this.previous)
-      this.pins.clear();
-    this.last = this.time;
-    this.previous = this.gait;
+    this.refresh();
     return {
       seconds: this.time,
       gait: this.gait,
