@@ -400,5 +400,45 @@ function createSoundscape(){
     if(ctx.state!=='running')ctx.resume().catch(()=>{});
     return ctx;
   }
-  return {enabled,listen,mute,cue,prepareLesson,restore,get narration(){return master},get song(){return song},get recording(){return source?.buffer},get context(){return ctx},get output(){return fx}};
+  // The old observatory: a pentatonic harp in 6/8, with short glass
+  // overtones answering the melody. Water and music have separate buses.
+  let chamber,nextBar=0,bar=0,nextDrip=0;
+  function tideSong(p,restored){
+    if(!ctx)return;
+    if(!p){
+      if(chamber)target(chamber.gain,0,.2);
+      target(score.gain,enabled.music?.49:0,.56);
+      target(echo.gain,0);nextBar=nextDrip=bar=0;return;
+    }
+    if(ctx.state!=='running')return;
+    const t=ctx.currentTime;
+    if(t-last<.072)return;
+    last=t;target(score.gain,0,.41);
+    chamber??=gain(filter);
+    target(chamber.gain,enabled.music?.64:0,.36);
+    target(echo.gain,enabled.effects?.26:0);
+    if(enabled.effects){
+      target(air.gain,0,.18);
+      if(t>nextDrip){
+        const out=stereo(fx,clamp(-.59-p.x*.05,-1,1));
+        voice(1190,490,.09+.005*max(0,-p.x),2.44,0,out,true);
+        voice(673,983,.055,.23,.29,out);
+        nextDrip=t+.74+random()*.84;
+      }
+    }
+    if(!enabled.music||t<nextBar)return;
+    const i=bar++%8,f=[146.83,110,130.81,98,146.83,174.61,130.81,110][i];
+    const line=[[0,2,4],[1,2,5],[3,2,1],[0],[2,4,6],[5,3,4],[2,1,3],[1,0]][i];
+    const beat=.42;
+    voice(f,f*.998,.122,5.7,0,chamber);voice(f*1.502,f*1.5,.072,4.2,beat,chamber);
+    line.forEach((n,j)=>{
+      const h=[293.66,329.63,392,440,523.25,587.33,659.26][n],u=beat*[0,2,3.5][j];
+      const out=stereo(chamber,.49*sin(i+j));
+      voice(h,h*.999,.167,3.64,u,out);voice(h*2,h*2.004,.052,1.63,u,out);
+      voice(h,h,.039,2.48,u+.31,out);
+      if(restored)voice(h*3,h*3,.018,1.82,u+.51,out);
+    });
+    nextBar=max(t,nextBar)+beat*6;
+  }
+  return {enabled,tideSong,listen,mute,cue,prepareLesson,restore,get narration(){return master},get song(){return song},get recording(){return source?.buffer},get context(){return ctx},get output(){return fx}};
 }
