@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>风有回音 · 风铃群岛原声</title>
+<style>
+*{box-sizing:border-box}
+body{background:#102828;color:#fff5d9;margin:0;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100%,920px);margin:auto;padding:clamp(16px,4vw,36px);display:grid;gap:26px}
+header{min-height:245px;position:relative;padding:24px;display:flex;flex-direction:column;justify-content:end;border-radius:24px;overflow:hidden;background:linear-gradient(transparent 10%,#082527ed),url(views/guild-orrery-01141.webp) center 44%/cover}
+h1{font:500 clamp(36px,6vw,56px) serif;letter-spacing:.12em;margin:8px 0}
+small{font-size:12px;color:#f2d599;letter-spacing:.15em}
+button,a{touch-action:manipulation;color:inherit}
+button{width:100%;background:none;border:0;border-bottom:1px solid #ffffff20;padding:14px 12px;display:flex;align-items:center;gap:14px;font:inherit;text-align:left;cursor:pointer}
+button span{margin-left:auto;color:#bcd0c8;font:14px monospace}
+button[aria-current=true],button:hover{background:#234746;color:#ffda90;border-radius:12px;border-color:transparent}
+audio{width:100%;margin:14px 0 4px;display:block}
+nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:#e3c68f}
+a{text-underline-offset:5px}
+p{font-size:14px;color:#bfd3ca;margin:0 0 12px}
+@media(min-width:720px){main{grid-template-columns:1fr 1fr;margin:8vh auto}header{height:520px;position:sticky;top:5vh}section{align-self:center}}
+@media(max-width:719px){header{position:sticky;top:0;min-height:194px;padding:16px;background-color:#123938}h1{font-size:30px;margin:3px 0}}
+</style>
+<main>
+<header><small>WINDVALE　/　原声集 02</small><h1>风有回音</h1>
+<div id="title" aria-live="polite">风停在你身旁</div>
+<audio controls preload="none" src="audio/windward.mp3"></audio></header>
+<section>
+<p>风铃群岛　·　十三首连播　/　15 分 50 秒</p>
+<button data-track="windward" aria-current="true"><small>01</small>风停在你身旁<span>2:40</span></button>
+<button data-track="dawn"><small>02</small>天亮以前<span>0:32</span></button>
+<button data-track="soar"><small>03</small>风把我举起来<span>0:48</span></button>
+<button data-track="crown"><small>04</small>群峰之上<span>0:38</span></button>
+<button data-track="stars"><small>05</small>星环回响<span>0:40</span></button>
+<button data-track="shower"><small>06</small>屋檐下的雨<span>1:12</span></button>
+<button data-track="reed"><small>07</small>水帘那边的笛声<span>0:44</span></button>
+<button data-track="ember"><small>08</small>晚霞将尽<span>0:36</span></button>
+<button data-track="village"><small>09</small>晴岬面包香<span>1:16</span></button>
+<button data-track="pines"><small>10</small>雾松的回信<span>1:34</span></button>
+<button data-track="snow"><small>11</small>雪线以北<span>1:48</span></button>
+<button data-track="tide"><small>12</small>潮水托起白帆<span>1:28</span></button>
+<button data-track="moon"><small>13</small>月亮睡在湖心<span>1:54</span></button>
+<br><nav><a href="./?v=01141&life=1">进入群岛</a><a id="save" download href="audio/windward.mp3">下载当前曲目</a><a href="compare-01141.html">离线包与来源</a></nav>
+</section></main>
+<script>
+const tracks=[...document.querySelectorAll('button')],player=document.querySelector('audio');
+let current=0;
+function play(i){
+  const track=tracks[i];
+  tracks[current].removeAttribute('aria-current');
+  current=i;
+  track.setAttribute('aria-current','true');
+  document.querySelector('#title').textContent=track.childNodes[1].textContent;
+  const src='audio/'+track.dataset.track+'.mp3';
+  document.querySelector('#save').href=src;
+  if(player.getAttribute('src')!==src)player.src=src;
+  player.play().catch(()=>document.querySelector('#title').textContent='请点播放键重试');
+}
+tracks.forEach((b,i)=>b.onclick=()=>play(i));
+player.onended=()=>play((current+1)%tracks.length);
+</script></html>

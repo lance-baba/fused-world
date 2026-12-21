@@ -1998,16 +1998,23 @@ void main(){
 shader('lucent',`
 attribute vec4 paint;
 uniform float uTime;
+uniform vec3 wakeDir;
 varying vec4 dye;
 varying vec3 P,N;
 void main(){
   vec3 p=position;
   float k=paint.a;
-  if(k>8.5)p.y+=sin(3.*uTime-.82*abs(p.x))*.29*abs(p.x);
+  // Six inlaid circuits share the walls' draw. Unlit ones collapse
+  // below the paving, without re-uploading geometry on a turn.
+  if(k>9.5){
+    float bit=mod(floor(wakeDir.x/exp2(k-10.)),2.);
+    p.y-=18.*(1.-bit);
+  }else if(k>8.5)p.y+=sin(3.*uTime-.82*abs(p.x))*.29*abs(p.x);
   else if(k>7.5)p.x+=.1*sin(2.*uTime+p.y+p.z);
   else if(k>6.5)p+=vec3(.46*sin(uTime+p.x),.56*cos(.85*uTime+p.z),0.);
   P=(modelMatrix*vec4(p,1.)).xyz;
   N=mat3(modelMatrix)*normal;dye=paint;
+  if(k>9.5)dye.a=6.;
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`,`
 uniform vec3 heroPos,wakeDir;
@@ -2056,8 +2063,12 @@ void main(){
     c+=vec3(.41,.89,.84)*(glint*.34+moon*rip*pool*.68+lamp*.31);
     c+=vec3(.19,.31,.37)*pow(1.-abs(v.y),4.);
   }else if(k<4.5){
-    c+=.24*sin(7.*P.x+5.*P.z+2.*sin(P.y*3.+t*7.));
-    c+=.5*(1.-smoothstep(-.22,.49,P.y));
+    vec2 fall=vec2(P.x*.54,(P.y+t*4.)*.084);
+    float strand=texture2D(grain,fall).r;
+    float spray=texture2D(grain,fall*vec2(2.3,3.6)).g;
+    float lace=smoothstep(.52,.9,.68*strand+.32*spray);
+    c=c*(.74+.47*strand)+vec3(.53,.64,.69)*lace;
+    c+=vec3(.52,.61,.62)*(1.-smoothstep(-.52,.21+spray,P.y));
   }else if(k<5.5){
     alpha=.08+.045*sin(4.*P.x+P.z+.5*t);
     alpha*=smoothstep(-.5,3.,P.y);

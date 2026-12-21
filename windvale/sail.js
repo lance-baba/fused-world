@@ -170,6 +170,7 @@ const marine=(()=>{
   function swell(t,x,z){
     return sstepGL(1.4,8,-bed(x,z))*uniforms.seaPower.value*(.12*sin(.397*x-.154*z-1.74*t)+.066*sin(.35*z+.26*x+1.2*t)+.05*sin(.65*x+.92*z-2.7*t));
   }
+  const blessing=i=>purse.moonArt===i||purse.tideSongs>=3;
   function seaStep(b,dt){
     const f=wind(s.time,b),a=f.dir-b.a,k=1-exp(-dt*3.45);
     b.breeze=f.dir;b.beam=sin(a);
@@ -179,7 +180,7 @@ const marine=(()=>{
     b.roll+=((star-port)/2.74+.098*b.beam*b.cloth-.073*b.rudder*b.v/6-b.roll)*k;
     b.slope+=((fore-aft)/5.8+.005*b.v-b.slope)*k;
     // Close-hauled keeps a little way on, even against the prevailing wind.
-    return (1+.18*storm)*(2.87+2.13*(1+cos(a))+1.6*abs(b.beam))*f.force;
+    return (blessing(1)?1.1:1)*(1+.18*storm)*(2.87+2.13*(1+cos(a))+1.6*abs(b.beam))*f.force;
   }
   function deckHeight(x,z){return .98+ship.heave+ship.roll*x-ship.slope*z}
   function foamShape(){
@@ -624,10 +625,30 @@ const marine=(()=>{
   }
   field('rigging',0,7);field('livery',0,2);field('boatNights');field('galley');
   const friendsAboard=[],additions=[];
-  let sailInk,resting=null,snack=0,cookSmoke;
+  let rayBow,compass,sailInk,resting=null,snack=0,cookSmoke;
   const upgrades=[['船篷与卧席',5],['货架',9],['稳向龙骨',14]];
   function outfit(){
     if(!hull||!hull.visible)return;
+    if(purse.tideSeals&128&&!rayBow){
+      const g=batch();
+      g.orb(0,1.73,-3.91,.17,.145,.35,brass);
+      for(const d of [-1,1]){
+        g.face([0,1.85,-4.19],[d*.42,1.94,-3.91],[d*.94,2.22,-3.44],[0,1.76,-3.66],teal);
+        g.rod([0,1.83,-4.18],[d*.94,2.22,-3.44],.057,brass,.014);
+        g.orb(.115*d,1.8,-4.07,.043,.043,.043,linen);
+      }
+      rayBow=g.mesh(hull);
+    }
+    if(rayBow)rayBow.visible=!!(purse.tideSeals&128);
+    if(purse.moonArt&&!compass){
+      const g=batch();
+      g.rod([.78,1,1.62],[.78,1.69,1.62],.093,brass,.056);
+      g.ring(.78,1.87,1.62,.244,.035,brass);
+      g.rod([.78,1.66,1.62],[.78,2.08,1.62],.082,teal,.012);
+      g.orb(.78,1.87,1.62,.079,.079,.079,linen);
+      compass=g.mesh(hull);
+    }
+    if(compass)compass.visible=!!purse.moonArt;
     if(!sailInk)sailInk=cloth.geometry.attributes.paint.array.slice();
     if(cloth.styleNo!==purse.livery){
       const attr=cloth.geometry.attributes.paint,dyes=[linen,0x9fe6d4,0xef9074];
@@ -1370,7 +1391,7 @@ const marine=(()=>{
     rescue(dt);
     const b=ship,turn=helm&&!transfer?clamp(dx,-1,1):0;
     b.rudder+=(turn-b.rudder)*(1-exp(-5*dt));
-    const a=b.a+(b.rudder*(.91+.22*b.v/6)+storm*b.trim*b.trim*(purse.rigging&4?.12:.38)*sin(s.time*2))*dt;
+    const a=b.a+(b.rudder*(.91+.22*b.v/6)+storm*b.trim*b.trim*(blessing(2)?.45:1)*(purse.rigging&4?.12:.38)*sin(s.time*2))*dt;
     if(safe(b.x,b.z,a)){yaw+=a-b.a;b.a=a}
     b.cloth+=(b.trim-b.cloth)*(1-exp(-3.6*dt));
     const knots=seaStep(b,dt)*(snack>0?1.14:1);

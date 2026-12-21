@@ -95,8 +95,8 @@ const moonVault=(()=>{
         const z=13.44+2.25*i;
         g.box(d*3.43,.11,z,.29,.28,2.18,green);
         if(i%2)continue;
-        g.rod([2*d,9,z],[2*d,3.45,z],.022,gold);
-        jewel(g,2*d,3.17,z,.18,honey);
+        g.rod([2.8*d,9,z],[2.8*d,4.69,z],.022,gold);
+        jewel(g,2.8*d,4.54,z,.116,honey);
       }
       // A sunken plaza framed by the processional path and transepts.
       const paving=(x,z,w,d)=>{
@@ -149,7 +149,13 @@ const moonVault=(()=>{
         arch(g,d*15,-9.4,3.15,5.7,green);
         for(let j=0;j<11;j++){
           const x=d*(12.4+j*.52),y=8.6+Math.sqrt(max(0,9-(j*.52-2.6)**2));
-          g.box(x,(y-1)/2,-10.6,.53,y+1,.24,j%2?0x248fa0:0x23738a,0,4);
+          g.box(x,(y-1)/2,-10.6,.53,y+1,.24,j%3?0x349aab:0x258e97,0,4);
+          for(const side of [-1,1]){
+            const u=d*(15+side*(2.5+r())),v=-10+r()*1.77,h=1+r()*5;
+            g.lathe(u,-1,v,[[0,.88],[h,.66],[h+.36,0]],6,tint(green,.54+.48*r()));
+            if(j%3===1)flower(g,u,h-.71,v,.79,r);
+          }
+          for(let n=0;n<6;n++)g.orb(x,r()*.73-.39,-10+r(),.079,.136,.081,ivory,7,4);
         }
       }
       arch(g,0,-18.5,5.4,7.7,ivory);
@@ -189,14 +195,17 @@ const moonVault=(()=>{
     },true);
     return {mesh,wheel};
   }
+  field('tideDay');field('tideSongs');field('moonArt',0,2);
   field('tideFlow',0,7);
   field('tideWind',0,2);
   field('tideRay',0,15);
   field('tideSeals',0,255);
   function enter(){
     stopTrip();endGesture();forgetRoute();endStreet();stopTrail();walkingTo=fieldTarget=null;
+    s.motion=0;notice=0;
     const last=[yaw,pitch,zoom],stage=new THREE.Scene(),solids=[];
     const a={...s,x:0,y:0,z:29,face:0,air:false,vy:0,motion:0,gradeWalk:0,edge:0,phase:0,
+      vault:null,climb:false,glide:false,swimming:false,helm:null,
       idle:0,gait:0,glance:0,pickUntil:0,land:0,sit:0,gesture:null,running:false};
     const room=construct(stage,solids);
     stage.add(traveller.mesh,traveller.contact);
@@ -207,8 +216,9 @@ const moonVault=(()=>{
     function stop(){
       if(!live)return;
       live=false;sound.tideSong();scene.add(traveller.mesh,traveller.contact);
-      const mats=new Set();
-      stage.traverse(m=>{if(m.geometry){m.geometry.dispose();mats.add(m.material)}});
+      const mats=new Set(),geometries=new Set();
+      stage.traverse(m=>{if(m.geometry){geometries.add(m.geometry);mats.add(m.material)}});
+      for(const geo of geometries)geo.dispose();
       for(const m of mats)m.dispose();
       [yaw,pitch,zoom]=last;
       buttons.forEach((k,i)=>el(k).lastChild.nodeValue=old[i]);
@@ -303,17 +313,16 @@ const moonVault=(()=>{
         jewel(b,0,.48,0,.098);
       });
       crank.position.set(x,1.41,-4);
-      const water=mesh(b=>{
-        b.box(x,1.78,-6.27,.342,1.54,.28,jade,0,4);
-        b.box(x,1.1,-5.26,.35,.076,2.24,light,0,6);
-        b.box(x,.62,-3.73,.28,1.08,.13,jade,0,4);
-        b.box(x,.054,.16,.37,.04,7.67,light,0,6);
-      });
-      locks.push({x,crank,water});
+      const k=10+i;
+      g.box(x,1.78,-6.27,.342,1.54,.28,jade,0,k);
+      g.box(x,1.1,-5.26,.35,.076,2.24,light,0,k);
+      g.box(x,.62,-3.73,.28,1.08,.13,jade,0,k);
+      g.box(x,.054,.16,.37,.04,7.67,light,0,k);
+      locks.push({x,crank});
       const u=(i-1)*3.45,c=[light,honey,0xff95bf][i];
       post(u,-15);
       arc(g,u,1.82,-15,.86,.066,gold);
-      if(i!==1)arc(g,u,1.82,-15,.47,.062,c,2,i===0?0:PI,i===0?TAU:TAU,18);
+      if(i!==1)arc(g,u,1.82,-15,.47,.062,c,2,i===0?0:PI,TAU,18);
       else for(const d of [-1,1])for(const f of [-1,1])
         g.rod([u+d*.48,1.82,-15],[u,1.82+.48*f,-15],.064,c,.044,5,2);
       const lamp=mesh(b=>{
@@ -365,14 +374,115 @@ const moonVault=(()=>{
       post(x,4);arc(g,x,1.59,4,.57,.081,copper);
       jewel(g,x,1.59,4,.28,x===X[0]?light:honey);
     }
-    const sigils=[4,8,16].map((bit,j)=>mesh(b=>{
-      const x=(j-1)*1.26;
-      b.rod([x,.047,-5.2],[x,.047,-10],.049,j===2?honey:light,.049,5,6);
-      jewel(b,x,1.25,-10.93,.149,j===2?honey:light);
-    }));
+    for(let j=0;j<3;j++){
+      const x=(j-1)*1.26,c=j===2?honey:light;
+      g.rod([x,.047,-5.2],[x,.047,-10],.049,c,.049,5,13+j);
+      g.lathe(x,1.25,-10.93,[[-.23,0],[0,.15],[.23,0]],6,c,13+j);
+    }
+    // An optional rescue. The cyan receiver works even if the player
+    // has already sealed the main beam and left the vault.
+    post(-18.6,4);
+    for(let i=0;i<7;i++){
+      const t=i*TAU/7;
+      g.rod([-18.6+.39*sin(t),.97,4+.39*cos(t)],[-18.6+.61*sin(t),1.4,4+.61*cos(t)],.074,gold,.012,6,1);
+    }
     object(stage,g.geometry(),room.wheel.material);
+    // The keeper is a continuous wing surface. Both skins, edge stripes,
+    // fins and constellation spots bend in the same local space.
+    const keeper=mesh(b=>{
+      for(const d of [-1,1]){
+        const p=(i,j,m=1)=>{
+          const u=i/16,v=j/10;
+          return [d*3.47*u,.16*u-.21*sin(u*PI)+m*(.06+.27*exp(-17*u*u))*(.1+sin(v*PI)),
+            -1.13+1.28*u**1.45+(2.74-2.53*u**.68)*v];
+        };
+        for(let i=0;i<16;i++)for(let j=0;j<10;j++){
+          for(const m of [-1,1]){
+            const a=p(i,j,m),f=p(i+1,j,m),u=p(i+1,j+1,m),v=p(i,j+1,m);
+            b.face(a,f,u,v,j===0?gold:j===9||i===15?light:m<0?0x8bebdd:j===2?0x3384a7:0x234074,9);
+          }
+          if(!j||j===9){
+            const t=j?10:0;
+            b.face(p(i,t),p(i+1,t),p(i+1,t,-1),p(i,t,-1),gold,9);
+          }
+          if(j===5||j===3&&i%3===0){
+            const [x,y,z]=p(i,j,-1);
+            b.orb(x,y-.012,z,.045,.03,.048,i%3?ivory:honey,9,5);
+          }
+        }
+        b.rod([.37*d,.04,-.79],[d*.54,.14,-1.62],.162,ivory,.04,6,9);
+        b.orb(d*.42,.006,-.86,.122,.131,.136,honey,9);
+        for(let j=0;j<4;j++)b.rod([.13*d,-.328,-.38+j*.18],[.42*d,-.229,-.32+j*.17],.026,jade,.013,5,9);
+      }
+      for(let i=0;i<11;i++){
+        const p=j=>[.073*j*sin(j*.51),.045*j,1.25+j*.27];
+        b.rod(p(i),p(i+1),.112-.009*i,i%3?jade:light,.094-.008*i,6,9);
+      }
+    });
+    const young=object(stage,keeper.geometry,keeper.material);
+    const spark=mesh(b=>{
+      jewel(b,0,0,0,.111);
+      for(const r of [.22,.31])band(b,0,0,0,r,.018,honey);
+    });
+    let release=-8;
+    const dial=mesh(b=>{
+      for(const r of [.49,.34])arc(b,0,0,0,r,.041,gold);
+      jewel(b,0,0,0,.18,honey);
+      for(let j=0;j<12;j++){
+        const t=j*PI/6;
+        b.rod([.34*cos(t),.34*sin(t),0],[.51*cos(t),.51*sin(t),0],.035,light,.014,5,2);
+      }
+    });
+    const sunrise=mesh(b=>{
+      for(let i=0;i<19;i++){
+        const t=i*TAU/19,p=(a,r)=>[r*cos(a),r*sin(a),0];
+        b.face(p(t,2.48),p(t+.096,2.48),p(t+.04,3.75),null,i%3?honey:light,6);
+        jewel(b,5.19*cos(t),5.19*sin(t),0,.116);
+      }
+    });
+    sunrise.position.set(0,7.2,-16.38);
+    let wake=done(32)?0:-1;
+    const day=townDay(),replay=()=>done(32)&&purse.tideDay<day;
+    function newfound(){
+      keeper.visible=sunrise.visible=done(32);
+      dial.visible=done(32)&&!purse.moonArt;
+      spark.visible=done(64)&&!done(128);
+      spark.position.set(a.x+.7*cos(a.face),1.63+.18*sin(clock*3),a.z+.7*sin(a.face));
+      young.visible=a.z<13;
+      const w=clock*.269-.34,h=done(128)?sstepGL(0,5,clock-release):0;
+      young.scale.setScalar(.186+.125*h);
+      young.position.set(mix(-18.6,9*sin(w),h),1.62+.13*sin(clock*2)+h*(2.07+.44*sin(w*2)+4*sin(PI*h)),mix(4,-4-6*cos(w),h));
+      young.rotation.set(.06,-1.4-h*w,.18*sin(w),'YXZ');
+      if(!done(32))return;
+      if(wake<0)wake=clock;
+      const t=clock-wake,v=.269*t;
+      sunrise.rotation.z=-v*.4;
+      const k=.11+.89*sstepGL(0,1.59,t);
+      sunrise.scale.setScalar(k);
+      keeper.scale.setScalar(k);
+      keeper.position.set(9.28*sin(v),4.66+.77*sin(2*v),-5.29-6.76*cos(v));
+      keeper.rotation.set(.17*cos(2*v),-PI/2-v,.23*sin(v),'YXZ');
+      dial.position.set(0,1.99+.15*sin(2*t),-10.89);
+      dial.rotation.y=.78*sin(t);
+    }
+    function finishTune(){
+      songAt=note=index=0;
+      if(!done(32)){
+        earn(32,'月轮醒了 · 去石碑取潮汐仪',{tideDay:day,tideSongs:1});
+        ringBell(3);
+      }else if(replay()){
+        const n=purse.tideSongs+1;
+        exchange({coins:5},{tideDay:day,tideSongs:n});ringBell(3);
+        message(n===3?'三首潮歌 · 双效潮汐仪':'新潮歌 · 5 风币');
+      }
+    }
+    function setDial(){
+      const v=purse.moonArt===1?2:1;
+      exchange({},{moonArt:v});ringBell(1);
+      message(v===1?'逐风 · 帆速提升，轻触碑可换稳舵':'定潮 · 风暴中更稳，轻触碑可换加速');
+    }
     let songAt=0,note=0,index=0,lit=-1,until=0;
-    const tune=[0,2,1,2],flow=()=>purse.tideFlow^2;
+    const tune=done(32)&&purse.tideSongs?[[1,0,2,1,2],[2,1,0,1,2],[2,0,1,0,2,1],[1,2,0,2,0,1]][(purse.tideSongs-1)%4]:[0,2,1,2],flow=()=>purse.tideFlow^2;
     function flash(i){lit=i;until=clock+.76;ringBell(i)}
     function tick(){
       if(songAt&&clock>=songAt){
@@ -381,6 +491,16 @@ const moonVault=(()=>{
     }
     function mechanisms(){
       if(!done(2))return [];
+      if(!done(128)){
+        if(range(-18.6,4)<1.57)return [done(64)?'送回星光':'轻抚幼鳐',()=>doWork(-18.6,4,2,()=>{
+          if(done(64)){release=clock;earn(128,'小鳐回家了 · 船头多了一双铜翼')}
+          else {ringBell(0);message('幼鳐望向对岸 · 蓝晶里有颗星')}
+        })];
+        if(!done(64)&&range(13.8,4)<1.78)return ['拾取星光',()=>doWork(13.8,4,2,()=>{
+          if((purse.tideRay&3)===1||done(16))earn(64,'星光在向风轮边的小巢呼唤');
+          else message('镜光扫过蓝晶时，星光才会醒来');
+        })];
+      }
       for(const [i,{x}] of locks.entries())if(!done(4)&&range(x,-4)<1.86)
         return ['转水闸',()=>doWork(x,-4,3,()=>{
           const v=purse.tideFlow^[3,6,4][i];
@@ -388,7 +508,7 @@ const moonVault=(()=>{
           else exchange({},{tideFlow:v});
           sound.cue('splash');
         })];
-      if(range(-16,4)<2&&!done(8))return ['转风轮',()=>doWork(-16,4,3,()=>{
+      if(range(-16,4)<1.81&&!done(8))return ['转风轮',()=>doWork(-16,4,3,()=>{
         if(!done(4))return message('三条水道都要有水');
         if(purse.tideWind===1)earn(8,'风送到了天井',{tideWind:2});
         else {exchange({},{tideWind:1});sound.cue('wing')}
@@ -400,24 +520,29 @@ const moonVault=(()=>{
           else {exchange({},{tideRay:v});ringBell(i)}
         })];
       if(range(0,-10.89)<2){
-        if(!done(8)||!done(16))return ['触摸石碑',()=>message(!done(8)?'循蓝石去西廊 · 水满才有风':'循金石去东廊 · 引光入金晶')];
-        if(!done(32)&&!songAt)return ['听钟声',()=>doWork(0,-10.89,1,()=>{yaw=0;pitch=.17;songAt=clock+.38;note=index=0})];
+        if(!done(8)||!done(16))return ['触摸石碑',()=>doWork(0,-10.89,1,()=>message(!done(8)?'循蓝石去西廊 · 水满才有风':'循金石去东廊 · 引光入金晶'))];
+        if(done(32)&&!purse.moonArt)return ['取潮汐仪',()=>doWork(0,-10.89,2,setDial)];
+        if(done(32)&&!replay())return purse.tideSongs>=3?['聆听潮声',()=>{ringBell(3);message('逐风与定潮同在 · 明日还有新潮歌')}]:
+          [purse.moonArt===1?'换定潮':'换逐风',()=>doWork(0,-10.89,3,setDial)];
+        if(!songAt)return [replay()?'听新潮歌':'听钟声',()=>doWork(0,-10.89,1,()=>{yaw=0;pitch=.17;songAt=clock+.38;note=index=0})];
       }
-      if(!done(32)&&note===tune.length&&!songAt)for(let i=0;i<3;i++){
+      if(note===tune.length&&!songAt)for(let i=0;i<3;i++){
         const x=(i-1)*3.45;
         if(range(x,-15)<1.94)return ['敲'+keysound[i]+'钟',()=>doWork(x,-15,3,()=>{
           flash(i);
           if(i!==tune[index]){index=0;message('再从第一声试试 · 碑上可重听')}
-          else if(++index===tune.length)earn(32,'月轮苏醒了');
+          else if(++index===tune.length)finishTune();
         })];
       }
       return [];
     }
     function paintWorks(dt){
-      const west=a.x<4,east=a.x> -4;
-      for(const [i,{crank,water}] of locks.entries()){
-        crank.visible=west;water.visible=west&&!!(flow()&1<<i);
-        crank.rotation.z=steer(crank.rotation.z,water.visible?1.42:0,dt*4);
+      const west=a.z<13&&a.x<4,east=a.z<13&&a.x> -4;
+      door.visible=door.position.y<6.87;
+      lightState.x=flow()|((flags()&28)<<1);
+      for(const [i,{crank}] of locks.entries()){
+        crank.visible=west;
+        crank.rotation.z=steer(crank.rotation.z,flow()&1<<i?1.42:0,dt*4);
       }
       windTail.visible=vane.visible=west;
       breeze.visible=west&&done(8);
@@ -431,15 +556,15 @@ const moonVault=(()=>{
         beam.rotation.y=ray.rotation.y=steer(ray.rotation.y,turn*PI/2,dt*4.1);
         beam.scale.z=turn===0?8:turn===1&&!i||turn===-1&&i?4.55:2.33;
       }
-      sigils.forEach((o,i)=>o.visible=done(4<<i));
       lamps.forEach((o,i)=>o.visible=clock<until&&lit===i);
-      lightState.y=done(32)?1:0;
+      newfound();lightState.y=done(32)?1:0;
     }
     function hints(){
       if(a.x< -8&&!done(8))return !done(4)?['顺着铜管，看每个闸管几条水道','左闸改左中，中闸改中右，右闸只管右边',
         flow()&1?flow()&2?'再转右闸':'再转中闸':'再转左闸']:['让风吹向天井','转风轮，让箭头指着金线'];
       if(a.x>8&&!done(16))return ['有光的镜子才照得远','从天上落下的光，先送去另一面镜子，再送到金晶'];
-      if(done(32))return ['月轮已经重明'];
+      if(done(32)&&!done(128)&&purse.moonArt&&!replay())return [done(64)?'把星光送到风轮旁边的小巢':'东廊的蓝晶里还有一颗星','明日再听 · 奏满三首，两种力量都能留在船上'];
+      if(done(32)&&!replay())return purse.moonArt?['明日再听 · 奏满三首，两种力量都能留在船上']:['去月轮下，捧起金色的小圆盘'];
       if(!done(8)||!done(16))return ['天井的蓝石通向水声，金石通向光',!done(8)?'沿蓝石走，找瀑布前的三个闸':'沿金石走，找天光下的镜子'];
       return ['月轮下的石碑能放出钟声','照亮起的顺序敲钟，走近石碑能重听',tune.map(i=>keysound[i]).join(' · ')];
     }
@@ -448,7 +573,8 @@ const moonVault=(()=>{
       if(holding)return ['松手',()=>{holding=false}];
       const z=stone.position.z;
       if(!done(1)&&a.z>z+.97&&range(0,z)<2.24)return ['握住石柄',()=>{
-        holding=true;a.x=0;a.z=z+1.32;a.face=yaw=0;pitch=.37;
+        work={walk:0,time:0,kind:1,length:.37,finish(){holding=true},grip:[a.x,a.z]};
+        a.face=yaw=0;pitch=.37;
         message('推摇杆移动石块 · 对准发亮的圆盘');
       }];
       if(!done(2)&&done(1)&&range(carried?1.78:-1.78,15.43)<1.95){
@@ -471,6 +597,10 @@ const moonVault=(()=>{
         }
         a.motion*=exp(-dt*16);
         w.time+=dt;
+        if(w.grip){
+          const k=sstepGL(0,w.length,w.time);
+          a.x=mix(w.grip[0],0,k);a.z=mix(w.grip[1],stone.position.z+1.32,k);
+        }
         pose=sin(PI*min(1,w.time/w.length));
         if(w.time>=w.length){work=null;w.finish();pose=0}
         return true;
@@ -534,7 +664,8 @@ const moonVault=(()=>{
       const dx=-sin(yaw)*cos(pitch),dz=cos(yaw)*cos(pitch);
       for(let t=.25;t<d;t+=.16){
         const x=a.x+t*dx,z=a.z+t*dz;
-        if(hypot(x+16,z-4)<1.2&&t*sin(pitch)<1.6||abs(z-13)<.48&&door.position.y<2.5||abs(z-stone.position.z)<.89&&abs(x)<.89&&1.57+t*sin(pitch)<1.48||z>33||z>12&&abs(x)>3.35||z< -17.94||solids.some(([u,v,w])=>hypot(x-u,z-v)<w&&t*sin(pitch)<.27)){
+        if(hypot(x+16,z-4)<1.21&&t*sin(pitch)<1.6){vane.visible=windTail.visible=false;continue}
+        if(abs(z-13)<.48&&door.position.y<2.5||abs(z-stone.position.z)<.89&&abs(x)<.89&&1.57+t*sin(pitch)<1.48||z>33||z>12&&abs(x)>3.35||z< -17.94||solids.some(([u,v,w])=>v!==4&&hypot(x-u,z-v)<w&&t*sin(pitch)<(v===-15?1.14:.27))){
           d=max(.32,t-.22);break;
         }
       }
@@ -544,11 +675,11 @@ const moonVault=(()=>{
     function show(){
       el('heading').hidden=el('rest').hidden=el('energy').hidden=true;
       el('goal').hidden=el('action').hidden=el('extra').hidden=true;
-      if(note&& !done(32)){
+      if(note){
         el('goal').hidden=false;
         label('goal',songAt||clock<until&&index===0?'听 · '+tune.slice(0,note).map(i=>keysound[i]).join(' '):'敲钟 · '+index+' / '+tune.length);
       }
-      if(until>clock&&done(32)){el('goal').hidden=false;label('goal',keysound[lit])}
+      if(until>clock&&done(32)&&!note){el('goal').hidden=false;label('goal',keysound[lit])}
       const [word]=hand();
       el('action').hidden=!word;
       if(word)label('action',word);
@@ -574,7 +705,7 @@ const moonVault=(()=>{
       const clue=done(2)?hints():!done(1)?['石块两边有轮轨','从正面握住石柄，往前推到圆盘']:!done(2)?carried?['另一边的座台是空的','绕过石块，走到门右边放下月珠']:['门左有一点蓝光','去左边的铜座捧起月珠']:['沿着金线，走向月轮'];
       message(clue[min(tips++,clue.length-1)]);
     }
-    trip={id:-14,sanctum:true,drive,draw,stop,show,exit,hint,act,a,
+    trip={id:-14,sanctum:true,get timed(){return !!(work||songAt||a.air||a.motion>.12||until>clock)},drive,draw,stop,show,exit,hint,act,a,
       jump(){if(!holding&&!carried&&!work&&!a.air){a.air=true;a.vy=5.6}return true}};
     sound.mute();show();return trip;
   }
