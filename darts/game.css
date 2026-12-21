@@ -58,7 +58,7 @@ canvas{width:100%;height:100%;display:block}
 #throw svg{stroke-width:2}
 #tip{font-size:clamp(12px,1.62vh,16px);letter-spacing:.085em;color:#f6dfbfcc}
 [data-phase=aim] #throw,.gold:active{transform:translateY(3px);filter:brightness(1.13);box-shadow:0 1px 0 #70401c,0 0 32px #edab4666}
-#result{left:50%;top:var(--Y);transform:translate(-50%,-50%);text-align:center;border:1px solid #d4a356;outline:1px solid #fab9695e;outline-offset:-6px;background:radial-gradient(ellipse at top,#2a4035,#0e211d 80%);box-shadow:0 10px 36px #110700ac;padding:22px 35px;border-radius:12px;min-width:min(300px,75vw);max-width:85vw;pointer-events:none;animation:reveal .32s ease-out}
+#result{left:50%;top:var(--Y);transform:translate(-50%,-50%);text-align:center;border:1px solid #d4a356;outline:1px solid #fab9695e;outline-offset:-6px;background:radial-gradient(ellipse at top,#2a4035,#0e211d 80%);box-shadow:0 10px 36px #110700ac;padding:22px 35px;border-radius:12px;min-width:min(300px,75vw);max-width:85vw;pointer-events:auto;animation:reveal .32s ease-out}
 #outcome{font:700 clamp(26px,4vh,42px) var(--serif);color:#ffe3a7;overflow-wrap:anywhere}
 #verdict{margin-top:6px;color:#f1dfc0;font-size:15px}
 @keyframes reveal{from{opacity:0;transform:translate(-50%,-36%)}}
@@ -181,4 +181,66 @@ input{border:1px solid #c9995b50;border-radius:9px;width:100%;background:#0003;p
 @media(orientation:landscape) and (max-height:620px){
  [data-phase=aim] #turn,[data-phase=landed] #turn{display:none}
  [data-phase=aim] #tip,[data-phase=landed] #tip{display:block;order:-1;color:var(--gold)}
+}
+/* The normal board reserves a clear band for mode selection. In a match
+   its diameter is projected independently of the header and target area. */
+#game{--D:min(59dvh,45vw);--Y:47%;--mast-top:0px}
+.mast{position:absolute;z-index:3;top:var(--mast-top);height:calc(var(--Y) - var(--D)/2 - var(--mast-top));left:50%;transform:translateX(-50%);width:46%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.3dvh,18px);pointer-events:none}
+.mast .topic{position:static;transform:none;width:100%;gap:12px}
+.mast h1{font-size:clamp(21px,min(3.8dvh,2.65vw),45px)}
+.mast .long h1{font-size:clamp(14px,min(2.2dvh,1.85vw),24px)}
+.modes{display:flex;pointer-events:auto;gap:3px;padding:3px;border-radius:32px;background:#120e0ae6;border:1px solid #b68750a3;box-shadow:0 3px 12px #0005}
+.modes button{font-weight:600;color:#d8c3a2;font-size:clamp(13px,1.75dvh,17px);border-radius:28px;padding:0 1.25em;height:clamp(30px,4.1dvh,42px);letter-spacing:.06em}
+.modes button[aria-pressed=true]{background:linear-gradient(145deg,#ffe3a8,#dca75e);box-shadow:inset 0 0 0 1px #ffedc2;color:#341f0b}
+.modes button:disabled{opacity:1}
+.modes svg{width:1.19em;height:1.19em;stroke-width:2}
+#game[data-style=match] #board{width:var(--projection);height:var(--projection)}
+#game[data-style=match] #board[data-frame=true]:before{content:"";position:absolute;inset:-21%;border-radius:50%;box-shadow:0 12px 25px #000c,0 4px 1px 2px #0b0806,0 -4px 32px #ffc86525;pointer-events:none}
+#game[data-style=match] #stage{inset:auto;width:max(160%,var(--flight));aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%)}
+#calibrate{position:absolute;z-index:2;left:50%;transform:translate(-50%,-50%);top:calc(var(--Y) + var(--D)*.49 + 1.5dvh);font-size:clamp(12px,1.52dvh,16px);color:#ebc384;white-space:nowrap;padding:9px 16px;border-radius:24px;letter-spacing:.06em}
+#calibrate svg{width:17px}
+.measure{text-align:center;overflow:hidden;background:#130f0a;border-radius:9px;padding:14px 0}
+.measure i{height:18px;display:block;border:2px solid var(--gold);border-block:0;margin:auto;background:linear-gradient(transparent 45%,#f3cd8e 45% 55%,transparent 55%)}
+#content input[type=range]{padding:10px 0;accent-color:#e8b773}
+[data-style=match] #reticle{width:clamp(16px,12%,36px);border:1px solid #fff7d5;box-shadow:0 0 0 1px #130a04,inset 0 0 3px #231404}
+[data-style=match] #reticle i{width:4px;height:4px;background:#e53426}
+[data-style=random] #board{cursor:pointer}
+[data-style=random][data-phase=ready] #reticle{display:grid;place-items:center;width:clamp(23px,9%,54px);border:2px solid #fff4c9;box-shadow:0 0 0 1px #482106,0 0 11px #ff9f26,inset 0 0 8px #331307}
+#trail{display:none;pointer-events:none}
+[data-style=random][data-phase=ready] #trail{display:block}
+#trail i{position:absolute;border-radius:50%;background:#fff0b4;box-shadow:0 0 6px #ff9600,0 0 2px black;transform:translate(-50%,-50%)}
+#game[data-style=match][data-phase=aim] #hand{transform:translate(calc(-6% + var(--bob-x,0px)),calc(-11% + var(--bob-y,0px)));transition:transform .09s ease-out}
+@media(orientation:portrait){
+ #game{--mast-top:max(8.4dvh,calc(env(safe-area-inset-top) + 46px));--Y:41.8%;--D:min(88vw,42dvh)}
+ .mast{width:96%;gap:.9dvh}
+ .mast h1{font-size:clamp(19px,3dvh,30px)}
+ .mast .long h1{font-size:clamp(13px,2.05dvh,21px);line-height:1.18}
+ .mast .long em{display:none}
+ .modes button{height:clamp(27px,3.85dvh,39px);font-size:clamp(12px,1.58dvh,17px)}
+ #calibrate{top:64.9%;font-size:12px;gap:5px;padding:9px 8px}
+}
+@media(orientation:landscape) and (max-aspect-ratio:1.48){
+ .mast{width:36%}.mast h1{font-size:min(3.4dvh,2.5vw)}
+ .mast .long h1{font-size:1.5vw}
+ .mast em{width:2vw}
+}
+@media(orientation:landscape) and (max-height:670px){
+ #game{--Y:48%;--D:min(54dvh,44vw)}
+ .mast{gap:4px;width:35%}.mast em{width:2vw}
+ .mast h1{font-size:clamp(15px,4.55dvh,23px)}
+ .mast .long h1{font-size:min(3.5dvh,1.7vw);line-height:1.12}
+ .modes{padding:2px}.modes button{height:clamp(23px,6.6dvh,30px);font-size:12px;padding:0 12px}
+ #calibrate{top:72%;font-size:11px}
+ #game[data-style=match]{--Y:44%}
+ #game[data-style=match] .mast{height:20dvh}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #game[data-style=match] #calibrate{top:76%}
+}
+
+#inspect{margin:8px auto 0;color:#e5c791;font-size:12px;letter-spacing:.1em;touch-action:none}
+#inspect:after{content:"";position:absolute;inset:0}
+#result:active,#result:has(#inspect:active){opacity:0;animation:none}
+@media(orientation:landscape) and (max-height:670px){
+ #game[data-phase=aim] #calibrate,#game[data-phase=landed] #calibrate{visibility:hidden}
 }

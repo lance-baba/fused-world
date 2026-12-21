@@ -10,6 +10,8 @@
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg">
+<symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2.5 0 4-2.2 5-3.5M14 9c2-3 3-3 5-3h2m-3 3 3-3-3-3"/></symbol>
+<symbol id="ruler" viewBox="0 0 24 24"><path d="M2 15 15 2l7 7-13 13zM6 11l3 3m0-6 2 2m1-5 3 3"/></symbol>
 <symbol id="dart" viewBox="0 0 32 32"><path d="M3 29l8-8m-3 0 12-12 3 3-12 12zM20 9l1-5 7-3-1 4 4-1-3 7-5 1M20 12l7-7M12 18l3 3m0-6 3 3"/></symbol>
 <symbol id="edit" viewBox="0 0 24 24"><path d="M14 5l5 5M4 16L17 3q1-1 2 0l2 2q1 1 0 2L8 20l-6 2zM13 21h8"/></symbol>
 <symbol id="history" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v6l3 2"/></symbol>
@@ -33,16 +35,21 @@
   </div>
   <nav><button id="editor" class="pill"><svg><use href="#edit"/></svg>编辑选项</button><button id="records" aria-label="投镖记录"><svg><use href="#history"/></svg></button><button id="sound" aria-label="关闭声音"><svg><use href="#vol"/></svg></button><button id="guide" aria-label="玩法说明"><svg><use href="#help"/></svg></button></nav>
  </header>
- <div class="topic"><em></em><h1 id="question"></h1><em></em></div>
+ <div class="mast"><div class="topic"><em></em><h1 id="question"></h1><em></em></div>
+ <div class="modes" role="group" aria-label="游戏模式">
+   <button id="random" aria-pressed="true"><svg><use href="#shuffle"/></svg>随机</button>
+   <button id="match" aria-pressed="false"><svg><use href="#aim"/></svg>竞技</button>
+ </div></div>
+ <button id="calibrate" hidden><svg><use href="#ruler"/></svg><span>2.37 m　视距校准</span></button>
  <div id="board" aria-label="旋转镖盘，按住盘面瞄准，松开投镖">
-   <div id="stage"></div><div id="reticle"><i></i></div>
+   <div id="stage"></div><div id="trail" aria-hidden="true"></div><div id="reticle"><i></i></div>
  </div>
  <div id="hand"></div>
  <section id="scoreboard">
    <button id="players" aria-label="设置比赛人数和轮数"><svg><use href="#people"/></svg><span id="count"></span><svg><use href="#down"/></svg></button>
    <div id="roster"></div>
  </section>
- <div id="result" role="status" hidden><div id="outcome"></div><div id="verdict"></div></div>
+ <div id="result" role="status" hidden><div id="outcome"></div><div id="verdict"></div><button id="inspect">按住查看落点</button></div>
  <div id="control">
    <div id="turn"></div>
    <button class="gold" id="throw"><svg><use href="#aim"/></svg><span>准备中</span></button>

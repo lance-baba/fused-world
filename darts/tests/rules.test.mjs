@@ -41,3 +41,46 @@ test('show the winning hit even when the final throw is different',()=>{
  const solo={...defaultConfig,count:1,rounds:3};
  assert.equal(decision(solo,shots).best,shots[1]);
 })
+
+import {orbit,seedMotion,sway,viewSize,spin,matchRings,wrap} from '../rules.js';
+
+test('random sight always in scoring zone with forward motion and full coverage',()=>{
+ for(const v of [0,.25,.53,.71,.94]){
+  const seed=seedMotion(()=>v),slots=new Set();
+  let prev;
+  for(let i=0;i<600;i++){
+   const [x,y]=orbit(i/60,seed),angle=Math.atan2(x,y);
+   const shot=hit(x,y,i*.32/60,12,'random');
+   assert.ok(shot&&shot.dist>.23);
+   slots.add(shot.slot);
+   if(i)assert.ok(wrap(angle-prev)>.06&&wrap(angle-prev)<.31);
+   prev=angle;
+  }
+  assert.equal(slots.size,12)
+ }
+});
+test('standard board measures and angular projection from oche',()=>{
+ const c={...defaultConfig,style:'match'};
+ assert.equal(spin(c),0);assert.equal(spin({...c,matchSpeed:2}),omega(2));
+ for(const [mm,points] of [[6,50],[7,25],[16,20],[100,60],[108,20],[162,40],[170,40],[171,null]])
+  assert.equal(hit(0,mm/225.5,0,8,c.style)?.score??null,points);
+ assert.ok(matchRings.out<radii.out);
+ for(const cm of [25,35,60]){
+   const v=viewSize(1440,900,{cm,px:100});
+   assert.ok(!v.limited&&Math.abs(v.diameter*3/100/cm-451/2370)<1e-8)
+ }
+ assert.equal(viewSize(320,600,{cm:110,px:220}).limited,true)
+});
+test('tremor continuous and fatigue grows over a long hold',()=>{
+ const seed=seedMotion(()=>.33);
+ let early=0,late=0,prev;
+ for(let i=0;i<600;i++){
+  const p=sway(i/60,seed),r=Math.hypot(...p);
+  assert.ok(r<.182);
+  if(i<120)early+=r;
+  if(i>=480)late+=r;
+  if(prev)assert.ok(Math.hypot(p[0]-prev[0],p[1]-prev[1])<.03);
+  prev=p
+ }
+ assert.ok(late>1.6*early)
+})

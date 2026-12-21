@@ -34,6 +34,24 @@ def match(b,url,backend):
   assert not errors,errors
  d.goto(url);ready();state('ready')
  d.screenshot(path='/tmp/'+backend+'-mobile.jpg',quality=95)
+ assert d.locator('#random').get_attribute('aria-pressed')=='true'
+ large=d.locator('#board').bounding_box()['width']
+ d.mouse.move(*target(0,0));d.mouse.down();d.mouse.move(*target(.98,0));d.keyboard.press('ArrowRight');d.mouse.up()
+ check();assert stored()['shots'][0]['dist']>.23
+ d.mouse.move(*target(0,0));d.mouse.down()
+ d.wait_for_timeout(120)
+ assert d.locator('#result').evaluate("el=>getComputedStyle(el).opacity")=='0'
+ d.mouse.up()
+ tap('#match');state('ready')
+ normal=d.locator('#board').bounding_box()['width']
+ assert 165<normal<185 and large>normal*1.5,(normal,large)
+ d.screenshot(path='/tmp/'+backend+'-match.jpg',quality=95)
+ tap('#calibrate')
+ d.get_by_label('校准线长度').fill('100')
+ d.get_by_label('眼睛到屏幕的距离').fill('35')
+ tap('#foot .gold')
+ assert abs(d.locator('#board').bounding_box()['width']-222)<1
+ tap('#calibrate');tap('#foot .secondary')
  tap('#editor')
  tap('#foot .secondary')
  d.get_by_placeholder('输入题目').fill('下班去哪玩？')
@@ -52,8 +70,13 @@ def match(b,url,backend):
  d.reload();ready();state('result')
  assert len(stored()['shots'])==2
  tap('#throw');state('ready')
- d.mouse.move(*target(.35,0));d.mouse.down();state('aim');d.mouse.move(*target(-.32,.28));d.mouse.up()
- check();assert len(stored()['shots'])==3
+ d.mouse.move(*target(.35,0));d.mouse.down();state('aim')
+ sight=d.locator('#reticle').get_attribute('style')
+ # Compare actual animation frames even on software renderers busy compiling shaders.
+ d.evaluate("()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))")
+ assert sight!=d.locator('#reticle').get_attribute('style')
+ d.mouse.move(*target(-.32,.28));d.mouse.up()
+ check();assert len(stored()['shots'])==3 and all(v['phase']==0 for v in stored()['shots'])
  assert '获胜' in d.locator('#turn').inner_text()
  save=stored()
  winner=max(save['shots'],key=lambda v:(v['score'],-v['dist']))
@@ -64,14 +87,25 @@ def match(b,url,backend):
  tap('#editor');d.get_by_text('午餐',exact=True).tap();tap('#foot .gold')
  d.set_viewport_size({'width':1280,'height':800})
  d.wait_for_timeout(510);d.screenshot(path='/tmp/'+backend+'-wide.jpg',quality=93)
- d.mouse.click(*target(0,.018));check();assert stored()['shots'][0]['score']==50
- tap('#records');assert d.locator('.record').count()==4;tap('#close')
+ box=d.locator('#throw').bounding_box()
+ x=box['x']+box['width']/2;y=box['y']+box['height']/2
+ d.mouse.move(x,y);d.mouse.down();state('aim')
+ d.mouse.move(x,y+(800-y)*.76)
+ assert d.locator('#reticle').evaluate("el=>parseFloat(el.style.top)")>80
+ d.keyboard.press('Escape');d.mouse.up();state('ready')
+ d.mouse.click(*target(0,.59));check();assert stored()['shots'][0]['score']==20
+ tap('#records');assert d.locator('.record').count()==5;tap('#close')
  tap('#players');d.get_by_text('2 人',exact=True).tap();d.get_by_text('3 轮',exact=True).tap()
  d.get_by_text('快速',exact=True).tap();tap('#foot .gold')
  state('ready');assert stored()['config']['count']==2 and stored()['config']['rounds']==3
  tap('#sound');assert not stored()['sound']
  tap('#guide');assert backend in d.locator('#content').inner_text()
  tap('#close')
+ assert stored()['config']['matchSpeed']==2
+ tap('#random');state('ready')
+ d.screenshot(path='/tmp/'+backend+'-random.jpg',quality=93)
+ tap('#throw');check()
+ assert stored()['config']['speed']==1 and stored()['shots'][0]['dist']>.23
  assert not errors,errors
  d.close()
 if __name__=='__main__':

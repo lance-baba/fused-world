@@ -1,4 +1,4 @@
-import {defaultConfig,valid,presets,hit,totals,rank,decision,wrap,omega,eye,radii} from './rules.js';
+import {defaultConfig,valid,presets,hit,totals,rank,decision,wrap,spin,eye,R,oche,viewSize,seedMotion,orbit,sway} from './rules.js';
 import {createStage,fallback} from './stage.js';
 import {soundEnabled,unlock,cue} from './audio.js';
 const $=id=>document.getElementById(id);
@@ -17,23 +17,47 @@ function notify(s){
 }
 const key='golden-darts-1';
 let config=structuredClone(defaultConfig),shots=[],records=[],sound=true,mode='boot',phase=0,projectile,stage,gesture,hitTime,delay=0,last=0,dirty=true,frameAt=0;
+let calibration=null,randomTime=0,seed=seedMotion(),autoTarget;
+const randomPlay=()=>config.style==='random';
+const trail=Array.from({length:8},(_,i)=>{
+ const dot=add('i',$('trail'));dot.style.width=dot.style.height=(2.5-i*.23)+'%';dot.style.opacity=.89-i*.105;return dot
+});
+function project(){
+ const w=game.clientWidth,h=game.clientHeight;
+ const {diameter,limited,surround}=viewSize(w,h,calibration);
+ game.dataset.style=config.style;board.dataset.frame=String(surround);
+ game.style.setProperty('--projection',diameter+'px');
+ game.style.setProperty('--flight',Math.min(w*1.25,h*1.12)+'px');
+ $('calibrate').hidden=randomPlay();
+ $('calibrate').querySelector('span').textContent=calibration?(limited?'已适配屏幕 · 校准':'2.37 m · 已校准'):'2.37 m · 视距校准';
+ stage.resize();dirty=true
+}
+function setup(){
+ stage.setup(config.options,config.style);project()
+}
 try{
  const d=JSON.parse(localStorage.getItem(key));
+ if(d?.config&&!d.config.style)d.config={...defaultConfig,...d.config};
  if(valid(d?.config)){
+  const c=d.calibration;
+  if(c&&c.px>=40&&c.px<=300&&c.cm>=15&&c.cm<=120)calibration=c;
   config=d.config;
   sound=d.sound!==false;
   if(Array.isArray(d.records))records=d.records.slice(0,50);
   if(Array.isArray(d.shots)&&d.shots.length<=config.count*config.rounds){
-    const checked=d.shots.map(s=>hit(s.x,s.y,s.phase,config.options.length));
+    const checked=d.shots.map(s=>hit(s.x,s.y,s.phase,config.options.length,config.style));
     if(checked.every(s=>s&&Number.isFinite(s.score)))shots=checked
   }
  }
 }catch{}
 function save(){
- try{localStorage.setItem(key,JSON.stringify({config,shots,records,sound}))}
+ try{localStorage.setItem(key,JSON.stringify({config,shots,records,sound,calibration}))}
  catch{notify('当前浏览器仅能保存本次游戏')}
 }
-const change=m=>{mode=game.dataset.phase=m;dirty=true};
+const change=m=>{
+ mode=game.dataset.phase=m;dirty=true;
+ if(m==='ready'&&randomPlay()){randomTime=0;seed=seedMotion();sweep()}
+};
 const idx=()=>shots.length%config.count;
 const done=()=>shots.length===config.count*config.rounds;
 function playerIndex(){
@@ -47,6 +71,11 @@ soundIcon();
 $('sound').onclick=()=>{sound=!sound;soundIcon();unlock();cue('click');save()};
 function update(){
  let summary='';
+ const locked=['fly','landed','aim'].includes(mode);
+ for(const k of ['match','random']){
+   $(k).setAttribute('aria-pressed',String(config.style===k));$(k).disabled=locked||config.style===k;
+ }
+ board.setAttribute('aria-label',randomPlay()?'随机旋转准星，点击投镖':'按住盘面瞄准，松开投镖');
  const i=playerIndex(),n=config.count,finished=mode==='result'&&done();
  const scores=totals(config,shots),leader=[...scores].sort(rank)[0];
  $('question').textContent=config.title;
@@ -83,7 +112,7 @@ function update(){
  const [icon,text,tip]=mode==='result'?[finished?'again':'dart',finished?'再来一局':'下一镖',finished?(n===1?'这一镖，就这么定了':'总分最高者的最佳一镖决定结果'):'下一位 · '+config.names[idx()]]:
  mode==='aim'?['aim','松开投镖','拖动调整准星　·　松开出手']:
  mode==='fly'||mode==='landed'?['dart','投掷中','']:
- mode==='boot'?['dart','准备中','']:['aim','按住瞄准','拖动瞄准，松开投镖'];
+ mode==='boot'?['dart','准备中','']:randomPlay()?['dart','一键投镖','准星自动旋转，点击出手']:['aim','按住瞄准','拖动微调，松开投镖'];
  button.innerHTML=svg(icon);add('span',button,text);$('tip').textContent=summary||tip;
 }
 function fresh(){
@@ -102,11 +131,11 @@ function finish(){
 }
 function impact(){
  const [x,y]=projectile.to;
- const s=hit(x,y,phase,config.options.length);
+ const s=hit(x,y,phase,config.options.length,config.style);
  projectile.t=1;projectile.age=0;
  change('landed');delay=.72;
  if(s){
-   records.unshift({date:Date.now(),title:config.title,name:config.names[idx()],option:config.options[s.slot],round:1+Math.floor(shots.length/config.count),score:s.score});
+   records.unshift({date:Date.now(),style:config.style,title:config.title,name:config.names[idx()],option:config.options[s.slot],round:1+Math.floor(shots.length/config.count),score:s.score});
    records.length=Math.min(50,records.length);
    shots.push(s);hitTime=true;save();cue('hit');
    if(done()&&shots.length>1){
@@ -119,23 +148,40 @@ function locate(){
  const box=board.getBoundingClientRect(),r=box.width/2;
  return {x:box.left+r,y:box.top+r,r}
 }
+function point(el,[x,y]){
+ el.style.left=(1+x)*50+'%';el.style.top=(1-y)*50+'%';
+}
+function sweep(){
+ autoTarget=orbit(randomTime,seed);
+ point($('reticle'),autoTarget);
+ trail.forEach((el,i)=>point(el,orbit(randomTime-.017*(i+1),seed)))
+}
+function tremble(){
+ const [dx,dy]=sway(gesture.time,gesture.seed);
+ gesture.to=[gesture.base[0]+dx,gesture.base[1]+dy];
+ point($('reticle'),gesture.to);
+ const hand=$('hand').style;
+ hand.setProperty('--bob-x',dx*42+'px');hand.setProperty('--bob-y',-dy*42+'px')
+}
 function aimAt(x,y){
  const k=Math.max(1,Math.hypot(x,y)/1.04);
- gesture.to=[x/k,y/k];
- $('reticle').style.left=(1+x/k)*50+'%';$('reticle').style.top=(1-y/k)*50+'%';
+ gesture.base=[x/k,y/k];tremble();
 }
-function drift(){
- const a=gesture.time;
- aimAt(.58*Math.sin(a*2.15+.56),.53*Math.cos(a*1.7+.56))
-}
+let pressedResult=false;
 function start(e){
+ if(e?.currentTarget===button)pressedResult=mode==='result';
  if(mode!=='ready'||sheet.open||e&&(!e.isPrimary||e.button!==0))return;
- unlock();cue('click');
+ unlock();
+ if(randomPlay()){
+   // Freeze the last *displayed* point; no pointer coordinates or key nudges here.
+   launch(locate(),autoTarget,.52);return
+ }
+ cue('click');
  const direct=e?.currentTarget===board;
  if(e){e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId)}
- gesture={id:e?.pointerId??-1,box:locate(),direct,sx:e?.clientX,sy:e?.clientY,time:0,manual:direct};
+ gesture={id:e?.pointerId??-1,box:locate(),direct,sx:e?.clientX,sy:e?.clientY,time:0,manual:direct,seed:seedMotion()};
  change('aim');
- if(direct)move(e);else drift();
+ if(direct)move(e);else aimAt(0,.19);
  update()
 }
 function move(e){
@@ -144,9 +190,11 @@ function move(e){
  if(direct){aimAt((e.clientX-box.x)/box.r,(box.y-e.clientY)/box.r);return}
  const dx=e.clientX-sx,dy=sy-e.clientY;
  if(!gesture.manual&&Math.hypot(dx,dy)<5)return;
- if(!gesture.manual){gesture.manual=true;gesture.origin=gesture.to}
- const gain=1/Math.min(140,box.r*.7);
- aimAt(gesture.origin[0]+dx*gain,gesture.origin[1]+dy*gain)
+ if(!gesture.manual){gesture.manual=true;gesture.origin=gesture.base}
+ const span=Math.max(48,Math.min(160,box.r*.92));
+ // Keep the bottom double reachable even from a low thumb position.
+ const vertical=dy<0?Math.min(span,Math.max(12,(innerHeight-sy)*.84)):span;
+ aimAt(gesture.origin[0]+dx/span,gesture.origin[1]+dy/vertical)
 }
 function cancel(){
  if(mode==='aim'){gesture=null;change('ready');update()}
@@ -154,12 +202,14 @@ function cancel(){
 function release(e){
  if(mode!=='aim'||gesture.id!==(e?.pointerId??-1))return;
  if(e)move(e);
- const {box,to,time}=gesture;
+ launch(gesture.box,gesture.to,gesture.time)
+}
+function launch(box,to,time){
  const hand=$('hand').getBoundingClientRect();
  const z=eye-2.25,k=(1-z/eye)/box.r;
  const from=[(hand.x+.072*hand.width-box.x)*k,(box.y-hand.y-.10*hand.height)*k,z];
  // A held throw reaches 8.7 m/s, a quick flick stays near 6.1 m/s.
- projectile={from,to,t:0,duration:z*.2255/(6.1+Math.min(time,1)*2.6),age:0};
+ projectile={from,to,t:0,duration:z*R/(6.1+Math.min(time,1)*2.6),age:0};
  gesture=null;change('fly');cue('throw');update()
 }
 for(const el of [board,button]){
@@ -167,17 +217,17 @@ for(const el of [board,button]){
  el.onlostpointercapture=el.onpointercancel=e=>{if(e.pointerId===gesture?.id)cancel()};
  el.oncontextmenu=e=>e.preventDefault();
 }
-button.onclick=e=>{if(mode==='result')next();else if(!e.detail&&mode==='ready'){start();release()}};
+button.onclick=e=>{if(mode==='result'&&(pressedResult||!e.detail))next();else if(!e.detail&&mode==='ready'){start();release()}};
 window.addEventListener('keydown',e=>{
  if(sheet.open)return;
  if(e.key==='Escape')cancel();
- if(e.code==='Space'&&(document.activeElement===document.body||document.activeElement===button||mode==='aim')){
+ if(e.code==='Space'&&(document.activeElement===document.body||document.activeElement===button||mode==='aim'||document.activeElement?.closest('.modes'))){
   e.preventDefault();if(e.repeat)return;
   if(mode==='result')next();else start()
  }
- if(mode==='aim'&&e.key.startsWith('Arrow')){
+ if(mode==='aim'&&gesture.id===-1&&e.key.startsWith('Arrow')){
   e.preventDefault();gesture.manual=true;
-  const [x,y]=gesture.to;
+  const [x,y]=gesture.base;
   aimAt(x+.05*((e.key==='ArrowRight')-(e.key==='ArrowLeft')),y+.05*((e.key==='ArrowUp')-(e.key==='ArrowDown')))
  }
 });
@@ -188,12 +238,13 @@ function animate(now){
  requestAnimationFrame(animate);
  if(document.hidden||sheet.open){last=0;return}
  const dt=last?Math.min(.15,(now-last)/1000):0;last=now;
- const speed=omega(config.speed);
+ const speed=spin(config);
  if(mode==='ready'||mode==='aim'){
    phase=wrap(phase+dt*speed);
-   if(gesture){gesture.time+=dt;if(!gesture.manual)drift();
-     const choice=hit(...gesture.to,phase,config.options.length);
-     const hint=choice?'当前准星 · '+config.options[choice.slot]:'已离开得分区';
+   if(mode==='ready'&&randomPlay()){randomTime+=dt;sweep()}
+   if(gesture){gesture.time+=dt;tremble();
+     const choice=hit(...gesture.to,phase,config.options.length,config.style);
+     const hint=choice?config.options[choice.slot]+'　·　'+choice.score+' 分':'已离开得分区';
      if($('tip').textContent!==hint)$('tip').textContent=hint;
    }
  }else if(mode==='fly'){
@@ -206,7 +257,8 @@ function animate(now){
      if(hitTime)finish();else{projectile=null;change('ready');update()}
    }
  }else if(!dirty)return;
- if(!dirty&&mode==='ready'&&now-frameAt<31)return;
+ // A fixed board needs no GPU submission while only the HTML sight moves.
+ if(!dirty&&(mode==='ready'||mode==='aim')&&(!speed||mode==='ready'&&now-frameAt<31))return;
  dirty=false;frameAt=now;stage.render(phase,projectile);
 }
 function panel(title){
@@ -236,10 +288,41 @@ function apply(draft){
  if(new Set(draft.names.slice(0,draft.count)).size!==draft.count){notify('请为每位玩家取不同的名字');return}
  if(JSON.stringify(draft)!==JSON.stringify(config)){
    if(shots.length&&!done()&&!confirm('应用后将重新开局，已投记录会保留。继续吗？'))return;
-   config=draft;stage.setup(config.options);fresh()
+   config=draft;setup();fresh()
  }
  sheet.close()
 }
+for(const style of ['match','random']){
+ $(style).onclick=()=>{
+   if(!stage||!['ready','result'].includes(mode)||style===config.style)return;
+   unlock();apply({...config,style});
+   button.focus({preventScroll:true})
+ }
+}
+$('calibrate').onclick=()=>{
+ if(!panel('竞技视距校准'))return;
+ const data=calibration?{...calibration}:{px:Math.round(Math.min(content.clientWidth*.48,160)),cm:innerWidth<700?35:60};
+ add('p',content,'比赛镖盘直径 45.1 厘米，投掷线距盘面 2.37 米。用直尺和你平常的观看距离，让屏幕上的盘看起来一样大。');
+ field('① 调节滑块，让下方横线实际长 3 厘米');
+ const meter=add('i',add('div',content,'','measure'));
+ function slider(k,min,max,name){
+   const e=add('input',content);e.type='range';e.min=min;e.max=max;e.value=data[k];e.setAttribute('aria-label',name);
+   e.oninput=()=>{data[k]=+e.value;show()};data[k]=+e.value
+ }
+ slider('px',40,Math.min(300,content.clientWidth-50),'校准线长度');
+ const width=game.clientWidth,height=game.clientHeight;
+ const dist=add('div',content,'','field');
+ slider('cm',15,120,'眼睛到屏幕的距离');
+ const details=add('p',content);
+ function show(){
+   meter.style.width=data.px+'px';
+   dist.textContent='② 眼睛到屏幕的距离　'+data.cm+' 厘米';
+   const view=viewSize(width,height,data);
+   details.textContent='目标直径 '+(data.cm*2*R/oche).toFixed(1)+' 厘米。'+(view.limited?'当前屏幕放不下，已缩至可用大小。':'外圈选项牌不计入直径。')+'更换设备或浏览器缩放后请重新校准。'
+ }
+ function commit(value){calibration=value;sheet.close();project();save()}
+ show();action(foot,'恢复默认',()=>commit(null),'secondary');action(foot,'应用校准',()=>commit(data),'gold')
+};
 $('editor').onclick=()=>{
  if(!panel('编辑选项'))return;
  const d=structuredClone(config);
@@ -281,7 +364,10 @@ $('players').onclick=()=>{
    })
  }
  render();field('比赛轮数 · 每人每轮一镖');choices(['1 轮','3 轮','5 轮'],[1,3,5].indexOf(d.rounds),i=>d.rounds=[1,3,5][i]);
- field('镖盘转速');choices(['慢速','标准','快速'],d.speed,i=>d.speed=i);
+ if(d.style==='match'){
+   field('竞技镖盘 · 正式比赛固定 20 分区朝上');
+   choices(['固定','慢速','标准','快速'],d.matchSpeed+1,i=>d.matchSpeed=i-1);
+ }else{field('镖盘转速');choices(['慢速','标准','快速'],d.speed,i=>d.speed=i)}
  action(foot,'重新开局',()=>{if(!shots.length||done()||confirm('确定重开当前比赛？')){fresh();sheet.close()}},'secondary');
  action(foot,'保存设置',()=>{d.names=d.names.map((v,i)=>v.trim()||'玩家 '+(i+1));apply(d)},'gold')
 };
@@ -290,7 +376,7 @@ $('records').onclick=()=>{
  if(!records.length)add('p',content,'还没有记录。投出第一镖，看看今天的答案。');
  for(const r of records){
   const row=add('div',content,'','record');
-  add('small',row,new Date(r.date).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'　'+r.title);
+  add('small',row,new Date(r.date).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'　'+(r.style==='match'?'竞技 · ':r.style==='random'?'随机 · ':'')+r.title);
   add('span',row,r.name+' · '+r.option);add('b',row,r.score+' 分');
  }
  if(records.length)action(foot,'清空记录',()=>{if(confirm('清空这台设备上的投镖记录？')){records=[];save();sheet.close()}},'secondary');
@@ -299,28 +385,30 @@ $('records').onclick=()=>{
 $('guide').onclick=()=>{
  if(!panel('玩法说明'))return;
  for(const [h,p] of [
- ['一镖决定','点「编辑选项」换题目、选模板或写自己的答案。按住盘面直接瞄准，也能按住下方按钮跟随移动的准星。拖动可微调，松开投镖。'],
- ['看准提前量','镖盘在飞行时还会转动。按住稍久，镖飞得更快。镖尖触盘时，沿落点从靶心向外看，所在的大扇区就是答案。脱靶可以重来。'],
+ ['随机 · 抓时机','准星会自动高速绕圈，时快时慢、忽远忽近。点击盘面任意位置或「一键投镖」，也可以按空格。出手只取当时的准星位置，不能手动瞄准。'],
+ ['竞技 · 稳住手','标准距离 2.37 米，默认固定靶。按住盘面或底部按钮，拖动微调，松开出手。呼吸和手抖会影响准星，持镖过久更难稳住。落点按实际准星计算。'],
+ ['视距与选项','竞技模式点盘下方可按屏幕和观看距离校准。外面一圈是选项牌，不计分。屏幕不足时隐藏选项牌，瞄准时仍会显示选项和分数。点「编辑选项」换题目。'],
+ ['看准提前量','选择旋转靶时，飞行中镖盘仍在转。竞技模式持镖一秒可达到最高镖速。镖尖触盘时，沿落点从靶心向外看，所在的大扇区就是答案。脱靶可以重来。按住结果牌可查看落点。'],
  ['和朋友一起玩','点计分牌上方的人数，设置 1 至 3 人、轮数和转速。共用设备，每人每轮一镖。总分高者获胜，以赢家分数最高的一镖决定答案。单人多轮选最高分的一镖。同分看离靶心最近的一镖，完全相同取先投者的答案。'],
  ['飞镖计分','每个选项的面积相同。分数按最外圈的 20 个数字区计算。外侧红绿环双倍，内侧红绿环三倍，绿心 25，红心 50。'],
- ['键盘与存档','空格按住瞄准，方向键微调，松开空格投镖。Esc 取消瞄准。设置、当局与最近 50 镖保存在本机浏览器。']
+ ['键盘与存档','竞技模式按住空格瞄准，方向键微调，松开空格投镖。Esc 取消瞄准。设置、当局与最近 50 镖保存在本机浏览器。']
  ]){add('b',content,h);add('p',content,p)}
- add('small',content,'金镖酒馆　0.1.0　·　Three.js　/　'+stage.backend);
+ add('small',content,'金镖酒馆　0.2.0　·　Three.js　/　'+stage.backend);
  action(foot,'知道了',()=>sheet.close(),'gold')
 };
 async function boot(){
  stage=fallback($('stage'));
- game.dataset.renderer=stage.backend;stage.setup(config.options);
+ game.dataset.renderer=stage.backend;setup();
  if(shots.length){
    const s=shots.at(-1);phase=s.phase;projectile={from:[0,-.3,8],to:[s.x,s.y],t:1,duration:.28,age:1};
    change('result')
  }else change('ready');
  update();
- new ResizeObserver(()=>{cancel();stage.resize();dirty=true}).observe(board);
+ new ResizeObserver(()=>{cancel();project()}).observe(game);
  stage.render(phase,projectile);
  requestAnimationFrame(animate);
  const gpu=await createStage($('stage'));
- gpu.setup(config.options);gpu.resize();gpu.render(phase,projectile);
+ gpu.setup(config.options,config.style);gpu.resize();gpu.render(phase,projectile);
  stage=gpu;game.dataset.renderer=gpu.backend;dirty=true;
 }
 boot().catch(e=>{console.error(e);if(!stage)$('tip').textContent='未能启动，请刷新后再试'});

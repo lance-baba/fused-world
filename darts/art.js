@@ -1,11 +1,14 @@
-import {TAU,scores,radii} from './rules.js';
-const {out,double,triple,inner,center,bull}=radii;
+import {TAU,scores,ringsFor} from './rules.js';
+
 const charcoal='#191817',cream='#ebd5ac',red='#b82624',green='#08735c';
 function canvas(n){
   const c=document.createElement('canvas');c.width=c.height=n;return c.getContext('2d');
 }
 function random(seed=5){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
-export function face(n){
+export function face(n,style){
+  const radii=ringsFor(style),match=style==='match';
+  const {out,double,triple,inner,center,bull}=radii;
+  if(match)n=20;
   const ctx=canvas(1536),rnd=random(31);
   ctx.translate(768,768);ctx.scale(768,768);
   function ring(r,w,c){
@@ -27,6 +30,10 @@ export function face(n){
   }
   disc(.95,'#181411');ring(.939,.013,'#362219');ring(.928,.002,'#a27b4c');
   ctx.setLineDash([.009,.009]);ring(.921,.0022,'#c79d69');ctx.setLineDash([]);
+  if(match){
+    ring(.826,.002,'#a27b4c');
+    for(let i=0;i<20;i++)ray(TAU*(i+.5)/20,out,.827,.003,'#946d48');
+  }
   disc(out,'#151410');
   for(let i=0;i<20;i++){
     const a=TAU*i/20,t=TAU/40,c=i%2?green:red;
@@ -65,7 +72,7 @@ export function face(n){
     ray(a,out,.832,.004,'#b39863');ray(a,.856,.868,.008,'#bba073');
   }
   for(const r of Object.values(radii)){
-    ring(r,.024,'#13050059');ring(r,.009,'#ae7946');ring(r,.004,'#ffdd98');
+    ring(r,match?.012:.024,'#13050059');ring(r,match?.005:.009,'#ae7946');ring(r,match?.002:.004,'#ffdd98');
   }
   for(const r of [.95,.965,.99])ring(r,.004,'#c99b52');
   for(let i=0;i<16;i++){
@@ -84,8 +91,8 @@ const food={
 '拉面':'M5 26H59Q54 46 32 46T5 26ZM19 49H45M16 25V15Q16 8 23 8H31Q35 9 35 13V25M22 15V25M28 14V25M14 10L58 1M14 12L59 9M42 25Q43 12 53 17Q58 20 55 25M10 33H54',
 '炒饭':'M7 28H57Q52 47 32 47T7 28ZM20 50H44M10 27Q7 20 16 18Q16 12 24 12Q32 4 38 12Q48 9 48 18Q56 18 55 27M17 22l2 1m6-6l1 1m5 4l2 1m6-6l2 1m3 5l2-1M13 36H51'
 };
-export function label(text,idx,n){
-  const g=canvas(256),light=idx%2===0,icon=food[text];
+export function label(text,idx,n,style){
+  const g=canvas(256),light=style==="match"||idx%2===0,icon=style!=="match"&&food[text];
   const chars=Array.from(text),rows=chars.length<=4?[text]:[chars.slice(0,Math.ceil(chars.length/2)).join(''),chars.slice(Math.ceil(chars.length/2)).join('')];
   g.textAlign='center';g.textBaseline='middle';g.fillStyle=light?'#ffe5ac':'#291b13';
   g.shadowColor=light?'#000':'#fff8';g.shadowOffsetY=2;g.shadowBlur=3;
@@ -96,4 +103,20 @@ export function label(text,idx,n){
   g.font='bold '+size+'px "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif';
   rows.forEach((s,i)=>g.fillText(s,128,(icon?172:123)+(i-(rows.length-1)/2)*size*1.12,247));
   return g.canvas;
+}
+
+// The extension carries the choices without covering any scoring wire.
+export function collar(n){
+ const g=canvas(1536);g.translate(768,768);g.scale(768,768);
+ const grad=g.createRadialGradient(0,0,.65,0,0,1);
+ for(const [p,c] of [[0,'#080402'],[.24,'#15130f'],[.65,'#24312b'],[.9,'#141510'],[1,'#090704']])grad.addColorStop(p,c);
+ g.fillStyle=grad;g.beginPath();g.arc(0,0,1,0,TAU);g.fill();
+ for(const r of [.727,.741,.944,.955,.984]){
+   g.beginPath();g.arc(0,0,r,0,TAU);g.lineWidth=r===.955?.006:.002;g.strokeStyle='#a67945';g.stroke()
+ }
+ for(let i=0;i<n;i++){
+   g.save();g.rotate((i+.5)*TAU/n);g.fillStyle='#8b6945';g.fillRect(-.001,-.943,.002,.202);
+   g.translate(0,-.842);g.rotate(TAU/8);g.fillStyle='#eabc7d';g.fillRect(-.012,-.012,.024,.024);g.restore()
+ }
+ return g.canvas;
 }
