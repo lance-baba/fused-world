@@ -133,6 +133,7 @@ const summit={x:0,z:-85,title:'云冠',ink:0xffeeaa,css:'#fff3b8'};
 const skyRocks=[[-46,53,-118,8],[-63,41,-87,4],[52,49,-105,8],[26,39,-86,4],[5,53,-109,15]];
 // Rock shelves can be crossed both on top and at ground level.
 function surface(x,z,y){
+  if(z>=147.6&&z<155.86&&abs(x-33)<1.56)return max(bed(x,z),moonVault.entryHeight(z));
   if(x>109&&abs(z-105)<2.21&&y>-.7){
     const h=marine.dockY(x,z);
     if(h!==null)return max(h,bed(x,z));

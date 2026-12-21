@@ -307,7 +307,7 @@ function move(dt){
   const up=(surface(x+vx,z+vz,s.y)-surface(x,z,s.y))/max(.0001,travel);
   if(rolling&&up>.93){s.tumble=0;s.queueLeap=false}
   s.climb=!s.air&&!s.swimming&&up>.93&&push>.04;
-  if(s.climb&&s.y>38&&z> -119)s.climb=false;
+  if(s.climb&&(s.y>38&&z> -119||abs(x-33)<1.56&&z>147.4&&z<155.9&&abs(vz)>abs(vx)))s.climb=false;
   s.crest=wasClimbing&&!s.climb&&push>.1?1:max(0,s.crest-3.2*dt);
   // Stopping partway up a wall keeps the pose, without changing the
   // movement, stamina or collision rules.
@@ -864,7 +864,7 @@ async function start(){
   for(const m of [traveller.mesh,traveller.contact,wing.mesh,world.chime.halo])m.layers.enable(3);
   traveller.mesh.layers.enable(4);
   castHero=movingShadow(renderer,traveller.mesh,wing.mesh,world);
-  if(args.has('moon'))moonVault.enter();
+  if(args.has('moon'))moonVault.arriveMoon();
   else if(args.has("marine"))marine.start();
   else if(args.has('snow'))snowEntry();
   else if(['west','east'].includes(args.get('cave')))rootEntry(Number(args.get('cave')==='east'));

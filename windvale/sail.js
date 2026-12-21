@@ -961,6 +961,7 @@ const marine=(()=>{
   }
   function blocked(x,z,y){
     if(z<84)return false;
+    if(abs(z-155.62)<.49&&abs(x-33)<2.24)return true;
     const q=isles[2];
     if(abs(x-120)<2.36&&z>105.83&&z<109.19)return true;
     if(hypot(x-q.x-4,z-q.z-2)<2.06)return true;
@@ -1068,6 +1069,7 @@ const marine=(()=>{
     // Ribbon grass rises out of the actual triangle, never the analytic hill.
     for(let i=0;i<540;i++){
       const a=r()*TAU,t=Math.sqrt(r())*.91,x=q.x+q.w*t*sin(a),z=q.z+q.d*t*cos(a),y=bed(x,z);
+      if(k===1&&abs(x-33)<1.94&&z<156)continue;
       if(k===2&&x<123.3&&z>101.7&&z<109.8||y<1.05||abs(x-q.x+.75*sin(z))<1.12)continue;
       const c=tint(k===1?0x56936b:k===2?0xbaa449:0x9fbf39,.68+.54*r());
       for(let j=0;j<8;j++){
@@ -1079,6 +1081,7 @@ const marine=(()=>{
     }
     for(let i=0;i<79;i++){
       const a=2.4*i,d=i<34?.86+.13*r():.45+.43*r(),x=q.x+q.w*d*cos(a),z=q.z+q.d*d*sin(a),y=bed(x,z);
+      if(k===1&&abs(x-33)<1.94&&z<156)continue;
       if(k===2&&x<123.3&&z>101.7&&z<109.8)continue;
       if(i<34){
         const w=.22+r()**3*1.15;
@@ -1094,6 +1097,7 @@ const marine=(()=>{
         }
       }
       arch(g,q.x-6,3.12,q.z+1,1);arch(g,q.x+5,5.98,q.z+3,1.42)}
+    if(k===1)moonVault.facade(g,sand);
     if(k===2)wharfArt(g);
     if(k===2)tower(g,q.x+4,5.9,q.z+2);
     for(const [u,v,h] of k===0?[[4,1,6],[6,2,4.7],[-5,-1,4],[-3,4,4.8],[2,-4,3.55]]:k===2?[[-4,-3,5],[8,-3,4.3]]:[[1,5,3.6]]){
@@ -1237,6 +1241,7 @@ const marine=(()=>{
         parchment();
         if(!afloat()&&savedShip())entry('从上次锚点续航',()=>travel(()=>{recover();return trip}),'on');
         if(distanceTo(dock)>8&&!afloat())entry('去晴湾南栈桥',()=>travel(start),'on');
+        entry('月潮遗迹 · 双拱东侧',()=>{target=1;backToWorld();message('月牙屿北岸 · 找到两行金灯')});
         if(purse.bottle<5)entry('漂流瓶 · '+hints[purse.bottle],()=>{target=6+purse.bottle;backToWorld();message(hints[purse.bottle])});
         else note(hints[5]);
         for(const [i,f] of fleet.entries())if(i!==2||purse.ropeDay!==townDay())

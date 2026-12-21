@@ -259,7 +259,7 @@ function localPatch(){
 }
 function approach(){
   if(s.air||s.vault||s.climb||trip)return [];
-  const portCall=marine.offer();
+  const portCall=moonVault.near()||marine.offer();
   if(portCall)return portCall;
   if(s.swimming){
     if(s.depth>4&&hypot(distanceTo(seals[0]),s.y-seals[0].y)<4.3)return [['潜探 · 沉星盘',()=>travel(()=>salvage(true))]];

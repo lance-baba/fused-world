@@ -274,5 +274,74 @@ const moonVault=(()=>{
       jump(){if(!a.air){a.air=true;a.vy=5.6}return true}};
     sound.mute();show();return trip;
   }
-  return {enter};
+  field('moonDoor',0,1);
+  events.push({draw:updateDoor,reset(){ebb=0}});
+  let fall,seal,ebb=0;
+  function entryHeight(z){return min(5.1,.84+.257*floor((z-147.6)/.393))}
+  function facade(g,parent){
+    for(let i=0;i<21;i++){
+      const z=147.7965+.393*i,h=entryHeight(z);
+      g.box(33,h-.48,z,3.22,.96,.39,i%3?0xb1b393:0xe8d29d);
+      for(const d of [-1,1]){
+        g.box(33+d*1.49,h-.16,z,.32,.56,.393,green);
+        g.box(33+d*1.48,h+.127,z,.217,.06,.14,i%3?honey:light,0,4);
+      }
+    }
+    for(const d of [-1,1]){
+      for(const i of [2,8,14]){
+        const z=147.8+.393*i;
+        votive(g,33+d*1.53,entryHeight(z)+.08,z,.74);
+      }
+      g.lathe(33+2.13*d,5.07,155.6,[[-2,.67],[.23,.71],[.45,.43],[2.81,.41],[3.06,.6],[3.08,0]],8,green);
+      jewel(g,33+2.13*d,8.43,155.6,.22,honey);
+    }
+    const z=155.67;
+    for(const [r,w,c] of [[2,.22,rock],[1.84,.075,gold],[2.19,.075,gold],[1.72,.054,light]])
+      arc(g,33,6.52,z,r,w,c,c===light?4:1);
+    for(let i=0;i<28;i++){
+      const t=i*TAU/28;
+      g.rod([33+1.77*cos(t),6.52+1.77*sin(t),z-.16],[33+2.2*cos(t),6.52+2.2*sin(t),z-.16],.039,gold,.06,5);
+    }
+    const face=batch();
+    for(let j=0;j<40;j++){
+      const p=(i,r)=>[r*cos(i*TAU/40),r*sin(i*TAU/40),0];
+      face.face([0,0,0],p(j,1.83),p(j+1,1.83),null,0x173447);
+      face.face(p(j,1.4),p(j,1.58),p(j+1,1.58),p(j+1,1.4),j%4?jade:gold);
+    }
+    face.ring(0,0,-.03,.81,.055,gold);
+    jewel(face,0,0,-.12,.4,honey);
+    seal=face.mesh(parent);
+    const veil=batch();
+    for(let j=-8;j<=8;j++){
+      const h=1.51+Math.sqrt(3.1-j*j*.04);
+      veil.box(j*.2,h/2,0,.208,h,.076,j%2?0x2bbfcd:0x1a879e,0,4);
+    }
+    fall=object(parent,veil.geometry(),material('lucent'));
+    updateDoor(0);
+  }
+  function updateDoor(dt){
+    if(!fall||!fall.parent.visible)return;
+    const k=purse.moonDoor||sin(s.time*.177)<-.65?1:0;
+    ebb+=clamp(k-ebb,-dt*.51,dt*.51);
+    seal.position.set(33,6.52,155.66);
+    seal.rotation.z=sstepGL(0,1,ebb)*1.57;
+    fall.position.set(33,5.01,155.33);
+    fall.scale.y=max(.001,1-ebb);
+  }
+  function near(){
+    if(s.z<145||s.z>158||abs(s.x-33)>2.5||s.swimming||s.air)return;
+    if(s.z>153&&ebb>.91)return [['穿过月门',()=>{
+      exchange({},{moonDoor:1});enter();
+    }]];
+    if(!purse.moonDoor&&ebb<=.91)return [['敲响引潮石',()=>{
+      gesture('pet',{x:33,z:155});sound.cue('water');ringBell(1);
+      exchange({},{moonDoor:1});message('水幕退了 · 沿金边石阶向上');
+    }]];
+    return [['望向月门',()=>{yaw=PI;pitch=-.09;message('沿着两行灯往上走')}]];
+  }
+  function arriveMoon(){
+    arrive(33,147.28,PI);s.y=bed(s.x,s.z);pitch=-.17;
+  }
+  return {enter,facade,near,arriveMoon,entryHeight};
+
 })();

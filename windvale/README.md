@@ -1,16 +1,16 @@
-# 风铃群岛 Windvale · v0.1.137
+# 风铃群岛 Windvale · v0.1.138
 
-[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01137) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01137.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.137.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.137.zip)
+[进入群岛](https://lance-baba.github.io/fused-world/windvale/?v=01138) · [实景与验收](https://lance-baba.github.io/fused-world/windvale/compare-01138.html) · [含音乐离线包](https://lance-baba.github.io/fused-world/windvale/windvale-music-0.1.138.zip) · [源码](https://lance-baba.github.io/fused-world/windvale/source-0.1.138.zip)
 
-[版本路线与更新计划](#回家的理由) · [回晴湾](https://lance-baba.github.io/fused-world/windvale/?v=01137&farm=arrive)
+[版本路线与更新计划](#回家的理由) · [回晴湾](https://lance-baba.github.io/fused-world/windvale/?v=01138&farm=arrive)
 
-**[从晴湾南栈桥出海](https://lance-baba.github.io/fused-world/windvale/?v=01137&marine=1)**　点「登船」再点「升帆」。船会自己走。轻轻往左推摇杆，对准椰子树就松手。收帆后船还会往前滑一点，靠近沙滩时点「系缆上岸」。遇浅滩下拉倒船。想从正面看海豚可以切到「船头」。
+**[从晴湾南栈桥出海](https://lance-baba.github.io/fused-world/windvale/?v=01138&marine=1)**　点「登船」再点「升帆」。船会自己走。轻轻往左推摇杆，对准椰子树就松手。收帆后船还会往前滑一点，靠近沙滩时点「系缆上岸」。遇浅滩下拉倒船。想从正面看海豚可以切到「船头」。
 
 **海图与回家**　掌舵时点右上「旅册」选航标。「学开船」可随时重看。离船后在旅记找「栖风号 · 航海图」。靠岸时能保存锚点，续航会先收帆。船上也可以用「人船一起回晴湾」结束航程。这会结束环岛计时，保留货物。
 
 **三条航线**　近岸找红绳漂流瓶，依次读石板、沿断桅拉网、听铃。长途到红顶灯塔的西栈桥上岸，红幡柜台装船，经过月牙屿与棕榈汀盖印，隔天交回晴湾。想试身手，在晴湾停稳掌舵，进「旅册 → 环岛」升旗计时，按顺序绕过三岛再回来收帆。
 
-**本次范围**　南海是有边界的三岛航区。船上有可走动的甲板、炉子和带篷卧席，同行队伍首位能上船。本篇只做航行、探索、救援与经营。十轮按顺序提交，统一发布 v0.1.137，保留[上一版](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.126.zip)。试玩目标 L4，手机温升、触控手感和真实复玩需要另记。
+**本次范围**　南海是有边界的三岛航区。船上有可走动的甲板、炉子和带篷卧席，同行队伍首位能上船。本篇只做航行、探索、救援与经营。十轮按顺序提交，统一发布 v0.1.138，保留[上一版](https://lance-baba.github.io/fused-world/windvale/windvale-0.1.126.zip)。试玩目标 L4，手机温升、触控手感和真实复玩需要另记。
 
 **随心筑家试玩**　回晴湾，进屋点「布置 → 隔间」。横滑挑选，向上拖到屋内试摆，松手可旋转、微调和取消。确认后才用料。试试带五份香杉木，做一扇移门、两段隔断和一张书桌，再放上免费的茶盘。
 
@@ -80,7 +80,7 @@ python3 windvale/build.py --check
 python3 -m http.server 8000 --directory docs/windvale --bind 127.0.0.1
 ```
 
-打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.137.html。离线运行需要浏览器支持 DecompressionStream。
+打开 http://127.0.0.1:8000/ 即可。只下载单文件包时，可解压后在相同目录运行本地 HTTP 服务，打开 windvale-0.1.138.html。离线运行需要浏览器支持 DecompressionStream。
 
 修改 shaders.js 后，使用 Node.js 22 以上版本和 GNU cpp 重新生成专用 WGSL 库。以下步骤适用于 Linux。
 
