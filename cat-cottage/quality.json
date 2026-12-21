@@ -1,8 +1,20 @@
 {
-  "version": "0.12.0",
-  "baseline": "cb7aa84",
-  "reference": "v0.11.0 · cb7aa84 · cat-cottage/evidence/",
+  "version": "0.13.0",
+  "baseline": "c77ac40",
+  "reference": "v0.12.0 · 91128ad · cat-cottage/evidence/",
   "modules": [
+    [
+      "src/shifts.ts",
+      "居民日程",
+      "通勤、弧长路线、取件、交付、下班、时钟与步态",
+      "shifts.test.mjs、shift_feet.mjs"
+    ],
+    [
+      "src/inside.ts",
+      "进屋探访",
+      "门牌、入口、内景、收件和碰撞",
+      "shifts.test.mjs、check_shifts.py"
+    ],
     [
       "src/valley.ts",
       "三桥四邻",
@@ -11,9 +23,9 @@
     ],
     [
       "src/keepers.ts",
-      "岗位居民",
-      "按距离加载、世界坐标放置与动作更新",
-      "check_valley.py、valley_views.py"
+      "工作中的动物",
+      "骨架挂点、配送台、栽种和室内外切换",
+      "shift_views.py、check_shifts.py、shift_feet.mjs"
     ],
     [
       "src/tracks.ts",
@@ -171,6 +183,16 @@
   "release": {
     "views": [
       [
+        "shift13",
+        "杏子湾的一天",
+        "shift_views.py，832 × 468，运输、交接、回程与店铺共 17 个机位。movie 按 24 帧每秒拍八段。"
+      ],
+      [
+        "room13",
+        "进屋探访",
+        "check_shifts.py，WebGPU 393 × 852、WebGL 2 960 × 600，跟随邮差走到花铺、进屋、换人、仓库和家中。"
+      ],
+      [
         "valley12",
         "三桥四邻",
         "valley_views.py，832 × 468，桥头、河岸、四街区与傍晚中心。机位与目标见 views 数组。"
@@ -293,6 +315,71 @@
       ]
     ],
     "cards": [
+      {
+        "id": "shift13",
+        "files": [
+          "shifts.ts",
+          "keepers.ts",
+          "game.ts",
+          "save.ts",
+          "shifts.test.mjs",
+          "shift_feet.mjs"
+        ],
+        "source": "沿用库内 animaJS 与原模型许可。原创日程、骨骼挂点和交接道具。Y 向上，缩放按 shifts 的 scale。",
+        "site": "北岸驿站、粮仓，南岸花铺、温室和面包房。西桥双向分道，东桥运粮。",
+        "contact": "按弧长采样，支撑脚锁定，负重随骨骼，五处落点与玩家碰撞共享 dropSites。",
+        "response": "时钟 180 秒。离开镜头照常执行，交付后显示货物或植物，下一天重置。",
+        "cost": "只对街道周围 36 个单位内或当前屋内的居民更新骨架。",
+        "proof": "shifts.test.mjs、shift_feet.mjs、evidence/shifts.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "自动检查与游戏实景，尚未做真人无提示三轮试玩与实体手机温升验收。"
+          ]
+        }
+      },
+      {
+        "id": "room13",
+        "files": ["inside.ts", "valley.ts", "village.ts", "shift_views.py"],
+        "source": "复用木框与暖色墙面。程序化书架、柜台、收件和四种配色。",
+        "site": "四工坊、四老宅与二十八民居。正面触发，民居半径 4.4，工坊 10。",
+        "contact": "避开室内家具和在家的动物，田畦后移，收信台移到路侧。",
+        "response": "切换场景保留门外站位，跟随时桥栏按视线让开。",
+        "cost": "按访问创建和缓存房间，每次只画当前场景。",
+        "proof": "shifts.test.mjs、evidence/interiors.webp、check_valley.py",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "自动检查与游戏实景，尚未做真人无提示三轮试玩与实体手机温升验收。"
+          ]
+        }
+      },
+      {
+        "id": "follow13",
+        "files": [
+          "main.ts",
+          "style.css",
+          "index.html",
+          "check_shifts.py",
+          "shift-evidence.sh",
+          "verify_pages.py"
+        ],
+        "source": "复用原村庄地图、触控摇杆和居民面板。",
+        "site": "村庄入口，跟随 0 到 4。右侧操作和左下摇杆分开。",
+        "contact": "贴墙收近镜头。退出跟随搜索可站立的路肩。",
+        "response": "拖动看向，摇杆脱离，下一站推进共享时钟，切后台保存。",
+        "cost": "沿用动态分辨率，村庄每 20 秒自动保存。",
+        "proof": "check_shifts.py、evidence/day.webp、public/day.mp4",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "自动检查与游戏实景，尚未做真人无提示三轮试玩与实体手机温升验收。"
+          ]
+        }
+      },
       {
         "id": "valley12",
         "files": [

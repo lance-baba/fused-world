@@ -65,7 +65,7 @@ export function elevation(x: number, z: number) {
   return (
     s((-z - 5) / 26) * (x < 0 ? 6 : 9) * side +
     3 * north +
-    s((z - 41) / 10) * side * (x < 0 ? 1 : 5)
+    s((z - 41) / 10) * s((Math.abs(x) - 4) / 19) * (x < 0 ? 1 : 5)
   );
 }
 export function height(x: number, z: number) {
@@ -93,10 +93,11 @@ export function closest(p: Loc) {
 export function onRoad(x: number, z: number) {
   return (
     (Math.abs(x - bridge(x)) < 2.5 && z >= -54 && z <= 66) ||
+    (x >= 27 && x <= 73 && z >= 65 && z <= 69.9) ||
     (Math.abs(x) <= 98 && [-52, 7, 64].some((v) => Math.abs(v - z) < 2.4))
   );
 }
-const homes = [
+export const homes = [
   [-20, -10],
   [20, -10],
   [-18, 13],
@@ -145,7 +146,8 @@ export function outerFree(x: number, z: number) {
     if (i === 1 && Math.hypot(a + 10, b + 11) < 3) return false;
     if (homes.some(([u, v]) => Math.abs(a - u) < 5.6 && Math.abs(b - v) < 4.65))
       return false;
-    if (Math.abs(a) > 8 && Math.abs(a) < 28 && b >= 17 && b <= 25) return false;
+    if (Math.abs(a) > 8 && Math.abs(a) < 28 && b >= 19.85 && b <= 26)
+      return false;
   }
   return true;
 }
@@ -314,6 +316,7 @@ export function valley(scene: T.Scene) {
       0.09,
     );
   }
+  const rails: { x: number; z: number; frame: T.Group }[] = [];
   for (const x of [-72, 0, 72]) {
     const z = creek(x);
     for (let i = -14; i <= 14; i++)
@@ -328,9 +331,12 @@ export function valley(scene: T.Scene) {
         0.61,
       );
     for (const sign of [-1, 1]) {
-      box(river, wood, x + sign * 2.41, 1.23, z, 0.2, 0.18, 18);
+      const frame = group(scene);
+      rails.push({ x: x + sign * 2.41, z, frame });
+      box(frame, wood, x + sign * 2.41, 1.23, z, 0.2, 0.18, 18);
       for (let j = -3; j <= 3; j++)
-        box(river, cream, x + sign * 2.41, 0.32, z + 3 * j, 0.28, 2.32, 0.28);
+        box(frame, cream, x + sign * 2.41, 0.32, z + 3 * j, 0.28, 2.32, 0.28);
+      batch(frame);
     }
   }
   for (let j = 0; j < 148; j++) {
@@ -678,10 +684,10 @@ export function valley(scene: T.Scene) {
               k % 2 ? "#e7bd50" : "#f5d269",
               x,
               0.42,
-              18 + k * 1.46,
+              20.7 + k * 1.14,
               3.95,
               0.86,
-              1.12,
+              1.08,
             );
         } else {
           tree(trees, w.x + x, w.z + 21, 5 + rand() * 3, i === 0, i === 2);
@@ -703,7 +709,18 @@ export function valley(scene: T.Scene) {
     });
   });
   batch(trees);
-  return (time: number, done: number[]) => {
+  return (time: number, done: number[], target?: Loc, eye?: Loc) => {
+    for (const rail of rails) {
+      rail.frame.visible = true;
+      if (!target || !eye || Math.abs(eye.x - target.x) < 0.01) continue;
+      const u = (rail.x - target.x) / (eye.x - target.x);
+      if (
+        u > 0 &&
+        u < 1.1 &&
+        Math.abs(target.z + (eye.z - target.z) * u - rail.z) < 10
+      )
+        rail.frame.visible = false;
+    }
     ribbons.visible = done.length === 4;
     if (rotor) rotor.rotation.z = time * 0.58;
     prizes.forEach((p, i) => (p.visible = done.includes(i)));

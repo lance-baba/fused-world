@@ -1275,3 +1275,71 @@ body[data-view="street"] #compass {
     width: 72px;
   }
 }
+#roster,
+#nextStop,
+#enterDoor {
+  background: #2d6054;
+  color: #fff6d6;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px 13px;
+  white-space: nowrap;
+}
+body:not([data-view="street"]):not([data-view="map"]) #roster,
+body:not([data-view="street"]) #enterDoor,
+body:not([data-view="street"]) #nextStop,
+body[data-view="street"]:not([data-inside=""]) #compass {
+  display: none;
+}
+#enterDoor,
+#nextStop {
+  position: absolute;
+  right: 4vw;
+  pointer-events: auto;
+  bottom: calc(var(--safe) + 78px);
+}
+#nextStop {
+  bottom: calc(var(--safe) + 134px);
+  background: #934825;
+}
+.roll {
+  display: grid;
+  gap: 8px;
+}
+.roll button {
+  text-align: left;
+  border-radius: 17px;
+}
+.roll small {
+  display: block;
+  color: #795031;
+  font-size: 13px;
+  margin-top: 4px;
+}
+@media (max-width: 640px) {
+  #orchard .tools {
+    gap: 4px;
+  }
+  #orchard .tools button {
+    font-size: 12px;
+    padding: 9px 8px;
+  }
+  #orchard #roster {
+    position: absolute;
+    right: 0;
+    top: 46px;
+  }
+  #orchard header span {
+    max-width: 65vw;
+    padding: 6px 9px;
+    font-size: 14px;
+  }
+  #orchard #lotInfo {
+    font-size: 11px;
+  }
+  #enterDoor,
+  #nextStop {
+    font-size: 13px;
+    padding: 9px 12px;
+  }
+}

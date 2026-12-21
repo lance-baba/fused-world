@@ -1,3 +1,5 @@
+import { interior, nearby, roomFree, type Door } from "./inside.ts";
+import { creek } from "./valley.ts";
 import {
   valley,
   outerFree,
@@ -6,7 +8,7 @@ import {
   closest,
   distanceTo,
 } from "./valley.ts";
-import { keepers } from "./keepers.ts";
+import { keepers, dropSites } from "./keepers.ts";
 import { dogs, horses } from "./pasture.ts";
 import { lodge, mill } from "./grounds.ts";
 import { Yard } from "./meadow.ts";
@@ -91,7 +93,7 @@ export function village() {
     stone = "#bc9568",
     ivy = "#476849";
   const landscape = valley(scene);
-  const updateKeeper = keepers(scene);
+  const staff = keepers(scene);
   let ready = -1;
   function apple(x: number, z: number, h: number) {
     const start = land.children.length;
@@ -404,7 +406,116 @@ export function village() {
     keys.clear();
     stick = { x: 0, z: 0 };
   }
+  const rooms = new Map<Door, ReturnType<typeof interior>>();
+  let inside: Door | undefined,
+    following = -1,
+    bearing = 0,
+    freshFrame = true;
+  const outside = new T.Vector3();
+  let outsidePan = 0;
+  function doorway(door?: Door) {
+    reset();
+    if (door) {
+      if (!rooms.has(door)) rooms.set(door, interior(door));
+      outside.copy(walker);
+      outsidePan = pan;
+      walker.set(0, 1.65, 2.94);
+      pan = 0;
+      vertical = 0.05;
+    } else if (inside) {
+      walker.copy(outside);
+      pan = outsidePan;
+      vertical = 0;
+    }
+    inside = door;
+  }
+  function canWalk(x: number, z: number) {
+    if (inside) {
+      const a = staff.workers[inside.resident];
+      return (
+        roomFree(x, z) &&
+        (!a ||
+          a.action !== "居家休息" ||
+          Math.hypot(x, z - 0.52) > (a.id === 1 ? 1.84 : 1))
+      );
+    }
+    return (
+      passable(x, z, herdYard) &&
+      !staff.workers.some(
+        (a) => Math.hypot(x - a.x, z - a.z) < (a.id === 1 ? 1.94 : 1.08),
+      )
+    );
+  }
+  // Find the nearest open shoulder without moving the worker off its lane.
+  function shoulder(x: number, z: number, heading: number) {
+    for (let r = 0.28; r <= 6; r += 0.29)
+      for (let j = 0; j < 16; j++) {
+        const a = heading + Math.PI / 2 + j * 2.4,
+          u = x + r * Math.cos(a),
+          v = z + r * Math.sin(a);
+        if (canWalk(u, v)) {
+          walker.set(u, floorAt(u, v) + 1.86, v);
+          return;
+        }
+      }
+  }
+  function follow(i: number) {
+    if (inside) doorway();
+    reset();
+    if (i < 0 && following >= 0) {
+      const a = staff.workers[following];
+      shoulder(a.x, a.z, a.heading);
+      pan = Math.atan2(walker.x - a.x, walker.z - a.z);
+      vertical = 0.38;
+    } else {
+      vertical = 0.09;
+      pan = 0;
+    }
+    following = i;
+    freshFrame = true;
+  }
+  const aim = new T.Vector3(),
+    candidate = new T.Vector3();
+  function chase(dt: number, aspect: number) {
+    const a = staff.workers[following];
+    const size = [1, 1.52, 0.84, 0.82, 0.7][a.id];
+    const h = floorAt(a.x, a.z);
+    walker.set(a.x, h + 1.86, a.z);
+    const diff = a.heading - bearing;
+    bearing = freshFrame
+      ? a.heading
+      : bearing +
+        Math.atan2(Math.sin(diff), Math.cos(diff)) * (1 - Math.exp(-dt * 4.6));
+    freshFrame = false;
+    aim.set(a.x, h + size * 0.57, a.z);
+    const dir = bearing + 2.09 - pan;
+    const reach = size * (aspect < 1 ? 4.35 : 3.92);
+    const pitch = T.MathUtils.clamp(0.26 + vertical, 0.14, 1.19);
+    // Raise the boom above terrain, pull it in at a facade and look down.
+    let r = reach;
+    for (let q = 0.35; q < reach; q += 0.16) {
+      const x = a.x + Math.cos(dir) * q,
+        z = a.z + Math.sin(dir) * q;
+      if (!outerFree(x, z) && Math.abs(z - creek(x)) > 7.3 && q > 1.3) {
+        r = Math.max(0.42, q - 0.18);
+        break;
+      }
+    }
+    const x = a.x + Math.cos(dir) * r,
+      z = a.z + Math.sin(dir) * r;
+    const y = Math.max(
+      h + size * 0.56 + reach * Math.sin(pitch) + (reach - r) * 0.64,
+      floorAt(x, z) + 0.94,
+    );
+    candidate.set(x, y, z);
+    camera.position.copy(candidate);
+    camera.lookAt(aim);
+  }
   function walk(dt: number) {
+    if (!inside && !canWalk(walker.x, walker.z)) {
+      const a = staff.workers.find((a) => distanceTo(walker, a) < 2);
+      if (a) shoulder(walker.x, walker.z, a.heading);
+    }
     const dx = stick.x + Number(keys.has("KeyD")) - Number(keys.has("KeyA")),
       dz = stick.z + Number(keys.has("KeyW")) - Number(keys.has("KeyS"));
     const d = (dt * 4.4) / Math.max(1, Math.hypot(dx, dz));
@@ -414,10 +525,10 @@ export function village() {
         walker.x + ((dx * Math.cos(pan) - dz * Math.sin(pan)) * d) / steps;
       const z =
         walker.z - ((dz * Math.cos(pan) + dx * Math.sin(pan)) * d) / steps;
-      if (passable(x, walker.z, herdYard)) walker.x = x;
-      if (passable(walker.x, z, herdYard)) walker.z = z;
+      if (canWalk(x, walker.z)) walker.x = x;
+      if (canWalk(walker.x, z)) walker.z = z;
     }
-    walker.y = floorAt(walker.x, walker.z) + 1.86;
+    walker.y = inside ? 1.65 : floorAt(walker.x, walker.z) + 1.86;
     camera.position.copy(walker);
     camera.rotation.set(-vertical, pan, 0, "YXZ");
   }
@@ -425,14 +536,36 @@ export function village() {
     vertical = 0,
     pan = 0,
     view: View = "map";
-  function draw(dt: number, aspect: number, work: number[] = []) {
-    landscape(time, work);
+  function draw(
+    dt: number,
+    aspect: number,
+    work: number[] = [],
+    now = time + dt,
+  ) {
+    if (following < 0) landscape(time, work);
     const near = closest(walker);
     const job =
       view === "street" && near >= 0 && distanceTo(walker, wards[near]) < 32
         ? near
         : -1;
-    ready = updateKeeper(job, time) ? job : -1;
+    ready = job;
+    staff.update(
+      now,
+      following >= 0 ? staff.workers[following] : walker,
+      view === "street" && !inside,
+      inside?.resident,
+      inside ? rooms.get(inside)!.scene : undefined,
+    );
+    if (inside) {
+      const room = rooms.get(inside)!;
+      if (!canWalk(walker.x, walker.z)) walker.set(0, 1.65, 2.94);
+      room.gift.visible = staff.workers[inside.delivery]?.delivered ?? false;
+      camera.fov = aspect < 1 ? 81 : 68;
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+      walk(dt);
+      return;
+    }
     const centreX = view === "street" ? walker.x : 0,
       centreZ = view === "street" ? walker.z : 0;
     const groundY = floorAt(centreX, centreZ);
@@ -454,7 +587,11 @@ export function village() {
       camera.far = 160;
       camera.fov = aspect < 1 ? 76 : 62;
       camera.updateProjectionMatrix();
-      walk(dt);
+      if (following >= 0 && (stick.x || stick.z || keys.size)) follow(-1);
+      if (following >= 0) {
+        chase(dt, aspect);
+        landscape(time, work, walker, camera.position);
+      } else walk(dt);
       return;
     }
     const far = view === "map",
@@ -494,6 +631,22 @@ export function village() {
   }
   return {
     scene,
+    staff,
+    follow,
+    doorway,
+    walker,
+    get currentScene() {
+      return inside ? rooms.get(inside)!.scene : scene;
+    },
+    get inside() {
+      return inside;
+    },
+    get door() {
+      return nearby(walker);
+    },
+    get following() {
+      return following;
+    },
     get ready() {
       return ready;
     },
@@ -525,6 +678,8 @@ export function village() {
         }),
       ),
     see(v: View) {
+      inside = undefined;
+      following = -1;
       view = v;
       reset();
       pan = vertical = 0;
@@ -553,6 +708,12 @@ export function address(p: { x: number; z: number }) {
 }
 export function passable(x: number, z: number, yard?: Yard) {
   if (!outerFree(x, z)) return false;
+  if (
+    dropSites.some(
+      (d) => Math.abs(x - d.x) < d.halfWidth && Math.abs(z - d.z) < d.halfDepth,
+    )
+  )
+    return false;
   if (Math.abs(Math.abs(x) - 9) < 0.28 && Math.abs(Math.abs(z - 7) - 3) < 0.28)
     return false;
   if (z > 14.2 || z < -34 || Math.abs(x) > 21) return true;

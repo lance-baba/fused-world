@@ -35,6 +35,7 @@ export function fresh() {
   return {
     version: 1,
     ...journalDefaults(),
+    dayTime: 0,
     work: [] as number[],
     names: [...names],
     met: [true, false, false],
