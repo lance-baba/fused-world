@@ -1,3 +1,4 @@
+import { translate } from "./locale.ts";
 import * as T from "three/webgpu";
 import { center, palette, type Bloom } from "./bloom.ts";
 import { clamp, pt, type Point } from "./roam.ts";
@@ -180,11 +181,16 @@ export async function keepsake(
   ctx.fillStyle = "#743d27";
   ctx.textAlign = "center";
   ctx.font = "bold 38px serif";
-  ctx.fillText("杏 子 湾　 ·　 五 色 花 笺", 600, 110);
+  ctx.fillText(translate("杏 子 湾　 ·　 五 色 花 笺"), 600, 110);
   ctx.font = "bold 72px serif";
-  ctx.fillText("猫猫又忘了", 600, 211);
+  ctx.fillText(translate("猫猫又忘了"), 600, 211);
   ctx.font = "32px sans-serif";
-  ctx.fillText("忘了追上那只蝴蝶，还记得你回家的脚步。", 600, 276);
+  ctx.fillText(
+    translate("忘了追上那只蝴蝶，还记得你回家的脚步。"),
+    600,
+    276,
+    1090,
+  );
   const images = await Promise.all(
     names.map(async (_, i) => {
       if (!photos[i]) return;
@@ -226,17 +232,24 @@ export async function keepsake(
     }
     ctx.font = "bold 25px sans-serif";
     ctx.fillStyle = "#663920";
-    ctx.fillText(names[i], 0, 131);
+    ctx.fillText(translate(names[i]), 0, 131, 186);
     ctx.restore();
   });
   ctx.fillStyle = "#784633";
   ctx.font = "34px serif";
-  ctx.fillText("一起扑蝶的第 " + days + " 天　·　五位小伙伴留爪", 600, 769);
+  ctx.fillText(
+    translate("一起扑蝶的第 " + days + " 天　·　五位小伙伴留爪"),
+    600,
+    769,
+  );
   ctx.font = "26px sans-serif";
   ctx.fillText(
-    "花毯初见　 /　 借把梳子　 /　 留张合影　 /　 草地上的朋友　 /　 五色花笺",
+    translate(
+      "花毯初见　 /　 借把梳子　 /　 留张合影　 /　 草地上的朋友　 /　 五色花笺",
+    ),
     600,
     861,
+    1080,
   );
   return paper.toDataURL("image/jpeg", 0.93);
 }

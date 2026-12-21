@@ -1,5 +1,6 @@
+import { translate } from "./locale.ts";
 import * as T from "three/webgpu";
-import { group, box, mesh, surface, batch } from "./art.ts";
+import { group, box, mesh, signSurface, batch } from "./art.ts";
 import { mill } from "./grounds.ts";
 
 export const wards = [
@@ -547,7 +548,7 @@ export function valley(scene: T.Scene) {
       }
     }
     // Hand-painted fascia and individual guild emblems above each entrance.
-    const sign = surface(512, 120, (c) => {
+    const sign = signSurface(512, 120, (c) => {
       c.fillStyle = wood;
       c.fillRect(0, 0, 512, 120);
       c.fillStyle = cream;
@@ -557,7 +558,7 @@ export function valley(scene: T.Scene) {
       c.fillStyle = cream;
       c.font = "bold 64px sans-serif";
       c.textAlign = "center";
-      c.fillText(w.place, 256, 82);
+      c.fillText(translate(w.place), 256, 82, 397);
       for (const x of [41, 471]) {
         c.beginPath();
         c.arc(x, 60, 7, 0, Math.PI * 2);

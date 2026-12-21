@@ -53,6 +53,7 @@ export function fresh() {
     diary: [] as string[],
     fabric: 0,
     sound: true,
+    music: true,
     calm: false,
     selected: 0,
     breeds: [0, 3, 2],

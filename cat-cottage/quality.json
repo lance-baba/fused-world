@@ -1,8 +1,26 @@
 {
-  "version": "1.0.0",
-  "baseline": "2029fff",
-  "reference": "v0.14.0 · a39e702 · cat-cottage/evidence/",
+  "version": "1.0.1",
+  "baseline": "97ad9ec",
+  "reference": "v1.0.0 · 97ad9ec · cat-cottage/evidence/bloom.webp",
   "modules": [
+    [
+      "src/locale.ts",
+      "双语显示",
+      "保留中文原文，按浏览器偏好更新可见文字和无障碍说明，刷新招牌贴图",
+      "language.test.mjs、check_language.py"
+    ],
+    [
+      "src/english.ts",
+      "英文文案",
+      "界面、相遇、日记、纪念卡和场景标牌",
+      "language.test.mjs、check_bloom.py en webgl2"
+    ],
+    [
+      "src/music.ts",
+      "杏子湾原声",
+      "六八拍旋律，音乐与提示双通道，后台暂停",
+      "language.test.mjs、check_music.py、check_language.py"
+    ],
     [
       "src/bloom.ts",
       "花毯扑蝶",
@@ -207,6 +225,11 @@
   "release": {
     "views": [
       [
+        "english101",
+        "英文首页与设置",
+        "check_language.py，WebGPU 393 × 852、WebGL 2 960 × 600。首页、设置、纪念册、客厅、村庄、小屋与扑蝶。"
+      ],
+      [
         "bloom100",
         "第一朵花",
         "check_bloom.py，393 × 852 WebGPU 与 960 × 600 WebGL 2，扉页、第一关、初遇照和纪念册。花位依设备日期。"
@@ -354,6 +377,65 @@
       ]
     ],
     "cards": [
+      {
+        "id": "english101",
+        "files": [
+          "locale.ts",
+          "english.ts",
+          "main.ts",
+          "language.css",
+          "art.ts",
+          "valley.ts",
+          "inside.ts",
+          "journal.ts",
+          "blossom.ts",
+          "check_language.py",
+          "check_bloom.py",
+          "verify_pages.py"
+        ],
+        "source": "沿用原有行为值、数据键、章节与照片，只切换展示层。",
+        "site": "扉页、小屋、手帐设置，村庄标牌与下载图片。",
+        "contact": "按英文宽度留出地图边距。玩家自定义昵称与游戏文案分开。",
+        "response": "语言即时切换，原按钮和视角保留，英文网址可覆盖当前浏览器偏好。",
+        "cost": "按节点保存原文，动态标签未变时不重写，切换时重画已加载标牌。",
+        "proof": "language.test.mjs、check_language.py、check_bloom.py en webgl2、evidence/english.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "L1 中英文入口可切换，保留原有玩法。",
+            "L2 录制界面与音频波形，待实体设备听测。",
+            "L3 中英文切换或使用直达链接。",
+            "L4 自动重开测试，待真人三轮体验。"
+          ]
+        }
+      },
+      {
+        "id": "music101",
+        "files": [
+          "music.ts",
+          "main.ts",
+          "save.ts",
+          "game.ts",
+          "check_music.py"
+        ],
+        "source": "Web Audio 合成原创 16 小节音乐，沿用原猫声。",
+        "site": "首次交互后启动，后台暂停。",
+        "contact": "拍照快门、留影及印记和弦，游戏节奏独立。",
+        "response": "音效与背景音乐各自切换，旧档静音继续生效。",
+        "cost": "预排 0.64 秒，关闭音乐停止排程，运行时不下载音轨。",
+        "proof": "check_music.py、check_language.py、language.test.mjs、evidence/apricot-bay.mp3",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "L1 中英文入口可切换，保留原有玩法。",
+            "L2 录制界面与音频波形，待实体设备听测。",
+            "L3 独立切换四种声音组合。",
+            "L4 自动重开测试，待真人三轮体验。"
+          ]
+        }
+      },
       {
         "id": "bloom100",
         "files": [

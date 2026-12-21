@@ -24,6 +24,7 @@ if __name__ == "__main__":
     suffix = "" if "--bare" in sys.argv else "?v=" + version
     check(SITE + suffix, PUBLIC / "index.html")
     if suffix:
+        check(SITE+"?lang=en&v="+version,PUBLIC/"index.html")
         check(SITE+"?bloom=1&v="+version,PUBLIC/"index.html")
         check(SITE + suffix + "&roam=1", PUBLIC / "index.html")
         check(SITE + "?solo=1&v=" + version, PUBLIC / "index.html")

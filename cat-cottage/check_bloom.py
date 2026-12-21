@@ -18,7 +18,9 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e:(print(e,flush=True),errors.append(str(e))))
         p.on('console',lambda m:print(m.text[:200],flush=True) if m.type=='error' else None)
-        url=f'http://127.0.0.1:{server.server_port}/?backend={backend}&v=1.0.0'
+        url=f'http://127.0.0.1:{server.server_port}/?backend={backend}&v=1.0.1'
+        english='en' in sys.argv
+        if english:url+='&lang=en'
         def shot(name):
             print(backend,name,flush=True)
             p.screenshot(path='/tmp/one-'+backend+'-'+name+'.png')
@@ -51,7 +53,7 @@ with sync_playwright() as pw:
         tap("leaf2")
         see('roam')
         p.locator('#capture').tap()
-        p.wait_for_function("document.querySelector('#guide').textContent.includes('已收进')")
+        p.wait_for_function("label=>document.querySelector('#guide').textContent.includes(label)",arg='Saved to album' if english else '已收进')
         p.reload()
         see('cover')
         tap('petals')
@@ -94,6 +96,9 @@ with sync_playwright() as pw:
         with p.expect_download() as pending:
             p.locator('.photolink').tap()
         assert pending.value.path().stat().st_size>10000
+        if english:
+            assert pending.value.suggested_filename=="Apricot Bay·Five flower cards.jpg"
+            pending.value.save_as('/tmp/letter-en-'+backend+'.jpg')
         tap('lounge')
         see('roam')
         assert not errors,errors
