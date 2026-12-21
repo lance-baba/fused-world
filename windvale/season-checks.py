@@ -464,6 +464,94 @@ def play(browser,url,gl,only):
         }""",[x,z])
         assert js("p=>document.elementFromPoint(...p)?.id==='loft'",p),(x,z,p)
         d.touchscreen.tap(*p);frame()
+    def design():
+        def advance(n):
+            js("n=>{for(let i=0;i<n;i++)wv.frame(.08)}",n)
+        def pose(x,z,r=0):
+            return 200000+4*((round(z*10)+91)*243+round(x*10)+121)+r
+        def project(x,z):
+            return js("""([x,z])=>{
+              const v=wv.camera.position.clone().set(x,64,z).project(wv.trip.lens);
+              return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]
+            }""",[x,z])
+        def full():
+            if not d.locator('#loft header button',has_text='近看').count():key('全屋')
+        def lift(name,x,z):
+            card=d.locator('#loft .plans button',has_text=name).first
+            card.scroll_into_view_if_needed()
+            box=card.bounding_box()
+            a,b=box['x']+box['width']/2,box['y']+30
+            cdp=d.context.new_cdp_session(d)
+            def move(op,u,v):
+                cdp.send('Input.dispatchTouchEvent',dict(type=op,touchPoints=[] if op=='touchEnd' else [dict(x=u,y=v)]))
+            move('touchStart',a,b);move('touchMove',a,b-40)
+            frame()
+            u,v=project(x,z)
+            move('touchMove',u,v+30);move('touchEnd',u,v+30);frame()
+            cdp.detach()
+            assert name in d.locator('#loft footer nav').first.inner_text(),d.locator('#loft').inner_text()
+        def info():
+            print('designer',d.locator('#loft footer').inner_text()[:105],flush=True)
+        load(dict(cabin=1,wood=12,sand=4,berry=2))
+        cottage();key('布置');key('隔间')
+        lift('双开移门',1.5,-.5);info()
+        assert stock()['wood']==12
+        key('取消')
+        assert not stock()['chair68'] and stock()['wood']==12
+        lift('双开移门',1.5,-.5);key('制作并摆放')
+        assert stock()['chair68']==pose(1.5,-.5),stock()['chair68']
+        for x in [-1.1,4.1]:
+            key('杉木隔断');floor(x,-.5);key('制作并摆放')
+        assert stock()['chair56']==pose(-1.3,-.5) and stock()['chair57']==pose(4.3,-.5)
+        key('墙地');key('鼠尾草');snap('second')
+        key('地板');key('白蜡木');snap('third');key('取消')
+        assert stock()['decor0']==0
+        key('墙地');key('深海蓝');key('地板');key('烟熏橡木');key('铺好本层')
+        assert stock()['decor0']==14 and not stock()['decor2']
+        key('家什');lift('长书桌',-3,-4);key('制作并摆放')
+        assert stock()['chair71']==pose(-3,-4)
+        key('青瓷茶盘');floor(-3,-4);info()
+        key('制作并摆放')
+        assert stock()['chair84']==pose(-3,-4)
+        # A second object cannot displace the tea. Select the table by its edge.
+        key('旅行书卷');floor(-3,-4)
+        assert d.locator('#loft div.turns button').last.is_disabled()
+        key('取消');floor(-3.74,-4);info()
+        key('旋转');floor(-3,-6);key('放好')
+        assert stock()['chair71']==stock()['chair84']==pose(-3,-6,1)
+        key('撤回上次摆放')
+        assert stock()['chair71']==stock()['chair84']==pose(-3,-4)
+        floor(-3.74,-4);key('一起收起')
+        assert stock()['chair71']==stock()['chair84']==1
+        key('撤回上次摆放')
+        assert stock()['chair71']==stock()['chair84']==pose(-3,-4)
+        assert stock()['wood']==7
+        key('近看');key('漫步')
+        advance(6);snap('first')
+        full();floor(1.5,-2.8)
+        walk=js("""()=>{
+          const a=[];
+          for(let i=0;i<38;i++){
+            wv.frame(.09);
+            const w=wv.trip.walker;
+            a.push([w.x,w.z,wv.trip.doorSlide])
+          }
+          return a
+        }""")
+        assert any(abs(z+.5)<.26 and abs(x-1.5)<.64 and gap>.88 for x,z,gap in walk),walk[::4]
+        assert walk[-1][1]<-2.55,walk[-1]
+        floor(-3,-4)
+        js("()=>{for(let i=0;i<100;i++)wv.trip.advanceRoom(.1)}")
+        key('近看');advance(5);snap('fourth')
+        assert js('wv.trip.doorSlide<.05')
+        key('出屋');d.reload();ready();cottage()
+        assert stock()['decor0']==14 and not stock()['decor2']
+        assert stock()['chair71']==stock()['chair84']==pose(-3,-4)
+        assert stock()['chair68']==pose(1.5,-.5)
+        assert stock()['chair56']==pose(-1.3,-.5)
+        key('出屋')
+        print('PASS card drag, wall snapping, passage, surfaces, table set, undo, reload',gl,flush=True)
+    if only in ('all','furniture'):design()
     def dailyLife():
         def advance(n):
             js("n=>{for(let i=0;i<n;i++)wv.trip.advanceRoom(.1);wv.frame(.04)}",n)
@@ -552,8 +640,8 @@ def play(browser,url,gl,only):
             print('house',name,d.locator('#loft footer').inner_text(),flush=True)
         load(dict(cabin=1,townTick=123,bond=4,nest0=35))
         cottage()
-        approach('读书');key('看窗外');snap('first');key('回身')
-        approach('壁炉');key('生火');key('烤火');advance(6);snap('second')
+        approach('读书');key('看窗外');key('回身')
+        approach('壁炉');key('生火');key('烤火');advance(6)
         assert stock()['embers']==1
         key('起身');key('熄火')
         assert stock()['embers']==0
@@ -563,11 +651,11 @@ def play(browser,url,gl,only):
         key('歇到黄昏');advance(43)
         assert stock()['townTick']==1800
         for _ in range(10):js("wv.frame(.12)")
-        key('睡一会儿');snap('third');key('起身')
+        key('睡一会儿');key('起身')
         approach('卧床');key('睡到明早');advance(43)
         assert stock()['townTick']==2400 and js("wv.s.energy===1")
         for _ in range(10):js("wv.frame(.12)")
-        approach('读书');key('窗边读书');advance(8);snap('fourth')
+        approach('读书');key('窗边读书');advance(8)
         key('出屋');d.reload();ready();cottage()
         assert stock()['embers']==1 and 2400<=stock()['townTick']<3000
         assert js('''()=>{

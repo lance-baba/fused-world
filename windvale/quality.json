@@ -1,13 +1,13 @@
 {
-  "version": "0.1.125",
+  "version": "0.1.126",
   "standard": 1,
   "reference": {
-    "version": "0.1.124",
-    "sha256": "c7df99252ab8c1013cee9a0aa32ea10b1e7729900fb9481baa23fa8488344760",
+    "version": "0.1.125",
+    "sha256": "304cfb76041718b17685844e81c11daecbf14c84ef0aa423fcb9ebef2448906f",
     "mae": 2,
     "rms": 8,
-    "source": "6d5d147ff6d5bd34f30814bc5f6db0de6e71506f2fa88a5897089dc9c0c9e311",
-    "commit": "9bc61b8233e28e90495852c3afde993c7af7600b"
+    "source": "7d4baa4d68c014ec7c955006dd8e79bce71f7430d2fdf097848c3dc168901079",
+    "commit": "663e992dc3d77a45f8aa7fc28823d9daa9e577fc"
   },
   "budget": {
     "vaultCalls": 18,
@@ -365,29 +365,29 @@
     ]
   ],
   "release": {
-    "title": "家的温度",
+    "title": "随心筑家",
     "entry": "farm=arrive",
     "cards": [
       {
         "id": "journey",
         "files": [
           "cottage.js",
-          "shaders.js"
+          "shell.html"
         ],
         "source": "家具",
         "site": "晴湾",
         "contact": "进屋",
-        "response": "试玩 · 进屋推左摇杆，右手环顾。到窗前看群山，点燃壁炉，歇到黄昏，睡到明早。",
-        "cost": "远景只在入屋时取样一次，硬装独立着色，火光随炉移动",
+        "response": "试玩 · 回家点布置，向上拖入家具。拼接隔断和双开移门，给书桌摆上花瓶，到墙地选一组新颜色。",
+        "cost": "室内预览复用材质，旧墙面释放，门随人开合。依赖保留同版模块所需导出。",
         "proof": "season-checks.py",
         "maturity": {
           "target": 4,
           "status": "trial",
           "levels": [
-            "窗景与晨昏",
-            "烤火和睡眠中断",
-            "伙伴趋暖与留位",
-            "多层存档与品质库存"
+            "触屏上拖试摆与取消",
+            "门框通行和防碰撞",
+            "桌面组合与撤回",
+            "跨层存档和材质持久化"
           ]
         }
       }
@@ -629,27 +629,29 @@
       ]
     ],
     "economy": {
-      "first": "晴湾窗外",
-      "second": "守着炉火",
-      "third": "暮色入梦",
-      "fourth": "晨光入室"
+      "first": "晴湾移门",
+      "second": "墙纸试色",
+      "third": "换上新地板",
+      "fourth": "书桌一角"
     },
     "reviewed": {
-      "cottage.js": "3b7dfd3c57a94513a9e3db5afae2a0e610d5b88935b6ecebba8f09108d26300a",
-      "shaders.js": "1c88d7629437a817b0518d6cbb4e4710ab47d5a630d80c9cb1ac96b2f37da9e1",
+      "cottage.js": "9e0bc2a03a544bb43e60ed957290245cf66335ce862035e146d9ce2e9059058d",
+      "shell.html": "72dc3c00c6840793a6458c056ebed33908e7519bdd22c435ad010900397d2f0b",
       "build.py": "81481321cf00dba3cd2a95e990682e50a84417c61be4cf051d28b51b710cacb3",
       "guard.py": "26e52ed66f8c2969ecf4bea72ac759ee58f163155871a2cef3fa88d503117d64",
-      "season-checks.py": "3070e2d185fa61e5f8232dc5c15edded735835f38dab9ac3e72d037e911a6e29",
+      "season-checks.py": "af8ba4fd93e97c5209aed6ee268966a6ac9c17a638c0a3da93bf40d9214646f9",
       "life-checks.py": "37135e99c58b0d839e6cda221f734cbe823992e11df358346dd6f809a575d8ec",
       "journeys.py": "c0aebd7b0baffaa9644c26f0c0a87434e9c0805ea05fefe933407498a7e9d8e3",
       "check.py": "d2ae06b681573d68a91538ef4d7d2f9feef299935240fa90cda25ad3e1c2b726",
       "bank.json": "bbb32e786e0392e380168e00995659d226f1a767eafd64c4006cd967b14ebe57",
-      "pages.py": "782ee35f98e6c3ff49293084b2f3e6132af1b9b1419741eef90d1fc3d822ce82"
+      "pages.py": "782ee35f98e6c3ff49293084b2f3e6132af1b9b1419741eef90d1fc3d822ce82",
+      "r170.min": "de84394bf944b2c213d6209a79e2bf4dd5f84e303f839b1ebec4ce622b4fed2e",
+      "vendor.py": "02359cf510404c5d91becbb270ed31da08fec7ea5f5eeb76fe37b6b937173ea2"
     },
     "economyCheck": "season-checks.py",
     "strideClip": false,
     "audioClip": false,
-    "intro": "试玩 · 进屋推左摇杆，右手环顾。到窗前看群山，点燃壁炉，歇到黄昏，睡到明早。"
+    "intro": "试玩 · 回家点布置，向上拖入家具。拼接隔断和双开移门，给书桌摆上花瓶，到墙地选一组新颜色。"
   },
   "life": {
     "village": {

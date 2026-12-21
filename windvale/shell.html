@@ -348,6 +348,14 @@ body:has(#tickets:not([hidden])) #notice{top:30%}
 #loft button:disabled{opacity:.5}
 #loft p{margin:10px 0 2px;color:#cae2d4;font-size:13px;text-align:center;line-height:1.5}
 #loft .turns button:last-child{flex:1.5}
+#loft footer nav{overflow-x:auto;justify-content:start;scrollbar-width:none;touch-action:pan-x}
+#loft footer nav button{min-width:41px;touch-action:pan-x;padding-inline:1px}
+#loft footer div.finish{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#loft .finish button.finishTab{grid-row:1;grid-column:span 2}
+#loft .finish button.apply{grid-row:3;grid-column:span 2}
+#loft .finish button.tile{grid-row:2;min-height:70px;padding:5px 0;font-size:13px}
+#loft .finish .tile:before{display:block;margin:1px auto 6px;width:40px;height:25px;border-radius:6px;content:"";background:linear-gradient(135deg,#fff3,transparent 60%),var(--sample);box-shadow:inset 0 0 0 1px #ffffff45}
+#loft .finish .tile[aria-pressed=true]:before{box-shadow:0 0 0 2px #594533}
 @media(min-aspect-ratio:5/4){
  #loft footer{align-self:end;width:min(39vw,340px)}
  #loft header{max-width:480px;width:100%}
