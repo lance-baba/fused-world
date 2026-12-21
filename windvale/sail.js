@@ -1,6 +1,6 @@
 // South passage. Distances in metres. Forward is local -Z, yaw clockwise.
 const marine=(()=>{
-  const home={x:-73,z:117.25,a:PI},ship={...home,v:0,trim:0,rudder:0,cloth:0},
+  const home={x:-73,z:117.25,a:PI},ship={...home,v:0,trim:0,rudder:0,cloth:0,roll:0,heave:0,slope:0,breeze:1.2,beam:0},
     dock={x:-73,z:111.76},oak=0x975030,edge=0x48262a,teal=0x13646a,
     jade=0x33a89b,brass=0xffb755,linen=0xffebbd,red=0xdc5132,rope=0xd8995e;
   let hull,rig,cloth,wheel,jetty,walk=null,helm=false,transfer=null;
@@ -105,6 +105,64 @@ const marine=(()=>{
     rig=new THREE.Group();hull.add(rig);rig.position.set(0,6.94,-.93);
     cloth=j.mesh(rig);
   }
+  let spume,vane,bow=false;
+  // The wind follows the land shader's two fronts. Hull attitude comes
+  // from four water samples, with damping before it reaches the deck.
+  function wind(t,b){
+    const u=.13*b.x+.29*b.z+.36*t,p=.397*b.x-.154*b.z-1.74*t+1.18*sin(u);
+    const dir=1.21+.69*sin(t*.073+b.z*.019)+.17*sin(u);
+    const force=.94+.11*sin(p)+.13*sin(t*.44);
+    return {dir,force};
+  }
+  function swell(t,x,z){
+    return .12*sin(.397*x-.154*z-1.74*t)+.066*sin(.35*z+.26*x+1.2*t)+.05*sin(.65*x+.92*z-2.7*t);
+  }
+  function seaStep(b,dt){
+    const f=wind(s.time,b),a=f.dir-b.a,k=1-exp(-dt*3.45);
+    b.breeze=f.dir;b.beam=sin(a);
+    const w=(x,z)=>{const p=local(x,z);return swell(s.time,p.x,p.z)};
+    const fore=w(0,-2.9),aft=w(0,2.9),port=w(-1.37,0),star=w(1.37,0);
+    b.heave+=((fore+aft+port+star)*.25-b.heave)*k;
+    b.roll+=((star-port)/2.74+.098*b.beam*b.cloth-.073*b.rudder*b.v/6-b.roll)*k;
+    b.slope+=((fore-aft)/5.8+.005*b.v-b.slope)*k;
+    // Close-hauled keeps a little way on, even against the prevailing wind.
+    return (2.87+2.13*(1+cos(a))+1.6*abs(b.beam))*f.force;
+  }
+  function deckHeight(x,z){return .98+ship.heave+ship.roll*x-ship.slope*z}
+  function foamShape(){
+    const g=batch(),r=sequence(30219);
+    for(const d of [-1,1])for(let i=0;i<176;i++){
+      const u=r(),z=-3.4+u*14,x=d*(.82+u*3.9+sin(PI*min(1,u*3))*.35+(r()-.45)*(.31+u*1.16)),
+        a=.12+.46*r(),w=.023+.078*r()*(1-u*.55);
+      g.face([x,.019,z],[x+w,.022,z+.14],[x+d*.3*a,.028,z+a],[x-w,.022,z+.09],r()>.38?0xfffee4:0x9ce8df);
+    }
+    const m=g.mesh(scene);m.renderOrder=4;
+    return m;
+  }
+  function sailingArt(b){
+    hull.position.y=b.heave;
+    hull.rotation.set(b.slope,-b.a,b.roll,'YXZ');
+    rig.rotation.y=-.58*b.beam+.034*sin(3*s.time);
+    if(!vane){
+      const g=batch();
+      g.face([0,7.47,0],[0,7.03,0],[0,7.16,-1.49],[0,7.3,-.96],red);
+      g.face([0,7.47,0],[0,7.31,0],[0,7.3,-.96],null,brass);
+      vane=g.mesh(hull);vane.position.z=-.93;
+    }
+    vane.rotation.y=b.a-b.breeze+.13*sin(5*s.time);
+    if(abs(b.v)>.65&&!spume)spume=foamShape();
+    if(spume){
+      spume.visible=abs(b.v)>.65;
+      if(spume.visible){
+        spume.position.set(b.x,0,b.z);spume.rotation.y=-b.a;
+        spume.scale.set(.78+.039*abs(b.v)+.037*sin(s.time*6),1,.46+.085*abs(b.v)+.06*sin(5*s.time));
+      }
+    }
+  }
+  function outlook(){
+    bow=!bow;
+    if(bow){yaw=ship.a;pitch=.08}else{yaw=ship.a-.36;pitch=.31}
+  }
   function art(){
     const show=distanceTo(ship)<66;
     if(show&&!hull)build();
@@ -112,9 +170,11 @@ const marine=(()=>{
     const pier=distanceTo(dock)<43&&!raised();
     if(pier&&!jetty)jetty=landing();
     if(jetty)jetty.visible=pier;
+    if(spume)spume.visible=false;
     if(show){
       hull.position.set(ship.x,0,ship.z);hull.rotation.y=-ship.a;
       cloth.scale.y=.035+.965*ship.cloth;cloth.position.y=-4.4*cloth.scale.y;
+      sailingArt(ship);
       wheel.rotation.z=-ship.rudder*1.5;
     }
   }
@@ -145,7 +205,7 @@ const marine=(()=>{
     sound.cue(transfer.wet?'splash':'wood');
   }
   function stop(){
-    helm=false;s.helm=null;ship.v=ship.trim=0;transfer=walk=null;
+    bow=false;helm=false;s.helm=null;ship.v=ship.trim=0;transfer=walk=null;
     el('run').hidden=false;delete el('goal').dataset.sea;
   }
   function leave(to,wet){
@@ -163,7 +223,7 @@ const marine=(()=>{
   }
   function jump(){
     if(!transfer){
-      if(helm){helm=false;ship.trim=0;s.helm=null}
+      if(helm){if(bow)outlook();helm=false;ship.trim=0;s.helm=null}
       else{
         for(const side of [1,-1]){
           const q=local(2.45*side,walk.z);
@@ -182,8 +242,8 @@ const marine=(()=>{
     }
   }
   function hud(){
-    el('run').hidden=true;el('goal').dataset.sea='';
-    label('goal',transfer?transfer.to?'离船':'扶稳船舷':helm?'栖风号　'+(ship.v*1.944).toFixed(1)+' 节': '甲板 · 自由走动');
+    el('run').hidden=!helm||!!transfer;label('runLabel',bow?'船尾':'船头');el('goal').dataset.sea='';
+    label('goal',transfer?transfer.to?'离船':'扶稳船舷':helm?'风 '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round((ship.breeze-ship.a)*4/PI)%8+8)%8]+'　'+(ship.v*1.944).toFixed(1)+' 节': '甲板 · 自由走动');
     label('jumpLabel',helm?'松舵':'跳海');
     return transfer?transfer.to?'离船中':'登船中':!helm?'掌舵':ship.trim?'收帆':'升帆';
   }
@@ -204,7 +264,9 @@ const marine=(()=>{
     const a=b.a+b.rudder*dt*(.91+.22*b.v/6);
     if(safe(b.x,b.z,a)){yaw+=a-b.a;b.a=a}
     b.cloth+=(b.trim-b.cloth)*(1-exp(-3.6*dt));
-    const desired=helm&&dz<-.32?-2.1:b.trim*6.2;
+    const knots=seaStep(b,dt);
+    const desired=helm&&dz<-.32?-2.1:b.trim*knots;
+    if(helm&&b.v>2&&floor((s.time-dt)*1.6)!==floor(s.time*1.6))sound.cue('water');
     b.v+=(desired-b.v)*(1-exp(-dt*(desired<b.v?2.6:1.07)));
     const q=local(0,-b.v*dt);
     if(safe(q.x,q.z,b.a))Object.assign(b,q);
@@ -223,7 +285,7 @@ const marine=(()=>{
       s.motion=push;
     }else{s.helm=b.rudder;s.face=b.a;s.motion=0}
     const p=local(walk.x,walk.z);
-    Object.assign(s,p,{y:.98});
+    Object.assign(s,p,{y:deckHeight(walk.x,walk.z)});
     if(transfer){
       const t=transfer,u=min(1,(t.age+=dt)/.83),v=sstepGL(0,1,u);
       if(t.to){
@@ -237,10 +299,15 @@ const marine=(()=>{
     }
   }
   function lensSea(){
+    if(bow){
+      const p=local(0,-3.81);
+      camera.position.set(p.x,2.19+.53*ship.heave,p.z);
+      camera.lookAt(p.x+sin(yaw),camera.position.y-Math.tan(pitch),p.z-cos(yaw));return;
+    }
     const d=helm?zoom*1.56+2:zoom,r=d*cos(pitch);
     camera.position.set(s.x-r*sin(yaw),max(1.22,s.y+1.45+d*sin(pitch)),s.z+r*cos(yaw));
     camera.lookAt(s.x+sin(ship.a)*(helm?2:0),s.y+(helm?1.74:1.03),s.z-cos(ship.a)*(helm?2:0));
   }
   events.push({draw:art,reset(){Object.assign(ship,home)}});
-  return {start,offer,chart,ship,ramp,local};
+  return {start,outlook,offer,chart,ship,ramp,local};
 })();

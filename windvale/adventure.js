@@ -946,6 +946,7 @@ function controls(args){
     if(e.pointerId===padID){padID=null;stick()}
   };
   run.onpointerdown=e=>{
+    if(trip?.drive){marine.outlook();hud();return}
     if(runID!==null)return;
     runStart=e.timeStamp;canTap=freeStride();
     runID=e.pointerId;run.setPointerCapture(runID);sprint=true;run.classList.add('held');
