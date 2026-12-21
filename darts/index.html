@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#170e08">
+<link rel="icon" href="data:,">
+<title>金镖酒馆 · Golden Darts</title>
+<style>/*style*/</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg">
+<symbol id="dart" viewBox="0 0 32 32"><path d="M3 29l8-8m-3 0 12-12 3 3-12 12zM20 9l1-5 7-3-1 4 4-1-3 7-5 1M20 12l7-7M12 18l3 3m0-6 3 3"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="M14 5l5 5M4 16L17 3q1-1 2 0l2 2q1 1 0 2L8 20l-6 2zM13 21h8"/></symbol>
+<symbol id="history" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v6l3 2"/></symbol>
+<symbol id="vol" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 9l6 6m0-6-6 6"/></symbol>
+<symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5"/><path d="M2 20v-2a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v2M16 4a3.5 3.5 0 0 1 0 7m2 3q4 1 4 6"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3M12 19v.1" stroke-width="2.2"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M4 6v5h5M4 11a8 8 0 1 1 2 7"/></symbol>
+<symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zm0 2H2q0 7 5 7m11-7h4q0 7-5 7M12 15v6m-5 0h10"/></symbol>
+</svg>
+<main id="game" data-phase="boot">
+ <div class="salon"></div><div class="shade"></div>
+ <header>
+  <div class="brand">
+   <svg viewBox="0 0 60 64" aria-hidden="true"><g stroke-width="1.6"><circle cx="30" cy="32" r="24"/><circle cx="30" cy="32" r="19" stroke-dasharray="19 4 13 24"/><path d="M30 2L24 10l6 12 6-12zM30 5v51M4 17l11 4 2 9-9-4zM56 17l-11 4-2 9 9-4zM12 23l28 29M48 23L20 52"/><path d="M30 26l4 9-4 11-4-11z" fill="currentColor"/></g></svg>
+   <div>金镖酒馆<small>GOLDEN DARTS</small></div>
+  </div>
+  <nav><button id="editor" class="pill"><svg><use href="#edit"/></svg>编辑选项</button><button id="records" aria-label="投镖记录"><svg><use href="#history"/></svg></button><button id="sound" aria-label="关闭声音"><svg><use href="#vol"/></svg></button><button id="guide" aria-label="玩法说明"><svg><use href="#help"/></svg></button></nav>
+ </header>
+ <div class="topic"><em></em><h1 id="question"></h1><em></em></div>
+ <div id="board" aria-label="旋转镖盘，按住盘面瞄准，松开投镖">
+   <div id="stage"></div><div id="reticle"><i></i></div>
+ </div>
+ <div id="hand"></div>
+ <section id="scoreboard">
+   <button id="players" aria-label="设置比赛人数和轮数"><svg><use href="#people"/></svg><span id="count"></span><svg><use href="#down"/></svg></button>
+   <div id="roster"></div>
+ </section>
+ <div id="result" role="status" hidden><div id="outcome"></div><div id="verdict"></div></div>
+ <div id="control">
+   <div id="turn"></div>
+   <button class="gold" id="throw"><svg><use href="#aim"/></svg><span>准备中</span></button>
+   <div id="tip"></div>
+ </div>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+ <div class="heading"><h2 id="sheetTitle"></h2><button id="close" aria-label="关闭"><svg><use href="#x"/></svg></button></div>
+ <div id="content"></div><div id="foot"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module">/*script*/</script>
+</body></html>

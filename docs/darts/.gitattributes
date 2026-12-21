@@ -1,0 +1,2 @@
+# Bundled Three.js shader literals and image data. Review source in /darts.
+*.html linguist-generated=true -diff

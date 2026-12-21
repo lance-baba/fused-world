@@ -1,0 +1,14 @@
+{
+  "version":"0.1.0",
+  "modules":[
+    ["rules.js","角度、计分、飞行和回合","局内配置","node --test"],
+    ["art.js","剑麻纹理、刻字和图案","选项","正面实景"],
+    ["stage.js","Three.js 渲染","飞行轨迹与镖盘","双后端入靶"],
+    ["audio.js","Web Audio","手势启动","开关与后台"],
+    ["main.js","输入、编辑与本地进度","规则和场景","触屏与重载"]
+  ],
+  "release":{"views":[["front","投掷线","正面",[0,1.73,2.37,0,1.73,0,0,0,0]]],
+  "cards":[
+    {"id":"salon","files":["art.js","stage.js","audio.js"],"source":"原创纹理与声音，生成的酒吧和持镖手部静帧，Three.js MIT","site":"飞镖酒馆独立投掷线","contact":"盘心高1.73米，距离2.37米，镖尖触平面结算","response":"转动、瞄准、释放、命中、暂停","cost":"缓存盘面，限制像素比，停止隐藏帧","proof":"tests/browser.py"},
+    {"id":"match","files":["rules.js","main.js"],"source":"原创规则与界面","site":"同屏轮流","contact":"鼠标、触屏、按键","response":"结果与回合本地保存","cost":"最多12项，保留最近50镖","proof":"tests/rules.test.mjs 和 tests/browser.py"}]}
+}

@@ -1,0 +1,11 @@
+import {build} from 'esbuild';
+import {readFileSync as read,writeFileSync as write,copyFileSync as copy,mkdirSync} from 'node:fs';
+const out='../docs/darts/';
+mkdirSync(out,{recursive:true});
+const code=(await build({entryPoints:['main.js'],bundle:true,minify:true,format:'iife',target:'es2022',write:false})).outputFiles[0].text;
+const css=read('game.css','utf8');
+const page=read('index.html','utf8').replace('/*style*/',css).replace('/*script*/',()=>code.replace(/<\/script/ig,'<\\/script'));
+for(const file of ['grip.webp','salon.webp','mobile.webp'])copy('assets/'+file,out+file);
+copy('node_modules/three/LICENSE',out+'Three-LICENSE.txt');
+write(out+'index.html',page);
+write(out+'Golden-Darts.html',page.replace(/\b(salon|mobile|grip)\.webp/g,m=>'data:image/webp;base64,'+read('assets/'+m).toString('base64')).replace('</body>',()=>'<template>'+read('node_modules/three/LICENSE','utf8')+'</template></body>'));

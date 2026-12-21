@@ -1,0 +1,84 @@
+"""Run from darts/. Chromium with a software GPU, no public network needed."""
+from pathlib import Path
+from functools import partial
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from threading import Thread
+from playwright.sync_api import sync_playwright
+import os,math,json,tempfile
+out=Path(__file__).resolve().parents[2]/'docs/darts'
+key="golden-darts-1"
+def match(b,url,backend):
+ d=b.new_page(viewport={'width':393,'height':852},has_touch=True)
+ d.set_default_timeout(60000)
+ errors=[]
+ d.on('pageerror',lambda e:errors.append(str(e)))
+ d.on('console',lambda m:errors.append(m.text[:200]) if m.type=='error' else None)
+ d.on('dialog',lambda x:x.accept())
+ def ready():
+  d.wait_for_selector(f'#game[data-renderer="{backend}"]')
+  assert d.locator('canvas').count()==1
+ def state(s):
+  d.wait_for_selector(f'#game[data-phase="{s}"]')
+ def tap(q):d.locator(q).tap()
+ def stored():return d.evaluate("JSON.parse(localStorage.getItem('golden-darts-1'))")
+ def target(x,y):
+  a=d.locator('#board').bounding_box()
+  return (a['x']+a['width']*(1+x)/2,a['y']+a['height']*(1-y)/2)
+ def check():
+  state('result')
+  data=stored();s=data['shots'][-1];options=data['config']['options']
+  a=(math.atan2(s['x'],s['y'])-s['phase'])%(math.pi*2)
+  j=int(a/(math.pi*2)*len(options)+.5)%len(options)
+  assert data['records'][0]['option']==options[j] and s['slot']==j
+  print(backend,len(data['shots']),options[j],s['score'],flush=True)
+  assert not errors,errors
+ d.goto(url);ready();state('ready')
+ d.screenshot(path='/tmp/'+backend+'-mobile.jpg',quality=95)
+ tap('#editor')
+ tap('#foot .secondary')
+ d.get_by_placeholder('输入题目').fill('下班去哪玩？')
+ d.get_by_placeholder('选项 1').fill('夜市')
+ d.get_by_placeholder('选项 2').fill('台球')
+ tap('.add')
+ d.get_by_placeholder('选项 3').fill('夜市')
+ tap('#foot .gold');assert d.locator('#toast').is_visible()
+ d.get_by_placeholder('选项 3').fill('看电影')
+ tap('#foot .gold');assert d.locator('h1').inner_text()=='下班去哪玩？'
+ tap('#players');d.locator('.names input').first.fill('小海')
+ tap('#foot .gold')
+ tap('#throw');check();tap('#throw')
+ d.touchscreen.tap(*target(.95,0));state('ready');assert len(stored()['shots'])==1
+ d.touchscreen.tap(*target(0,.58));check()
+ d.reload();ready();state('result')
+ assert len(stored()['shots'])==2
+ tap('#throw');state('ready')
+ d.mouse.move(*target(.35,0));d.mouse.down();state('aim');d.mouse.move(*target(-.32,.28));d.mouse.up()
+ check();assert len(stored()['shots'])==3
+ assert '获胜' in d.locator('#turn').inner_text()
+ save=stored()
+ winner=max(save['shots'],key=lambda v:(v['score'],-v['dist']))
+ assert d.locator('#outcome').inner_text()==save['config']['options'][winner['slot']]
+ d.screenshot(path='/tmp/'+backend+'-final.jpg',quality=90)
+ tap('#throw');state('ready')
+ tap('#players');d.get_by_text('1 人',exact=True).tap();tap('#foot .gold')
+ tap('#editor');d.get_by_text('午餐',exact=True).tap();tap('#foot .gold')
+ d.set_viewport_size({'width':1280,'height':800})
+ d.wait_for_timeout(510);d.screenshot(path='/tmp/'+backend+'-wide.jpg',quality=93)
+ d.mouse.click(*target(0,.018));check();assert stored()['shots'][0]['score']==50
+ tap('#records');assert d.locator('.record').count()==4;tap('#close')
+ tap('#players');d.get_by_text('2 人',exact=True).tap();d.get_by_text('3 轮',exact=True).tap()
+ d.get_by_text('快速',exact=True).tap();tap('#foot .gold')
+ state('ready');assert stored()['config']['count']==2 and stored()['config']['rounds']==3
+ tap('#sound');assert not stored()['sound']
+ tap('#guide');assert backend in d.locator('#content').inner_text()
+ tap('#close')
+ assert not errors,errors
+ d.close()
+if __name__=='__main__':
+ with ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=out)) as srv,sync_playwright() as pw:
+  Thread(target=srv.serve_forever,daemon=True).start()
+  browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=swiftshader','--use-vulkan=swiftshader','--enable-features=Vulkan','--disable-gpu-watchdog'])
+  for backend in ['WebGPU','WebGL2']:
+   match(browser,'http://127.0.0.1:'+str(srv.server_port)+'/'+('?backend=webgl2' if backend=='WebGL2' else ''),backend)
+  browser.close()
+ print('PASS dual renderer, touch, mouse, settings, results, save and match')
