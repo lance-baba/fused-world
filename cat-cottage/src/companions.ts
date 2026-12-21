@@ -2,6 +2,7 @@ import { transitions } from "./transitions.ts";
 import * as T from "three/webgpu";
 import {
   makeAnimalGroup,
+  makeAnimalView,
   makeAnimalMotion,
   makeSurface,
   type AnimalModel,
@@ -22,7 +23,12 @@ export const breeds = [
 ] as const;
 export type Rig = {
   root: T.Group;
-  pose: (c: Rover, attention?: number) => void;
+  pose: (
+    c: Rover,
+    attention?: number,
+    detail?: "far" | "near" | "close",
+    cast?: boolean,
+  ) => void;
   zoom: number;
 };
 export function motion(c: Rover): CarnivoreGait {
@@ -61,11 +67,23 @@ export function bindCompanion(
     path,
   } as AnimalMotionOptions<typeof key>);
   const blend = transitions(model.parts[0].geo);
+  const view = makeAnimalView({ maxDistance: 100 });
+  // Each actor's owner decides the level after budgeting the entire room.
+  view.visible = () => true;
+  const nose = new T.Vector3().fromArray(model.anchors!.nose as number[]);
+  const mouth = new T.Vector3(),
+    delta = new T.Vector3();
+  const tongue = new T.Mesh(
+    new T.SphereGeometry(1, 9, 6),
+    new T.MeshLambertMaterial({ color: "#dc8080" }),
+  );
+  root.add(tongue);
+
   scene.add(root);
   return {
     root,
     zoom,
-    pose(c) {
+    pose(c, _, detail = "close", cast = true) {
       const gait = motion(c),
         t = c.time;
       path.update(c, gait);
@@ -86,11 +104,16 @@ export function bindCompanion(
         strideWeight: turning
           ? 0.65 * c.turnWeight
           : clamp(c.speed / 1.5, 0, 1),
-        lookDown: c.crossing ? 0.44 : undefined,
+        lookDown: c.crossing ? 0.44 : c.bow * 0.98 + c.lick * 0.53,
         strideSeconds: clamp(c.stride / Math.max(c.speed, 1), 0.24, 1.15),
         jumpSeconds: duration,
         jumpPhase: phase,
-        lookYaw: Math.abs(c.steer) > 0.05 ? -0.32 * c.steer : undefined,
+        lookYaw:
+          c.bow + c.lick > 0
+            ? 0
+            : Math.abs(c.steer) > 0.05
+              ? -0.32 * c.steer
+              : undefined,
       };
       const pose = sample(frame)!;
       // Rover supplies the complete arc (including the raised destination).
@@ -104,12 +127,56 @@ export function bindCompanion(
         pose.skin!,
         (pose.position.y - rise) * scale,
       );
+      // A short stroke, then a pause. Align the muzzle on a shared plane
+      // rather than assuming all five breeds have the same nose length.
+      tongue.visible = false;
+      if (c.bow + c.lick > 0) {
+        const u = (t * 2.15) % 1;
+        const lick = Math.sin(u * Math.PI) ** 2;
+        const bones = pose.skin!;
+        mouth.copy(nose).applyMatrix4(bones[4]).multiplyScalar(scale);
+        mouth.y += lastY;
+        const v = c.bow + c.lick;
+        delta
+          .set(
+            c.bow ? 1.22 : 1.28 + 0.103 * lick,
+            c.bow ? 0.83 : 1.53 - 0.16 * lick,
+            0,
+          )
+          .sub(mouth)
+          .multiplyScalar(v / scale);
+        for (let i = 3; i <= 9; i++) {
+          const q = i === 3 ? 0.44 : 1,
+            el = bones[i].elements;
+          el[12] += delta.x * q;
+          el[13] += delta.y * q;
+          el[14] += delta.z * q;
+        }
+        if (c.lick > 0.1) {
+          mouth.addScaledVector(delta, scale);
+          const reach = 0.164 * lick * c.lick;
+          tongue.visible = reach > 0.01;
+          tongue.scale.set(0.063, reach, 0.043);
+          tongue.position.set(
+            c.x + Math.sin(c.heading) * (mouth.x + 0.015),
+            mouth.y - 0.054 - reach,
+            c.z,
+          );
+          tongue.rotation.z = Math.sin(c.heading) * 0.49;
+        }
+      }
       pose.scale = scale;
       pose.position.set(c.x, c.y + lastY + 0.015, c.z);
       shade.position.set(c.x, c.y + 0.018, c.z);
       shade.rotation.z = c.heading;
       shade.visible = c.mode !== "jump";
-      group.reset();
+      group.root.traverse((o) => {
+        if (o instanceof T.Mesh) o.castShadow = cast;
+      });
+      view.nearSpans = detail === "far" ? 0 : 1000;
+      view.closeSpans = 0;
+      view.eye.set(0, 99, 0);
+      group.reset(detail === "close" ? null : view);
       group.place(pose);
       group.finish();
     },

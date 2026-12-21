@@ -1,3 +1,4 @@
+import { Household, games, nest, type Game } from "./household.ts";
 import * as T from "three/webgpu";
 import {
   bounds,
@@ -25,10 +26,65 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
   const rigs = new Map<number, Rig>();
   let current: Rig,
     wide = false;
-  async function select(index: number) {
+  let home: Household | undefined,
+    roster: number[] = [],
+    selected = -1;
+  let groupYaw = 0,
+    groupPitch = 0,
+    opening = 0;
+  async function load(index: number) {
     if (!rigs.has(index)) rigs.set(index, await companion(scene, index));
-    current = rigs.get(index)!;
-    rigs.forEach((v) => (v.root.visible = v === current));
+    return rigs.get(index)!;
+  }
+  function show() {
+    rigs.forEach(
+      (v, i) => (v.root.visible = home ? roster.includes(i) : v === current),
+    );
+  }
+  async function select(index: number) {
+    current = await load(index);
+    selected = index;
+    if (home) {
+      opening = 0;
+      if (!roster.includes(index)) {
+        home.cancel();
+        roster[home.cats.indexOf(c)] = index;
+      }
+      c = home.focus = home.cats[roster.indexOf(index)];
+      landingView = called = wide = false;
+      offset = -2.6;
+      eye.y = 0;
+      auto = true;
+    }
+    show();
+  }
+  async function together(on: boolean, styles: number[] = []) {
+    if (!on) {
+      home?.cancel();
+      home = undefined;
+      roster = [];
+      show();
+      return;
+    }
+    if (home || selected < 0) return;
+    const others = [...new Set([...styles, 1, 4, 0, 3, 2])]
+      .filter((i) => i !== selected)
+      .slice(0, 2);
+    try {
+      await Promise.all(
+        others.map(async (i) => {
+          const v = await load(i);
+          v.root.visible = false;
+        }),
+      );
+    } catch (e) {
+      show();
+      throw e;
+    }
+    roster = [selected, ...others];
+    home = new Household(c);
+    opening = c.time === 0 ? 4.2 : 0;
+    show();
   }
   let c = new Rover(0),
     auto = true,
@@ -52,6 +108,9 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
   };
   function enter(id: number, useClassic = false) {
     reset();
+    home = undefined;
+    roster = [];
+    show();
     eye.y = 0;
     c = new Rover(id);
     auto = true;
@@ -93,6 +152,7 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     auto = value;
   }
   function command(name: string) {
+    opening = 0;
     if (name === "photo") {
       photo = true;
       return;
@@ -103,6 +163,15 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
       return;
     }
     wide = false;
+    if (home && Object.hasOwn(games, name)) {
+      called = landingView = false;
+      groupYaw = groupPitch = 0;
+      follow(true);
+      home.start(name as Game);
+      return;
+    }
+    if (home && name !== "follow") home.cancel();
+    if (name === "apart") return;
     if (
       name === "sit" ||
       name === "groom" ||
@@ -182,7 +251,13 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     }
   }
   function turn(dx: number, dy: number) {
+    opening = 0;
     wide = false;
+    if (home?.active && auto) {
+      groupYaw = clamp(groupYaw - dx, -0.68, 0.68);
+      groupPitch = clamp(groupPitch + dy, -0.12, 0.55);
+      return;
+    }
     if (auto) {
       offset -= dx;
       if (landingView) {
@@ -199,7 +274,8 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    c.step(dt);
+    if (home) home.step(dt);
+    else c.step(dt);
     const smooth = 1 - Math.exp(-dt * 6);
     const strafe =
       stick.x + Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
@@ -208,6 +284,7 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     const mag = Math.hypot(strafe, forward);
     if (mag > 0.04) {
       wide = false;
+      opening = 0;
       follow(false);
     }
     if (auto) {
@@ -341,6 +418,7 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
         (forward * Math.cos(yaw) + strafe * Math.sin(yaw)) * speed,
       );
       if (
+        !home?.mode &&
         called &&
         c.mode === "rest" &&
         !c.path.length &&
@@ -358,7 +436,23 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
         eye.z + Math.cos(yaw),
       );
     }
-    if (wide) {
+    if (auto && home?.active && !wide) {
+      const chase = home.mode === "chase",
+        lick = home.mode === "lick";
+      const size = aspect < 1 ? Math.min(2.1, 0.92 / aspect) : 1;
+      const radius = chase ? 13.5 : lick ? 5.6 : 5.62;
+      const targetX =
+        nest.x + (chase ? 0.23 * (c.x - nest.x) : lick ? 0.12 : 0);
+      const targetZ = chase ? 1.5 : nest.z;
+      const phi = groupYaw + (chase ? 0.12 : lick ? -0.21 : 0.16);
+      const lift = chase ? 10.8 : lick ? 2.67 : 2.94;
+      camera.position.set(
+        clamp(targetX + Math.sin(phi) * radius * size, -20, -2),
+        clamp((lift + groupPitch * radius) * size, 1.65, 14.5),
+        Math.min(18.75, targetZ + Math.cos(phi) * radius * size),
+      );
+      camera.lookAt(targetX, chase ? 0.9 : lick ? 1.09 : 0.67, targetZ);
+    } else if (wide) {
       camera.position.set(
         clamp(c.x * 0.38, -9, 9),
         14.1,
@@ -369,15 +463,50 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
       camera.position.copy(eye);
       camera.lookAt(focus);
     }
+    if (auto && home && opening > 0) {
+      // Introduce all three residents before settling behind the active cat.
+      opening = Math.max(0, opening - dt);
+      const u = Math.min(1, opening / 2.65);
+      const w = u * u * (3 - 2 * u);
+      camera.position.lerp(
+        new T.Vector3(
+          nest.x,
+          aspect < 1 ? 9.85 : 4.56,
+          aspect < 1 ? 18.6 : 12.27,
+        ),
+        w,
+      );
+      camera.lookAt(focus.clone().lerp(new T.Vector3(nest.x, 1.04, nest.z), w));
+    }
     camera.updateMatrixWorld();
-    current.pose(c, c.mode === "rest" ? 1 : 0);
+    if (home) {
+      const close = home.cats.map(
+        (cat) =>
+          camera.position.distanceTo(new T.Vector3(cat.x, cat.y + 1, cat.z)) <
+          14,
+      );
+      const cast = !home.active && close.filter(Boolean).length <= 1;
+      home.cats.forEach((cat, i) => {
+        const detail =
+          cat === c && close[i]
+            ? "close"
+            : close[i] || home?.active
+              ? "near"
+              : "far";
+        rigs.get(roster[i])!.pose(cat, 0, detail, cat === c && cast);
+      });
+    } else current.pose(c, c.mode === "rest" ? 1 : 0);
     const take = photo;
     photo = false;
     const bearing = angle(Math.atan2(c.x - eye.x, c.z - eye.z) - yaw);
-    return { auto, wide, c, take, player: eye, bearing };
+    return { auto, wide, c, take, player: eye, bearing, home, roster };
   }
   return {
     select,
+    together,
+    get roster() {
+      return roster;
+    },
     enter,
     draw,
     camera,

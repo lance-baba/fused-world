@@ -1,8 +1,20 @@
 {
-  "version": "0.9.0",
-  "baseline": "663e992",
-  "reference": "v0.8.0 · 93f9926 · cat-cottage/evidence/",
+  "version": "0.10.0",
+  "baseline": "b9effd0",
+  "reference": "v0.9.0 · b9effd0 · cat-cottage/evidence/",
   "modules": [
+    [
+      "src/household.ts",
+      "同住猫群",
+      "三只猫的空间预约、绕行、自由探索、集合与三种互动",
+      "social.test.mjs、traffic.mjs"
+    ],
+    [
+      "src/meadow.ts",
+      "合院巡游",
+      "鹿兔的行走与跳跃、觅食、回应、让行与脚掌定位",
+      "social.test.mjs、check.py friends"
+    ],
     [
       "src/estates.ts",
       "住宅分配",
@@ -111,6 +123,21 @@
   "release": {
     "views": [
       [
+        "friends",
+        "花毯旁三只猫",
+        "704 × 396，24 fps。friends.py 第 0、88、184 帧分别开始追逐、互舔、同睡。"
+      ],
+      [
+        "neighbors",
+        "鹿兔合院",
+        "同一短片第 248、296、344 帧分别切合院全景、小鹿和野兔跟拍。"
+      ],
+      [
+        "pack",
+        "同伴菜单",
+        "960 × 600 横屏与 393 × 852 竖屏，各自从默认入口邀请、换猫、退出和返回。"
+      ],
+      [
         "orchard",
         "杏子湾鸟瞰",
         "393 × 852 竖屏与 960 × 600 横屏，地图初始机位，见 src/village.ts"
@@ -182,6 +209,60 @@
       ]
     ],
     "cards": [
+      {
+        "id": "friends",
+        "files": [
+          "household.ts",
+          "roam.ts",
+          "house.ts",
+          "art.ts",
+          "companions.ts",
+          "trail.ts",
+          "traffic.mjs",
+          "social.test.mjs",
+          "friends.py",
+          "friends-evidence.sh",
+          "public/friends.mp4"
+        ],
+        "source": "基于现有五款 animaJS 模型、各自的骨架和步态。自制花毯、舔毛口鼻对位、单独舌尖与群体行为。",
+        "site": "花园大客厅、花毯、沙发、猫树、桌底、矮榻与窗边",
+        "contact": "落脚按位移推进并在支撑期缓存。共用家具先清空落地位和桌后出口，近距离绕行。互动时用固定相对位置代替一般地面间隔。",
+        "response": "自主探索，集合、追逐、互舔与同睡。中途可指派一只猫去家具。",
+        "cost": "复用外形实例和几何体。近处优先显示跟拍猫毛发，群体画面使用接触阴影，压低家具圆角细分。",
+        "proof": "npm test、node traffic.mjs、node contact.mjs、evidence/friends.webp、public/friends.mp4"
+      },
+      {
+        "id": "neighbors",
+        "files": ["meadow.ts", "village.ts", "test.mjs", "social.test.mjs"],
+        "source": "现有 animaJS 狍幼崽、野兔模型与动作。自制合院步行曲线、速度和让行逻辑。",
+        "site": "苹果林合院前院和村道",
+        "contact": "两条回路交叠区域互斥。按实时位置避开玩家。转弯中锁定支撑脚，伸展超限时重新落点。",
+        "response": "觅食、巡游、小跑或跳跃，打招呼后停步回应，近景跟随。",
+        "cost": "街道或合院按需载入模型，固定场景合批，近看时隐藏前景篱笆、路灯和两棵苹果树。",
+        "proof": "social.test.mjs 真实骨架对照、check.py friends、evidence/friends.webp"
+      },
+      {
+        "id": "pack",
+        "files": [
+          "main.ts",
+          "index.html",
+          "style.css",
+          "package.json",
+          "package-lock.json",
+          "check.py",
+          "verify_pages.py",
+          "README.md",
+          "RELEASE.md",
+          "quality.json",
+          "../docs/cat-cottage/"
+        ],
+        "source": "延续现有养成存档、五种外形图鉴、触控界面和 GitHub Pages 构建流程。",
+        "site": "跟拍、同伴、去村庄及返回客厅",
+        "contact": "切换跟拍保持互动。菜单暂停模拟。邀请时检查出生位间距，单猫模式复用跟拍对象。",
+        "response": "点同伴发起互动或切换单猫与同住，点猫名切换镜头或外形，照片收集记录当前品种。",
+        "cost": "首次按在场品种加载三个 GLB，可用 solo=1 只加载一只。",
+        "proof": "npm run build、check.py friends、verify_pages.py、evidence/webgl2-friends-arrival.webp、evidence/webgpu-friends-pack.webp"
+      },
       {
         "id": "orchard",
         "files": [

@@ -1,3 +1,4 @@
+import { Yard } from "./meadow.ts";
 import { transitions } from "./transitions.ts";
 import * as T from "three/webgpu";
 import {
@@ -127,7 +128,10 @@ export function village() {
     for (let i = 0; i < 6; i++)
       apple(sign * (18.3 + rand() * 2), i * 4 - 7, 4 + rand() * 3);
     apple(sign * 3.5, -4, 4.3);
+    // Hide foreground trees together with the fence on the yard cameras.
+    const start = land.children.length;
     apple(sign * 15, 9, 4);
+    for (const part of land.children.slice(start)) fence.add(part);
   }
   const sand = "#edd29c";
   board(sand, 0, 0.006, 7, 22, 0.012, 2.3);
@@ -230,10 +234,10 @@ export function village() {
         );
     }
     for (const x of [sign * 12.8, sign * 16.3, sign * 2.61]) {
-      board(wood, x, 1.17, 6.6, 0.12, 2.34, 0.12);
-      board(cream, x, 2.37, 6.6, 0.38, 0.62, 0.38);
-      board(wood, x, 2.72, 6.6, 0.54, 0.13, 0.54);
-      board(wood, x, 2.04, 6.6, 0.48, 0.12, 0.48);
+      box(fence, wood, x, 1.17, 6.6, 0.12, 2.34, 0.12);
+      box(fence, cream, x, 2.37, 6.6, 0.38, 0.62, 0.38);
+      box(fence, wood, x, 2.72, 6.6, 0.54, 0.13, 0.54);
+      box(fence, wood, x, 2.04, 6.6, 0.48, 0.12, 0.48);
     }
     for (let j = 0; j < 8; j++)
       oval("#68954a", sign * 16.8, 0.47, -2 + j, 0.64, 0.7, 0.67);
@@ -297,6 +301,7 @@ export function village() {
     }
     water.instanceMatrix.needsUpdate = true;
   }
+  const herdYard = new Yard();
   const actors = new Map<string, (t: number) => void>();
   async function arrive(key: (typeof neighbors)[number]) {
     if (actors.has(key)) return;
@@ -305,23 +310,36 @@ export function village() {
     const parent = group(scene);
     const herd = makeAnimalGroup(parent, model, 1);
     const deer = key === "roe-fawn";
-    const x = deer ? 6.1 : 7.99,
-      z = deer ? 2.08 : 3.04;
-    const scale = deer ? 3.35 : 2.55;
-    shadow(parent, x, z, 1.9, 1.32);
+    const animal = deer ? herdYard.deer : herdYard.hare;
+    const scale = animal.scale;
+    const shade = shadow(
+      parent,
+      animal.x,
+      animal.z,
+      deer ? 1.44 : 1.02,
+      deer ? 2.55 : 1.78,
+    );
     const blend = transitions(model.parts[0].geo);
     const pose = makeAnimalMotion({
       model,
-      path: (_, out) => out.set(0, 0),
+      path: animal.path,
     } as AnimalMotionOptions<typeof key>);
     actors.set(key, (t) => {
-      const curious = t < until || Math.sin(t * 0.76 + (deer ? 0 : 2)) > 0.52;
-      const gait = curious ? "alert" : deer ? "graze" : "forage";
-      const state = pose({ seconds: t, heading: deer ? 0.96 : 2.06, gait })!;
+      const { x, z, gait } = animal;
+      const state = pose(animal.frame())!;
+      shade.position.set(x, 0.058, z);
+      shade.rotation.z = Math.PI / 2 - animal.heading;
       state.scale = scale;
       state.position.set(
         x,
-        blend(model, gait, t, 0.52, state.skin!, state.position.y * scale),
+        blend(
+          model,
+          gait,
+          t,
+          animal.speed > 0.12 ? 0.14 : 0.38,
+          state.skin!,
+          state.position.y * scale,
+        ) + 0.04,
         z,
       );
       herd.reset();
@@ -346,19 +364,19 @@ export function village() {
         walker.x + ((dx * Math.cos(pan) - dz * Math.sin(pan)) * d) / steps;
       const z =
         walker.z - ((dz * Math.cos(pan) + dx * Math.sin(pan)) * d) / steps;
-      if (passable(x, walker.z)) walker.x = x;
-      if (passable(walker.x, z)) walker.z = z;
+      if (passable(x, walker.z, herdYard)) walker.x = x;
+      if (passable(walker.x, z, herdYard)) walker.z = z;
     }
     camera.position.copy(walker);
     camera.rotation.set(-vertical, pan, 0, "YXZ");
   }
   let time = 0,
-    until = 0,
     vertical = 0,
     pan = 0,
     view: View = "map";
   function draw(dt: number, aspect: number) {
     time += dt;
+    herdYard.step(dt, view === "street" ? walker : undefined);
     fountain(time);
     for (const pose of actors.values()) pose(time);
     fence.visible = view === "map" || view === "street";
@@ -375,25 +393,28 @@ export function village() {
     const far = view === "map",
       yard = view === "yard",
       deer = view === "roe-fawn";
+    const animal = deer ? herdYard.deer : herdYard.hare;
+    const centre = (herdYard.deer.x + herdYard.hare.x) / 2;
+    const width = Math.abs(herdYard.deer.x - herdYard.hare.x) + 3.7;
     const target = new T.Vector3(
-      far ? 0 : yard ? 7 : deer ? 6.1 : 7.99,
+      far ? 0 : yard ? centre : animal.x,
       far ? 1 : yard ? 0.9 : deer ? 0.87 : 0.45,
-      far ? 1 : yard ? 2.6 : deer ? 2.08 : 3.04,
+      far ? 1 : yard ? 2.8 : animal.z,
     );
     const radius = far
       ? Math.max(37, 39 / aspect)
       : yard
-        ? Math.max(7.2, 5.2 / aspect)
+        ? Math.max(9, (width * 1.27 + 1) / aspect)
         : deer
-          ? Math.max(4.7, 2.98 / aspect)
-          : Math.max(3.4, 2.26 / aspect);
+          ? Math.max(4.7, 3.65 / aspect)
+          : Math.max(3.4, 2.85 / aspect);
     const fog = scene.fog as T.Fog;
     fog.near = far ? radius + 4 : 45;
     fog.far = fog.near + 59;
     camera.far = Math.max(180, radius + 78);
     const pitch = (far ? 0.59 : yard ? 0.27 : 0.156) + vertical;
     camera.aspect = aspect;
-    camera.fov = far ? 50 : 46;
+    camera.fov = far ? 50 : yard && aspect < 1 ? 61 : 46;
     camera.updateProjectionMatrix();
     camera.position
       .setFromSphericalCoords(
@@ -406,6 +427,7 @@ export function village() {
   }
   return {
     scene,
+    herdYard,
     camera,
     draw,
     keys,
@@ -435,7 +457,7 @@ export function village() {
       }
     },
     call() {
-      until = time + 3.6;
+      herdYard.call();
     },
     turn(dx: number, dy: number) {
       pan =
@@ -449,14 +471,14 @@ export function village() {
   };
 }
 
-export function passable(x: number, z: number) {
+export function passable(x: number, z: number, yard?: Yard) {
   if (Math.abs(x) > 15.9 || z < 0.91 || z > 14.2 || Math.hypot(x, z - 7) < 2.2)
     return false;
   if (Math.abs(z - 5.58) < 0.36 && Math.abs(Math.abs(x) - 10) > 1.17)
     return false;
   if (
-    Math.hypot(x - 6.1, z - 2.08) < 1.48 ||
-    Math.hypot(x - 7.99, z - 3.04) < 1.01
+    yard &&
+    [yard.deer, yard.hare].some((a) => Math.hypot(x - a.x, z - a.z) < a.radius)
   )
     return false;
   if (Math.hypot(Math.abs(x) - 15, z - 9) < 0.54) return false;

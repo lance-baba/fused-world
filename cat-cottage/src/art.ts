@@ -63,8 +63,10 @@ export function box(
   b: number,
   d: number,
   r = 0,
+  segments = 2,
 ) {
-  if (r) return mesh(p, new RoundedBoxGeometry(a, b, d, 2, r), c, x, y, z);
+  if (r)
+    return mesh(p, new RoundedBoxGeometry(a, b, d, segments, r), c, x, y, z);
   const m = mesh(p, cube, c, x, y, z);
   m.scale.set(a, b, d);
   return m;

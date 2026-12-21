@@ -18,10 +18,59 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
         p.on('console',lambda m:print(m.text[:400],flush=True) )
-        p.goto(f'http://127.0.0.1:{server.server_port}/?backend={backend}'+('&village=1' if 'street' in sys.argv else '' if 'loft' in sys.argv or 'village' in sys.argv else '&roam=1' if 'direct' in sys.argv else '&roam=0'))
+        p.goto(f'http://127.0.0.1:{server.server_port}/?backend={backend}'+('&village=1' if 'street' in sys.argv else '' if set(sys.argv) & {'loft','village','friends'} else '&roam=1' if 'direct' in sys.argv else '&roam=0'))
         p.wait_for_selector('[data-backend="'+backend+'"]',state="attached",timeout=60000)
         def capture(name):
             p.screenshot(timeout=60000,path=f'/tmp/{backend}-{name}.png')
+        if 'friends' in sys.argv:
+            p.set_default_timeout(160000)
+            def expect(attr,value):
+                p.locator(f'body[data-{attr}="{value}"]').wait_for(state='attached')
+                print(backend,attr,value,flush=True)
+            def tap(key):
+                p.locator('#'+key).tap()
+            expect('company','3')
+            capture('arrival')
+            for game in ['chase','lick','nap','apart']:
+                tap('pack')
+                assert p.evaluate("""()=>[...document.querySelectorAll('#places button,#friends button')].every(b=>{
+                  const r=b.getBoundingClientRect()
+                  return r.width>0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight
+                })""")
+                if game=='chase':capture('pack')
+                p.locator(f'#friends [data-game="{game}"]').tap()
+                expect('game',game if game!='apart' else 'free')
+                if game!='apart':capture(game)
+                if game=='lick':
+                    tap('where')
+                    p.locator('#species [data-breed="persian-cat"]').tap()
+                    expect('breed','persian-cat')
+                    expect('game','lick')
+            for count in ('1','3'):
+                tap('pack')
+                tap('toggleCats')
+                expect('company',count)
+            tap('village')
+            expect('view','map')
+            tap('meadow')
+            expect('view','yard')
+            p.wait_for_function("['walk','trot'].includes(document.body.dataset.deer)")
+            capture('yard')
+            for key,attr in [('roe-fawn','deer'),('brown-hare','hare')]:
+                tap(key)
+                expect('view',key)
+                p.wait_for_function("attr=>['walk','trot','bound','run'].includes(document.body.dataset[attr])",arg=attr)
+                capture(key)
+                tap('bell')
+                expect(attr,'alert')
+            p.keyboard.press("Escape")
+            expect('view','map')
+            p.keyboard.press("Escape")
+            expect('view','roam')
+            expect('company','3')
+            assert not errors,errors
+            p.close()
+            continue
         if 'street' in sys.argv:
             p.set_default_timeout(90000)
             def visible(view):
