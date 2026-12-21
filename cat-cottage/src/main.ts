@@ -1,3 +1,4 @@
+import { village, estate, meadow, type View } from "./village";
 import { breeds } from "./companions";
 import { trail } from "./trail";
 import { loadHouse } from "./house";
@@ -537,17 +538,96 @@ function leave() {
   hud();
   say("");
 }
+let town: ReturnType<typeof village> | undefined;
+function visit(view: View | "home") {
+  closeBreeds();
+  trip?.reset();
+  town?.reset();
+  el(view === "street" ? "orchard" : "walk").append(el("joystick"));
+  if (view === "home") {
+    el("walk").hidden = false;
+    el("orchard").hidden = true;
+    doc.view = "roam";
+    guide("");
+    return;
+  }
+  town ??= village();
+  el("walk").hidden = true;
+  el("orchard").hidden = false;
+  doc.view = view;
+  town.see(view);
+  const map = view === "map";
+  el("districts").hidden = !map;
+  el("residents").hidden = map || view === "street";
+  el("corners").hidden = view !== "street";
+  el("gate").textContent = "进合院";
+  el("lotTitle").textContent = {
+    street: "杏子湾小径",
+    map: "杏子湾 · 动物村",
+    yard: "苹果林合院",
+    "roe-fawn": "林间小鹿",
+    "brown-hare": "欧洲野兔",
+  }[view];
+  el("lotInfo").textContent =
+    view === "street"
+      ? "摇杆或 WASD 走路 · 拖动转头"
+      : map
+        ? "拖动环顾 · 选择要拜访的家"
+        : "拖动环顾 · 打招呼让它们抬头";
+  for (const b of el("residents").querySelectorAll("button"))
+    b.setAttribute("aria-pressed", String(view === b.id));
+  if (!map)
+    void town.load().catch(() => {
+      if (doc.view === view)
+        el("lotInfo").textContent = "有邻居没能到达，点合院重试";
+    });
+}
 function closeBreeds() {
+  el("itinerary").hidden = true;
+  el("outing").setAttribute("aria-expanded", "false");
   el("species").hidden = true;
   el("where").setAttribute("aria-expanded", "false");
 }
 function bindTrip() {
+  el("village").onclick = () => visit("map");
+  el("home").onclick = el("estate").onclick = () => visit("home");
+  el("estate").querySelector("small")!.textContent =
+    estate.residents.length + " 款猫咪 · 进入客厅";
+  el("meadow").querySelector("small")!.textContent =
+    meadow.residents.length + " 位邻居 · 鹿与兔";
+  el("returnMap").onclick = () => visit("map");
+  el("street").onclick = () => visit("street");
+  el("meadow").onclick = () => visit("yard");
+  el("gate").onclick = () =>
+    visit(town!.camera.position.x < 0 ? "home" : "yard");
+  for (const v of ["map", "yard", "roe-fawn", "brown-hare"] as const)
+    el(v).onclick = () => visit(v);
+  el("bell").onclick = () => {
+    town!.call();
+    sound();
+    el("lotInfo").textContent = "听见啦！它们抬头了";
+  };
+  el("outing").onclick = () => {
+    const closed = el("itinerary").hidden;
+    closeBreeds();
+    trip?.reset();
+    el("itinerary").hidden = !closed;
+    el("outing").setAttribute("aria-expanded", String(closed));
+  };
+  for (const b of el("itinerary").querySelectorAll("button"))
+    b.onclick = () => {
+      closeBreeds();
+      trip!.command(b.dataset.stop!);
+      guide("去" + b.textContent + "啦");
+    };
+
   el("where").onclick = () => {
     const pane = el("species");
     if (!pane.hidden) {
       closeBreeds();
       return;
     }
+    closeBreeds();
     trip?.reset();
     pane.hidden = false;
     el("where").setAttribute("aria-expanded", "true");
@@ -618,7 +698,7 @@ function bindTrip() {
           follow: "拖动画面转向 · 摇杆或 WASD 行走",
           call: s.names[s.selected] + "，过来呀",
           dash: "跑起来啦",
-          hop: "去矮榻边看看",
+          hop: doc.motion === "perch" ? "准备跳下来" : "去矮榻边看看",
           photo: "",
         }[cmd] ?? "",
       );
@@ -633,7 +713,8 @@ function bindTrip() {
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!walking || drag?.id !== e.pointerId) return;
-    trip!.turn(
+    const control = el("orchard").hidden ? trip! : town!;
+    control.turn(
       ((e.clientX - drag.x) * 4.5) / innerWidth,
       ((e.clientY - drag.y) * 2.8) / innerHeight,
     );
@@ -652,7 +733,10 @@ function bindTrip() {
       y = e.clientY - r.top - r.height / 2;
     const scale = 32 / Math.max(32, Math.hypot(x, y));
     dot.style.transform = "translate(" + x * scale + "px," + y * scale + "px)";
-    trip?.stick({ x: (x * scale) / 32, z: (-y * scale) / 32 });
+    (doc.view === "street" ? town : trip)?.stick({
+      x: (x * scale) / 32,
+      z: (-y * scale) / 32,
+    });
   }
   pad.onpointerdown = (e) => {
     pad.setPointerCapture(e.pointerId);
@@ -661,11 +745,19 @@ function bindTrip() {
   pad.onpointermove = stick;
   pad.onlostpointercapture = () => {
     dot.style.transform = "";
-    trip?.stick({ x: 0, z: 0 });
+    (doc.view === "street" ? town : trip)?.stick({ x: 0, z: 0 });
   };
   window.addEventListener("keydown", (e) => {
     if (!walking || preparing) return;
-    if (!el("species").hidden && e.key === "Escape") {
+    if (!el("orchard").hidden) {
+      if (e.key === "Escape") visit(doc.view === "map" ? "home" : "map");
+      else if (doc.view === "street") town?.keys.add(e.code);
+      return;
+    }
+    if (
+      (!el("species").hidden || !el("itinerary").hidden) &&
+      e.key === "Escape"
+    ) {
       closeBreeds();
       return;
     }
@@ -682,9 +774,13 @@ function bindTrip() {
       trip!.keys.add(e.code);
     }
   });
-  window.addEventListener("keyup", (e) => trip?.keys.delete(e.code));
+  window.addEventListener("keyup", (e) => {
+    trip?.keys.delete(e.code);
+    town?.keys.delete(e.code);
+  });
   window.addEventListener("blur", () => {
     trip?.reset();
+    town?.reset();
     drag = undefined;
     dot.style.transform = "";
   });
@@ -1019,6 +1115,7 @@ function wire(room: ReturnType<typeof stage>) {
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
+      town?.reset();
       trip?.reset();
       if (held) dropToy();
       save();
@@ -1089,7 +1186,20 @@ async function start() {
       slow = 0;
       size();
     }
-    if (preparing || (walking && !el("species").hidden)) return;
+    if (
+      preparing ||
+      (walking && (!el("species").hidden || !el("itinerary").hidden))
+    )
+      return;
+    if (town && !el("orchard").hidden) {
+      town.draw(dt, innerWidth / innerHeight);
+      if (doc.view === "street") {
+        const gate = town.camera.position.x < 0 ? "进猫庄" : "进合院";
+        if (el("gate").textContent !== gate) el("gate").textContent = gate;
+      }
+      renderer.render(town.scene, town.camera);
+      return;
+    }
     if (walking && trip) {
       const { auto, wide, c, take, bearing } = trip.draw(
         dt,
@@ -1098,6 +1208,17 @@ async function start() {
       renderer.render(trip.scene, trip.camera);
       if (guideUntil < now && el("guide").textContent) guide("");
       const state =
+        (c.crossing
+          ? "钻桌底"
+          : c.spot === "sun" && c.activity === "sleep"
+            ? "晒太阳"
+            : c.onBench && c.mode === "perch" && c.spot === "tree"
+              ? "猫树 " + c.level + " 层"
+              : c.onBench && c.mode === "perch" && c.spot === "sofa"
+                ? c.activity === "groom"
+                  ? "沙发洗脸"
+                  : "沙发歇脚"
+                : "") ||
         { groom: "洗脸", sit: "坐下", sleep: "打盹", idle: "" }[c.activity] ||
         {
           rest: "张望",
@@ -1111,18 +1232,22 @@ async function start() {
       const arrow =
         auto || Math.abs(bearing) < 0.39 ? "" : bearing > 0 ? "← " : "→ ";
       if (
+        doc.spot !== (c.spot ?? "") ||
+        doc.state !== state ||
         doc.activity !== c.activity ||
         doc.wide !== String(wide) ||
         doc.motion !== c.mode ||
         doc.follow !== String(auto) ||
         doc.arrow !== arrow
       ) {
+        doc.spot = c.spot ?? "";
+        doc.state = state;
         doc.activity = c.activity;
         doc.wide = String(wide);
         el("wideRoom").textContent = wide ? "近看" : "全景";
         for (const a of ["sleep", "groom"]) {
           const b = el(a) as HTMLButtonElement;
-          b.disabled = c.busy || c.onBench || classic;
+          b.disabled = c.locked || c.onBench || classic;
           b.textContent =
             c.activity === a ? "去玩吧" : a === "sleep" ? "打盹" : "洗脸";
         }
@@ -1137,8 +1262,8 @@ async function start() {
           " ▾";
         el("follow").textContent = auto ? "自由走" : "跟上猫";
         el("hop").textContent = c.onBench ? "跳下来" : "跳上榻";
-        for (const id of ["hop", "dash", "callCat"])
-          (el(id) as HTMLButtonElement).disabled = c.busy;
+        for (const id of ["hop", "dash", "callCat", "outing"])
+          (el(id) as HTMLButtonElement).disabled = c.locked;
       }
       if (take) {
         const breed = s.breeds[s.selected];
@@ -1215,7 +1340,11 @@ async function start() {
     }
   }
   frame();
-  if (new URLSearchParams(location.search).get("roam") !== "0") void explore();
+  const query = new URLSearchParams(location.search);
+  if (query.get("roam") !== "0") {
+    await explore();
+    if (walking && query.get("village") === "1") visit("map");
+  }
   await renderer.setAnimationLoop(frame);
 }
 start().catch((e) => {

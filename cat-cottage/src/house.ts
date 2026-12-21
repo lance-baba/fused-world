@@ -1,7 +1,7 @@
 import * as T from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { surface, mesh, box, rod, ball, group, shadow, batch } from "./art.ts";
-import { solids, furniture } from "./roam.ts";
+import { solids, furniture, stops } from "./roam.ts";
 export async function loadHouse() {
   const loader = new T.TextureLoader();
   const [oak, garden] = await Promise.all(
@@ -187,7 +187,7 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
     pad(
       sx + 3.25 * side,
       4,
-      sz - 1.31,
+      sz - 1.67,
       6.42,
       3.18,
       1.44,
@@ -195,11 +195,11 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
       0.54,
     ).rotation.x = -0.14;
     const cushion = pad(
-      sx + 4.95 * side,
+      sx + 5.27 * side,
       3.93,
       sz + 0.07,
-      2.9,
-      2.85,
+      2.23,
+      2.65,
       1.25,
       side > 0 ? "#d79455" : ivory,
       0.61,
@@ -208,7 +208,7 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
     ball(
       objects,
       side > 0 ? "#b66e38" : "#dfb67f",
-      sx + 4.95 * side,
+      sx + 5.27 * side,
       3.95,
       sz + 0.68,
       0.126,
@@ -234,7 +234,7 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
   for (let i = 0; i < 3; i++)
     pad(
       5.8,
-      2.36 + i * 0.22,
+      furniture.table.h + 0.11 + i * 0.22,
       -6,
       1.77,
       0.21,
@@ -242,8 +242,8 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
       ["#a14d32", ivory, "#44615b"][i],
       0.04,
     ).rotation.y = 0.12 * i;
-  rod(objects, ivory, 3.3, 2.61, -6, 0.412, 0.72, 0.36);
-  rod(objects, "#553125", 3.3, 2.98, -6, 0.35, 0.01);
+  rod(objects, ivory, 3.3, furniture.table.h + 0.36, -6, 0.412, 0.72, 0.36);
+  rod(objects, "#553125", 3.3, furniture.table.h + 0.73, -6, 0.35, 0.01);
   const colors = ["#b15f3f", "#77948a", "#bd934a", "#ece2c4", "#4c5963"].map(
     (color) => new T.MeshLambertMaterial({ color }),
   );
@@ -292,20 +292,35 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
         0.12,
       );
     }
-  // Sisal climbing tower with padded beds and a hanging ball.
-  pad(tree.x, 0.25, tree.z, 5, 0.5, 5, "#c1a07b");
-  for (const [dx, y, dz] of [
-    [-1, 8.6, 0],
-    [1, 4.9, 1],
-    [1, 2.4, -1.16],
-  ]) {
-    rod(objects, "#c49860", tree.x + dx, y / 2, tree.z + dz, 0.45, y);
-    for (let j = 0; j < y; j += 0.27)
-      rod(objects, "#e4c693", tree.x + dx, j, tree.z + dz, 0.464, 0.099);
-    rod(objects, ivory, tree.x + dx, y, tree.z + dz, 1.57, 0.53);
+  // Platforms share their top faces and centres with the jump planner.
+  for (const { x, y, z } of stops.tree.slice(1)) {
+    pad(x, 0.14, z, 3.8, 0.28, 3.8, "#b88c63");
+    rod(objects, "#b68957", x, y / 2, z, 0.62, y - 0.32);
+    for (let j = 0.34; j < y - 0.5; j += 0.32)
+      rod(objects, "#e4c693", x, j, z, 0.64, 0.105);
+    rod(objects, walnut, x, y - 0.39, z, 2.12, 0.25);
+    rod(objects, ivory, x, y - 0.14, z, 2.14, 0.28);
   }
-  rod(objects, walnut, -16.78, 7.4, -10, 0.038, 2.32);
-  ball(objects, "#c96146", -16.78, 6.23, -10, 0.34);
+  rod(objects, walnut, -20.86, 6.1, -10, 0.038, 2.32);
+  ball(objects, "#c96146", -20.86, 4.91, -10, 0.34);
+  const sunbed = stops.sun[0];
+  for (const [width, col, dy] of [
+    [1, "#bc6741", 0.004],
+    [0.94, ivory, 0.006],
+    [0.88, "#e9ad62", 0.008],
+  ] as const) {
+    const mat = mesh(
+      scene,
+      new T.CircleGeometry(1, 48),
+      col,
+      sunbed.x,
+      dy,
+      sunbed.z,
+    );
+    mat.scale.set(2.7 * width, 3.6 * width, 1);
+    mat.rotation.x = -Math.PI / 2;
+    mat.receiveShadow = true;
+  }
   for (let j = 0; j < 7; j++) {
     const r = rod(
       objects,
@@ -398,7 +413,7 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
   }
   // Distant leaves, ceramic ornaments and stems share simple silhouettes.
   const compact = new T.SphereGeometry(1, 12, 8);
-  const stick = new T.CylinderGeometry(1, 1, 1, 12);
+  const stick = new T.CylinderGeometry(1, 1, 1, 10);
   for (const part of objects.children) {
     if (!(part instanceof T.Mesh)) continue;
     if (part.geometry.type === "SphereGeometry" && part.scale.x < 1)
@@ -407,7 +422,7 @@ export function house({ oak, garden }: Awaited<ReturnType<typeof loadHouse>>) {
       part.geometry.type === "CylinderGeometry" &&
       part.geometry.parameters.radiusTop ===
         part.geometry.parameters.radiusBottom &&
-      part.geometry.parameters.radiusTop < 0.55
+      part.geometry.parameters.radiusTop < 0.7
     ) {
       const { radiusTop, height } = part.geometry.parameters;
       part.geometry.dispose();

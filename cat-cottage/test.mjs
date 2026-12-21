@@ -931,3 +931,181 @@ test("五款 GLB 的近远层正确，原生关节在步态与起落阶段都有
       }
   }
 });
+test("无人操作能完成四种探索并从两层猫树安全原路返回", async () => {
+  const { Rover, free } = await import("./src/roam.ts");
+  for (const dt of [1 / 90, 0.115, 0.25]) {
+    const c = new Rover(2, () => 0.24),
+      seen = new Set(),
+      levels = [];
+    let height = 0;
+    for (let i = 0; i < 160 / dt; i++) {
+      c.step(dt);
+      if (c.mode === "perch") {
+        seen.add(c.spot);
+        if (c.spot === "tree" && height !== c.level) {
+          levels.push(c.level);
+          height = c.level;
+        }
+      }
+      if (c.spot === "tree" && !c.onBench && !c.busy && height) {
+        levels.push(0);
+        height = 0;
+      }
+      if (c.crossing && Math.abs(c.z + 6) < 0.5) {
+        assert.equal(c.x, 4.6);
+        assert.ok(c.speed < 4.4);
+        seen.add("table");
+      }
+      if (c.spot === "sun" && c.activity === "sleep") seen.add("sun");
+      if (!c.busy && !c.onBench) assert.ok(free(c, 1.21));
+    }
+    for (const key of ["sofa", "tree", "table", "sun"])
+      assert.ok(seen.has(key), key);
+    assert.deepEqual(levels.slice(0, 4), [1, 2, 1, 0]);
+  }
+});
+test("沙发或猫树上改道先下地，桌下不能横穿桌腿", async () => {
+  const { Rover, places, distance } = await import("./src/roam.ts");
+  for (const spot of ["sofa", "tree", "table", "sun"]) {
+    const c = new Rover(0);
+    assert.ok(c.visit(spot));
+    for (let j = 0; j < 400; j++) {
+      c.step(0.05);
+      if (
+        spot === "table"
+          ? c.crossing
+          : spot === "sun"
+            ? c.activity === "sleep"
+            : c.mode === "perch" && c.level === (spot === "tree" ? 2 : 1)
+      )
+        break;
+    }
+    if (spot === "table") {
+      assert.ok(c.crossing);
+      assert.equal(c.go(places[1], true), false);
+      while (c.crossing) c.step(0.05);
+    } else if (spot !== "sun") assert.ok(c.onBench);
+    assert.ok(c.go(places[1], true));
+    for (let j = 0; j < 400 && distance(c, places[1]) > 0.01; j++) c.step(0.05);
+    assert.ok(distance(c, places[1]) < 0.01);
+    assert.equal(c.y, 0);
+  }
+});
+test("居民按栖息地分开，同类第三款入住时分庄，重复登记报错", async () => {
+  const { allocate } = await import("./src/estates.ts");
+  const animals = ["deer", "hare", "cat", "cat", "bird"].map((family, i) => ({
+    family,
+    key: String(i),
+    habitat: i === 4 ? "air" : "garden",
+  }));
+  const before = allocate(animals);
+  assert.equal(before.length, 2);
+  assert.equal(before[0].residents.length, 4);
+  const after = allocate(animals.concat({ ...animals[2], key: "5" }));
+  assert.equal(after.length, 3);
+  assert.deepEqual(
+    after.find((l) => !l.shared).residents.map((a) => a.key),
+    ["2", "3", "5"],
+  );
+  assert.throws(() => allocate([...animals, animals[0]]));
+});
+test("真实骨架在变速时锁定支撑脚，换步后释放落点", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+  const { animalLibrary, makeAnimalMotion } = await import("animajs");
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  const { contactPath, breeds } = await import("./src/companions.ts");
+  delete globalThis.document;
+  const { Rover } = await import("./src/roam.ts");
+  globalThis.self = globalThis;
+  globalThis.createImageBitmap = async () => ({
+    width: 1,
+    height: 1,
+    close() {},
+  });
+  try {
+    for (const [key, , scale] of breeds) {
+      const bytes = readFileSync("public/sculpts/" + key + ".glb");
+      const { scenes } = await new GLTFLoader().parseAsync(
+        bytes.buffer.slice(
+          bytes.byteOffset,
+          bytes.byteOffset + bytes.byteLength,
+        ),
+        "",
+      );
+      const model = animalLibrary(
+        { scenes: [scenes[0]] },
+        { scenes: [scenes[1]] },
+      ).get(key);
+      function slip(lock) {
+        const path = contactPath(scale);
+        const sample = makeAnimalMotion({
+          model,
+          path: lock ? path : (t, out) => path(t, out),
+        });
+        const c = new Rover(0);
+        c.x = c.z = 0;
+        c.heading = Math.PI / 2;
+        let last = [],
+          error = 0,
+          contacts = 0;
+        for (let j = 0; j < 270; j++) {
+          c.time += 1 / 90;
+          c.speed = 3.1 + 1.18 * Math.sin(9 * c.time);
+          const stride = 2.34 + 0.38 * Math.sin(7 * c.time);
+          c.phase = (c.phase + c.speed / 90 / stride) % 1;
+          c.heading += 0.012;
+          c.x += (Math.sin(c.heading) * c.speed) / 90;
+          c.z += (Math.cos(c.heading) * c.speed) / 90;
+          path.update(c, "walk");
+          const pose = sample({
+            seconds: c.time,
+            gait: "walk",
+            strideWeight: 1,
+            stridePhase: c.phase,
+            strideSeconds: stride / c.speed,
+          });
+          last = pose.paws.map(({ toe, planted }, i) => {
+            if (planted && last[i]) {
+              error += last[i].distanceTo(toe) * scale;
+              contacts++;
+            }
+            return planted ? toe.clone() : null;
+          });
+        }
+        assert.ok(contacts > 450);
+        return error / contacts;
+      }
+      const plain = slip(false),
+        fixed = slip(true);
+      console.log(key, plain.toFixed(6), fixed.toFixed(6));
+      assert.ok(fixed < plain * 0.4);
+    }
+  } finally {
+    delete globalThis.self;
+    delete globalThis.createImageBitmap;
+  }
+});
+test("村道通往两院，绕开喷泉、篱笆和动物", async () => {
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  const { passable, estate, meadow } = await import("./src/village.ts");
+  delete globalThis.document;
+  assert.equal(estate.residents.length, 5);
+  assert.deepEqual(
+    meadow.residents.map((r) => r.key),
+    ["roe-fawn", "brown-hare"],
+  );
+  for (const x of [-10, 10])
+    for (let z = 1; z <= 12; z += 0.1) assert.ok(passable(x, z));
+  for (const [x, z] of [
+    [0, 7],
+    [6.1, 2.08],
+    [7.99, 3.04],
+    [4, 5.58],
+    [18, 6],
+    [2.61, 6.6],
+  ])
+    assert.ok(!passable(x, z));
+});

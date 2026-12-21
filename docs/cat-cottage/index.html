@@ -9,8 +9,8 @@
     <meta name="theme-color" content="#ffd59c" />
     <title>猫猫又忘了 · 窗边小屋</title>
     <link rel="icon" href="data:," />
-    <script type="module" crossorigin src="./assets/index-COOYjMAf.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BabfKClQ.css">
+    <script type="module" crossorigin src="./assets/index-DivuyLns.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C_VvpYn4.css">
   </head>
   <body>
     <svg id="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -138,6 +138,18 @@
         <button id="capture" aria-label="散步拍照"></button>
       </div>
       <div id="species" hidden></div>
+      <div id="places">
+        <button id="village">动物村</button
+        ><button id="outing" aria-expanded="false">去哪儿 ▾</button>
+      </div>
+      <div id="itinerary" hidden>
+        <strong>带它去逛逛</strong>
+        <small>也可以不选，让它自己探索</small>
+        <button data-stop="sofa">跳上沙发</button>
+        <button data-stop="tree">爬猫树</button>
+        <button data-stop="table">钻桌底</button>
+        <button data-stop="sun">晒太阳</button>
+      </div>
       <button id="wideRoom">全景</button>
       <div id="guide" role="status"></div>
       <div id="joystick" aria-label="拖动摇杆走路"><i></i></div>
@@ -148,6 +160,29 @@
         <button id="callCat">呼唤</button>
         <button id="dash">快跑</button>
         <button id="hop">跳上榻</button>
+      </div>
+    </section>
+    <section id="orchard" hidden aria-label="杏子湾动物村">
+      <header>
+        <button id="home">‹ 回客厅</button
+        ><span
+          ><strong id="lotTitle">杏子湾</strong><small id="lotInfo"></small
+        ></span>
+      </header>
+      <div class="ways" id="districts">
+        <button id="estate">花园猫庄<small></small></button>
+        <button id="meadow">苹果林合院<small></small></button>
+        <button id="street">逛村子</button>
+      </div>
+      <div class="ways" id="residents" hidden>
+        <button id="map">全村</button>
+        <button id="yard">合院</button>
+        <button id="roe-fawn">小鹿</button>
+        <button id="brown-hare">野兔</button>
+        <button id="bell">打招呼</button>
+      </div>
+      <div class="ways" id="corners" hidden>
+        <button id="returnMap">全村</button><button id="gate">进合院</button>
       </div>
     </section>
     <div id="finder" hidden>

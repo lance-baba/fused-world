@@ -1,6 +1,16 @@
-# 猫猫又忘了 · 窗边小屋 v0.8.0
+# 猫猫又忘了 · 窗边小屋 v0.9.0
 
 [打开 GitHub Pages 玩一会儿](https://lance-baba.github.io/fused-world/cat-cottage/) · [WebGL 2 兼容入口](https://lance-baba.github.io/fused-world/cat-cottage/?backend=webgl2) · [栗子挠下巴短片](evidence/scratch.mp4) · [年糕洗脸短片](evidence/lick.mp4)
+
+## 杏子湾动物村
+
+[直接到动物村](https://lance-baba.github.io/fused-world/cat-cottage/?village=1&v=0.9.0) · [看四种客厅互动](https://lance-baba.github.io/fused-world/cat-cottage/life.mp4?v=0.9.0)
+
+![杏子湾实景](evidence/webgl2-village.webp)
+
+进客厅后可以放下手机，看看猫自己会去哪儿。它会登上猫树眺望、跳上沙发洗脸、低头穿过桌底，也会在窗边找个暖和的位置睡觉。想直接看其中一项，点「去哪儿」。
+
+点「动物村」去逛杏子湾。红瓦的花园猫庄住着猫，青瓦的苹果林合院里有鹿与兔。选择「逛村子」可用摇杆或 WASD 行走，拖动转头。走到道路左侧能进猫庄，右侧能进合院。也可以从全村直接选住宅。点「小鹿」或「野兔」近看，按「打招呼」看它们抬头。
 
 ## 花园大客厅
 
@@ -19,9 +29,9 @@
 | 看跑跳 | 点「快跑」让猫奔向远处。点「跳上榻」让猫找路到榻边起跳。蓄力、腾空和落地期间先让它完成动作。 |
 | 留影或换猫 | 右上相机保存到「猫册 → 我的照片」。上方品种按钮切换外形。点「回小屋」或按 Esc 返回养成界面。 |
 
-一次陪一只猫。三位养成伙伴各自记住客厅外形，五种外形共用拍照收集进度。养成界面保留原有造型和互动。照片保留最近 12 张，收集标记独立保存。庭院可透过窗户看，当前可跳上矮榻，猫爬架尚不能攀登。
+一次陪一只猫。三位养成伙伴各自记住客厅外形，五种外形共用拍照收集进度。养成界面保留原有造型和互动。照片保留最近 12 张，收集标记独立保存。原有矮榻仍可跳上跳下。探索村庄期间，客厅暂停。
 
-五款带贴图的猫和关节动画来自 [animaJS 0.6.0](https://github.com/maxliebscher/animaJS/tree/bef3fd346645c4d68bac266a99fc3e52da5f2690)。原始外形与颜色由 Tripo Studio 生成，animaJS 作者为其重设姿势、贴图、关节和蒙皮。[许可、来源和动作研究署名](public/animajs-notices.txt)。
+五款带贴图的猫、鹿、兔和关节动画来自 [animaJS 0.6.0](https://github.com/maxliebscher/animaJS/tree/bef3fd346645c4d68bac266a99fc3e52da5f2690)。原始外形与颜色由 Tripo Studio 生成，animaJS 作者为其重设姿势、贴图、关节和蒙皮。[许可、来源和动作研究署名](public/animajs-notices.txt)。
 
 ## 在窗边小屋互动
 
@@ -59,10 +69,12 @@
 
 ## 项目结构
 
-独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v0.8.0 交付记录](RELEASE.md)。
+独立入口在 `docs/cat-cottage/`，由本目录单独构建。制作卡和模块索引在 [quality.json](quality.json)。本次的制作与验收记录见 [v0.9.0 交付记录](RELEASE.md)。
 
 | 层 | 责任与扩展位置 |
 | --- | --- |
+| `src/estates.ts`、`src/village.ts` | 住宅分配、村道、邻居与观察机位。 |
+| `src/transitions.ts` | 三种动物共用的姿态过渡和关节权重中心。 |
 | `src/companions.ts` | 按需载入 GLB，连接动作、骨骼过渡、坐标和起落高度。 |
 | `src/quadruped.ts` | 与物种无关的步态混合、世界坐标支撑锁定和关节求解。 |
 | `src/feline.ts` | 猫的骨长、步幅、支撑相位、换步速度和跳跃足迹。 |
@@ -87,10 +99,11 @@
 cd cat-cottage
 npm ci
 npm test
+node contact.mjs
 npm run build
 npm run dev
 ```
 
 WebGPU 需要 HTTPS 或 localhost。发布包内置 Three.js 0.187.0 和 MIT 许可证。默认采用 WebGPURenderer，无法获取适配器时回退到 WebGL 2。设置页显示实际后端。也可以从仓库根运行 `python3 -m http.server 3000 --directory docs/cat-cottage` 复查静态包。
 
-灵感来自龙馍馍的[《猫咪代码解析》](https://www.bilibili.com/video/BV1AECxzTEbv/)与纸箱、踩奶等猫咪日常。毛色、远墙窗景、庭院和木地板素材由图像生成工具为本作生成，几何、关节动画、图标和合成音效独立制作。
+灵感来自龙馍馍的[《猫咪代码解析》](https://www.bilibili.com/video/BV1AECxzTEbv/)与纸箱、踩奶等猫咪日常。毛色、远墙窗景、庭院和木地板素材由图像生成工具为本作生成，村庄和房间几何、图标及合成音效独立制作。动物模型与动作来源见上方署名。

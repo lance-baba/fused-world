@@ -755,3 +755,125 @@ body[data-view="portrait"] #explore {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+#places,
+#itinerary {
+  position: absolute;
+  left: 4vw;
+  top: calc(max(18px, env(safe-area-inset-top)) + 58px);
+  display: flex;
+  gap: 7px;
+}
+#itinerary {
+  top: calc(max(18px, env(safe-area-inset-top)) + 109px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 16px;
+  color: #593923;
+  background: #fff6e8f7;
+  border-radius: 20px;
+  pointer-events: auto;
+  max-height: 56dvh;
+  overflow: auto;
+  z-index: 3;
+  box-shadow: 0 8px 32px #30170033;
+}
+#itinerary :is(strong, small) {
+  grid-column: span 2;
+}
+#walk #itinerary button {
+  color: #fff9ef;
+  background: #416957;
+}
+#walk #village {
+  background: #36584e;
+}
+#guide {
+  top: calc(max(18px, env(safe-area-inset-top)) + 115px);
+  max-width: 88vw;
+}
+#orchard {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    #3b342640,
+    transparent 22%,
+    transparent 73%,
+    #2d302257
+  );
+}
+#orchard header,
+#orchard .ways {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  left: 4vw;
+  right: 4vw;
+  gap: 8px;
+}
+#orchard header {
+  padding: 0;
+  top: max(14px, env(safe-area-inset-top));
+  justify-content: space-between;
+}
+#orchard header span {
+  background: #243d35d9;
+  color: #fff6dd;
+  border-radius: 17px;
+  padding: 8px 16px;
+  text-align: right;
+}
+#orchard small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+#orchard .ways {
+  bottom: calc(var(--safe) + 9px);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+#orchard button {
+  box-shadow: 0 3px 10px #4a2b1e30;
+}
+#districts button {
+  width: min(41vw, 220px);
+  padding: 12px 4px;
+}
+#districts #meadow,
+#residents [aria-pressed="true"] {
+  background: #325a4d;
+  color: #fff7df;
+}
+#residents button {
+  font-size: 14px;
+  padding: 8px clamp(7px, 2vw, 16px);
+}
+@media (max-width: 380px) {
+  #orchard header span {
+    padding: 6px 9px;
+  }
+  #orchard small {
+    font-size: 11px;
+  }
+  #residents {
+    gap: 4px !important;
+  }
+}
+
+#districts #street {
+  background: #7f482b;
+  color: #fff7df;
+  width: min(84vw, 180px);
+}
+#orchard #corners {
+  justify-content: end;
+}
+@media (max-width: 590px) {
+  #districts button {
+    width: 43vw;
+  }
+  #districts #street {
+    padding: 7px;
+  }
+}
