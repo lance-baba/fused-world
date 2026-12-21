@@ -801,8 +801,16 @@ void main(){
   gl_FragColor=vec4(haze(c,P),1.);
 }`,true);
 shader('water',`varying vec3 P;
-void main(){P=position;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,common+`
+uniform float uTime,seaPower;
+void main(){
+  P=position;
+  if(seaPower>0.){
+    P.y=position.y*seaPower*(.12*sin(.397*P.x-.154*P.z-1.74*uTime)+.066*sin(.35*P.z+.26*P.x+1.2*uTime)+.05*sin(.65*P.x+.92*P.z-2.7*uTime));
+  }
+  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+}`,common+`
 uniform sampler2D landMap,mirrorMap,waveMap;
+uniform float seaPower;
 uniform vec3 waveBox;
 uniform vec4 pools;
 uniform mat4 mirrorVP;
@@ -882,6 +890,13 @@ void main(){
       chop-=gain*4.25*wake.ba;
       breaking=gain*smoothstep(.012,.047,wake.r)*smoothstep(.02,.119,length(wake.ba));
     }
+  }
+  if(seaPower>0.){
+    float frontK=cos(.397*p.x-.154*p.y-1.74*uTime);
+    float sideK=cos(.35*p.y+.26*p.x+1.2*uTime);
+    float shoal=seaPower*smoothstep(1.4,8.,depth)*(1.-smoothstep(32.,72.,dist));
+    chop-=shoal*(frontK*vec2(.218,-.087)+sideK*vec2(.079,.106));
+    breaking=max(breaking,smoothstep(.28,.59,P.y+.26*(wave.g-.5))*.87);
   }
   vec3 N=normalize(vec3(chop.x*.22,1.,chop.y*.21));
   vec3 R=reflect(-V,N);

@@ -168,7 +168,9 @@ function createSoundscape(){
   function cue(kind){
     if(!enabled.effects||ctx.state!=='running')return;
     const t=ctx.currentTime,wet=kind==='water'||kind==='splash',wood=kind==='wood',rock=kind==='stone';
-    if(kind==='wing'){
+    if(kind==='thunder'){
+      voice(102,29,1.9,.64,0,fx,true);voice(83,33,1.36,.35,.47,fx,true);
+    }else if(kind==='wing'){
       for(const side of [-1,1])voice(2350,146,.32,.49,.05*(side+1),stereo(fx,.62*side),true);
     }else if(kind==='bite'){
       duck=t+.76;target(air.gain,.21,.021);

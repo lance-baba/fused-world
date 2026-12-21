@@ -607,7 +607,7 @@ function makeWorld(renderer,scene,save){
   const delve=rootCave(scene);
   const sunlight=bakeShadows(renderer,[ground,plants,houses,gates,shops,grotto.shell,wind.tree,grove.bank,ridge.frame,delve.exterior,...hunts.map(h=>h.frame)]);
   const plane=new THREE.PlaneGeometry(960,960);plane.rotateX(-PI/2);
-  object(scene,plane,material('water')).renderOrder=3;
+  const ocean=object(scene,plane,material('water'));ocean.renderOrder=3;marine.water(ocean);
   const grass=meadow(scene),deer=herd(scene,woods.roots),brush=footfalls();
   const cascade=falls(scene,moving),gulls=seabirds(scene),leaps=breaches(scene),ducks=dabblers(scene);
   cascade.material=material('rapids');

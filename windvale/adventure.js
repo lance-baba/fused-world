@@ -712,7 +712,7 @@ function frame(dt){
   notice-=dt;
   for(let n=Math.ceil(dt*90),i=0;i<n;i++)move(dt/n);
   flightZoom+=(Number(s.glide)-flightZoom)*(1-exp(-dt*7));
-  world.climate.update(dt,scale);
+  marine.weather(dt);world.climate.update(dt,scale);
   world.update(s.time,s,dt,scale);
   const focus=world.people.find(p=>hypot(p.x-s.x,p.z-s.z)<4.55)||world.deer.find(p=>hypot(p.x-s.x,p.z-s.z)<4.55);
   const gaze=focus?Math.atan2(focus.x-s.x,s.z-focus.z)-s.face:0;

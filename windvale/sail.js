@@ -114,8 +114,52 @@ const marine=(()=>{
     const force=.94+.11*sin(p)+.13*sin(t*.44);
     return {dir,force};
   }
+  // A storm corridor travels across the eastern route. The user's weather
+  // setting is never overwritten. Shoals and leeward water shelter the hull.
+  field('seaShelter');field('survivedSea',0,1);
+  let storm=0,fogSea=0,refuge=false,waterMesh,flatWater,seaGrid,pulse=0;
+  function water(mesh){
+    waterMesh=mesh;flatWater=mesh.geometry;
+    uniforms.seaPower={value:0};
+  }
+  function surfaceGrid(){
+    // The outside ring stitches to the old sea extent. Concentrate vertices
+    // in navigable water. Encode the static local wave gain in position.y.
+    const p=[],ids=[],w=181;
+    for(let j=0;j<59;j++)for(let i=0;i<w;i++){
+      const x=i===0?-480:i===w-1?480:i*2-180,z=j===0?-480:j===58?480:77+j*2;
+      const f=sstepGL(1.4,8,-bed(x,z))*sstepGL(80,111,z)*(1-sstepGL(170,188,z))*(1-sstepGL(164,178,abs(x)));
+      const k=p.length/3;p.push(x,f,z);
+      if(i&&j)ids.push(k-w-1,k-1,k,k-w-1,k,k-w);
+    }
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ids);
+    return g;
+  }
+  function weather(dt){
+    const b=ship,t=s.time,open=afloat()&&b.z>92;
+    const center=75+9*sin(.075*t);
+    const shelter=closePier()||isles.some(q=>hypot(q.x-b.x,q.z-b.z)<q.w+9);
+    const lane=1-sstepGL(9,26,abs(b.x-center)),squall=max(lane,world.climate.mode==='rain'?.82:0);
+    const intensity=open?squall*(shelter?.11:1):0;
+    storm+=(intensity-storm)*(1-exp(-dt*.97));
+    fogSea=open?max(storm*.56,(1-sstepGL(4,15,abs(b.x-center+24)))*.86):0;
+    if(open&&storm>.61&&!refuge){
+      refuge=true;message('阵风来了 · 收到半帆，靠岛背风');sound.cue('thunder');
+    }
+    if(open&&refuge&&shelter&&storm<.23&&abs(b.v)<1){
+      refuge=false;exchange({},{survivedSea:1,seaShelter:townDay()});message('避风成功 · 水面平稳了');ringBell(1);
+    }
+    pulse+=((open?1:0)-pulse)*(1-exp(-dt*3));
+    if(!open&&pulse<.005)pulse=0;
+    uniforms.seaPower.value=pulse*(.64+storm*2.86);
+    waterMesh.geometry=pulse?(seaGrid??=surfaceGrid()):flatWater;
+    if(!open)refuge=false;
+  }
+  function band(r,f){
+    return [max(r,storm),max(f,fogSea)];
+  }
   function swell(t,x,z){
-    return .12*sin(.397*x-.154*z-1.74*t)+.066*sin(.35*z+.26*x+1.2*t)+.05*sin(.65*x+.92*z-2.7*t);
+    return sstepGL(1.4,8,-bed(x,z))*uniforms.seaPower.value*(.12*sin(.397*x-.154*z-1.74*t)+.066*sin(.35*z+.26*x+1.2*t)+.05*sin(.65*x+.92*z-2.7*t));
   }
   function seaStep(b,dt){
     const f=wind(s.time,b),a=f.dir-b.a,k=1-exp(-dt*3.45);
@@ -126,7 +170,7 @@ const marine=(()=>{
     b.roll+=((star-port)/2.74+.098*b.beam*b.cloth-.073*b.rudder*b.v/6-b.roll)*k;
     b.slope+=((fore-aft)/5.8+.005*b.v-b.slope)*k;
     // Close-hauled keeps a little way on, even against the prevailing wind.
-    return (2.87+2.13*(1+cos(a))+1.6*abs(b.beam))*f.force;
+    return (1+.18*storm)*(2.87+2.13*(1+cos(a))+1.6*abs(b.beam))*f.force;
   }
   function deckHeight(x,z){return .98+ship.heave+ship.roll*x-ship.slope*z}
   function foamShape(){
@@ -651,6 +695,7 @@ const marine=(()=>{
   function chart(){
     label('bookTitle','栖风号 · 晴湾');
     parchment();
+    note('月牙屿以东有雾和移动雨带。阵风时降半帆，停在近岸等风小。');
     note('盐桶 '+purse.kegs+' · 渔舟卖 '+prices().cost+' 币，商船收 '+prices().bid+' 币。今日可购 '+(3-(purse.haulDay===townDay()?purse.haulQty:0))+' 桶。');
     for(const [i,f] of fleet.entries())if(i!==2||purse.ropeDay!==townDay())
       entry('◆ '+f.title+' · '+Math.ceil(distanceTo(f))+' m',()=>{route(3+i);backToWorld();message('靠近后收帆停稳')});
@@ -691,7 +736,7 @@ const marine=(()=>{
   function act(){
     if(transfer)return;
     if(!helm){helm=true;transfer={...s,age:0};walk={x:0,z:2.26};yaw=ship.a-.31;pitch=.32}
-    else{ship.trim=ship.trim?0:1;sound.cue(ship.trim?'wing':'reel')}
+    else{ship.trim=ship.trim===1&&storm>.38?.5:ship.trim?0:1;sound.cue(ship.trim?'wing':'reel')}
   }
   function jump(){
     if(!transfer){
@@ -716,10 +761,10 @@ const marine=(()=>{
   }
   function hud(){
     el('run').hidden=!helm||!!transfer;label('runLabel',bow?'船尾':'船头');el('goal').dataset.sea='';
-    label('goal',transfer?transfer.to?'离船':'扶稳船舷':helm?'风 '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round((ship.breeze-ship.a)*4/PI)%8+8)%8]+'　'+(ship.v*1.944).toFixed(1)+' 节': '甲板 · 自由走动');
+    label('goal',transfer?transfer.to?'离船':'扶稳船舷':helm?(storm>.48?(ship.trim===.5?'半帆 · ':'风暴 · '):fogSea>.55?'海雾 · ':'')+'风 '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round((ship.breeze-ship.a)*4/PI)%8+8)%8]+'　'+(ship.v*1.944).toFixed(1)+' 节': '甲板 · 自由走动');
     guide();
     label('jumpLabel',helm?'松舵':'跳海');
-    return transfer?transfer.to?'离船中':'登船中':!helm?'掌舵':ship.trim?'收帆':'升帆';
+    return transfer?transfer.to?'离船中':'登船中':!helm?'掌舵':ship.trim===1&&storm>.38?'降半帆':ship.trim?'收帆':'升帆';
   }
   function safe(x,z,a){
     for(const [i,f] of fleet.entries())if((i!==2||purse.ropeDay!==townDay())&&hypot(f.x-x,f.z-z)<5.25&&hypot(f.x-x,f.z-z)<hypot(f.x-ship.x,f.z-ship.z))return false;
@@ -737,7 +782,7 @@ const marine=(()=>{
     rescue(dt);
     const b=ship,turn=helm&&!transfer?clamp(dx,-1,1):0;
     b.rudder+=(turn-b.rudder)*(1-exp(-5*dt));
-    const a=b.a+b.rudder*dt*(.91+.22*b.v/6);
+    const a=b.a+(b.rudder*(.91+.22*b.v/6)+storm*b.trim*b.trim*.38*sin(s.time*2))*dt;
     if(safe(b.x,b.z,a)){yaw+=a-b.a;b.a=a}
     b.cloth+=(b.trim-b.cloth)*(1-exp(-3.6*dt));
     const knots=seaStep(b,dt);
@@ -785,5 +830,5 @@ const marine=(()=>{
     camera.lookAt(s.x+sin(ship.a)*(helm?2:0),s.y+(helm?1.74:1.03),s.z-cos(ship.a)*(helm?2:0));
   }
   events.push({draw:art,reset(){Object.assign(ship,home)}});
-  return {fleet,get whale(){return whale},blocked,init,isles,start,outlook,offer,chart,ship,ramp,local};
+  return {weather,band,water,get storm(){return storm},fleet,get whale(){return whale},blocked,init,isles,start,outlook,offer,chart,ship,ramp,local};
 })();
