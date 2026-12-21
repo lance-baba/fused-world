@@ -18,7 +18,7 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e:(print(e,flush=True),errors.append(str(e))))
         p.on('console',lambda m:print(m.text[:200],flush=True) if m.type=='error' else None)
-        url=f'http://127.0.0.1:{server.server_port}/?backend={backend}'
+        url=f'http://127.0.0.1:{server.server_port}/?backend={backend}&roam=1'
         def see(attr,val):
             p.locator(f'body[data-{attr}="{val}"]').wait_for(state='attached')
             print(backend,attr,val,flush=True)

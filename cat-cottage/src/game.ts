@@ -1,3 +1,4 @@
+import { bloomDefaults } from "./bloom.ts";
 import { journalDefaults } from "./journal.ts";
 import { profiles, touches } from "./acting.ts";
 export const titles = [
@@ -34,6 +35,7 @@ export const stages = ["初来乍到", "有点熟了", "小屋熟客", "已经�
 export function fresh() {
   return {
     version: 1,
+    bloom: bloomDefaults(),
     ...journalDefaults(),
     dayTime: 0,
     bonds: [0, 0, 0, 0, 0],
