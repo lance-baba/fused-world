@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {TAU,eye,ringsFor,trajectory,hit} from './rules.js';
+import {TAU,eye as standardEye,framing,ringsFor,trajectory,hit} from './rules.js';
 import {face,label,collar} from './art.js';
 const V=T.Vector3, Z=new V(0,0,1), size=1.6;
 function texture(c){
@@ -39,10 +39,12 @@ export function fallback(host){
     style=kind;rim=style==='match'?collar(a.length):null;
     plate=face(a.length,style);labels=a.map((s,i)=>label(s,i,a.length,style))
   }
-  let half=1.6;
-  function resize(){half=host.getBoundingClientRect().width/host.parentNode.getBoundingClientRect().width}
+  let half=size,eye=standardEye;
+  function resize(depth=eye){eye=depth;half=host.getBoundingClientRect().width/host.parentNode.getBoundingClientRect().width}
   function render(phase,shot){
     g.setTransform(512/half,0,0,-512/half,512,512);g.clearRect(-half,-half,half*2,half*2);
+    const frame=framing(half,shot);
+    g.scale(frame.zoom,frame.zoom);g.translate(-frame.x,-frame.y);
     const framed=!!rim&&host.parentNode.dataset.frame==='true';
     g.save();g.rotate(-phase);g.scale(1,-1);if(framed)g.drawImage(rim,-1.43,-1.43,2.86,2.86);g.drawImage(plate,-1,-1,2,2);g.restore();
     if(!rim||framed)labels.forEach((l,i)=>{const a=phase+TAU*i/labels.length,w=framed?.392:scale(labels.length),r=framed?1.202:.574;
@@ -62,6 +64,7 @@ export async function createStage(host){
     await renderer.init();
   }catch(err){console.warn('3D context unavailable',err);return fallback(host)}
   renderer.domElement.className="gpu";
+  let eye=standardEye,half=size;
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(2*Math.atan(size/eye)*360/TAU,1,.05,20);
   cam.position.z=eye;
   const board=new T.Group();scene.add(board);
@@ -106,6 +109,11 @@ export async function createStage(host){
   }
   const direction=new V();
   function render(phase,shot){
+    // Dolly in and move off the barrel axis so the shaft does not hide the tip.
+    const {x,y,k,zoom}=framing(half,shot);
+    const depth=Math.max(2.4,eye/zoom);
+    cam.position.set(x-.98*k,y-.32*k,depth);cam.lookAt(x,y,0);
+    cam.zoom=zoom*depth/eye;cam.updateProjectionMatrix();
     board.rotation.z=-phase;
     const match=style==='match',r=match?1.202:.574;
     trim.visible=match&&host.parentNode.dataset.frame==='true';
@@ -140,8 +148,8 @@ export async function createStage(host){
     renderer.render(scene,cam);
     if(!renderer.domElement.isConnected)host.replaceChildren(renderer.domElement)
   }
-  function resize(){
-    const half=host.getBoundingClientRect().width/host.parentNode.getBoundingClientRect().width;
+  function resize(depth=eye){
+    eye=depth;half=host.getBoundingClientRect().width/host.parentNode.getBoundingClientRect().width;
     cam.fov=2*Math.atan(half/eye)*360/TAU;cam.updateProjectionMatrix();
     const px=Math.min(1760,Math.ceil(host.clientWidth*Math.min(2,devicePixelRatio||1)));
     renderer.setSize(px,px,false);

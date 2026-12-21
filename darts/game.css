@@ -244,3 +244,23 @@ input{border:1px solid #c9995b50;border-radius:9px;width:100%;background:#0003;p
 @media(orientation:landscape) and (max-height:670px){
  #game[data-phase=aim] #calibrate,#game[data-phase=landed] #calibrate{visibility:hidden}
 }
+
+/* A close-up follows the tip, with the score outside the flight path. */
+#detail{display:none;position:absolute;z-index:4;top:calc(var(--Y) + min(31vw,21dvh));left:50%;transform:translateX(-50%);text-align:center;color:#ffda9c;pointer-events:none;text-shadow:0 2px 6px #000;white-space:nowrap;background:linear-gradient(90deg,transparent,#100e09ed 19% 81%,transparent);padding:12px 12%;font-size:clamp(14px,2.1dvh,21px)}
+#ring{letter-spacing:.1em;font-weight:600}
+#ring:before,#ring:after{content:"";display:inline-block;vertical-align:middle;width:30px;height:1px;background:linear-gradient(90deg,transparent,#ffd388);margin:0 12px}
+#ring:after{transform:scaleX(-1)}
+#points{font:700 clamp(39px,7.1dvh,88px)/1.15 Georgia,serif;color:#ffebbb}
+#picked{color:#fff5de;max-width:90vw;overflow:hidden;text-overflow:ellipsis;font-size:.95em}
+#game[data-close] #detail{display:block;animation:scoreIn .23s ease-out both}
+@keyframes scoreIn{from{opacity:0;transform:translate(-50%,10px)}}
+#game[data-close] :is(#hand,#control,#calibrate,.mast,#scoreboard,header){opacity:0;pointer-events:none;visibility:hidden}
+#game[data-close] #result{opacity:0;animation:none}
+#game[data-close] .salon{opacity:.19}
+#game[data-close] #board{background:none;box-shadow:none}
+#game[data-close] #board:before{display:none}
+#game[data-close] #stage{mask-image:radial-gradient(closest-side,#000 68%,transparent 100%)}
+@media(orientation:landscape) and (max-height:540px){
+ #detail{padding:4px 12%;font-size:13px}
+ #points{font-size:30px}
+}

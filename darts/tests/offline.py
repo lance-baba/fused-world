@@ -21,6 +21,11 @@ with sync_playwright() as pw:
         else:r.abort()
     d.route('**/*',route)
     d.on('dialog',lambda x:x.accept())
+    # v0.2 saved matches have no fixed-target distance yet.
+    d.add_init_script("""localStorage.setItem('golden-darts-1',JSON.stringify({
+      config:{style:'random',title:'旧版题目',options:['冰茶','柠檬水'],names:['小夏','小鹿','小泉'],
+              count:1,rounds:1,speed:1,matchSpeed:-1},records:[],shots:[]}))
+    """)
     d.goto('https://localhost/Golden-Darts.html?backend=webgl2')
     d.wait_for_selector('[data-renderer=Canvas]')
     d.evaluate("""()=>{
@@ -31,7 +36,10 @@ with sync_playwright() as pw:
       window.addEventListener('pointerdown',capture,true);
       window.addEventListener('keyup',capture,true);
     }""")
+    assert d.locator('#question').inner_text()=='旧版题目'
     def verify():
+        d.wait_for_selector('[data-phase=landed][data-close] #points')
+        assert '小夏' in d.locator('#picked').inner_text()
         d.wait_for_selector('[data-phase=result]')
         point=d.evaluate('window.point')
         data=json.loads(d.evaluate("localStorage.getItem('golden-darts-1')"))
@@ -41,6 +49,7 @@ with sync_playwright() as pw:
     d.locator('#board').tap()
     verify()
     d.locator('#match').tap()
+    assert '3.00 m' in d.locator('#calibrate').inner_text()
     d.keyboard.down('Space')
     d.wait_for_selector('[data-phase=aim]')
     d.keyboard.press('ArrowLeft')

@@ -25,7 +25,12 @@ def match(b,url,backend):
   a=d.locator('#board').bounding_box()
   return (a['x']+a['width']*(1+x)/2,a['y']+a['height']*(1-y)/2)
  def check():
+  d.wait_for_selector('#game[data-close][data-phase=landed]')
+  data=stored();shot=data['shots'][-1]
+  assert d.locator('#points').inner_text()=='+'+str(shot['score'])
+  assert data['config']['options'][shot['slot']] in d.locator('#picked').inner_text()
   state('result')
+  assert not d.locator('#detail').is_visible()
   data=stored();s=data['shots'][-1];options=data['config']['options']
   a=(math.atan2(s['x'],s['y'])-s['phase'])%(math.pi*2)
   j=int(a/(math.pi*2)*len(options)+.5)%len(options)
@@ -39,18 +44,23 @@ def match(b,url,backend):
  d.mouse.move(*target(0,0));d.mouse.down();d.mouse.move(*target(.98,0));d.keyboard.press('ArrowRight');d.mouse.up()
  check();assert stored()['shots'][0]['dist']>.23
  d.mouse.move(*target(0,0));d.mouse.down()
- d.wait_for_timeout(120)
+ d.wait_for_selector('#game[data-close] #detail')
+ d.wait_for_timeout(280)
+ d.screenshot(path='/tmp/'+backend+'-zoomRandom.jpg',quality=95)
  assert d.locator('#result').evaluate("el=>getComputedStyle(el).opacity")=='0'
  d.mouse.up()
  tap('#match');state('ready')
  normal=d.locator('#board').bounding_box()['width']
- assert 165<normal<185 and large>normal*1.5,(normal,large)
+ assert 135<normal<143 and large>normal*2,(normal,large)
  d.screenshot(path='/tmp/'+backend+'-match.jpg',quality=95)
  tap('#calibrate')
  d.get_by_label('校准线长度').fill('100')
  d.get_by_label('眼睛到屏幕的距离').fill('35')
  tap('#foot .gold')
+ assert abs(d.locator('#board').bounding_box()['width']-175.39)<1
+ tap('#players');d.get_by_text('标准 2.37 米',exact=True).tap();tap('#foot .gold')
  assert abs(d.locator('#board').bounding_box()['width']-222)<1
+ tap('#players');d.get_by_text('远距 3 米',exact=True).tap();tap('#foot .gold')
  tap('#calibrate');tap('#foot .secondary')
  tap('#editor')
  tap('#foot .secondary')
@@ -64,7 +74,12 @@ def match(b,url,backend):
  tap('#foot .gold');assert d.locator('h1').inner_text()=='下班去哪玩？'
  tap('#players');d.locator('.names input').first.fill('小海')
  tap('#foot .gold')
- tap('#throw');check();tap('#throw')
+ tap('#throw');check()
+ d.mouse.move(*target(0,0));d.mouse.down()
+ d.wait_for_selector('#game[data-close] #detail')
+ d.wait_for_timeout(275)
+ d.screenshot(path='/tmp/'+backend+'-zoomMatch.jpg',quality=95)
+ d.mouse.up();tap('#throw')
  d.touchscreen.tap(*target(.95,0));state('ready');assert len(stored()['shots'])==1
  d.touchscreen.tap(*target(0,.58));check()
  d.reload();ready();state('result')
@@ -94,6 +109,12 @@ def match(b,url,backend):
  assert d.locator('#reticle').evaluate("el=>parseFloat(el.style.top)")>80
  d.keyboard.press('Escape');d.mouse.up();state('ready')
  d.mouse.click(*target(0,.59));check();assert stored()['shots'][0]['score']==20
+ d.mouse.move(*target(0,0));d.mouse.down()
+ d.wait_for_selector('#game[data-close] #detail')
+ assert d.locator('#ring').inner_text()=='20 区 · 单倍'
+ d.wait_for_timeout(300)
+ d.screenshot(path='/tmp/'+backend+'-zoomWide.jpg',quality=92)
+ d.mouse.up()
  tap('#records');assert d.locator('.record').count()==5;tap('#close')
  tap('#players');d.get_by_text('2 人',exact=True).tap();d.get_by_text('3 轮',exact=True).tap()
  d.get_by_text('快速',exact=True).tap();tap('#foot .gold')

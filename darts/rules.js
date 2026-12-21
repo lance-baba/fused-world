@@ -6,9 +6,9 @@ export const presets=[
   ['周末','周末去哪儿？','爬山','看电影','逛展','露营','骑行','逛街'],
   ['聚会','下一轮玩什么？','猜歌','你画我猜','真心话','大冒险','接龙','猜谜']
 ];
-export const defaultConfig={title:presets[0][1],options:presets[0].slice(2),names:['玩家 1','玩家 2','玩家 3'],count:3,rounds:1,speed:1,style:"random",matchSpeed:-1};
+export const defaultConfig={title:presets[0][1],options:presets[0].slice(2),names:['玩家 1','玩家 2','玩家 3'],count:3,rounds:1,speed:1,style:"random",matchSpeed:-1,range:3};
 export function valid(c){
-  return c && ["match","random"].includes(c.style)&&[-1,0,1,2].includes(c.matchSpeed)&&[1,2,3].includes(c.count)&&[1,3,5].includes(c.rounds)&&[0,1,2].includes(c.speed)
+  return c && [3,oche].includes(c.range)&&["match","random"].includes(c.style)&&[-1,0,1,2].includes(c.matchSpeed)&&[1,2,3].includes(c.count)&&[1,3,5].includes(c.rounds)&&[0,1,2].includes(c.speed)
     &&typeof c.title==='string'&&c.title.trim()&&c.title.length<=24&&Array.isArray(c.options)&&c.options.length>=2&&c.options.length<=12
     &&c.options.every(s=>typeof s==='string'&&s.trim()&&s.length<=10)
     &&Array.isArray(c.names)&&c.names.length===3&&c.names.every(s=>typeof s==='string'&&s.trim()&&s.length<=8);
@@ -55,10 +55,11 @@ export function decision(c,shots){
 export const matchRings={out:170/225.5,double:162/225.5,triple:107/225.5,inner:99/225.5,bull:15.9/225.5,center:6.35/225.5};
 export const ringsFor=style=>style==='match'?matchRings:radii;
 export const spin=c=>c.style==='match'?(c.matchSpeed===-1?0:omega(c.matchSpeed)):omega(c.speed);
-export function viewSize(w,h,cal){
-  // At the same visual angle, screen diameter / viewing distance = 451 / 2370.
+export const distance=c=>c.style==='match'&&c.matchSpeed===-1?c.range:oche;
+export function viewSize(w,h,cal,metres=oche){
+  // At the same visual angle, screen diameter / viewing distance = 451 mm / distance in mm.
   const focal=Math.min(w/(2*Math.tan(Math.PI/15)),h/(2*Math.tan(16*Math.PI/180)));
-  const wanted=(cal?cal.px*cal.cm/3:focal)*2*R/oche;
+  const wanted=(cal?cal.px*cal.cm/3:focal)*2*R/metres;
   const limit=Math.min(w*.90,h*(w<=h?.418:.55));
   const diameter=Math.min(limit,wanted);
   return {diameter,limited:wanted>limit,surround:diameter*1.46<=Math.min(w*.96,h*(w<=h?.433:.60))};
@@ -70,7 +71,7 @@ export function seedMotion(rand=Math.random){
   return Array.from({length:6},()=>TAU*rand());
 }
 export function orbit(t,[a,b,c,d,e,f]){
-  const angle=a+t*(TAU*1.72+.8*Math.sin(f))+1.05*Math.sin(t*3.8+b)+.29*Math.sin(t*7+c);
+  const angle=a+10*(t*(TAU*1.72+.8*Math.sin(f))+1.05*Math.sin(t*3.8+b)+.29*Math.sin(t*7+c));
   const radius=.51+.169*Math.sin(t*5.8+d)+.104*Math.sin(t*10.5+e);
   return [radius*Math.sin(angle),radius*Math.cos(angle)];
 }
@@ -79,4 +80,22 @@ export function sway(t,[a,b,c,d,e,f]){
   const s=Math.sin;
   return [fatigue*(.033*s(3.6*t+a)+.013*s(13*t+b)+.006*s(52*t+c)),
           fatigue*(.046*s(2.9*t+d)+.012*s(16*t+e)+.008*s(48*t+f))];
+}
+
+
+// Both renderers use the same focus point. Hold a still frame after the impact flex.
+export const closeDuration=1.68;
+export function closeProgress(age){
+  const t=Math.max(0,Math.min(1,age/.27,(closeDuration-age)/.23));
+  return t*t*(3-2*t)
+}
+export function framing(half,shot){
+  const k=shot?.focus||0;
+  return {zoom:1+k*(Math.max(1.85,half*1.55)-1),x:k?shot.to[0]*k:0,y:k?shot.to[1]*k:0,k}
+}
+export function scoreLabel(shot,style){
+  const ring=ringsFor(style);
+  if(shot.dist<=ring.center)return '红心';
+  if(shot.dist<=ring.bull)return '绿心';
+  return scores[shot.zone]+' 区 · '+['','单倍','双倍','三倍'][shot.mult]
 }

@@ -53,7 +53,7 @@ test('random sight always in scoring zone with forward motion and full coverage'
    const shot=hit(x,y,i*.32/60,12,'random');
    assert.ok(shot&&shot.dist>.23);
    slots.add(shot.slot);
-   if(i)assert.ok(wrap(angle-prev)>.06&&wrap(angle-prev)<.31);
+   if(i)assert.ok(wrap(angle-prev)>.6&&wrap(angle-prev)<3.1);
    prev=angle;
   }
   assert.equal(slots.size,12)
@@ -84,3 +84,39 @@ test('tremor continuous and fatigue grows over a long hold',()=>{
  }
  assert.ok(late>1.6*early)
 })
+
+import {distance,oche,scoreLabel,framing,closeDuration,closeProgress} from '../rules.js';
+test('angular speed is ten times the v0.2.0 orbit for each phase, board spin stays unchanged',()=>{
+ const seed=[.2,1.5,2.1,3.4,4.1,5.8], [,b,c,,,f]=seed;
+ const old=t=>t*(TAU*1.72+.8*Math.sin(f))+1.05*Math.sin(t*3.8+b)+.29*Math.sin(t*7+c);
+ for(let i=1;i<=600;i++){
+  const start=(i-1)/60,end=i/60;
+  const angle=t=>Math.atan2(...orbit(t,seed));
+  assert.ok(Math.abs(wrap(angle(end)-angle(start))-10*(old(end)-old(start)))<1e-10);
+ }
+ assert.equal(spin(defaultConfig),.32)
+});
+test('only the fixed target gets the longer throw and corrected projection',()=>{
+ const c={...defaultConfig,style:'match'};
+ assert.equal(distance(c),3);assert.equal(distance({...c,range:oche}),oche);
+ assert.equal(distance({...c,matchSpeed:0}),oche);assert.equal(distance(defaultConfig),oche);
+ assert.ok(!valid({...c,range:0}));
+ for(const cal of [null,{px:100,cm:35}]){
+   const d=metres=>viewSize(393,852,cal,metres).diameter;
+   assert.ok(Math.abs(d(3)/d(oche)-.79)<1e-10)
+ }
+});
+test('impact close-up targets actual scoring point and pulls back on time',()=>{
+ for(const kind of ['random','match']){
+  for(const [r,name] of [[0,'红心'],[.045,'绿心'],[.22,'20 区 · 单倍'],[kind==='match'?.455:.38,'20 区 · 三倍'],[kind==='match'?.74:.79,'20 区 · 双倍']]){
+   assert.equal(scoreLabel(hit(0,r,0,8,kind),kind),name)
+  }
+ }
+ for(const half of [1.6,3,4.25]){
+  const frame=t=>framing(half,{to:[-.43,.5],focus:closeProgress(t)});
+  assert.equal(frame(0).zoom,1);assert.deepEqual(frame(closeDuration),frame(0));
+  assert.ok(frame(.27).zoom>2);
+  assert.equal(frame(.27).x,-.43);assert.equal(frame(.27).y,.5);
+  assert.deepEqual(frame(.3),frame(1.4))
+ }
+});
