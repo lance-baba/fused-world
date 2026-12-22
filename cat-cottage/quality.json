@@ -1,8 +1,44 @@
 {
-  "version": "1.0.1",
-  "baseline": "97ad9ec",
-  "reference": "v1.0.0 · 97ad9ec · cat-cottage/evidence/bloom.webp",
+  "version": "1.1.0",
+  "baseline": "d9279f0",
+  "reference": "v1.0.1 · e6b8fcd · cat-cottage/evidence/english.webp",
   "modules": [
+    [
+      "src/catalog.ts",
+      "实验室行为表",
+      "十种道具、十五种动作及八十条观察记录，编号按存档顺序追加。",
+      "catos.test.mjs、language.test.mjs"
+    ],
+    [
+      "src/catos.ts",
+      "注意与动作",
+      "用九十赫兹固定步长处理趋近、打断、回忆、模仿、首遇记录及读档校验。",
+      "catos.test.mjs"
+    ],
+    [
+      "src/daydream.ts",
+      "客厅彩蛋",
+      "在客厅原有停留上短暂叠加表情，社交、移动时不接管。",
+      "catos.test.mjs、check_catos.py"
+    ],
+    [
+      "src/playthings.ts",
+      "地毯道具",
+      "程序生成十种物件、响应和单猫与三猫构图。",
+      "check_catos.py"
+    ],
+    [
+      "src/lab.ts",
+      "猫咪实验室",
+      "图鉴分类、提示、重演、卡片和自动观察。",
+      "check_catos.py、language.test.mjs"
+    ],
+    [
+      "src/lab.css",
+      "实验室布局",
+      "横竖屏适配道具栏、图鉴与收录提示。",
+      "check_catos.py"
+    ],
     [
       "src/locale.ts",
       "双语显示",
@@ -225,6 +261,11 @@
   "release": {
     "views": [
       [
+        "catos110",
+        "猫咪实验室",
+        "check_catos.py，WebGPU 393 × 852 与 WebGL 2 960 × 600，首次进入、打断、群体模仿、图鉴、英文回放。"
+      ],
+      [
         "english101",
         "英文首页与设置",
         "check_language.py，WebGPU 393 × 852、WebGL 2 960 × 600。首页、设置、纪念册、客厅、村庄、小屋与扑蝶。"
@@ -377,6 +418,67 @@
       ]
     ],
     "cards": [
+      {
+        "id": "catos110",
+        "files": [
+          "catalog.ts",
+          "catos.ts",
+          "daydream.ts",
+          "companions.ts",
+          "roam.ts",
+          "trail.ts",
+          "playthings.ts",
+          "catos.test.mjs"
+        ],
+        "source": "沿用 animaJS 0.6.0 五套猫模型、自有客厅与步态。动作组合、道具几何和台词为本次原创。",
+        "site": "客厅地毯中心 (-8.5,4.6)，两件道具左右布置，同伴在后排。日常彩蛋沿用当前停留地点。",
+        "contact": "按距离累积步态，按品种调整停步距离，前爪绕肩旋转。原地跳有蓄力和落地。投影不参与物理。道具接触按距离近似。",
+        "response": "先放一件再给刺激，切换目标后可回头。三猫有传播延迟。睡眠、洗脸、坐下、树顶均可观察。",
+        "cost": "缓存加载中的角色，同一时间使用最多三只。道具共用几何和材质，每次最多两件可见。暂停时不推进。",
+        "proof": "catos.test.mjs、check_catos.py、evidence/catos.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "L1 五种猫和八十种结果有完整路径。",
+            "L2 重用皮毛与姿势，检查横竖屏实景。",
+            "L3 道具顺序、时机和品种改变记忆，自动观察偏向未收录。",
+            "L4 自动模拟四百条路径，待三轮独立真人试玩。"
+          ]
+        }
+      },
+      {
+        "id": "notes110",
+        "files": [
+          "main.ts",
+          "lab.ts",
+          "lab.css",
+          "index.html",
+          "english.ts",
+          "save.ts",
+          "game.ts",
+          "check_catos.py",
+          "check_language.py",
+          "check_bloom.py",
+          "verify_pages.py"
+        ],
+        "source": "复用现有 IndexedDB 存档和双语界面，原创图鉴、提示、回放参数与下载卡片。",
+        "site": "首页、客厅手帐、catos=1 入口，图鉴按分类浏览，客厅彩蛋独立记录。",
+        "contact": "实验室占用镜头期间停用漫游控制，图鉴暂停实验。手机分两行放置道具，图鉴行高按内容撑开。",
+        "response": "初遇保存，重复只计次，回放不再计数。原速、半速、自动观察、手动干预和单独导出 PNG。",
+        "cost": "每项只存首次道具、品种、时刻、同伴模式和次数。按需生成图片，不写入存档。旧档补空值。",
+        "proof": "catos.test.mjs、language.test.mjs、check_catos.py、evidence/catos.webp",
+        "maturity": {
+          "target": 4,
+          "status": "trial",
+          "evidence": [
+            "L1 首次发现到重放入口连通。",
+            "L2 修正旧导航样式覆盖和图鉴裁字。",
+            "L3 中英文入口和自主搭配可用。",
+            "L4 自动重开与回放通过，待实体触屏和真人验证。"
+          ]
+        }
+      },
       {
         "id": "english101",
         "files": [

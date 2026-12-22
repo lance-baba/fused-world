@@ -1,3 +1,4 @@
+import { Daydream } from "./daydream.ts";
 import { Household, games, nest, type Game } from "./household.ts";
 import * as T from "three/webgpu";
 import {
@@ -37,6 +38,8 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     wool.add(loop);
   }
   wool.visible = false;
+  const dreams = new Daydream();
+  const pendingModels = new Map<number, Promise<Rig>>();
   const rigs = new Map<number, Rig>();
   let current: Rig,
     wide = false;
@@ -47,8 +50,19 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     groupPitch = 0,
     opening = 0;
   async function load(index: number) {
-    if (!rigs.has(index)) rigs.set(index, await companion(scene, index));
-    return rigs.get(index)!;
+    if (rigs.has(index)) return rigs.get(index)!;
+    if (!pendingModels.has(index))
+      pendingModels.set(
+        index,
+        companion(scene, index)
+          .then((v) => {
+            v.root.visible = false;
+            rigs.set(index, v);
+            return v;
+          })
+          .finally(() => pendingModels.delete(index)),
+      );
+    return pendingModels.get(index)!;
   }
   function show() {
     rigs.forEach(
@@ -281,7 +295,7 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     } else yaw -= dx;
     pitch = clamp(pitch + dy, auto ? 0.08 : -0.62, 1.14);
   }
-  function draw(dt: number, aspect: number) {
+  function draw(dt: number, aspect: number, calm = false) {
     const fov = wide ? (aspect < 1 ? 81 : 62) : aspect < 1 ? 67 : 52;
     if (camera.aspect !== aspect || camera.fov !== fov) {
       camera.aspect = aspect;
@@ -294,6 +308,7 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
       );
     if (home) home.step(dt);
     else c.step(dt);
+    const dream = dreams.step(c, dt, calm || !!home?.mode);
     const smooth = 1 - Math.exp(-dt * 6);
     const strafe =
       stick.x + Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
@@ -525,10 +540,21 @@ export function trail(assets: Awaited<ReturnType<typeof loadHouse>>) {
     const take = photo;
     photo = false;
     const bearing = angle(Math.atan2(c.x - eye.x, c.z - eye.z) - yaw);
-    return { auto, wide, c, take, player: eye, bearing, home, roster };
+    return { dream, auto, wide, c, take, player: eye, bearing, home, roster };
   }
   return {
     show,
+    ensureCast(ids: number[]) {
+      return Promise.all(ids.map(load));
+    },
+    stageCats(cats: Rover[], ids: number[]) {
+      wool.visible = false;
+      rigs.forEach((rig, id) => {
+        const i = ids.indexOf(id);
+        rig.root.visible = i >= 0;
+        if (i >= 0) rig.pose(cats[i], 0, i === 0 ? "close" : "near", true);
+      });
+    },
     portrait(cat: Rover) {
       wool.visible = false;
       rigs.forEach((v) => (v.root.visible = v === current));

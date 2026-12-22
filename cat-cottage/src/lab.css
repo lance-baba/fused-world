@@ -1,0 +1,356 @@
+.startrow button.butterfly {
+  width: 100%;
+  margin-top: 9px;
+}
+#catos {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: max(12px, env(safe-area-inset-top)) 10px var(--safe);
+  background: linear-gradient(
+    #321b1563,
+    transparent 25%,
+    transparent 66%,
+    #361e1678
+  );
+  pointer-events: none;
+  --gold: #ffd36f;
+  --dark: #523025;
+}
+#catos button {
+  color: var(--dark);
+  font-size: 14px;
+  box-shadow: none;
+  border: 1px solid #874f2620;
+  min-height: 40px;
+  padding: 6px 14px;
+}
+#catos button.hot,
+#catos button:hover {
+  background: var(--gold);
+  color: var(--dark);
+}
+.osbar,
+.osactions,
+.ostoys,
+.oswin,
+.ospaper .oshead,
+.ospaper .oslinks,
+.oswin .oslinks {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: center;
+}
+.osbar,
+.osdock,
+.oshint {
+  background: #42261ef0;
+  color: #fff5dd;
+  border-radius: 26px;
+  box-shadow: 0 5px 24px #411b1938;
+  padding: 6px;
+}
+.osbar {
+  width: min(100%, 900px);
+}
+.osbar button:first-child {
+  margin-right: auto;
+}
+#catos .osbar button:not(.hot),
+#catos .osactions button:not(.hot) {
+  background: transparent;
+  color: #fff2d8;
+  border-color: #ffefc44d;
+}
+.oshint {
+  padding: 6px 18px;
+  margin-top: 9px;
+  font-size: 14px;
+  text-align: center;
+}
+.osdock {
+  margin-top: auto;
+  max-width: 100%;
+  padding: 9px;
+}
+.ostoys {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+}
+#catos .ostoys button {
+  padding: 4px 6px;
+  min-width: 62px;
+  font-size: 13px;
+  border-radius: 16px;
+  white-space: nowrap;
+}
+.ostoys i {
+  display: block;
+  font: normal 23px/1.25 sans-serif;
+}
+.osactions {
+  margin-top: 7px;
+}
+.osactions button:last-child {
+  margin-left: auto;
+}
+.oswin {
+  position: absolute;
+  top: 125px;
+  background: #fff6de;
+  color: var(--dark);
+  padding: 14px 20px;
+  gap: 22px;
+  border: 2px solid #f8cc82;
+  border-radius: 24px;
+  box-shadow: 0 8px 36px #3918094a;
+  max-width: 95%;
+  animation: arrive 0.32s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0.25;
+    transform: translateY(-9px);
+  }
+}
+.oswin strong,
+.osgrid strong {
+  display: block;
+  font-size: 21px;
+}
+.oswin small,
+.osgrid small {
+  color: #a14a28;
+  letter-spacing: 0.05em;
+}
+.oswin span,
+.osgrid span {
+  font-size: 13px;
+}
+.oswin .oslinks {
+  flex-direction: column;
+}
+.ossheet {
+  pointer-events: auto;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #321e19a8;
+}
+.ospaper {
+  display: flex;
+  flex-direction: column;
+  width: min(94%, 888px);
+  height: min(90dvh, 880px);
+  background: #fff4dc;
+  padding: 16px;
+  border-radius: 28px;
+}
+.ospaper .oshead {
+  justify-content: space-between;
+}
+.ospaper .oslinks {
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.osgrid {
+  grid-auto-rows: max-content;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 9px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+  padding: 4px;
+}
+#catos .osgrid button {
+  text-align: left;
+  border-radius: 17px;
+  padding: 14px;
+  background: #fffaf0;
+}
+#catos .osgrid button.known {
+  background: #ffe3a1;
+}
+.osgrid strong {
+  font-size: 17px;
+}
+.osgrid b {
+  display: block;
+  margin-top: 9px;
+  color: #945029;
+}
+@media (max-width: 740px) {
+  #catos button {
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+  .ostoys {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  #catos .ostoys button {
+    min-width: 0;
+    padding: 4px 1px;
+    font-size: 12px;
+  }
+  .osdock {
+    width: min(100%, 440px);
+  }
+  .osbar,
+  .osactions {
+    gap: 3px;
+  }
+  .oswin {
+    gap: 9px;
+    padding: 10px 12px;
+  }
+  .oshint {
+    font-size: 12px;
+  }
+}
+@media (max-height: 670px) {
+  .oswin {
+    top: 66px;
+    left: 12px;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 12px;
+  }
+  .oswin .oslinks {
+    flex-direction: row;
+  }
+  .oshint {
+    margin-top: 4px;
+  }
+  #catos:has(.oswin:not([hidden])) .oshint {
+    visibility: hidden;
+  }
+}
+@media (max-height: 485px) {
+  #catos {
+    padding: 3px;
+  }
+  .osdock {
+    display: flex;
+    width: 100%;
+    gap: 6px;
+  }
+  .osactions {
+    margin: 0;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .ostoys {
+    grid-template-columns: repeat(10, 1fr);
+    flex: 1;
+  }
+  #catos .ostoys button {
+    min-width: 0;
+    white-space: normal;
+    padding: 2px;
+    font-size: 10px;
+  }
+  #catos button {
+    min-height: 26px;
+    font-size: 11px;
+    padding: 2px 5px;
+  }
+  .oswin {
+    top: 57px;
+  }
+}
+.oswin p {
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 3px 0 6px;
+  max-width: 19em;
+  font-weight: 500;
+}
+.oswin span {
+  color: #985431;
+}
+.oswin .oslinks button {
+  white-space: nowrap;
+}
+#catos .osgrid button:hover {
+  outline: 2px solid #ce7745;
+}
+@media (min-width: 741px) {
+  .oswin {
+    left: 2.3%;
+    top: 15%;
+    max-width: min(30vw, 330px);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .oswin .oslinks {
+    flex-direction: row;
+  }
+}
+@media (max-width: 740px) {
+  .oswin p {
+    font-size: 12px;
+  }
+  .oswin strong {
+    font-size: 17px;
+  }
+  .oswin span {
+    font-size: 11px;
+  }
+  .ospaper {
+    padding: 12px;
+  }
+  .ospaper .oshead {
+    font-size: 13px;
+  }
+  #catos .oshead button {
+    white-space: nowrap;
+  }
+}
+@media (max-height: 670px) and (max-width: 740px) {
+  .oswin {
+    top: 64px;
+    left: auto;
+    flex-direction: row;
+    padding: 6px 10px;
+  }
+  .oswin .oslinks {
+    flex-direction: column;
+  }
+  .oswin span {
+    display: none;
+  }
+}
+@media (max-height: 485px) {
+  .oswin {
+    left: 8px;
+    max-width: 32vw;
+    top: 45px;
+    flex-direction: column;
+  }
+  .oswin p {
+    font-size: 11px;
+  }
+  .oswin .oslinks {
+    flex-direction: row;
+  }
+}
+@media (min-width: 741px) and (max-width: 950px) {
+  #catos .oswin button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .oswin {
+    padding: 9px 12px;
+  }
+}
+#catos.still .oswin {
+  animation: none;
+}

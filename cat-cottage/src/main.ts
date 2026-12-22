@@ -41,6 +41,9 @@ import "./style.css";
 import "./language.css";
 import { duration, profiles, touches } from "./acting";
 import { readState, parseBackup, fileLimit } from "./save";
+import { daydreams } from "./daydream.ts";
+import { laboratory } from "./lab.ts";
+import "./lab.css";
 import { version } from "../package.json";
 
 import {
@@ -870,6 +873,18 @@ async function chooseBreed(index: number) {
   }
 }
 let studio: ReturnType<typeof blossom> | undefined;
+let lab: ReturnType<typeof laboratory> | undefined;
+function enterLab() {
+  if (preparing || classic || !trip) return;
+  const title = !!round;
+  lounge();
+  el("walk").hidden = true;
+  doc.view = "catos";
+  lab ??= laboratory(el("catos"), canvas, trip, sound, save);
+  lab.open(s.quirks, s.daydreams, breedId(), s.calm, (room) =>
+    title && !room ? opening() : lounge(),
+  );
+}
 let round: Bloom | undefined;
 let cover = false;
 const breedId = () => s.breeds[s.selected];
@@ -909,7 +924,8 @@ function opening(level = -1) {
               " 连"
             : "陪一只猫，从一朵花开始。") +
           '</p><div class="startrow">' +
-          button("bloom0", "✿　和猫咪扑蝶", "sun") +
+          button("catos", "CatOS　猫咪实验室", "sun") +
+          button("bloom0", "✿　和猫咪扑蝶", "butterfly") +
           "<div>" +
           button("lounge", "自由探索") +
           button("petals", "纪念册") +
@@ -1163,6 +1179,10 @@ function flowerMenu(a: string) {
 }
 
 function journalMenu(a: string) {
+  if (a === "catos") {
+    enterLab();
+    return true;
+  }
   if (flowerMenu(a)) return true;
   if (a === "sunrise" && town) {
     panel.close();
@@ -1227,6 +1247,7 @@ function journalMenu(a: string) {
             "✿　纪念册　" + leaves() + "/5　·　和猫咪扑蝶",
             "sun",
           )) +
+        (classic ? "" : button("catos", "CatOS　猫咪实验室")) +
         button("settings", "⚙　设置", "journalSettings") +
         journalPage(s),
       "book",
@@ -1768,7 +1789,7 @@ function bindTrip() {
   }
   let drag: { id: number; x: number; y: number; travel: number } | undefined;
   canvas.addEventListener("pointerdown", (e) => {
-    if (!walking || drag || preparing || panel.open) return;
+    if (!walking || drag || preparing || panel.open || lab?.active) return;
     if (round) {
       if (!cover && !round.done) {
         canvas.setPointerCapture(e.pointerId);
@@ -1857,6 +1878,10 @@ function bindTrip() {
   };
   window.addEventListener("keydown", (e) => {
     if (!walking || preparing || panel.open) return;
+    if (lab?.active) {
+      if (e.key === "Escape") lab.back();
+      return;
+    }
     if (round) {
       if (e.key === "Escape") {
         if (cover) lounge();
@@ -2345,6 +2370,11 @@ async function start() {
           !el("friends").hidden))
     )
       return;
+    if (lab?.active && trip) {
+      const active = trip;
+      lab.frame(dt, () => renderer.render(active.scene, active.camera));
+      return;
+    }
     if (round && trip) {
       const active = trip;
       bloomFrame(dt, () => renderer.render(active.scene, active.camera));
@@ -2412,9 +2442,10 @@ async function start() {
       return;
     }
     if (walking && trip) {
-      const { auto, wide, c, take, bearing, home, roster } = trip.draw(
+      const { dream, auto, wide, c, take, bearing, home, roster } = trip.draw(
         dt,
         innerWidth / innerHeight,
+        s.calm,
       );
       const rain =
         s.bloom.rain && !s.calm && s.bloom.petals === 31 && leaves() === 5;
@@ -2422,6 +2453,12 @@ async function start() {
       studio?.shower(c, c.time, rain);
       renderer.render(trip.scene, trip.camera);
       if (guideUntil < now && el("guide").textContent) guide("");
+      if (dream >= 0 && !classic && !(s.daydreams & (1 << dream))) {
+        s.daydreams |= 1 << dream;
+        save();
+        sound(830);
+        guide("✦ CatOS　" + daydreams[dream][0] + "　·　客厅彩蛋", 4400);
+      }
       const social = home?.mode;
       doc.company = String(roster.length || 1);
       doc.game = social
@@ -2605,7 +2642,7 @@ async function start() {
       !query.has("solo") &&
       !query.has("roam")
     )
-      opening(query.has("bloom") ? 0 : -1);
+      query.has("catos") ? enterLab() : opening(query.has("bloom") ? 0 : -1);
     if (walking && place && /^follow[0-4]$/.test(place))
       watch(Number(place[6]));
     if (walking && place === "1") visit("map");

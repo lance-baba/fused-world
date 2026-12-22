@@ -35,6 +35,8 @@ export const stages = ["初来乍到", "有点熟了", "小屋熟客", "已经�
 export function fresh() {
   return {
     version: 1,
+    daydreams: 0,
+    quirks: {} as import("./catos.ts").Notes,
     bloom: bloomDefaults(),
     ...journalDefaults(),
     dayTime: 0,

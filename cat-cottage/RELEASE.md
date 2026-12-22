@@ -1,46 +1,47 @@
-# 猫猫又忘了 · Kitty Forgets v1.0.1
+# 猫猫又忘了 · Kitty Forgets v1.1.0
 
-[中文入口](https://lance-baba.github.io/fused-world/cat-cottage/?lang=zh&v=1.0.1) · [Play in English](https://lance-baba.github.io/fused-world/cat-cottage/?lang=en&v=1.0.1) · [English guide](README.en.md) · [原声试听](evidence/apricot-bay.mp3)
+[中文实验室](https://lance-baba.github.io/fused-world/cat-cottage/?catos=1&lang=zh&v=1.1.0) · [Play in English](https://lance-baba.github.io/fused-world/cat-cottage/?catos=1&lang=en&v=1.1.0) · [大客厅](https://lance-baba.github.io/fused-world/cat-cottage/?roam=1&v=1.1.0)
 
-![英文扉页、声音设置和地图](evidence/english.webp)
+![CatOS 游戏实景](evidence/catos.webp)
 
-## 本次更新
+## 试一试
 
-- 在扉页右上角选择「中文 / English」，也可以从小屋齿轮或手帐里的设置随时切换。切换时保留场景、角色和进度。玩家取的昵称沿用原文，三位伙伴的默认英文名为 Mochi、Inky 和 Chestnut。
-- 英文覆盖扑蝶、养成、手帐、纪念册、村庄活动、房屋标牌、照片说明及导出卡片。切换会刷新已经载入的标牌贴图，过往存档中的事件仍使用原来的标识。
-- 进入后第一次操作会启动轻柔的六八拍旋律。拍照有两声快门，获得印记和完成扑蝶会听到四音提示。背景音乐和音效能分别关闭，切到后台暂停。
-- 中英文偏好保存在本机浏览器。链接中的 `lang=en` 或 `lang=zh` 可指定语言。音乐和音效选择跟随游戏存档。1.0.0 旧档缺少音乐设置时沿用原来的声音开关。
+进入实验室，等第一只猫追完羽毛棒。纸盒打断它时，看看它最后坐在哪里。再试试连续点毛线团和水碟，倒过来试一次。上方猫名旁是它偏爱的道具，点猫名能切换品种。切换到三只猫后，只放一只水碟，等后排两只猫也跟着吐舌头。
 
-## 复查记录
+- 单个道具对应三种反应，十个道具之间有 45 种两两组合，另有五次模仿连锁。首次完成会出现编号、名字、猫咪的自述和动作顺序。图鉴提供线索、首次回放、发现次数、称号与分类。
+- 实验室按 90 Hz 演算，依据路程、转角和品种控制接近与停步。已开始的动作能在分心阶段被打断。返回原目标受品种偏好、专注程度与时机影响。半速只改变时间推进。自动观察每次优先从当前模式还没遇到的条目挑选。
+- 大客厅另有四个彩蛋。洗脸、打盹、坐下和猫树上的短暂停留均可触发。社交或移动中暂停这些表情。打开减少动态会暂停额外表情与实验室镜头推拉。
+- 沿用 IndexedDB 原存档及导出格式。只保存首次的品种、同伴模式、道具、打断时刻和后续遇见次数。回放不会再次收录，PNG 卡片单独下载。回放重新演算动作，光照、画幅及骨骼过渡可能随设备帧率有差异。
 
-基线为 97ad9ec。只修改 cat-cottage 和 docs/cat-cottage，继续使用原有 Three.js、模型和渲染方案。
+## 复查
 
-1. 93 项 Node 测试覆盖已有行为和本次文案、偏好、静音迁移与旋律循环。修复了中文昵称含「开」「关」时被当成设置值替换的问题。
-2. Chromium 软件渲染分别使用 WebGPU 393 × 852 与 WebGL 2 960 × 600。检查默认中文、即时切换、英文直达、重开偏好、设置、纪念册、客厅、小屋、手帐、地图及首局。首轮竖屏发现英文地标超出边界，已按视口留出地名宽度，缩短了纪念册中挪威森林猫的窄屏标签。960 × 600 另复现 Wheat Hill 与 Follow 重叠，改为按工具栏和地标的实际高度计算可用范围，补测 960 × 600、393 × 852、852 × 393 的控件相交与边界。
-3. 英文首局以触控和空格收花，检查初遇照片、客厅拍照、换猫和重新进入村庄。回信下载使用补齐五章的测试档，复用一张初遇照。
-4. 通过 Web Audio 分析器检查实际音乐信号及两路开关。横屏初测时音效已结束，空闲通道的增益读数保持在 1，导致关断检查超时。改用仅在测试中注入的 0.0001 参考输入，同时验证增益与分析器输出，覆盖全部四种开关组合。浏览器离线渲染输出 32 秒单声道试听，24 kHz。编码前峰值 0.0909，均方根 0.0135，静音尾段为零。游戏实时合成，运行时不下载试听文件。
-5. 独立临时目录全新安装后重建，递归对比发布文件。主脚本 gzip 后约 444 kB，构建仍有主脚本体积提示。
+基线 d9279f0。只修改 cat-cottage 与 docs/cat-cottage。继续使用 Three.js 0.187.0、animaJS 0.6.0 和原有本地模型。
 
-软件渲染与离线波形没有覆盖实体手机发热、真实扬声器听感或真人连续试玩。制作卡保留 trial 状态。语言词表检查可发现遗漏的中文文本，英文语气和场景是否贴切仍需玩家反馈。
+1. 101 项 Node 测试。新增用例核对五个品种各 80 种组合的完成、位移、离地高度变化和同伴间距，以及 45 个反向组合的延迟打断、三猫模仿时差、按帧率复算、客厅表情、存档迁移和损坏记录拒绝。
+2. Chromium 软件渲染使用 WebGL 2 横屏 960 × 600 和 WebGPU 竖屏 393 × 852。检查首次收录、切换半速、两件道具、三猫连锁、卡片、英文重开与回放。逐步修正旧导航覆盖、按钮对比度、线索裁字与导出卡片底色。额外验证五种宽度（320、393、844、960、1280）的英文图鉴内容边界、960 × 964 全幅不透明 PNG 和从图鉴回客厅洗脸收录。
+3. 重新安装锁定的依赖后单独构建，递归比对发布文件。主脚本 gzip 约 461 kB，Vite 仍有大文件提示。保存记录不含模型、逐帧数据或视频。
+4. 同仓库独立项目继续使用既有检查，不替换参考画面或阈值。
+
+实体手机、长时间能耗与三轮真人体验未覆盖。制作卡保留 trial。道具的接触按距离近似，未逐帧检验每种体型的爪尖接触。实验室采用预设道具位置与编排的动作片段，玩家能改变打断时间和顺序。
 
 ## 复现
 
-需要 Node.js 24、Python Playwright、Chromium 和 FFmpeg。在仓库根执行。
+使用 Node.js 24、Python Playwright、Pillow 和 Chromium，在仓库根目录执行。
 
 ```sh
 cd cat-cottage
 npm ci
 npm test
 npm run build
-python3 check_language.py
-python3 check_map_labels.py
-python3 check_bloom.py en webgl2
-python3 check_music.py
+python3 check_catos.py
+python3 check_catos.py layout webgl2
 cd ..
 python3 windvale/build.py
 python3 windvale/build.py --check --play --reference --media
 ```
 
-在 cat-cottage 下运行 `python3 verify_pages.py` 和 `python3 verify_pages.py --bare` 比对 GitHub Pages 内容。换设备或回退前导出存档。回退只恢复 [1.0.0 源码](https://github.com/lance-baba/fused-world/tree/97ad9ec6f59c0666cf2ecbe0e9a490b583b4009b/cat-cottage) 和 [配套静态包](https://github.com/lance-baba/fused-world/tree/97ad9ec6f59c0666cf2ecbe0e9a490b583b4009b/docs/cat-cottage)，旧版不保留新音乐开关。
+发布后从 cat-cottage 运行 `python3 verify_pages.py` 和 `python3 verify_pages.py --bare`，比对 GitHub Pages 入口和资源。
 
-[中文玩法说明](README.md) · [制作卡](quality.json) · [1.0.0 发布记录](https://github.com/lance-baba/fused-world/blob/97ad9ec6f59c0666cf2ecbe0e9a490b583b4009b/cat-cottage/RELEASE.md)
+回退前请导出存档，只恢复 [v1.0.1 源码](https://github.com/lance-baba/fused-world/tree/e6b8fcdacbf8fd52dd777ad7ef096bcdde517372/cat-cottage) 和 [对应网页](https://github.com/lance-baba/fused-world/tree/e6b8fcdacbf8fd52dd777ad7ef096bcdde517372/docs/cat-cottage)。在旧版重新保存会丢失新增观察记录。
+
+[中文说明](README.md) · [English guide](README.en.md) · [制作卡](quality.json) · [上版交付记录](https://github.com/lance-baba/fused-world/blob/e6b8fcdacbf8fd52dd777ad7ef096bcdde517372/cat-cottage/RELEASE.md)
