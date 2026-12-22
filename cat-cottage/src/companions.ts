@@ -75,6 +75,9 @@ export function bindCompanion(
   const shoulder = new T.Vector3().fromArray(
     (model.anchors!.legs as number[][][])[0][0],
   );
+  const opposite = new T.Vector3().fromArray(
+    (model.anchors!.legs as number[][][])[1][0],
+  );
   const mouth = new T.Vector3(),
     delta = new T.Vector3();
   const tongue = new T.Mesh(
@@ -109,22 +112,24 @@ export function bindCompanion(
           ? 0.65 * c.turnWeight
           : clamp(c.speed / 1.5, 0, 1),
         lookDown:
-          c.watch !== undefined
+          c.nod ??
+          (c.watch !== undefined
             ? 0.63
             : c.crossing
               ? 0.44
-              : c.bow * 0.98 + c.lick * 0.53,
+              : c.bow * 0.98 + c.lick * 0.53),
         strideSeconds: clamp(c.stride / Math.max(c.speed, 1), 0.24, 1.15),
         jumpSeconds: duration,
         jumpPhase: phase,
         lookYaw:
-          c.watch !== undefined
+          c.glance ??
+          (c.watch !== undefined
             ? -c.watch
             : c.bow + c.lick > 0
               ? 0
               : Math.abs(c.steer) > 0.05
                 ? -0.32 * c.steer
-                : undefined,
+                : undefined),
       };
       const pose = sample(frame)!;
       // Rover supplies the complete arc (including the raised destination).
@@ -140,15 +145,20 @@ export function bindCompanion(
       );
       // A short stroke, then a pause. Align the muzzle on a shared plane
       // rather than assuming all five breeds have the same nose length.
-      if (c.bat > 0) {
-        const pivot = shoulder.clone().applyMatrix4(pose.skin![18]);
+      for (let side = 0; side < 2; side++) {
+        const amount = side ? c.otherPaw : c.bat;
+        if (amount <= 0) continue;
+        const bone = side ? 22 : 18;
+        const pivot = (side ? opposite : shoulder)
+          .clone()
+          .applyMatrix4(pose.skin![bone]);
         const swing = new T.Matrix4()
           .makeTranslation(pivot.x, pivot.y, pivot.z)
-          .multiply(new T.Matrix4().makeRotationZ(c.bat * 0.53))
+          .multiply(new T.Matrix4().makeRotationZ(amount * 0.53))
           .multiply(
             new T.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z),
           );
-        for (let i = 18; i < 22; i++) pose.skin![i].premultiply(swing);
+        for (let i = bone; i < bone + 4; i++) pose.skin![i].premultiply(swing);
       }
       tongue.visible = false;
       if (c.bow + c.lick > 0) {
@@ -185,6 +195,20 @@ export function bindCompanion(
           );
           tongue.rotation.z = Math.sin(c.heading) * 0.49;
         }
+      }
+      if (c.blep > 0.01) {
+        mouth.copy(nose).applyMatrix4(pose.skin![4]).multiplyScalar(scale);
+        const sin = Math.sin(c.heading),
+          cos = Math.cos(c.heading),
+          reach = 0.106 * c.blep;
+        tongue.visible = true;
+        tongue.scale.set(0.068, reach, 0.067);
+        tongue.position.set(
+          c.x + sin * mouth.x - cos * mouth.z,
+          c.y + lastY + mouth.y - 0.075 - reach,
+          c.z + cos * mouth.x + sin * mouth.z,
+        );
+        tongue.rotation.z = sin * 0.31;
       }
       pose.scale = scale;
       pose.position.set(c.x, c.y + lastY + 0.015, c.z);

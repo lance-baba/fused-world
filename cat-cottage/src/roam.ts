@@ -191,6 +191,10 @@ export class Rover {
   steerAround = false;
   drive?: (dt: number) => void;
   reach = 1.34;
+  glance?: number;
+  nod?: number;
+  blep = 0;
+  otherPaw = 0;
   bat = 0;
   watch: number | undefined;
   lick = 0;

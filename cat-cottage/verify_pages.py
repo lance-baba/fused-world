@@ -25,6 +25,7 @@ if __name__ == "__main__":
     check(SITE + suffix, PUBLIC / "index.html")
     if suffix:
         check(SITE+"?lang=en&v="+version,PUBLIC/"index.html")
+        for lang in ("zh","en"):check(SITE+"?catos=1&lang="+lang+"&v="+version,PUBLIC/"index.html")
         check(SITE+"?bloom=1&v="+version,PUBLIC/"index.html")
         check(SITE + suffix + "&roam=1", PUBLIC / "index.html")
         check(SITE + "?solo=1&v=" + version, PUBLIC / "index.html")

@@ -1,3 +1,4 @@
+import { validNotes } from "./catos.ts";
 import { validBook } from "./bloom.ts";
 import { stamps } from "./journal.ts";
 import { touches } from "./acting.ts";
@@ -26,6 +27,12 @@ export function readState(raw: unknown): State {
   };
   if (!raw || typeof raw !== "object") return bad();
   const s = raw as State;
+  if (
+    s.daydreams !== undefined &&
+    (!Number.isInteger(s.daydreams) || s.daydreams < 0 || s.daydreams > 15)
+  )
+    return bad();
+  if (s.quirks !== undefined && !validNotes(s.quirks)) return bad();
   if (
     s.bloom !== undefined &&
     (!validBook(s.bloom) || !pictures(s.bloom.photos, /^[0-4]$/))

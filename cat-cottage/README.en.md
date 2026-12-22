@@ -1,6 +1,17 @@
-# Kitty Forgets · Apricot Bay v1.0.1
+# Kitty Forgets · Apricot Bay v1.1.0
 
-[Play in English](https://lance-baba.github.io/fused-world/cat-cottage/?lang=en&v=1.0.1) · [中文说明](README.md) · [Listen to the music](evidence/apricot-bay.mp3)
+[Play in English](https://lance-baba.github.io/fused-world/cat-cottage/?lang=en&v=1.1.0) · [中文说明](README.md) · [Listen to the music](evidence/apricot-bay.mp3)
+
+## CatOS · Cat lab
+
+[Enter the lab](https://lance-baba.github.io/fused-world/cat-cottage/?catos=1&lang=en&v=1.1.0). Let the first encounter play out. Will the tabby remember the feather once a cardboard box appears?
+
+- Try one toy several times for three different reactions. Tap another toy while the cat is concentrating to interrupt it. The order and timing can change whether the cat returns to its first target. Tap the breed to switch cats. The icon shows its favorite toy.
+- Switch from Solo to Trio and try the water dish. Watch the second and third cats closely.
+- Field notes hold 30 instincts, 45 two-toy surprises and 5 copycat chains. Tap a clue to set up a toy, or revisit a discovery to replay the first encounter. Slow it down, save a PNG card or turn on autoplay to favor unseen combinations.
+- Four room secrets are tracked separately. Watch a cat sitting, washing, dozing or perched on a cat tree. Reduced motion disables these ambient surprises and camera zoom in the lab. You can return to the lab through the journal.
+
+![Cat lab, field notes and replay](evidence/catos.webp)
 
 ![Title screen, language and sound controls, and the village in English](evidence/english.webp)
 
@@ -29,4 +40,4 @@ Your progress and photos stay in this browser. Before changing devices, choose *
 
 ## Run locally
 
-The game uses Three.js with WebGPU and a [WebGL 2 option](https://lance-baba.github.io/fused-world/cat-cottage/?backend=webgl2&lang=en&v=1.0.1). To use the [standalone ZIP](https://github.com/lance-baba/fused-world/archive/refs/tags/cat-cottage-web-v1.0.1.zip), extract it and run `python3 -m http.server 8080` in the folder containing index.html. Open [localhost](http://localhost:8080/?lang=en). Browsers need HTTPS or localhost for WebGPU.
+The game uses Three.js with WebGPU and a [WebGL 2 option](https://lance-baba.github.io/fused-world/cat-cottage/?backend=webgl2&lang=en&v=1.1.0). To use the [standalone ZIP](https://github.com/lance-baba/fused-world/archive/refs/tags/cat-cottage-web-v1.1.0.zip), extract it and run `python3 -m http.server 8080` in the folder containing index.html. Open [localhost](http://localhost:8080/?lang=en). Browsers need HTTPS or localhost for WebGPU.
