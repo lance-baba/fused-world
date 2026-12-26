@@ -1,3 +1,4 @@
+import { arkStrikes } from './ark.js'
 import { gridStrikes } from './grid.js'
 import { smithStrikes } from './forge.js'
 import { inView } from './horizon.js'
@@ -197,6 +198,7 @@ function walk(a, p, site, t, u, m) {
   const weight = release ? ease(release.until - p.tick, 0, 15) : 1
   const give = act === 'share' || act === 'preserve'
   const axe = [
+    ...arkStrikes,
     ...gridStrikes,
     ...smithStrikes,
     'fitPump',
@@ -226,6 +228,8 @@ function walk(a, p, site, t, u, m) {
     'haul',
     'packTools',
     'packCloth',
+    'towCrew',
+    'stow',
     'tow',
     'leadHome',
     'desalinate',
@@ -420,6 +424,8 @@ function walk(a, p, site, t, u, m) {
       elbow.rotation.x += immersion * (0.45 - elbow.rotation.x)
     }
     if (
+      act === 'towCrew' ||
+      act === 'callCrew' ||
       act === 'pedal' ||
       act === 'bail' ||
       act === 'stoke' ||
@@ -460,14 +466,36 @@ function walk(a, p, site, t, u, m) {
         0.35 - 0.5 * strike,
         act === 'dig'
           ? 'pick'
-          : [...gridStrikes, 'edgeAxe', 'makePick', 'cog', 'mountCog', 'stackKiln'].includes(act)
+          : [...arkStrikes, ...gridStrikes, 'edgeAxe', 'makePick', 'cog', 'mountCog', 'stackKiln'].includes(
+                act,
+              )
             ? 'hammer'
             : p.night?.smith?.edge
               ? 'steel'
               : null,
       )
     else if (act === 'water' || act === 'sleep' || act === 'rinse') jar(m, q, 0x52afb5)
-    else if (act === 'berry' && k > 0.45) m.ball(...q, 0.063, 0.073, 0.064, 0xda3427, 8)
+    else if (act === 'seedCase' || act === 'fuel') jar(m, q, act === 'seedCase' ? 0xffc346 : 0x3dc3bf)
+    else if (act === 'stow') {
+      m.ball(...q, 0.144, 0.182, 0.142, 0xd59e5a, 6)
+      m.rod([q[0], q[1] + 0.153, q[2]], [q[0], q[1] + 0.201, q[2]], 0.054, 0x5a372b, 6)
+    } else if (act === 'towCrew' && k > 0.14) {
+      // The end of the line follows the moving raft as water rises.
+      const c = job.target,
+        pos = mul(c.n, site.sample(c.n).ground + c.lift + 0.39)
+      const delta = add(pos, n, -p.r)
+      const target = [dot(delta, right), dot(delta, n), -dot(delta, f)]
+      const thrown = ease(k, 0.14, 0.51)
+      let prev = q
+      for (let i = 1; i <= 7; i++) {
+        const l = i / 7,
+          to = add(q, add(target, q, -1), l * thrown)
+        to[1] += Math.sin(l * PI) * (0.55 - 0.81 * thrown) * thrown
+        if (distance(prev, to) > 0.001) m.rod(prev, to, 0.018, 0xfbc569, 4)
+        prev = to
+      }
+      m.ball(...prev, 0.097, 0.092, 0.097, 0xe36028, 6)
+    } else if (act === 'berry' && k > 0.45) m.ball(...q, 0.063, 0.073, 0.064, 0xda3427, 8)
   }
   const pack = new Vector3(0, 0, kit.bag ? 0.164 : 0.032).applyMatrix4(a.satchel.world)
   const [x, y, z] = pack.applyMatrix4(board.copy(a.rig.world).invert()).toArray()
@@ -518,7 +546,7 @@ function jar(m, [x, y, z], c) {
 }
 function gardener(a, p, site, t, u, actor, m, wave, neighbour = null) {
   const s = p.night,
-    worker = neighbour || s.storm?.evac || s.vale?.worker,
+    worker = neighbour || s.launch?.people?.[0] || s.storm?.evac || s.vale?.worker,
     n = worker?.n || s.visitor.n,
     d = distance(p.n, n) * site.radius
   const job = !neighbour && s.work?.target.key === 'visitor' ? s.work : null
@@ -772,7 +800,8 @@ export function ensemble(dev, site) {
   }
   let neighbours
   function tradespeople(p, t, u, props, layers, cast, vp) {
-    const homes = p.night?.district?.homes
+    const crew = p.night?.launch?.people
+    const homes = crew ? crew.slice(1).filter((c) => !c.boarded) : p.night?.district?.homes
     if (!homes?.length || !homes.some((a) => distance(a.n, p.n) * site.radius < 31.5)) return
     if (!neighbours) {
       const palette = site.identity,
@@ -799,7 +828,7 @@ export function ensemble(dev, site) {
       dev.set('neighbourShade', pairBatch(neighbours[0].shade, neighbours[1].shade))
     }
     for (let i = 0; i < 2; i++) {
-      const a = homes.find((h) => h.i === i)
+      const a = homes.find((h) => (crew ? h.index === i + 1 : h.i === i))
       if (!a || distance(a.n, p.n) * site.radius >= 31.5) {
         u.fill(0, 64 + (56 + 28 * i) * 16, 64 + (84 + 28 * i) * 16)
         continue
@@ -812,7 +841,7 @@ export function ensemble(dev, site) {
         u,
         actor,
         props,
-        a.phase === 'stuck' ? 0.91 : 0,
+        a.phase === 'stuck' || (crew && !a.called) ? 0.91 : 0,
         a,
       )
     }
@@ -826,11 +855,16 @@ export function ensemble(dev, site) {
       layers.push('wanderer')
       cast.push('wandererShade')
     }
-    const guest = p.night?.storm?.evac || p.night?.vale?.worker || p.night?.visitor
+    const crew = p.night?.launch?.people
+    const guest = crew
+      ? crew[0].boarded
+        ? null
+        : crew[0]
+      : p.night?.storm?.evac || p.night?.vale?.worker || p.night?.visitor
     if (guest && Math.hypot(...add(p.n, guest.n, -1)) * site.radius < 31.5) {
       const greeting = p.night.storm?.evac || p.night.vale?.worker ? null : p.motion?.wave
       const wave =
-        p.night.storm?.status === 'adrift'
+        (crew && !guest.called) || p.night.storm?.status === 'adrift'
           ? 0.8 + 0.17 * sin(t * 3)
           : greeting != null
             ? envelope((p.tick - greeting) / 60, 0.14, 0.58, 1.66, 2.18)

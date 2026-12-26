@@ -41,7 +41,9 @@ export class Journey {
     windAt = null,
     ironAt = null,
     gridAt = null,
+    arkAt = null,
   ) {
+    this.arkAt = arkAt
     this.gridAt = gridAt
     this.ironAt = ironAt
     this.windAt = windAt
@@ -60,7 +62,11 @@ export class Journey {
     if (tideAt === 0) firstTide(this.p, site, map, seed)
     if (tideAt === 0) settle(site, map, this.p.night)
   }
-  upgrade(households = false, wind = false, iron = false, grid = false) {
+  upgrade(households = false, wind = false, iron = false, grid = false, ark = false) {
+    if (ark && this.site.radius === LARGE) {
+      this.arkAt ??= this.p.tick
+      grid = true
+    }
     if (grid && this.site.radius === LARGE) {
       if (this.gridAt === null) this.gridAt = this.p.tick
       iron = true
@@ -107,6 +113,7 @@ export class Journey {
         this.windAt !== null && this.p.tick >= this.windAt,
         this.ironAt !== null && this.p.tick >= this.ironAt,
         this.gridAt !== null && this.p.tick >= this.gridAt,
+        this.arkAt !== null && this.p.tick >= this.arkAt,
       )
     else {
       step(this.p, this.site, this.map, input)
@@ -139,8 +146,11 @@ export class Journey {
                         ? 'wind-1'
                         : this.gridAt === null
                           ? 'iron-1'
-                          : 'grid-1'
+                          : this.arkAt === null
+                            ? 'grid-1'
+                            : 'ark-1'
                 : 'flood-1',
+      ...(this.arkAt === null ? {} : { arkAt: this.arkAt }),
       ...(this.gridAt === null ? {} : { gridAt: this.gridAt }),
       ...(this.ironAt === null ? {} : { ironAt: this.ironAt }),
       ...(this.windAt === null ? {} : { windAt: this.windAt }),
@@ -156,8 +166,20 @@ export class Journey {
       events: structuredClone(this.p.events),
     }
   }
+  // Rewind to just before the chosen tide, using the same recording and
+  // validation boundary as a file import. Keep work from the preparation.
+  beforeDeparture() {
+    const t = this.p.night?.launch?.anchor
+    if (t == null) throw Error('还没有启动撤离')
+    const data = this.export()
+    data.end = t
+    data.track = data.track.filter((c) => c.tick < t)
+    data.events.length = this.p.night.launch.prefix
+    return data
+  }
   static read(data, site, map, seed) {
-    const grid = data?.version === 'grid-1'
+    const ark = data?.version === 'ark-1'
+    const grid = ark || data?.version === 'grid-1'
     const iron = grid || data?.version === 'iron-1'
     const wind = iron || data?.version === 'wind-1'
     const district = wind || data?.version === 'hearth-1'
@@ -166,6 +188,9 @@ export class Journey {
     const hasFlood = wide || data?.version === 'flood-1'
     if (
       data?.format !== FORMAT ||
+      (ark
+        ? !Number.isInteger(data.arkAt) || data.arkAt < data.gridAt || data.arkAt > data.end
+        : data.arkAt !== undefined) ||
       (grid
         ? !Number.isInteger(data.gridAt) || data.gridAt < data.ironAt || data.gridAt > data.end
         : data.gridAt !== undefined) ||
@@ -193,6 +218,7 @@ export class Journey {
         'wind-1',
         'iron-1',
         'grid-1',
+        'ark-1',
       ].includes(data.version) ||
       (hasFlood
         ? !Number.isInteger(data.tideAt) || data.tideAt < data.meetingAt || data.tideAt > data.end
@@ -225,6 +251,7 @@ export class Journey {
       data.windAt ?? null,
       data.ironAt ?? null,
       data.gridAt ?? null,
+      data.arkAt ?? null,
     )
     let i = 0
     while (copy.p.tick < data.end) {

@@ -12,6 +12,8 @@ import { moveRun } from './first-homes.js'
 import { windRun } from './first-wind.js'
 import { ironRun } from './first-iron.js'
 import { gridRun } from './first-grid.js'
+const launch = process.argv.includes('--launch'),
+  ark = launch || process.argv.includes('--ark')
 const sample = process.argv.includes('--sampler')
 const grid = sample || process.argv.includes('--grid')
 const iron = process.argv.includes('--iron')
@@ -21,25 +23,29 @@ const surge = process.argv.includes('--surge')
 const extended = process.argv.includes('--survivor')
 const vale = process.argv.includes('--vale')
 const tide = process.argv.includes('--tide')
-const dir = grid
-  ? 'local/p475/live'
-  : iron
-    ? 'local/p471/live'
-    : wind
-      ? 'local/p47/live'
-      : homes
-        ? 'local/p461/live'
-        : surge
-          ? 'local/p46/live'
-          : vale
-            ? 'local/p45/live'
-            : tide
-              ? 'local/p44/live'
-              : extended
-                ? 'local/p433/real'
-                : 'local/p43'
+const dir = ark
+  ? 'local/p48/live'
+  : grid
+    ? 'local/p475/live'
+    : iron
+      ? 'local/p471/live'
+      : wind
+        ? 'local/p47/live'
+        : homes
+          ? 'local/p461/live'
+          : surge
+            ? 'local/p46/live'
+            : vale
+              ? 'local/p45/live'
+              : tide
+                ? 'local/p44/live'
+                : extended
+                  ? 'local/p433/real'
+                  : 'local/p43'
 mkdirSync(dir, { recursive: true })
-const html = readFileSync(sample ? 'examples/p475/Watch.html' : 'LastLand.html')
+const html = readFileSync(
+  launch ? 'examples/p48/Launch.html' : sample ? 'examples/p475/Watch.html' : 'LastLand.html',
+)
 const { maxTriangles, maxCalls } = JSON.parse(readFileSync('plan.json')).opening
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
@@ -61,6 +67,7 @@ try {
     ...(extended ? [['webgl2', 'camp', 1]] : []),
   ]) {
     const phone = route === 'camp'
+    if (ark && phone && process.argv.includes('--landscape')) continue
     const label = seed === 42 ? route : 'rain-' + route
     const page = await browser.newPage({
       hasTouch: true,
@@ -73,10 +80,78 @@ try {
     })
     await page.route('**/*', (r) => r.fulfill({ body: html, contentType: 'text/html; charset=utf-8' }))
     const goto = () => page.goto('http://127.0.0.1/?inspect&backend=' + backend + '&seed=' + seed)
-    const wait = (expr) => page.waitForFunction(expr, null, { timeout: 75000 })
+    const wait = (expr) => page.waitForFunction(expr, null, { timeout: ark ? 360000 : 75000 })
     await goto()
     await wait('window.land?.metrics.calls')
     assert.equal((await page.evaluate(() => land.metrics.backend)).toLowerCase(), backend)
+    if (ark) {
+      const key = launch ? (phone ? 'fast' : 'surge') : phone ? 'lost' : 'ready'
+      if (launch) {
+        const menu = page.locator('#chapters')
+        assert.equal(await menu.locator('option').count(), 8)
+        await page.evaluate(() => {
+          for (const k of ['tiny.trail.v1.42', 'tiny.sample.p475.42']) localStorage.setItem(k, 'existing')
+        })
+        await menu.selectOption({ index: phone ? 7 : 6 })
+        await page.screenshot({ path: dir + '/intro-' + route + '.png' })
+        await page.locator('#drop').tap()
+      } else {
+        await page.locator('#trailFile').setInputFiles('examples/p48/' + key + '.json')
+      }
+      await wait('window.trail?.night?.launch&&trail.metrics.calls')
+      const use = page.locator('#use'),
+        alt = page.locator('#build')
+      const m = await page.evaluate(() => trail.metrics)
+      assert(m.triangles <= maxTriangles && m.calls <= maxCalls)
+      if (phone) {
+        if (launch) {
+          assert.match(await use.textContent(), /点火升空/)
+          await page.screenshot({ path: dir + '/phone.png' })
+          await use.tap()
+          await wait("trail.night.launch.result?.kind==='seed'")
+        }
+        await wait("!document.getElementById('homeward').hidden")
+        assert.match(await page.locator('#lastTitle').textContent(), launch ? /把春天带走/ : /潮水越过山顶/)
+        assert(await page.locator('#pad').isHidden())
+        await page.screenshot({ path: dir + '/' + key + '-end.png' })
+        await page.locator('#again').tap()
+        await wait('trail.night.launch.hull&&!trail.night.launch.people')
+        assert.match(await use.textContent(), /启动撤离/)
+        await page.screenshot({ path: dir + '/retry-' + key + '.png' })
+        if (!launch) {
+          await use.tap()
+          await wait('trail.night.launch.active&&!trail.night.launch.extreme')
+        }
+      } else {
+        assert.match(await alt.textContent(), launch ? /展开双舱/ : /迎战急潮/)
+        await page.screenshot({ path: dir + '/' + key + '-before.png' })
+        await alt.tap()
+        await wait(
+          launch ? 'trail.night.launch.expanded' : 'trail.night.launch.active&&trail.night.launch.extreme',
+        )
+      }
+      await page.locator('#pauseTrail').tap()
+      assert.match(await page.locator('#memo').textContent(), /舷梯|云隙/)
+      const data = await page.evaluate((launch) => {
+        if (launch)
+          for (const k of ['tiny.trail.v1.42', 'tiny.sample.p475.42'])
+            if (localStorage.getItem(k) !== 'existing') throw Error('wrong slot')
+        return JSON.parse(localStorage.getItem(launch ? 'tiny.sample.p48.42' : 'tiny.trail.v1.42'))
+      }, launch)
+      const ref = trip(42, true)
+      const a = Journey.read(data, ref.site, ref.map, 42).p.night.launch
+      assert(a.hull && !a.result)
+      assert.equal(a.active, !(launch && phone))
+      assert.equal(a.expanded, launch && !phone)
+      await page.reload()
+      await page.locator('#continue').tap()
+      await wait('window.trail?.night?.launch?.hull&&!trail.night.launch.result')
+      assert.equal(await page.evaluate(() => trail.night.launch.active), a.active)
+      assert.deepEqual(errors, [])
+      console.log(backend, key, 'touch, re-import, pause and resume OK', m.triangles, m.calls)
+      await page.close()
+      continue
+    }
     if (sample) {
       const menu = page.locator('#chapters')
       assert.equal(await menu.locator('option').count(), 8)

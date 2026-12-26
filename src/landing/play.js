@@ -1,11 +1,12 @@
 import { chapters } from './chapters.js'
-import { gridJob, gridNotes, gridLine, gridStop } from './grid.js'
-import { smithJob, smithNotes } from './forge.js'
-import { windNotes, windSwitch } from './wind.js'
+import { arkNotes, arkLine, endTitles } from './ark.js'
+import { gridNotes, gridLine, gridStop } from './grid.js'
+import { smithNotes } from './forge.js'
+import { windNotes } from './wind.js'
 import { familyNotes } from './households.js'
-import { stormNotes, defence } from './surge.js'
+import { stormNotes } from './surge.js'
 import { nightHud } from './hud.js'
-import { nearbyAction } from './night.js'
+import { secondaryAction, nearbyAction } from './night.js'
 import { Journey } from './journey.js'
 import { landfall, LARGE } from './surface.js'
 import { controls } from './input.js'
@@ -27,7 +28,12 @@ function smithWelcome(m, action) {
 }
 export function playLanding(seed, view, inspect) {
   const sampler = typeof CHAPTERS !== 'undefined' && seed === 42
-  const trailKey = (sampler ? 'tiny.sample.p475.' : 'tiny.trail.v1.') + seed
+  const trailKey =
+    (sampler
+      ? typeof ARK_SAMPLE !== 'undefined' && ARK_SAMPLE
+        ? 'tiny.sample.p48.'
+        : 'tiny.sample.p475.'
+      : 'tiny.trail.v1.') + seed
   const audio = soundscape()
   const hud = nightHud(title)
   const pause = $('#trailBook')
@@ -63,6 +69,24 @@ export function playLanding(seed, view, inspect) {
     $('#find').textContent = text
     notice = clock + 3
   }
+  function launchHint(s) {
+    const a = s.launch
+    if (!arkLine(s)) return
+    if (a.result) return endTitles[a.result.kind]
+    if (!a.chart) return '去山坡风标，查看回家的路'
+    if (a.active) {
+      if (!a.people[0].called) return a.people[0].lift ? '靠近采花人，放下救生索' : '先接采花人，再去塔边敲钟'
+      if (a.food > 1 && !a.expanded && a.age >= a.close) return '在发射台边展开双舱'
+      if (a.people.every((c) => c.boarded)) return '人齐了。趁云层散开，点火升空'
+      return '钟能叫来木匠和织娘'
+    }
+    if (!a.core) return '靠近坠落舱，回收旧零件'
+    if (!a.shell) return '去石炉，把旧舱壳压成耐热板'
+    if (!a.fuel) return '在风帆井旁制燃料，再装干粮'
+    if (a.weld) return '焊臂会自己把舱壳封好'
+    if (a.hull) return '选好潮速再动手。启动后海水会一直涨'
+    return '带着零件到发射台铆合飞船'
+  }
   function start(resume = false, data = null) {
     input.neutral()
     try {
@@ -80,7 +104,7 @@ export function playLanding(seed, view, inspect) {
       return
     }
     game = next
-    game.upgrade(true, true, true, true)
+    game.upgrade(true, true, true, true, true)
     hud.reset(game.p.night)
     shown = game.p.events.length
     Object.assign(input.live, game.input, { x: 0, z: 0, run: false, jump: false, use: false, build: false })
@@ -97,6 +121,8 @@ export function playLanding(seed, view, inspect) {
     audio.on(true)
     draw = view.launch(game.site)
     document.body.dataset.screen = 'ground'
+    $('#homeward').hidden = true
+    $('#find').hidden = false
     $('#pad').hidden = !resume
     $('#skip').hidden = resume
     $('#find').textContent = ''
@@ -104,7 +130,7 @@ export function playLanding(seed, view, inspect) {
       const { storm, wind, smith, grid } = game.p.night
       title(
         grid
-          ? gridLine(game.p.night, gridStop(game.p.night))
+          ? launchHint(game.p.night) || gridLine(game.p.night, gridStop(game.p.night))
           : smith
             ? smithWelcome(smith, nearbyAction(game.p, game.map)?.type)
             : wind
@@ -175,6 +201,29 @@ export function playLanding(seed, view, inspect) {
     $('#pad').hidden = false
     title('拖动左侧摇杆，右侧环视')
   }
+  $('#again').onclick = () => {
+    start(true, game.beforeDeparture())
+    save()
+  }
+  $('#lastExit').onclick = stop
+  function homeward(a) {
+    const e = a.result,
+      lost = e.kind === 'lost'
+    $('#pad').hidden = $('#find').hidden = true
+    if (!$('#homeward').hidden || a.scene < (lost ? 4 : 9) * HZ) return
+    $('#lastLabel').textContent =
+      (e.extreme ? '急潮' : '长潮') +
+      '　/　' +
+      (lost ? '错过了两道云隙' : e.window === 1 ? '第一道云隙' : '最后一道云隙')
+    $('#lastTitle').textContent = endTitles[e.kind]
+    $('#manifest').textContent = lost
+      ? '没能发射。造好的船和备好的口粮都还在上一次存档里。'
+      : (e.saved.length ? '同船的有' + e.saved.join('、') + '。' : '只有你登上了飞船。') +
+        (e.left.length ? e.left.join('、') + '留在了原来的星球。' : '') +
+        (e.seed ? '一罐麦种也穿过了云层。' : '')
+    $('#homeward').hidden = false
+    save()
+  }
   $('#drop').onclick = () => start()
   $('#continue').onclick = () => start(true)
   if (typeof CHAPTERS !== 'undefined' && sampler) chapters(CHAPTERS, start)
@@ -228,15 +277,17 @@ export function playLanding(seed, view, inspect) {
     if (time >= TOUCHDOWN) {
       acc += dt * HZ
       while (acc >= 1) {
+        if (p.night.launch?.scene >= 13 * HZ) {
+          acc = 0
+          break
+        }
         if (p.tick >= 3600 * HZ) {
           menu()
           return
         }
         const cmd = input.sample()
         if (cmd.use || cmd.build) {
-          const action = cmd.build
-            ? defence(p) || windSwitch(p) || gridJob(p, true) || smithJob(p, game.map, true)
-            : nearbyAction(p, game.map)
+          const action = cmd.build ? secondaryAction(p, game.map) : nearbyAction(p, game.map)
           if (action?.reason) title(action.reason)
         }
         game.advance(cmd)
@@ -255,6 +306,8 @@ export function playLanding(seed, view, inspect) {
         if (
           Object.hasOwn(stormNotes, event.type) ||
           Object.hasOwn(familyNotes, event.type) ||
+          Object.hasOwn(arkNotes, event.type) ||
+          event.type === 'embarked' ||
           Object.hasOwn(gridNotes, event.type) ||
           Object.hasOwn(smithNotes, event.type) ||
           Object.hasOwn(windNotes, event.type) ||
@@ -294,6 +347,7 @@ export function playLanding(seed, view, inspect) {
         }
         if (event.type === 'land' || event.type === 'splash') audio.touch()
       }
+      if (p.night.launch?.result) homeward(p.night.launch)
       if (clock > notice && notice > 0) {
         notice = 0
         $('#find').textContent = ''
@@ -309,10 +363,10 @@ export function playLanding(seed, view, inspect) {
       lastMotion = clock
     // Preserve every physics step. Stop sending duplicate geometry to
     // 120 Hz displays, and let a quiet shore settle to 30 Hz.
-    const interval = clock - lastMotion > 4 ? 1 / 30 : 1 / 60
+    const interval = p.night.launch?.scene >= 13 * HZ ? 1 / 8 : clock - lastMotion > 4 ? 1 / 30 : 1 / 60
     if (clock - previousDraw >= interval - 0.0004 || look !== previousLook) {
       draw(p, input.live, time, clock)
-      if (time >= TOUCHDOWN) hud.draw(p, game.map, input.live.yaw)
+      if (time >= TOUCHDOWN && !p.night.launch?.result) hud.draw(p, game.map, input.live.yaw)
       previousDraw = Math.min(clock, Math.max(previousDraw + interval, clock - interval * 0.75))
       previousLook = look
     }

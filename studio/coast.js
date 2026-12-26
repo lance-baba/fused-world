@@ -1,4 +1,5 @@
 import { walk as approachWheel, face } from '../scripts/second-flood.js'
+import { arkRun } from '../scripts/first-ark.js'
 import { gridRun } from '../scripts/first-grid.js'
 import { ironRun } from '../scripts/first-iron.js'
 import { windRun } from '../scripts/first-wind.js'
@@ -26,6 +27,7 @@ const film = mode.endsWith('reel')
 mkdirSync(out, { recursive: true })
 const fade = (t) => t * t * (3 - 2 * t)
 function walk(key) {
+  if (mode.startsWith('ark')) return arkRun(key).export()
   if (mode.startsWith('grid')) return gridRun(key).export()
   // Same crop and weather, looking across several grass batch boundaries.
   if (mode === 'wind' && key === 'grass') {
@@ -226,57 +228,72 @@ try {
     ? selected
     : ['before', 'crest', 'crop', 'dawn', 'carry', 'pulley', 'rain', 'swim']
   const shots =
-    mode === 'grid-reel'
+    mode === 'ark-reel'
       ? [
-          ['basket', 36],
-          ['dusk', 36],
-          ['dark', 36],
-          ['calm', 36],
-          ['shore', 48],
+          ['weld', 24],
+          ['rescue', 24],
+          ['fast', 24],
+          ['safe', 132],
         ]
-      : mode === 'iron-reel'
+      : mode === 'grid-reel'
         ? [
-            ['hard', 32],
-            ['blast', 26],
-            ['pick', 32],
-            ['empty', 30],
+            ['basket', 36],
+            ['dusk', 36],
+            ['dark', 36],
+            ['calm', 36],
+            ['shore', 48],
           ]
-        : mode === 'wind-reel'
+        : mode === 'iron-reel'
           ? [
-              ['launch', 44],
-              ['water', 36],
-              ['harvest', 48],
-              ['stone', 40],
+              ['hard', 32],
+              ['blast', 26],
+              ['pick', 32],
+              ['empty', 30],
             ]
-          : mode === 'homes-reel'
+          : mode === 'wind-reel'
             ? [
-                ['release', 43],
-                ['light', 48],
-                ['home', 41],
+                ['launch', 44],
+                ['water', 36],
+                ['harvest', 48],
+                ['stone', 40],
               ]
-            : mode === 'surge-reel'
+            : mode === 'homes-reel'
               ? [
-                  ['overtop', 72],
-                  ['all', 72],
-                  ['meal', 48],
+                  ['release', 43],
+                  ['light', 48],
+                  ['home', 41],
                 ]
-              : mode === 'vale-reel'
-                ? [['harvest', 216]]
-                : mode === 'grid' ||
-                    mode === 'iron' ||
-                    mode === 'wind' ||
-                    mode === 'homes' ||
-                    mode === 'surge' ||
-                    mode === 'vale' ||
-                    mode === 'archive'
-                  ? selected.map((k) => [k, 1])
-                  : mode === 'tide-reel'
-                    ? [['crest', 168]]
-                    : mode === 'tide'
-                      ? tideShots.map((k) => [k, 1])
-                      : clips
+              : mode === 'surge-reel'
+                ? [
+                    ['overtop', 72],
+                    ['all', 72],
+                    ['meal', 48],
+                  ]
+                : mode === 'vale-reel'
+                  ? [['harvest', 216]]
+                  : mode === 'ark' ||
+                      mode === 'grid' ||
+                      mode === 'iron' ||
+                      mode === 'wind' ||
+                      mode === 'homes' ||
+                      mode === 'surge' ||
+                      mode === 'vale' ||
+                      mode === 'archive'
+                    ? selected.map((k) => [k, 1])
+                    : mode === 'tide-reel'
+                      ? [['crest', 168]]
+                      : mode === 'tide'
+                        ? tideShots.map((k) => [k, 1])
+                        : clips
   for (const [key, count] of shots) {
-    const speed = mode === 'surge-reel' && key !== 'meal' ? 12 : mode === 'tide-reel' ? 6 : 1
+    const speed =
+      mode === 'ark-reel' && key === 'safe'
+        ? 2.2
+        : mode === 'surge-reel' && key !== 'meal'
+          ? 12
+          : mode === 'tide-reel'
+            ? 6
+            : 1
     const size = film
       ? { width: 864, height: 486 }
       : key === 'first' || key === 'pulley'

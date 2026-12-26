@@ -5,12 +5,14 @@ import { pathToFileURL } from 'node:url'
 import { Journey } from '../src/landing/journey.js'
 import { create } from '../src/land/world.js'
 import { landfall } from '../src/landing/surface.js'
+import { endTitles } from '../src/landing/ark.js'
 import { tasks } from '../src/landing/night.js'
 import { HZ } from '../src/landing/walk.js'
 
 export function observations(data) {
   const map = create(data.seed, 'survival')
   const g = Journey.read(data, landfall(map), map, data.seed)
+  const ending = g.p.night?.launch?.result
   const done = g.p.events.filter((e) => Object.hasOwn(tasks, e.type) || e.type === 'dawn')
   const seconds = (e) => (e ? (e.tick / HZ).toFixed(1) + ' 秒' : '没有记录')
   const when = (type) => seconds(g.p.events.find((e) => e.type === type))
@@ -122,6 +124,20 @@ export function observations(data) {
               (a.signal / HZ).toFixed(1) +
               ' 秒',
           ),
+        ]
+      : []),
+    ...(ending
+      ? [
+          '最后一次发射　' +
+            endTitles[ending.kind] +
+            '　' +
+            (ending.extreme ? '急潮' : '长潮') +
+            '　同船 ' +
+            (ending.saved.join('、') || '无人') +
+            '　留下 ' +
+            (ending.left.join('、') || '无人') +
+            '　种穗 ' +
+            (ending.seed ? '已保留' : '未带走'),
         ]
       : []),
     '地面时长　' + seconds(g.p),

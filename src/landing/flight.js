@@ -1,3 +1,4 @@
+import { trajectory, tracking, drawArk } from './ark-art.js'
 import { gridLights } from './grid-art.js'
 import { village } from './vale-art.js'
 import { weather } from './surge-art.js'
@@ -75,6 +76,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     shoulder = 0,
     bench = 0,
     lookout = 0,
+    gantry = 0,
     pair = 0,
     pairSide = 0,
     pairTurn = 0,
@@ -100,7 +102,16 @@ export function flight(dev, site, map, land, initial, metrics) {
     const { n, f } = p
     const tide = p.night?.tide
     const flood = p.night?.storm
-    const night = lightAt(p.night) + weather(flood) + (p.night?.grid?.night || 0)
+    const ship = p.night?.launch
+    const path = ship?.chart ? trajectory(ship, site) : null
+    const shot = ship?.result ? tracking(ship, path, w, h) : null
+    const night =
+      lightAt(p.night) +
+      weather(flood) +
+      (p.night?.grid?.night || 0) +
+      (ship?.people?.length
+        ? 0.48 * smooth(ship.age / ship.deadline, 0.14, 0.82) * (1 - (shot?.space || 0))
+        : 0)
     const sleeping = p.night?.work?.type === 'sleep' ? p.night.work.elapsed / p.night.work.total : 0
     const rest = smooth(sleeping, 0, 0.27) * (1 - smooth(sleeping, 0.81, 1))
     const subject = p.night?.work?.target || (Math.hypot(p.vx, p.vz) < 0.32 && nearbyAction(p, map)?.target)
@@ -224,7 +235,7 @@ export function flight(dev, site, map, land, initial, metrics) {
       turn,
     )
     const boom = add(mul(up, Math.sin(pitch)), front, -Math.cos(pitch))
-    const cameraUp = add(mul(up, Math.cos(pitch)), front, Math.sin(pitch))
+    const cameraUp = shot?.up || add(mul(up, Math.cos(pitch)), front, Math.sin(pitch))
     const impact = Math.max(0, time - IMPACT)
     const rumble = impact < 0.55 ? 0.13 * Math.sin(impact * 44) * Math.exp(-impact * 7) : 0
     const close = detail * (1 - framing) * (1 - rest)
@@ -274,7 +285,24 @@ export function flight(dev, site, map, land, initial, metrics) {
     // Immediate obstruction response, damped extension after clearing it.
     boomLength = boomLength ? Math.min(range, mix(boomLength, range, 1 - Math.exp(-dt * 5.9))) : range
     const distanceToGround = Math.exp(mix(Math.log(395 * factor), Math.log(boomLength), dive))
-    const eye = add(focus, arm, distanceToGround)
+    let eye = add(focus, arm, distanceToGround)
+
+    if (shot) {
+      eye = shot.eye
+      focus = shot.focus
+    } else if (path && ship.hull) {
+      const facing =
+        (1 - smooth(speed, 0.24, 1.12)) *
+        clamp((Math.cos(bearing(p, ship.pad.n) - control.yaw) - 0.79) * 5) *
+        clamp((4.55 - distance(p.n, ship.pad.n) * site.radius) / 1.5) *
+        smooth(control.range, 2, 3.55)
+      gantry = mix(gantry, facing, 1 - Math.exp(-dt * (facing > gantry ? 4.7 : 7)))
+      if (gantry > 0.001) {
+        const frame = tracking(ship, path, w, h)
+        eye = plus(mul(eye, 1 - gantry), mul(frame.eye, gantry))
+        focus = plus(mul(focus, 1 - gantry), mul(frame.focus, gantry))
+      }
+    }
     const from =
       (h * 100) /
       (2 * Math.min(w * 0.363, h * (w > h ? 0.308 : 0.288)) * initial.zoom) /
@@ -284,7 +312,7 @@ export function flight(dev, site, map, land, initial, metrics) {
       clamp(0.63 / Math.sqrt(w / h), 0.525, 0.82) * (1 + 0.046 * pace - 0.044 * framing * working),
       smooth(time, 0.7, 4.8),
     )
-    const near = mix(1, 0.065, smooth(time, 1.8, 3.9))
+    const near = shot?.space > 0.25 ? 0.52 : mix(1, 0.065, smooth(time, 1.8, 3.9))
     const b = half * near,
       a = (b * w) / h
     const vp = camera(new Matrix4().makePerspective(-a, a, b, -b, near, 900 * factor), eye, focus, cameraUp)
@@ -306,10 +334,37 @@ export function flight(dev, site, map, land, initial, metrics) {
     )
     u.set(vp.elements)
     u.set(shadow.elements, 16)
-    u.set([...eye, t, ...light, 0, 1 - night, groundView, 0.72 + 0.16 * groundView, night], 32)
+    u.set(
+      [
+        ...eye,
+        t,
+        ...light,
+        0,
+        1 - night,
+        groundView * (1 - (shot?.space || 0)),
+        0.72 + 0.16 * groundView,
+        night,
+      ],
+      32,
+    )
     u[51] = (tide?.level || 0) * 10
     u[55] = flood ? flood.lift : tide?.raft || 0
     u.set([...up, flood ? flood.dock : tide ? basketRise(site, p.night) : 0], 60)
+    if (shot && (path.t >= 3.04 || (ship.result.kind === 'lost' && ship.scene >= 240))) {
+      const m = new Mesh()
+      drawArk(m, p, site, path)
+      dev.set('launch', m)
+      u[59] = site.radius
+      u.set(path.pole, 60)
+      u.fill(0, 1856)
+      glow.style.opacity = sky.style.opacity = '0'
+      const far = surface(eye, tide)
+      if (path.t >= 5.1) far.push('clouds')
+      if (shot.space < 0.98) far.push('skybox')
+      far.push('launch')
+      Object.assign(metrics, dev.draw(u, far, []), { eye, range: distance(eye, focus), progress: 1 })
+      return
+    }
     const height = Math.max(0, IMPACT - time) * 13
     const woodland = ground(p, eye, vp.elements)
     if (height !== oldHeight) {
@@ -386,10 +441,12 @@ export function flight(dev, site, map, land, initial, metrics) {
     }
     if (time >= 3.17) layers.push(...woodland)
     if (time >= IMPACT) {
-      dev.set('life', motion(site, p, t, impact))
+      const props = motion(site, p, t, impact)
+      if (path) drawArk(props, p, site, path)
+      dev.set('life', props)
       layers.push('life')
     }
-    if (time >= IMPACT) {
+    if (time >= IMPACT && !shot) {
       let arriving = p
       if (impact < 1.47) {
         const k = clamp((impact - 0.09) / 0.93)

@@ -36,7 +36,13 @@ export function horizon(dev, map, land, radius = 100) {
     ceiling = 0
   return (eye, tide) => {
     const n = unit(eye)
-    if (Math.hypot(...eye) > radius + 30) return ['terrain', 'sea']
+    if (tide?.global && ceiling < tide.global) {
+      ceiling = tide.global
+      crest = waterBuilder(true)(map, ceiling)
+      dev.set('worldSea', crest)
+      previous = undefined
+    }
+    if (Math.hypot(...eye) > radius + 30) return ['terrain', tide?.global ? 'worldSea' : 'sea']
     if (!pole || dot(pole, n) < 0.993) {
       pole = n
       water ??= waterBuilder()(map, 0)

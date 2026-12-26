@@ -1,3 +1,13 @@
+import {
+  arkTasks,
+  arkNotes,
+  arkStrikes,
+  arkJob,
+  advanceArk,
+  arkLocked,
+  arkAllowed,
+  finishArk,
+} from './ark.js'
 import { gridNotes, gridTasks, gridStrikes, advanceGrid, finishGrid, gridAllowed, gridJob } from './grid.js'
 import { smithStrikes, advanceSmith, finishSmith, smithJob, smithNotes, smithTasks } from './forge.js'
 import {
@@ -42,6 +52,8 @@ export const SUNSET = 65 * HZ,
   SLEEP = 8 * HZ
 const metres = (r, a, b) => distance(a, b) * r
 export const names = {
+  pad: '发射台',
+  picker: '采花人',
   vein: '锈色山岩',
   forge: '石炉',
   saw: '木匠',
@@ -65,6 +77,7 @@ export const names = {
   visitor: '采花人',
 }
 export const tasks = {
+  ...arkTasks,
   ...gridTasks,
   ...smithTasks,
   ...windTasks,
@@ -87,6 +100,7 @@ export const tasks = {
   preserve: ['送她烤果酱', 99],
 }
 export const notes = {
+  ...arkNotes,
   ...gridNotes,
   ...smithNotes,
   ...windNotes,
@@ -303,9 +317,16 @@ export function receiving(p) {
   return !!s?.flower && p.tick - s.giftTick < 3 * HZ && p.travel - s.giftTravel < 0.19
 }
 // All interaction queries, including the HUD, resolve against the same local set.
+export function secondaryAction(p, map) {
+  const direct = arkJob(p, true)
+  if (direct || arkLocked(p.night)) return direct
+  return defence(p) || windSwitch(p) || gridJob(p, true) || smithJob(p, map, true)
+}
 export function nearbyAction(p, map) {
   const s = p.night
   if (!s || s.work || receiving(p)) return null
+  const take = arkJob(p)
+  if (take || arkLocked(s)) return take || null
   const help = gridJob(p) || relief(p) || familyAction(p)
   if (help && (p.grounded || p.swim)) return help
   if (p.swim || !p.grounded) return null
@@ -364,6 +385,11 @@ function finish(p, site, map, job) {
     { target, type } = job
   const location = target.key
   let amount
+  if (arkTasks[type]) {
+    finishArk(p, site, map, job, emit)
+    s.work = null
+    return
+  }
   if (gridTasks[type]) {
     finishGrid(p, site, map, job, emit)
     s.work = null
@@ -486,25 +512,37 @@ export function survive(
   wind = false,
   iron = false,
   grid = false,
+  ark = false,
 ) {
   const s = p.night
-  if (s.done && s.tide) advanceTide(p, site, emit)
-  if (openVale(s)) {
-    if (second) advanceStorm(p, site, map, emit)
-    if (district) advanceFamilies(p, site, map, emit)
-    advanceVale(p, site, map, input, emit)
-    if (iron) advanceSmith(p, site, map, emit)
-    if (grid) advanceGrid(p, site, map, emit)
-    if (wind) advanceWind(p, emit)
+  const before = p.events.length
+  if (s.launch?.result) {
+    s.launch.scene++
+    p.tick++
+    return
+  }
+  if (!s.launch?.active) {
+    if (s.done && s.tide) advanceTide(p, site, emit)
+    if (openVale(s)) {
+      if (second) advanceStorm(p, site, map, emit)
+      if (district) advanceFamilies(p, site, map, emit)
+      advanceVale(p, site, map, input, emit)
+      if (iron) advanceSmith(p, site, map, emit)
+      if (grid) advanceGrid(p, site, map, emit)
+      if (wind) advanceWind(p, emit)
+    }
+  }
+  if (ark) advanceArk(p, site, map, emit)
+  if (s.launch?.result) {
+    p.tick++
+    return
   }
   if (!s.work && (input.use || (input.build && s.storm))) {
-    const near =
-      input.build && s.storm
-        ? defence(p) || windSwitch(p) || gridJob(p, true) || smithJob(p, map, true)
-        : nearbyAction(p, map)
+    const near = input.build && s.storm ? secondaryAction(p, map) : nearbyAction(p, map)
     if (near && !near.reason) {
       const { type, target } = near
       s.work = { type, target, elapsed: 0, total: type === 'chop' && s.smith?.edge ? 54 : tasks[type][1] }
+      if (type === 'departure' || type === 'tempest') s.work.prefix = before
       p.vx = p.vz = p.jumpQueue = 0
       emit(p, 'begin', { action: type, location: target.key })
     }
@@ -512,14 +550,17 @@ export function survive(
   if (
     s.work &&
     s.work.type !== 'sleep' &&
-    ((gridTasks[s.work.type]
-      ? !gridAllowed(s, s.work)
-      : !windTasks[s.work.type] &&
-        (familyTasks[s.work.type] ? !familyAllowed(s, s.work) : !stormAllowed(s, s.work))) ||
+    ((arkTasks[s.work.type]
+      ? !arkAllowed(s, s.work.type)
+      : gridTasks[s.work.type]
+        ? !gridAllowed(s, s.work)
+        : !windTasks[s.work.type] &&
+          (familyTasks[s.work.type] ? !familyAllowed(s, s.work) : !stormAllowed(s, s.work))) ||
       (s.tide &&
         ((tideTasks[s.work.type] && tideAction(s, s.work.target.key) !== s.work.type) ||
           (!familyTasks[s.work.type] &&
             !stormTasks[s.work.type] &&
+            !arkTasks[s.work.type] &&
             s.work.type !== 'bail' &&
             s.tide.level > 0 &&
             site.sample(p.n, s.tide.level).water - p.r > 0.8))) ||
@@ -531,6 +572,14 @@ export function survive(
   }
   const job = s.work
   if (job) {
+    if (s.launch?.active) {
+      const afloat = site.sample(p.n, s.tide.level).water - 0.74
+      if (afloat > p.r) {
+        p.r = afloat
+        p.swim = true
+        p.grounded = false
+      }
+    }
     const delta = bearing(p, job.target.n) - p.angle
     p.angle += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)) * 0.38, -0.3, 0.3)
     p.impact = 0
@@ -538,6 +587,7 @@ export function survive(
     job.elapsed++
     if (
       [
+        ...arkStrikes,
         ...gridStrikes,
         ...smithStrikes,
         'fitPump',

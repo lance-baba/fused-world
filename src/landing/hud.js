@@ -1,12 +1,12 @@
-import { gridTasks, gridMemo, gridLine, gridStop, gridJob } from './grid.js'
-import { smithJob, smithTasks, smithMemo, smithLine, smithStop } from './forge.js'
-import { windStop, windLine, windMemo, windSwitch, windTasks } from './wind.js'
+import { arkTasks, arkLine, arkMemo, arkStop } from './ark.js'
+import { gridTasks, gridMemo, gridLine, gridStop } from './grid.js'
+import { smithTasks, smithMemo, smithLine, smithStop } from './forge.js'
+import { windStop, windLine, windMemo, windTasks } from './wind.js'
 import { familyStop, familyMemo } from './households.js'
-import { defence } from './surge.js'
 import { period, stormStop, stormLine, stormMemo } from './surge-hud.js'
 import { openVale, stage } from './vale.js'
 import { CLEAR } from './tide.js'
-import { bearing, guide, names, nearbyAction, notes, tasks, NIGHT, SUNSET } from './night.js'
+import { bearing, guide, names, secondaryAction, nearbyAction, notes, tasks, NIGHT, SUNSET } from './night.js'
 import { distance } from './surface.js'
 
 const $ = (s) => document.getElementById(s)
@@ -125,13 +125,14 @@ export function nightHud(title) {
     const v = s.vale
     settled = openVale(s)
     const f = s.storm,
-      alternative = defence(p) || windSwitch(p) || gridJob(p, true) || smithJob(p, map, true)
+      alternative = secondaryAction(p, map)
     preparing = !!f && !f.done
     powered = !!s.wind?.rotor
     const suggested =
       settled &&
       (familyStop(s) ||
         (f && (f.status === 'adrift' || (f.status === 'safe' && !f.meals)) && stormStop(s)) ||
+        arkStop(s) ||
         gridStop(s) ||
         smithStop(s) ||
         (s.smith?.installed && !s.grid && s.smith.goal && 'vein') ||
@@ -154,6 +155,7 @@ export function nightHud(title) {
               : '建仓',
       )
       destinations = [
+        ...(s.launch?.chart ? ['pad', 'picker'] : []),
         ...(s.smith ? ['forge', 'vein'] : []),
         ...(f ? ['haven'] : []),
         ...(s.district?.homes || []).map((a) => a.key),
@@ -171,6 +173,7 @@ export function nightHud(title) {
         (k) =>
           !k ||
           (k === 'vein' && s.smith?.goal) ||
+          (k === 'picker' && s.launch?.active) ||
           k === 'haven' ||
           s.district?.homes.some((a) => a.key === k) ||
           s.nodes.some((o) => o.key === k && !s.empty[k]),
@@ -219,13 +222,15 @@ export function nightHud(title) {
     }
     const dest = target || suggested
     const goal = settled
-      ? dest === 'vein'
-        ? s.smith.goal
-        : dest === 'haven'
-          ? f.haven
-          : dest === 'castaway'
-            ? { key: 'castaway', n: f.evac.n }
-            : s.district?.homes.find((o) => o.key === dest) || s.nodes.find((o) => o.key === dest)
+      ? dest === 'picker'
+        ? s.launch.people[0]
+        : dest === 'vein'
+          ? s.smith.goal
+          : dest === 'haven'
+            ? f.haven
+            : dest === 'castaway'
+              ? { key: 'castaway', n: f.evac.n }
+              : s.district?.homes.find((o) => o.key === dest) || s.nodes.find((o) => o.key === dest)
       : guide(p, prefer)
     hide(aim, !goal || sleep)
     if (goal && !sleep) {
@@ -276,6 +281,7 @@ export function nightHud(title) {
             !s.smith.remaining &&
             dest === 'vein' &&
             '发电机转子 · 铁矿 ' + s.smith.ore + '/2') ||
+          arkLine(s) ||
           gridLine(s, dest) ||
           smithLine(s, dest) ||
           (s.wind && f.status !== 'adrift' && !(f.status === 'safe' && !f.meals) && windLine(s)) ||
@@ -307,7 +313,9 @@ export function nightHud(title) {
           ? s.wind
             ? s.smith
               ? s.grid
-                ? '点亮黑夜 · 山脊电网'
+                ? s.launch?.chart
+                  ? '最后一次发射'
+                  : '点亮黑夜 · 山脊电网'
                 : '地下的财富 · 石炉'
               : '文明的火种 · 风帆井'
             : '第二场洪水 · ' + period(s.storm)
@@ -340,7 +348,7 @@ export function nightHud(title) {
         (s.storm &&
           (s.smith
             ? s.grid
-              ? gridMemo(s)
+              ? arkMemo(s) || gridMemo(s)
               : smithMemo(s) + ' ' + windMemo(s)
             : s.wind
               ? windMemo(s) + ' ' + stormMemo(s)
@@ -359,6 +367,8 @@ export function nightHud(title) {
     notify(event) {
       const { type, location } = event
       if (
+        arkTasks[type] ||
+        type === 'skyMail' ||
         gridTasks[type] ||
         type === 'current' ||
         smithTasks[type] ||
@@ -367,7 +377,8 @@ export function nightHud(title) {
         ['swell', 'joinery', 'weaving', 'tow', 'leadHome', 'packTools', 'packCloth'].includes(type)
       )
         target = ''
-      if (type === 'mountCog') title('铁轮转起来了。再炼一块铁入架，就能做发电机。')
+      if (type === 'embarked') title(event.name + ' 登船了')
+      else if (type === 'mountCog') title('铁轮转起来了。再炼一块铁入架，就能做发电机。')
       else if (type === 'onDuty') title('织娘接到晚饭了。到山坡读风标，她能多守十二秒。')
       else if (type === 'priority') title('供电 · ' + event.mode)
       else if (type === 'sampleSky')

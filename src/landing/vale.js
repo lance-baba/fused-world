@@ -337,5 +337,10 @@ export function advanceVale(p, site, map, input, emit) {
   if (v.planted !== null && v.growth < GROW) {
     v.growth++
   }
-  if (v.worker && (!s.storm?.stop || v.worker.phase !== 'waiting')) work(p, v, emit)
+  if (
+    v.worker &&
+    !['departure', 'tempest'].includes(s.work?.type) &&
+    (!s.storm?.stop || v.worker.phase !== 'waiting')
+  )
+    work(p, v, emit)
 }

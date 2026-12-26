@@ -126,6 +126,7 @@ export function homesteads(m, site, s) {
   }
 }
 export function familyMotion(m, site, p, t) {
+  if (p.night.launch?.people) return
   const s = p.night
   if (!s.district) return
   for (const a of s.district.homes) {

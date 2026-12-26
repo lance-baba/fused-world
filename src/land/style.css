@@ -647,3 +647,58 @@ body[data-screen='ground'] header {
     bottom: 216px;
   }
 }
+#homeward {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(transparent, #071b30bf 34%, #06121ff2);
+  padding: 6vh 5vw max(6vh, env(safe-area-inset-bottom));
+  color: #fff5de;
+  text-shadow: 0 1px 4px #041225;
+  animation: landfall 1.1s ease-out;
+}
+#homeward small {
+  letter-spacing: 0.18em;
+  color: #f9d588;
+}
+#homeward strong {
+  display: block;
+  font-size: clamp(26px, 5vw, 54px);
+  letter-spacing: 0.06em;
+}
+#homeward p {
+  font-size: 15px;
+  max-width: 36em;
+  line-height: 1.65;
+  margin: 6px 0 16px;
+}
+#homeward button {
+  font-size: 15px;
+  min-height: 46px;
+  padding: 0 15px;
+  margin-right: 6px;
+}
+#homeward #again {
+  background: linear-gradient(130deg, #fff2c8, #f4c780);
+  border-color: #ffe3aa;
+  color: #293343;
+  text-shadow: none;
+}
+@keyframes landfall {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (max-height: 500px) {
+  #homeward {
+    padding: 24px 4vw 10px;
+  }
+  #homeward p {
+    margin: 2px 0 6px;
+  }
+  #homeward strong {
+    font-size: 24px;
+  }
+}

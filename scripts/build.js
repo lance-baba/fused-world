@@ -42,6 +42,7 @@ async function buildLand(path, clips) {
   const land = await bundle('src/land/app.js', {
     LAND_LIGHTS: 'true',
     CLOCK: JSON.stringify(clock),
+    ARK_SAMPLE: JSON.stringify(path.endsWith('/Launch.html')),
     CHAPTERS: clips ? JSON.stringify(clips) : 'undefined',
   })
   const extra = clips
@@ -77,4 +78,24 @@ if (process.argv.includes('--watch')) {
     gzipSync(read(folder + key + '.json'), { level: 9 }).toString('base64'),
   ])
   await buildLand(folder + 'Watch.html', clips)
+}
+if (process.argv.includes('--ark')) {
+  const folder = 'examples/p48/'
+  const stages = [
+    ['ready', '撤离前 · 选择普通潮或急潮'],
+    ['chart', '从头造船 · 展开星图'],
+    ['pod', '坠落舱 · 拆下返航芯'],
+    ['drive', '风帆井 · 制作燃料'],
+    ['weld', '发射台 · 自动焊接中'],
+    ['adrift', '水漫粮仓 · 放救生索'],
+    ['surge', '错过首班 · 展开双舱'],
+    ['fast', '三人到齐 · 点火升空'],
+  ]
+  await buildLand(
+    folder + 'Launch.html',
+    stages.map(([key, label]) => [
+      label,
+      gzipSync(read(folder + key + '.json'), { level: 9 }).toString('base64'),
+    ]),
+  )
 }

@@ -325,6 +325,7 @@ function freight(p, g, emit) {
   if (!g.cargo) {
     if (
       still(g) ||
+      ['departure', 'tempest'].includes(s.work?.type) ||
       v.stock < 4 ||
       w.grinding ||
       w.bags >= 3 ||

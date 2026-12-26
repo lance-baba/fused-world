@@ -1,3 +1,4 @@
+import { arkRun, act } from './first-ark.js'
 import { gridRun } from './first-grid.js'
 import { ironRun } from './first-iron.js'
 import { windRun } from './first-wind.js'
@@ -229,6 +230,49 @@ for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
       const recorded = g.p.tick / 60 + TOUCHDOWN
       for (let j = 0; j < 15; j++) frame(recorded + j / 60)
       if (pan) sweep('grid-' + key, recorded + 0.5, 1056, 604, g.input.pitch, g.input.range)
+    }
+  if (seed === 42 && g.site.groves)
+    for (const key of [
+      'chart',
+      'pod',
+      'seed',
+      'drive',
+      'frame',
+      'weld',
+      'ready',
+      'alarm',
+      'rescue',
+      'adrift',
+      'surge',
+      'fast',
+      'window',
+      'fire',
+      'orbit',
+      'safe',
+      'lost',
+    ]) {
+      g = arkRun(key)
+      const recorded = g.p.tick / 60 + TOUCHDOWN
+      for (let j = 0; j < 15; j++) frame(recorded + j / 60)
+      if (pan) sweep('ark-' + key, recorded + 0.5, 1056, 604, g.input.pitch, g.input.range)
+      if (key === 'adrift' || key === 'drive' || key === 'seed') {
+        const neutral = g.input
+        for (let visit = 0; visit < (key === 'drive' ? 2 : 1); visit++) {
+          wait(g, 1, { ...neutral, use: true })
+          assert(g.p.night.work)
+          while (g.p.night.work) {
+            frame(TOUCHDOWN + g.p.tick / 60)
+            wait(g, 4, neutral)
+          }
+        }
+      }
+      if (key === 'fast' || key === 'window') {
+        act(g, 'ignite')
+        for (let i = 0; i < 250; i++) {
+          wait(g, 3, g.input)
+          frame(TOUCHDOWN + g.p.tick / 60)
+        }
+      }
     }
   console.log({ seed, first, peak, calls })
 }

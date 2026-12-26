@@ -96,7 +96,7 @@ export function step(p, site, map, control) {
   if (p.night?.district)
     for (const a of p.night.district.homes) {
       const base = a.phase === 'settled' ? a.lot : a.phase === 'home' || a.phase === 'packing' ? a.old : null
-      for (const o of [base, a]) {
+      for (const o of p.night.launch?.people ? [base] : [base, a]) {
         if (!o || (a.walk && o === a)) continue
         const d = distance(next, o.n) * site.radius,
           reach = o === a ? (a.lift ? 1.49 : 0.61) : 1.31
@@ -111,7 +111,7 @@ export function step(p, site, map, control) {
       }
     }
   for (const c of p.colliders) {
-    if (c.key === 'visitor' && p.night?.storm?.evac) continue
+    if (c.key === 'visitor' && (p.night?.launch?.people || p.night?.storm?.evac)) continue
     if (p.night && (p.night.cut[c.id] || (p.night.empty[c.key] && c.key !== 'bush'))) continue
     const d = distance(next, c.n)
     if (d >= c.r / site.radius || (c.rock && p.r > site.sample(c.n).ground + 1.15)) continue

@@ -1,5 +1,15 @@
 # 一粒星球 · 最后的陆地
 
+**P4.8 · 最后一次发射**　第一道云隙开了。舱里只剩一个乘客位，山下还有两个人正往这里跑。现在点火，还是等水再涨一截，留下来把侧舱展开？
+
+[下载八个起点的试玩版 Launch.html](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p48/Launch.html) · [完整离线包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p48/Departure.zip) · [看升空短片](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p48/flight.mp4) · [玩法和验收记录](docs/P4.8.md)
+
+下载后用新版 Chrome 或 Edge 打开。选「三人到齐 · 点火升空」就能看飞船离开星球。想自己救人，选「撤离前」试普通潮。想从坠落开始，打开离线包里的 **LastLand.html**。试玩版和主游戏分开保存进度。
+
+![发射台下的村子正被潮水淹没，飞船升上天空](docs/views/p48-fire.jpg)
+
+## 守灯之夜
+
 **P4.7.5 · 守灯之夜**　山上两户人家的灯刚亮，风就停了。灯塔要引一艘风舟回港，山下的粮仓要抽水，两处共用一组电池。你留在塔边手摇发电，还是下山守住粮仓？
 
 [下载直接试玩版 Watch.html](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p475/Watch.html) · [完整离线包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p475/Light.zip) · [看 8 秒游戏回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p475/lights.mp4) · [玩法与验收](docs/P4.7.5.md)
