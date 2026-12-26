@@ -16,7 +16,7 @@ for (let i = 0; i < 20; i++) {
     variation = 80492 + 3659 * i
   const slot = pairs.indexOf(i)
   for (const profile of ['scout', 'keeper']) {
-    const raw = await simulate({ seed, profile, variation })
+    const raw = await simulate({ seed, profile, variation, version: 'river-1' })
     const run = Session.read(raw)
     const d = raw.pilot.decisions
     const e = raw.events
@@ -49,7 +49,7 @@ for (let i = 0; i < 20; i++) {
     const start = windows[slot] * 10,
       stop = start + 320
     const idx = 2 * slot + Number((profile === 'scout') === [false, true, true, false, true][slot])
-    const segment = new Session(seed)
+    const segment = new Session(seed, 'river-1')
     segment.run(
       stop,
       raw.actions.filter((a) => a.tick < stop),

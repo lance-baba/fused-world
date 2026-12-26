@@ -1,5 +1,6 @@
 import { Session } from './session.js'
 import { advance } from './basin.js'
+import { visibleState } from './life.js'
 let live, review, cursor
 // During playback cache the previous point on this read-only timeline.
 // Long jumps still restore a checkpoint. The live simulation never shares it.
@@ -20,12 +21,16 @@ self.onmessage = ({ data: m }) => {
       review = null
     }
     if (m.type === 'load') {
-      const r = Session.read(m.take)
+      const r = m.live ? Session.resume(m.take) : Session.read(m.take)
       if (m.live) live = r
       else {
         review = r
         cursor = null
       }
+    }
+    if (m.type === 'recall') {
+      review = live
+      cursor = null
     }
     if (m.type === 'leave') {
       review = null
@@ -37,7 +42,7 @@ self.onmessage = ({ data: m }) => {
     const run = review || live
     if (m.type === 'export') return postMessage({ take: run.export(), save: m.save })
     if (m.type === 'load') events = run.events
-    postMessage({ op: m.type, state: review ? seek(m.tick ?? 0) : live.state, events })
+    postMessage({ op: m.type, state: visibleState(review ? seek(m.tick ?? 0) : live.state), events })
   } catch (err) {
     postMessage({ op: m.type, error: err.message })
   }

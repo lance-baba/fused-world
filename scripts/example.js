@@ -1,5 +1,5 @@
 import { Session } from '../src/core/session.js'
-const r = new Session(42)
+const r = new Session(42, 'river-1')
 r.run(1750, [
   { tick: 15, type: 'build', plot: 0 },
   { tick: 460, type: 'reserve' },

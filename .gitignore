@@ -16,3 +16,4 @@ __pycache__/
 !examples/river.mp4
 !examples/p2/first-look.mp4
 *.rating.json
+!examples/p3/flowers.mp4

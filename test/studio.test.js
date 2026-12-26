@@ -84,3 +84,35 @@ test('anonymous score reader calculates medians and rejects other questionnaires
   writeFileSync(sample, JSON.stringify({ version: 'P2-X', ratings: scores, comment: 'fixture' }))
   assert.notEqual(invoke(tool, dir).status, 0)
 })
+
+test('P3 archive exports a cast and context, without revealing a later flood', (t) => {
+  const dir = temp(t),
+    pack = join(dir, '归档'),
+    notes = join(dir, '回忆')
+  const take = resolve('examples/p3/move.json')
+  assert.equal(invoke(cli, 'archive', take, pack).status, 0)
+  const child = invoke(
+    join(pack, 'studio/make.js'),
+    'draft',
+    join(pack, 'world.take.json'),
+    notes,
+    '--start',
+    '43',
+    '--end',
+    '58',
+    '--story',
+    '2',
+  )
+  assert.equal(child.status, 0, child.stderr)
+  const cast = JSON.parse(readFileSync(join(notes, 'people.json')))
+  const cues = readFileSync(join(notes, 'guide.srt'), 'utf8')
+  assert.match(cues, /00:00:07,900.*\n岚生.*叶秋/)
+  assert.doesNotMatch(cues, /白梨|糯米/)
+  assert.equal(cast.tick, 579)
+  assert.equal(cast.relationships.length, 24)
+  assert.equal(cast.relationships[2].neighbour, '叶秋')
+  assert.ok(cast.earlier.some((e) => e.type === 'deliver' && e.person === 8))
+  assert.ok(cast.earlier.every((e) => e.tick < 430))
+  assert.doesNotMatch(JSON.stringify(cast), /进水|避雨|高坡/)
+  assert.match(readFileSync(join(notes, 'events.csv'), 'utf8'), /gift,2\|8/)
+})

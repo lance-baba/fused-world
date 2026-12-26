@@ -1,3 +1,5 @@
+import { ribbon } from './ribbons.js'
+import { flowerBits } from '../core/life.js'
 import { Mesh, TAU, sin, cos, mix, rng, abs, min, max, unit, frame, surface, clamp } from './mesh.js'
 import { woods, plots, river, wet } from '../core/basin.js'
 import { pos } from './planet.js'
@@ -87,9 +89,29 @@ export function camp() {
   }
   return m
 }
+// One shared mesh for a hand-held gift and the keepsake at the door.
+function bouquet(m, x, y, z) {
+  for (const a of [-1, 0, 1]) {
+    const tip = [x + 0.116 * a, y + 0.29 - 0.05 * Math.abs(a), z + 0.05 * a]
+    m.rod([x, y - 0.045, z], tip, 0.016, 0x558539, 4)
+    m.ball(...tip, 0.09, 0.078, 0.095, a === 0 ? 0xffc83d : a === 1 ? 0xff7545 : 0xfff8c9, 4)
+  }
+}
 export function district(s, selection = -1) {
   const m = new Mesh()
-  for (const i of s.homes) house(m, ...plots[i], i)
+  for (const [f, i] of s.homes.entries()) {
+    house(m, ...plots[i], i)
+    if (s.life || s.portraits) {
+      const v = m.f
+      m.quad(v(-0.16, 1.93, 1.52), v(-0.16, 1.66, 1.52), v(0.16, 1.66, 1.52), v(0.16, 1.93, 1.52), ribbon(f))
+      m.tri(v(-0.16, 1.66, 1.52), v(0, 1.49, 1.52), v(0.16, 1.66, 1.52), ribbon(f))
+      m.tri(v(-0.081, 1.79, 1.53), v(0, 1.68, 1.53), v(0.081, 1.79, 1.53), cream)
+    }
+    if ((s.flowers ?? flowerBits(s)) & (1 << f)) {
+      m.cone(-0.92, 0.3, 1.35, 0.16, 0.34, 0xb85937, 7, 0.23)
+      bouquet(m, -0.92, 0.61, 1.35)
+    }
+  }
   for (const j of s.jobs)
     house(m, ...plots[j.id], j.id, (j.delivered / j.logs.length) * 0.58 + j.progress * 0.01)
   for (const [i, [x, z]] of woods.entries()) {
@@ -125,10 +147,28 @@ export function people(s, t, near, blend) {
   for (let [i, p] of s.people.entries()) {
     const x = p.x / 100,
       z = p.z / 100,
-      angle = p.goal ? Math.atan2(p.goal[0] - p.x, p.goal[1] - p.z) : i
+      angle = p.face
+        ? Math.atan2(p.face[0] - p.x, p.face[1] - p.z)
+        : p.goal
+          ? Math.atan2(p.goal[0] - p.x, p.goal[1] - p.z)
+          : i
     const stride = p.goal && !p.wait ? sin(t * 8 + i) : 0
     const water = p.kind === '提水'
     m.local(x < -5.5 && abs(z) < 0.75 ? surface(x, z, 0.72) : pos(x, z, 0.018 + 0.045 * abs(stride)), angle)
+    const duration = p.hello ? Math.max(0, t - p.hello / 10) : 0
+    const greeting = p.hello ? sin(Math.min(1, duration / 2.3) * Math.PI) : 0
+    const waveHome = p.call ? sin(Math.min(1, Math.max(0, t - p.call / 10) / 1.8) * Math.PI) : greeting
+    const presenting = p.kind === '送花',
+      taking = p.kind === '收下野花'
+    const exchange = presenting || taking
+    const holding = (p.gift && (!presenting || duration < 1.15)) || (taking && duration >= 1.15)
+    const reach = exchange ? greeting * 0.21 : 0
+    if (p.face) {
+      const base = m.f,
+        lean = 0.08 * greeting + 0.012 * sin(t * 2 + i)
+      m.f = (a, b, d) => base(a, b - 0.03 * greeting * Math.max(0, b - 0.4), d + lean * Math.max(0, b - 0.32))
+    }
+    const cloth = (s.life || s.portraits) && ribbon(Math.floor(i / 3))
     const color = shirts[i % 6],
       skin = 0xe9a16c
     m.cone(0, 0.29, 0, 0.246, 0.42, color, 6, 0.17)
@@ -138,14 +178,32 @@ export function people(s, t, near, blend) {
       m.ball(0, 1.068, 0, 0.331, 0.075, 0.332, 0xffd477, 7)
       m.cone(0, 1.07, 0, 0.22, 0.17, 0xda8639, 7)
     } else m.ball(0, 1.124, -0.11, 0.105, 0.13, 0.106, 0x342735)
+    if (cloth && near) {
+      // Dyed straw band, or a tie around a water carrier's bun.
+      if (i % 3 !== 1) m.cone(0, 1.11, 0, 0.18, 0.061, cloth, 7, 0.105)
+      else m.cone(0, 1.083, -0.11, 0.118, 0.055, cloth, 6, 0.106)
+      const v = m.f
+      m.tri(v(-0.136, 0.672, 0.164), v(0, 0.503, 0.217), v(0.136, 0.672, 0.164), cloth)
+      m.tri(v(0.151, 0.671, -0.178), v(0, 0.452, -0.222), v(-0.151, 0.671, -0.178), cloth)
+    }
     for (const a of [-1, 1]) {
       m.rod([0.088 * a, 0.38, 0], [0.11 * a, 0.044, 0.16 * a * stride], 0.075, blue, 4)
       if (near) m.ball(0.082 * a, 0.88, 0.174, 0.024, 0.033, 0.02, 0x302a28, 4)
       const wave = p.work ? sin(t * 8) : 0
       const hand = [0.213 * a, 0.37 + 0.11 * wave, p.load ? 0.28 : 0.07 - 0.135 * a * stride]
+      if (holding || exchange) {
+        hand[0] = a * 0.092
+        hand[1] = 0.51 + 0.128 * greeting
+        hand[2] = 0.276 + reach
+      } else if (p.face && a === 1) {
+        hand[0] += 0.17 * waveHome
+        hand[1] += (0.54 + 0.07 * sin(t * 11 + i)) * waveHome
+        hand[2] += 0.14 * waveHome
+      }
       m.rod([0.16 * a, 0.61, 0], hand, 0.069, color, 5)
       if (near) m.ball(...hand, 0.069, 0.088, 0.074, skin, 4)
     }
+    if (holding) bouquet(m, 0, 0.51 + 0.128 * greeting, 0.285 + reach)
     if (p.load) {
       if (water) {
         m.cone(0, 0.35, 0.28, 0.125, 0.22, 0x8a5734, 7, 0.16)

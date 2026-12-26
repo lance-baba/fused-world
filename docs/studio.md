@@ -91,3 +91,18 @@ node studio/make.js render local/pair/scout.take.json local/shot02 --view player
 - **audit** 在相同代码、依赖与数值环境中重新运行玩家并比对全部记录。遇到差异先保存原件，仍可用录制时封存的页面查看。封存包含回放页和制作工具，若要复算当年的策略，请同时保留该版本源码或 Git 提交号。
 - **player** 按原镜头拍摄并保留选址时的木架，默认 recorded 会隐去木架。两种模式都不烧录文字。若要复现分屏样片，分别渲染两份示例的 18–42 秒，画幅 704 × 396，15 fps，然后在剪辑软件里上下排列，保留各自来源。
 - **声音和证据**　guide.srt 与 events.csv 记录实际发生的事。reactions.srt 是试玩时的主观短句，会有猜错和改口。player.json 能查当时的动作和所见，跨选段的引用在完整录制包的 pilot.decisions 里。写解说前先确认事实，不要把两次试玩剪成一人的经历。配音、混音继续按上文完成，公开视频标明 AI 试玩。
+
+## P3 · 只讲一个人的经历
+
+先选录制包，再选要讲的人。以下例子取岚生送花前后的 15 秒。编号从 0 开始，阿禾是 0，青棠是 1，岚生是 2，叶秋是 8。
+
+```sh
+node studio/make.js verify examples/p3/move.json
+node studio/make.js draft examples/p3/move.json local/flowers-notes --start 43 --end 58 --story 2
+node studio/make.js render examples/p3/move.json local/flowers-film --start 43 --end 58 --story 2 --width 768 --height 432 --fps 18
+```
+
+- **--story 2** 筛选字幕，保留岚生在场、亲手做的事，以及自己家的建成、进水。原有镜头不变。想让镜头也追着他走，用 **--person 2**。默认跟拍对象也是字幕主角。未选人时字幕按全局事件取舍。
+- **people.json** 给出片段结束前的人物、亲属身份、职业、工作次数、见面次数、熟人和片内事件编号。earlier 是片前线索，可查到叶秋何时送木。世界经历和镜头里看得见的内容须分开核实。旧规则片段不补写家庭经历。
+- **events.csv** 和 **timeline.json** 保留这段时间发生的所有事，包括别家的活动。**guide.srt** 是可选的事实提示。此例在片内 7.9 秒出现送花。压制视频时没有烧录字幕，能换口吻、另配声音。样片与同名字幕在 examples/p3 目录。
+- **archive** 会复制相应模拟规则和制作脚本。可在离线电脑上继续核对和写稿。渲染需要本机浏览器、依赖和 FFmpeg，每次输出用新的目录。

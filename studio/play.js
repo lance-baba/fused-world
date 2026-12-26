@@ -17,7 +17,15 @@ async function main() {
     Session.read(raw)
     if (!raw.pilot) throw Error('请指定 AI 试玩录制包')
     const { profile, variation, width, height } = raw.pilot
-    const replay = await simulate({ profile, variation, width, height, seed: raw.seed, end: raw.end })
+    const replay = await simulate({
+      profile,
+      variation,
+      width,
+      height,
+      seed: raw.seed,
+      version: raw.version,
+      end: raw.end,
+    })
     assert.deepEqual(raw, JSON.parse(JSON.stringify(replay)), '同一环境复算不一致，请核对版本和原始文件')
     console.log('世界、全部观察、操作和镜头复算一致')
     return

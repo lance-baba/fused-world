@@ -75,7 +75,10 @@ function press(ui, cam, picks, r, state, portrait) {
   }
 }
 const round = (x) => Math.round(x * 10000) / 10000
-export async function play({ seed, profile, variation, width = 960, height = 540, end = 1900 }, ask) {
+export async function play(
+  { seed, profile, variation, version, width = 960, height = 540, end = 1900 },
+  ask,
+) {
   if (
     !Number.isInteger(end) ||
     end < 1 ||
@@ -83,7 +86,7 @@ export async function play({ seed, profile, variation, width = 960, height = 540
     ![width, height].every((x) => Number.isInteger(x) && x >= 320 && x <= 3840)
   )
     throw Error('试玩时长或画幅无效')
-  const run = new Session(seed),
+  const run = new Session(seed, version),
     cam = camera(() => Math.min(width, height))
   const ui = { screen: 'orbit', inside: false, selected: -1, follow: -1 }
   const observe = screenReader(width, height),

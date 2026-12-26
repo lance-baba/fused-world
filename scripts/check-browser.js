@@ -7,6 +7,7 @@ import { once } from 'node:events'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import { Session } from '../src/core/session.js'
+import { plots, quote } from '../src/core/basin.js'
 const html = fs.readFileSync('TinyPlanet.html'),
   plan = JSON.parse(fs.readFileSync('plan.json'))
 assert.ok(html.length <= plan.opening.maxHtmlBytes)
@@ -86,7 +87,21 @@ try {
       assert.ok(roof.shown)
       await page.touchscreen.tap(roof.x, roof.y)
       await wait('tp.view().zoom>.735')
-      assert.equal(await js('document.querySelector("#card").hidden'), true)
+      await wait('document.querySelector("#memo")')
+      assert.match(await js('document.querySelector("#card").innerText'), /阿禾家/)
+      const locked = await js('tp.state().tick')
+      await tap('memo')
+      await shot('album')
+      await page.locator('[data-event="built"]').first().tap()
+      await wait('!document.querySelector("#scrub").hidden && tp.state().tick<' + locked)
+      await tap('leave')
+      await wait('document.querySelector("#scrub").hidden')
+      assert.equal(await js('tp.state().tick'), locked)
+      await wait('tp.view().zoom>.735')
+      await tap('minus')
+      await wait('tp.view().zoom<.66')
+      await tap('minus')
+      await wait('tp.view().zoom<.47')
       await tap('visit')
       await wait('tp.view().zoom<.58')
       await tap('movie')
@@ -108,6 +123,28 @@ try {
       await tap('leave')
       await wait('document.querySelector("#scrub").hidden')
       assert.equal(await js('tp.state().homes[0]'), 0)
+      await tap('movie')
+      await page.locator('#file').setInputFiles('examples/p3/move.json')
+      await wait('!document.querySelector("#chronicle").hidden')
+      await js(
+        'document.querySelector("#seek").value=1550;document.querySelector("#seek").dispatchEvent(new Event("input"))',
+      )
+      await wait('tp.state().tick===1550')
+      await tap('chronicle')
+      await page.locator('[data-id="2"]').tap()
+      assert.equal(await page.locator('[data-event="visit"]').count(), 0)
+      await shot('letters')
+      assert.equal(await page.locator('[data-event="gift"]').count(), 1)
+      await tap('mode')
+      assert.ok((await page.locator('[data-event="deliver"]').count()) > 0)
+      await tap('mode')
+      await page.locator('[data-event="gift"]').first().tap()
+      await wait('tp.state().tick===566')
+      assert.match(await js('document.querySelector("#line").textContent'), /岚生.*叶秋/)
+      await shot('memory')
+      await tap('leave')
+      await wait('document.querySelector("#scrub").hidden')
+      assert.equal(await js('tp.state().tick'), locked)
       await page.reload()
       await wait('window.tp&&tp.state().homes.includes(0)')
       assert.ok(Math.abs((await js('tp.view().zoom')) - data.camera.at(-1)[1]) < 0.02, 'restored camera')
@@ -138,9 +175,66 @@ try {
         console.log(name, m.triangles, m.calls)
         await shot(name)
       }
+      await page.evaluate((data) => tp.load(data), JSON.parse(fs.readFileSync('examples/p3/move.json')))
+      for (const tick of [520, 1166, 1521, 1914]) {
+        await page.evaluate((tick) => tp.shoot({ tick, view: 'recorded', who: -1 }), tick)
+        const m = await js('tp.metrics')
+        assert.equal(m.backend, gpu)
+        assert.ok(
+          m.triangles > 0 && m.triangles <= plan.opening.maxTriangles && m.calls <= plan.opening.maxCalls,
+        )
+        console.log('family', tick, m.triangles, m.calls)
+        await shot('family-' + tick)
+      }
       await page.setViewportSize({ width: 1920, height: 1080 })
       await page.evaluate(() => tp.shoot({ tick: 1070, view: 'recorded', who: -1 }))
       assert.deepEqual(await js('[tp.metrics.width,tp.metrics.height]'), [1920, 1080])
+      const full = new Session(42)
+      for (let t = 0; t < 7200; t++) {
+        const plot = plots.findIndex((_, id) => !quote(full.state, id))
+        full.step(plot < 0 ? null : { type: 'build', plot })
+      }
+      assert.equal(full.state.homes.length, 8)
+      await page.evaluate((data) => tp.load(data), full.export())
+      await page.evaluate(() => tp.shoot({ tick: 7200, view: 'recorded', who: 0 }))
+      const m = await js('tp.metrics')
+      console.log('Eight homes', gpu, m.triangles, m.calls)
+      assert.ok(m.triangles <= plan.opening.maxTriangles && m.calls <= plan.opening.maxCalls)
+      // Test actual storage and worker rejection in this isolated origin.
+      if (gpu === 'WebGL2') {
+        await page.setViewportSize({ width: 344, height: 667 })
+        await page.evaluate(
+          (data) => {
+            const key = 'tiny-planet.river-2'
+            localStorage.setItem(key, 'a')
+            localStorage.setItem(key + '.a', JSON.stringify({ ...data, events: [] }))
+            localStorage.setItem(key + '.b', JSON.stringify(data))
+          },
+          JSON.parse(fs.readFileSync('examples/p3/return.json')),
+        )
+        await page.goto(url + '&backend=webgl2')
+        await wait('window.tp&&tp.state().tick>=2100&&tp.state().portraits')
+        assert.deepEqual(await js('tp.state().homes'), [0, 1, 4])
+        await tap('movie')
+        await tap('library')
+        await tap('next')
+        await tap('prev')
+        await tap('find')
+        await wait('!!document.querySelector("#memo")')
+        await page.goto(url + '&studio&backend=webgl2')
+        await wait('!!window.tp')
+        await page.evaluate((data) => {
+          localStorage.clear()
+          localStorage.setItem('tiny-planet.river-1', JSON.stringify(data))
+        }, clip)
+        await page.goto(url + '&backend=webgl2')
+        await wait('window.tp&&tp.state().tick>=1750&&tp.state().portraits')
+        assert.equal(await js('tp.state().since'), 1750)
+        await tap('pause')
+        await wait('localStorage.getItem("tiny-planet.river-2")')
+        assert.deepEqual(await js('JSON.parse(localStorage.getItem("tiny-planet.river-1"))'), clip)
+        console.log('OK corrupt primary recovery, resident search and legacy migration')
+      }
       assert.deepEqual(errors, [])
       console.log(
         'OK',

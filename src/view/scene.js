@@ -1,3 +1,4 @@
+import { flowerBits } from '../core/life.js'
 import { outskirts, animated } from './valley.js'
 import { Matrix4 } from 'three/src/math/Matrix4.js'
 import { Mesh, sin, cos, PI, TAU, min, max, unit, mul, plus, sub, dot, clamp, rng, surface } from './mesh.js'
@@ -125,6 +126,8 @@ export async function createScene(canvas, backend, fail, offline = false) {
       ...state.homes,
       ':',
       selection,
+      +(!!state.life || !!state.portraits),
+      state.flowers ?? flowerBits(state),
       ':',
       ...state.trees.map((q) => +(q > state.tick)),
       ':',

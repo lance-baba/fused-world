@@ -23,7 +23,7 @@ function reset() {
   c = CLIPS[ratings.length]
   offset = null
   t = c.start
-  s = create(c.take.seed)
+  s = create(c.take.seed, 'river-1')
   last = 0
   events = c.take.actions.slice()
   markIndex = 0

@@ -1,43 +1,15 @@
 import { routes } from './routes.js'
-// Spatial contract: map coordinates are metres on the north cube face.
-// Logical positions are integer centimetres. The renderer alone curves the map.
-export const VERSION = 'river-1',
-  RATE = 10,
-  CYCLE = 2400
-export const depot = [2, 0],
-  pier = [-6, 0]
-export const plots = [
-  [-4, 6],
-  [3, 6],
-  [10, 5],
-  [-5, -5],
-  [2, -6],
-  [10, -5],
-  [-5, 12],
-  [4, 12],
-  [12, 11],
-  [12, -12],
-  [3, -12],
-]
-export const names =
-  '阿禾 青棠 岚生 小榆 鹿鸣 岩松 麦穗 澄月 叶秋 远川 白梨 西岭 苏木 冬青 朝露 南星 桔梗 竹溪 糯米 砚山 枝枝 木棉 小满 松果'.split(
-    ' ',
-  )
-export const woods = Array.from({ length: 12 }, (_, i) => [15 + (i % 3) * 1.55, Math.floor(i / 3) * 2 - 3])
-export const river = (z) => -10 + 2.2 * Math.sin(z * 0.19 + 0.3)
-export const risk = (id) => plots[id][0] < 0
-export const cost = (id) => (risk(id) ? 3 : plots[id][0] > 8 ? 6 : 4)
-export const place = (id) =>
-  ['浅滩', '风草地', '高坡'][cost(id) === 3 ? 0 : cost(id) === 4 ? 1 : 2] + (id + 1)
-export const wet = (s) => s.level >= 4
-export const raining = (s) => s.tick % CYCLE >= 700 && s.tick % CYCLE < 1300
+import { VERSION, LEGACY, CYCLE, names, plots, woods, risk, wet, place, cost } from './places.js'
+export * from './places.js'
+import { beginLife, workDone, assemble, afterWork, noticeWater, newHouse, keepDeliverer } from './life.js'
 const path = routes(plots)
 const node = ([x, z]) => [Math.round(x * 100), Math.round(z * 100)]
 const store = (i) => [200 + ((i % 3) - 1) * 67, ((i % 5) - 2) * 39]
-export function create(seed = 42) {
+export function create(seed = 42, version = VERSION, since = 0) {
+  if (![VERSION, LEGACY].includes(version)) throw Error('不支持的规则版本')
   if (!Number.isInteger(seed) || seed < 1 || seed > 4294967295) throw Error('无效世界编号')
-  return {
-    version: VERSION,
+  const state = {
+    version,
     tick: 0,
     seed,
     level: 1,
@@ -61,6 +33,11 @@ export function create(seed = 42) {
       job: 0,
     })),
   }
+  if (version === VERSION) {
+    state.since = since
+    if (!since) beginLife(state)
+  }
+  return state
 }
 export function quote(s, id) {
   if (!Number.isInteger(id) || !plots[id]) return '请点选地块'
@@ -154,6 +131,40 @@ function relax(s, p, i) {
   p.kind = visit ? '回家' : '散步'
 }
 function person(s, p, i, emit) {
+  // A request can redirect an idle walk. Already issued wood, water and
+  // active jobs must finish their round trip before a resident can leave.
+  if (s.life) {
+    const task = s.life.plans[i]
+    if (p.gather && !task) {
+      p.gather = false
+      p.work = 0
+      p.wait = 0
+      p.face = null
+      p.gift = false
+      p.call = 0
+      p.hello = 0
+      p.kind = '返程'
+      p.away = false
+      p.route = [...path([p.x, p.z], store(i)), store(i)]
+      p.goal = p.route.shift()
+    }
+    if (task && (!p.goal || p.gather || p.kind === '回家' || p.kind === '散步')) {
+      if (p.gather !== task.id) {
+        p.gather = task.id
+        p.kind = task.walk
+        p.wait = 0
+        p.work = 0
+        p.face = null
+        p.gift = task.gift
+        p.call = 0
+        p.hello = 0
+        p.route = [...path([p.x, p.z], task.point), task.point]
+        p.goal = p.route.shift()
+        return
+      }
+      if (task.arrived) return
+    }
+  }
   if (p.wait > 0) {
     p.wait--
     return
@@ -178,6 +189,14 @@ function person(s, p, i, emit) {
     p.goal = p.route.shift()
     return
   }
+  if (p.gather) {
+    const task = s.life.plans[i]
+    task.arrived = s.tick
+    p.kind = task.idle
+    p.face = task.look
+    p.wait = 1
+    return
+  }
   if (!p.work) {
     p.work = 1
     p.wait = p.tree >= 0 ? 32 : p.job ? 15 : 12
@@ -196,6 +215,7 @@ function person(s, p, i, emit) {
     } else if (p.job) {
       const j = s.jobs[0]
       j.delivered++
+      if (s.life) keepDeliverer(s, j, i)
       emit('deliver', names[i] + '把木料送到' + place(j.id), { person: i, log: p.load, plot: j.id })
       p.job = 0
       p.load = 0
@@ -210,6 +230,7 @@ function person(s, p, i, emit) {
       emit('store', names[i] + '将木料送回仓库', { log: p.load, person: i })
     }
     if (p.kind === '提水') s.water++
+    if (s.life) workDone(s, p, i, emit)
     p.kind = '歇脚'
     p.goal = null
     p.load = 0
@@ -219,8 +240,11 @@ function person(s, p, i, emit) {
 // Called only by the authoritative clock or a private replay instance.
 export function advance(s, a) {
   const events = []
-  const emit = (type, text, more = {}) =>
-    events.push({ tick: s.tick, id: s.tick + '.' + events.length, type, text, ...more })
+  const emit = (type, text, more = {}) => {
+    const event = { tick: s.tick, id: s.tick + '.' + events.length, type, text, ...more }
+    events.push(event)
+    return event.id
+  }
   if (a) act(s, a, (type, text, more) => emit(type, text, { ...more, id: s.tick + '.action' }))
   const t = ++s.tick % CYCLE
   if (!t) emit('day', '新的一天，河湾醒了')
@@ -230,9 +254,12 @@ export function advance(s, a) {
   const level = 1 + Math.floor((peak - 1) * Math.max(0, Math.min(1, (t - 700) / 330, (1620 - t) / 320)))
   // The seasonal rain window is driven by the same integer clock as construction.
   if (level !== s.level) {
+    const before = wet(s)
     s.level = level
-    emit('river', '水位变为 ' + level + ' 级', { level })
-    if (level === 4 && t <= 1030)
+    const change = emit('river', '水位变为 ' + level + ' 级', { level })
+    if (s.life) {
+      if (before !== wet(s)) noticeWater(s, change, emit)
+    } else if (level === 4 && t <= 1030)
       for (const id of s.homes.filter(risk)) emit('flood', place(id) + '进水，住户暂回营地', { plot: id })
   }
   if (t % 300 === 0) s.water = Math.max(0, s.water - 3)
@@ -242,11 +269,18 @@ export function advance(s, a) {
     if (j.move >= 0) s.homes.splice(s.homes.indexOf(j.move), 1, j.id)
     else s.homes.push(j.id)
     s.jobs.shift()
-    emit('built', place(j.id) + (j.move < 0 ? '的新屋落成' : '迁居完成'), {
+    const owner = s.homes.indexOf(j.id)
+    const built = emit('built', place(j.id) + (j.move < 0 ? '的新屋落成' : '迁居完成'), {
       plot: j.id,
       from: j.move,
       logs: j.logs,
+      ...(s.life ? { family: owner } : {}),
     })
+    if (s.life) newHouse(s, owner, j, built)
   }
+  if (s.life) {
+    assemble(s, emit)
+    afterWork(s)
+  } else if (s.tick === s.since) beginLife(s)
   return events
 }

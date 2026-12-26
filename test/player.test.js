@@ -108,9 +108,9 @@ test('same world, different homes and weather-dependent reactions, no premonitio
 })
 test('desktop workers reproduce both examples and changing personal taste changes actions', async () => {
   for (const profile of ['scout', 'keeper']) {
-    const a = await simulate({ ...options, profile })
+    const a = await simulate({ ...options, profile, version: 'river-1' })
     assert.deepEqual(a, JSON.parse(readFileSync('examples/p2/' + profile + '.json')))
-    const other = await simulate({ ...options, profile, variation: 22 })
+    const other = await simulate({ ...options, profile, version: 'river-1', variation: 22 })
     assert.notDeepEqual(other.actions, a.actions)
     const r = Session.read(a)
     assert.deepEqual(r.export(a.camera), a)

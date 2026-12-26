@@ -6,7 +6,8 @@ import { spawnSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { Session } from '../src/core/session.js'
-import { RATE, VERSION } from '../src/core/basin.js'
+import { RATE, VERSION, names } from '../src/core/basin.js'
+import { kin, craft, familyOf, familyName } from '../src/core/life.js'
 const [op, file, folder, ...argv] = process.argv.slice(2)
 const option = (key, d) => (argv.includes('--' + key) ? argv[argv.indexOf('--' + key) + 1] : d)
 function requireThat(ok, message) {
@@ -24,7 +25,9 @@ function plan(take) {
     width = Number(option('width', 1920)),
     height = Number(option('height', 1080))
   const who = Number(option('person', -1)),
+    story = Number(option('story', who)),
     view = option('view', 'recorded')
+  requireThat(Number.isInteger(story) && story >= -1 && story < 24, '检查家书的居民编号 0 至 23')
   requireThat(
     [fps, width, height, who].every(Number.isInteger) &&
       fps > 0 &&
@@ -42,10 +45,51 @@ function plan(take) {
   )
   if (view === 'player')
     requireThat(take.pilot && who < 0, '玩家操作镜头需要 AI 试玩录制包，不能叠加居民跟拍')
-  return { version: VERSION, start, end, fps, width, height, view, who, seed: take.seed }
+  return { version: take.version, start, end, fps, width, height, view, who, story, seed: take.seed }
 }
-function draft(take, cut, path) {
+// Export the lives as they were at the cut, including references back to
+// specific evidence. Keep unfilmed context out of the clip's factual captions.
+function profiles(run, cut, path, facts) {
+  const state = run.at(Math.ceil(cut.end * RATE) - 1)
+  if (!state.life) return
+  const relationships = state.life.people.map((p, i) => ({
+    id: i,
+    name: names[i],
+    family: familyName(familyOf(i)),
+    role: kin(i),
+    work: craft(i),
+    completed: p.work,
+    meetings: p.meet,
+    neighbour: p.close < 0 ? null : names[p.close],
+    personal: facts.filter((e) => e.person === i || e.cast?.includes(i)).map((e) => e.id),
+    familyEvents: facts.filter((e) => e.family === familyOf(i) || e.host === familyOf(i)).map((e) => e.id),
+  }))
+  const previous = run.events.filter((e) => e.tick < cut.start * RATE)
+  const related = new Set(facts.map((e) => e.cause))
+  const recall = new Set(facts.map((e) => e.welcome?.remember))
+  // Link the actual delivery for a thank-you. Different villagers may have
+  // worked on the same house, and a plot can be reused after a move.
+  for (const e of facts.filter((e) => e.type === 'gift')) {
+    const house = run.events.find((a) => a.id === e.cause)
+    if (house)
+      for (const d of previous)
+        if (
+          d.type === 'deliver' &&
+          d.person === e.cast[1] &&
+          d.plot === house.plot &&
+          house.logs.includes(d.log)
+        )
+          related.add(d.id)
+  }
+  const earlier = previous.filter((e) => related.has(e.id) || (recall.has(e.tick) && e.cast))
+  fs.writeFileSync(
+    path('people.json'),
+    JSON.stringify({ tick: state.tick, since: state.since, relationships, earlier }, null, 2),
+  )
+}
+function draft(run, take, cut, path) {
   const facts = take.events.filter((e) => e.tick >= cut.start * RATE && e.tick < cut.end * RATE)
+  if (take.version === VERSION) profiles(run, cut, path, facts)
   const lines = ['片内秒,世界步,事件编号,类别,居民编号,木材编号,现场记录']
   let srt = '',
     i = 0,
@@ -53,11 +97,33 @@ function draft(take, cut, path) {
   for (const e of facts) {
     let t = e.tick / RATE - cut.start
     lines.push(
-      [t.toFixed(2), e.tick, e.id, e.type, e.person ?? '', e.log ?? e.logs?.join('|') ?? '', e.text].join(
-        ',',
-      ),
+      [
+        t.toFixed(2),
+        e.tick,
+        e.id,
+        e.type,
+        e.person ?? e.cast?.join('|') ?? '',
+        e.log ?? e.logs?.join('|') ?? '',
+        e.text,
+      ].join(','),
     )
-    if (t < next || ['store', 'deliver', 'cut', 'river'].includes(e.type) || cut.end - cut.start - t < 0.5)
+    // Keep the whole timeline for the editor. A resident cut only gets cues
+    // the resident experienced, plus changes affecting their own address.
+    const focused = take.version === VERSION && cut.story >= 0
+    if (
+      focused &&
+      !(
+        e.cast?.includes(cut.story) ||
+        e.person === cut.story ||
+        (['built', 'flood'].includes(e.type) && e.family === familyOf(cut.story))
+      )
+    )
+      continue
+    if (
+      t < next ||
+      (!focused && ['store', 'deliver', 'cut', 'river'].includes(e.type)) ||
+      cut.end - cut.start - t < 0.5
+    )
       continue
     const finish = Math.min(t + 2.9, cut.end - cut.start)
     srt += ++i + '\n' + stamp(t) + ' --> ' + stamp(finish) + '\n' + e.text + '\n\n'
@@ -190,6 +256,8 @@ function archive(folder, take) {
   for (const p of [
     'studio/make.js',
     'src/core/basin.js',
+    'src/core/life.js',
+    'src/core/places.js',
     'src/core/routes.js',
     'src/core/session.js',
     'TinyPlanet.html',
@@ -205,7 +273,7 @@ function archive(folder, take) {
   fs.writeFileSync(
     join(folder, 'README.txt'),
     '一粒星球 · ' +
-      VERSION +
+      take.version +
       '\n用本目录 TinyPlanet.html 的制作室打开 world.take.json。\n用本目录的 studio/make.js 处理素材，操作见 docs/studio.md。\n',
   )
   console.log('已封存游戏、规则、制作工具与录制包', folder)
@@ -250,13 +318,13 @@ async function main() {
   const run = Session.read(raw),
     take = run.export(raw.camera)
   if (op === 'verify')
-    return console.log(VERSION, take.end / RATE, '秒', take.events.length, '个事件，复算一致')
+    return console.log(take.version, take.end / RATE, '秒', take.events.length, '个事件，复算一致')
   if (op === 'archive') return archive(folder, take)
   const cut = plan(take)
   requireThat(folder && !fs.existsSync(folder), '请指定未使用的新目录，避免覆盖已有配音')
   fs.mkdirSync(folder, { recursive: true })
   const path = (name) => join(folder, name)
-  draft(take, cut, path)
+  draft(run, take, cut, path)
   if (op === 'render') await render(take, cut, path)
   console.log('已生成', folder)
 }

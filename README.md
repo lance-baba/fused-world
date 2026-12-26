@@ -1,10 +1,20 @@
 # 一粒星球 · 第一片河湾
 
-**P2 · 0.2.0 · 初见河湾**　给第一户人家选一块地。靠河只要三份木料，高坡要六份。等雨落下来，再看看这笔账。
+**P3 · 0.3.0 · 世界的记忆**　叶秋给河边的新屋送过一根木料。等大水漫进门，她会不会认出这一家人？
 
 ![从轨道看河湾](docs/views/planet.png)
 
 [下载整个项目](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip) · [观看 24 秒上下分屏](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p2/first-look.mp4) · [本机制作指南](docs/studio.md) · [P2 试玩与验收](docs/P2.md)
+
+## 翻开第一封家书
+
+[看 15 秒送花镜头](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p3/flowers.mp4) · [配套字幕](examples/p3/flowers.srt) · [两种结局和验收记录](docs/P3.md)
+
+解压后用 Chrome 或 Edge 打开 **TinyPlanet.html**。点居民或屋顶，再点「家书」。家人戴同色帽带或发带，门前也挂着同色小旗。点名字看这个人做过的事，点往事回到那一刻。想看还没找到的人，点右上角摄像机 → 河湾家书 → 左右翻页 → 去找。
+
+<img src="docs/views/p3-letters.png" width="32%" alt="岚生和两个姐姐的家书"> <img src="docs/views/p3-memory.png" width="32%" alt="叶秋收下岚生带来的花">
+
+在摄像机的「只读回放」里分别选 **examples/p3/move.json** 和 **examples/p3/return.json**。两局的前 119 秒完全相同。先看第 50.9 秒的花，再跳到第 115.5 秒的雨。之后只多下一道建造指令，这家人的去处就变了。
 
 ## 让新手自己玩
 
@@ -49,9 +59,10 @@ npm ci
 npm run build
 npm test
 npm run check
+npm run check:history
 ```
 
-最后一项用已安装的 Chrome 检查 WebGPU 和 WebGL2。独立显卡、集成显卡与软件渲染的速度会有差别。手机表现要单独实测。
+check 用已安装的 Chrome 检查 WebGPU 和 WebGL2。check:history 交叉核验浏览器与 Node 的历史记录。独立显卡、集成显卡与软件渲染的速度会有差别。手机表现要单独实测。
 
 | 文件 | 从这里开始 |
 |---|---|
