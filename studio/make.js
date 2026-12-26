@@ -1,0 +1,242 @@
+// Workstation tool. Takes contain no paths, commands, executable code or voices.
+// This program never opens a server beyond loopback and never uploads a take.
+import fs from 'node:fs'
+import { resolve, join } from 'node:path'
+import { spawnSync, spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import { Session } from '../src/core/session.js'
+import { RATE, VERSION } from '../src/core/basin.js'
+const [op, file, folder, ...argv] = process.argv.slice(2)
+const option = (key, d) => (argv.includes('--' + key) ? argv[argv.indexOf('--' + key) + 1] : d)
+function requireThat(ok, message) {
+  if (!ok) throw Error(message)
+}
+const stamp = (t) => new Date(Math.round(t * 1000)).toISOString().slice(11, 23).replace('.', ',')
+function plan(take) {
+  const start = Number(option('start', 0)),
+    end = Number(option('end', take.end / RATE))
+  requireThat(
+    start >= 0 && end <= take.end / RATE && end > start && end - start < 86400,
+    '检查起止秒，单段须短于 24 小时',
+  )
+  const fps = Number(option('fps', 30)),
+    width = Number(option('width', 1920)),
+    height = Number(option('height', 1080))
+  const who = Number(option('person', -1)),
+    view = option('view', 'recorded')
+  requireThat(
+    [fps, width, height, who].every(Number.isInteger) &&
+      fps > 0 &&
+      fps <= 60 &&
+      width >= 240 &&
+      height >= 240 &&
+      width <= 3840 &&
+      height <= 3840 &&
+      !(width % 2 || height % 2),
+    '帧率须为 1 至 60，边长须是 240 至 3840 的偶数',
+  )
+  requireThat(
+    ['recorded', 'valley', 'orbit'].includes(view) && who >= -1 && who < 24,
+    '检查镜头或居民编号 0 至 23',
+  )
+  return { version: VERSION, start, end, fps, width, height, view, who, seed: take.seed }
+}
+function draft(take, cut, path) {
+  const facts = take.events.filter((e) => e.tick >= cut.start * RATE && e.tick < cut.end * RATE)
+  const lines = ['片内秒,世界步,事件编号,类别,居民编号,木材编号,现场记录']
+  let srt = '',
+    i = 0,
+    next = 0
+  for (const e of facts) {
+    let t = e.tick / RATE - cut.start
+    lines.push(
+      [t.toFixed(2), e.tick, e.id, e.type, e.person ?? '', e.log ?? e.logs?.join('|') ?? '', e.text].join(
+        ',',
+      ),
+    )
+    if (t < next || ['store', 'deliver', 'cut', 'river'].includes(e.type) || cut.end - cut.start - t < 0.5)
+      continue
+    const finish = Math.min(t + 2.9, cut.end - cut.start)
+    srt += ++i + '\n' + stamp(t) + ' --> ' + stamp(finish) + '\n' + e.text + '\n\n'
+    next = finish
+  }
+  fs.writeFileSync(path('events.csv'), '\ufeff' + lines.join('\r\n'))
+  fs.writeFileSync(path('timeline.json'), JSON.stringify({ cut, facts }, null, 2))
+  fs.writeFileSync(path('guide.srt'), srt)
+}
+async function render(take, cut, path) {
+  const { chromium } = await import('playwright-core')
+  const game = fs.readFileSync(new URL('../TinyPlanet.html', import.meta.url))
+  const server = createServer((req, res) => {
+    if (req.url.split('?')[0] !== '/') {
+      res.writeHead(404).end()
+      return
+    }
+    res.setHeader('Content-Type', 'text/html; charset=utf-8')
+    res.end(game)
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  let browser,
+    proc,
+    err = ''
+  try {
+    browser = await chromium.launch({
+      ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
+      args: ['--enable-unsafe-swiftshader', '--disable-gpu-watchdog'],
+    })
+    const { width, height, fps, start, end, view, who } = cut
+    const page = await browser.newPage({ viewport: { width, height } })
+    await page.goto('http://127.0.0.1:' + server.address().port + '/?studio&backend=webgl2')
+    await page.waitForFunction(() => window.tp)
+    await page.evaluate((x) => window.tp.load(x), take)
+    proc = spawn(
+      'ffmpeg',
+      [
+        '-v',
+        'error',
+        '-n',
+        '-f',
+        'image2pipe',
+        '-framerate',
+        String(fps),
+        '-i',
+        'pipe:0',
+        '-an',
+        '-c:v',
+        'libx264',
+        '-crf',
+        '17',
+        '-pix_fmt',
+        'yuv420p',
+        '-movflags',
+        '+faststart',
+        path('silent.mp4'),
+      ],
+      { stdio: ['pipe', 'ignore', 'pipe'] },
+    )
+    proc.stderr.on('data', (s) => {
+      err += s
+    })
+    proc.stdin.on('error', (e) => {
+      err += e.message
+    })
+    let result = null
+    const exit = new Promise((r) => {
+      proc.on('error', (e) => {
+        err += e.message
+        r((result = 1))
+      })
+      proc.on('close', (code) => r((result = code ?? 1)))
+    })
+    const n = Math.ceil((end - start) * fps)
+    for (let i = 0; i < n; i++) {
+      const tick = (start + i / fps) * RATE
+      await page.evaluate((o) => window.tp.shoot(o), { tick, view, who })
+      if (i === 0) {
+        const size = await page.evaluate(() => [window.tp.metrics.width, window.tp.metrics.height])
+        requireThat(size[0] === width && size[1] === height, '内部渲染尺寸与成片不符')
+      }
+      const png = await page.screenshot({ type: 'png', timeout: 60000 })
+      requireThat(result === null && !proc.stdin.destroyed, 'FFmpeg 提前退出 ' + err)
+      if (!proc.stdin.write(png)) await Promise.race([once(proc.stdin, 'drain'), exit])
+      if (i % fps === 0) console.log(i + 1, '/', n)
+    }
+    proc.stdin.end()
+    requireThat((await exit) === 0, err)
+  } finally {
+    if (proc && proc.exitCode === null) proc.kill()
+    await browser?.close()
+    server.close()
+  }
+}
+function exec(program, args) {
+  const r = spawnSync(program, args, { encoding: 'utf8' })
+  if (r.error) throw r.error
+  requireThat(r.status === 0, r.stderr)
+  return r.stdout
+}
+// Keep old projects editable even when the live rule set moves forward.
+// Copy an explicit allowlist only. Never scan folders for recordings.
+function archive(folder, take) {
+  requireThat(folder && !fs.existsSync(folder), '请使用新目录')
+  const root = new URL('../', import.meta.url)
+  fs.mkdirSync(folder, { recursive: true })
+  for (const p of [
+    'studio/make.js',
+    'src/core/basin.js',
+    'src/core/routes.js',
+    'src/core/session.js',
+    'TinyPlanet.html',
+    'package-lock.json',
+    'package.json',
+    'docs/studio.md',
+  ]) {
+    const target = join(folder, p)
+    fs.mkdirSync(join(target, '..'), { recursive: true })
+    fs.copyFileSync(new URL(p, root), target)
+  }
+  fs.writeFileSync(join(folder, 'world.take.json'), JSON.stringify(take))
+  fs.writeFileSync(
+    join(folder, 'README.txt'),
+    '一粒星球 · ' +
+      VERSION +
+      '\n用本目录 TinyPlanet.html 的制作室打开 world.take.json。\n用本目录的 studio/make.js 处理素材，操作见 docs/studio.md。\n',
+  )
+  console.log('已封存游戏、规则、制作工具与录制包', folder)
+}
+function mix(video, voice, output) {
+  const duration = (f) =>
+    Number(exec('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]))
+  const length = duration(video)
+  requireThat(duration(voice) <= length + 0.05, '配音长于画面，请先调整录音或重拍长度')
+  exec('ffmpeg', [
+    '-v',
+    'error',
+    '-n',
+    '-i',
+    video,
+    '-i',
+    voice,
+    '-map',
+    '0:v:0',
+    '-map',
+    '1:a:0',
+    '-c:v',
+    'copy',
+    '-c:a',
+    'aac',
+    '-b:a',
+    '192k',
+    '-af',
+    'apad',
+    '-t',
+    String(length),
+    output,
+  ])
+}
+async function main() {
+  if (op === 'mix' && file && folder && argv[0]) return mix(resolve(file), resolve(folder), resolve(argv[0]))
+  requireThat(
+    ['draft', 'render', 'verify', 'archive'].includes(op) && file,
+    'node studio/make.js verify 录制包 | archive 或 draft 或 render 录制包 新目录 | mix 无声视频 配音 输出.mp4',
+  )
+  const raw = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+  const run = Session.read(raw),
+    take = run.export(raw.camera)
+  if (op === 'verify')
+    return console.log(VERSION, take.end / RATE, '秒', take.events.length, '个事件，复算一致')
+  if (op === 'archive') return archive(folder, take)
+  const cut = plan(take)
+  requireThat(folder && !fs.existsSync(folder), '请指定未使用的新目录，避免覆盖已有配音')
+  fs.mkdirSync(folder, { recursive: true })
+  const path = (name) => join(folder, name)
+  draft(take, cut, path)
+  if (op === 'render') await render(take, cut, path)
+  console.log('已生成', folder)
+}
+main().catch((e) => {
+  console.error(e.message)
+  process.exitCode = 1
+})

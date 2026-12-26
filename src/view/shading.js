@@ -1,0 +1,123 @@
+// One typed expression set for both backends. Clip space is GL until the
+// final position write. Only the presentation adapter converts depth and UVs.
+const vertexBody = `
+ vec3 pos = point;
+ float t = u.eye.w;
+ if (kind==5.0) {
+   pos.x+=0.055*sin(t*1.8+pos.x*0.37+pos.y*0.59+pos.z*0.17);
+ }
+ if (kind==3.0) {
+   pos.x+=1.7*sin(t*0.12);
+ }
+ if (kind==1.0 || kind==2.0) {
+   pos+=normalize(pos)*0.035*sin(t*1.5+pos.x*1.3+pos.z*0.84);
+ }
+`
+const body = `
+ vec3 V=normalize(u.eye.xyz-p);
+ vec3 R=normalize(p);
+ vec3 L=u.light.xyz;
+ vec3 N=normalize(normal);
+ float sun=u.info.x;
+ float closeView=u.info.y;
+ float rain=u.light.w;
+ float t=u.eye.w;
+ float shadow=1.0;
+ @shadow
+ float diff=max(0.0,dot(N,L))*shadow;
+ float lit=smoothstep(-0.32,0.32,dot(R,L));
+ float facing=clamp(dot(V,R),0.0,1.0);
+ float rim=pow(1.0-facing,3.0);
+ vec3 shade=mix(vec3(0.25,0.33,0.52),vec3(0.63,0.73,0.89),lit);
+ vec3 direct=vec3(0.60,0.50,0.32)*diff;
+ vec3 color=paint*(shade+direct*(1.0-rain*0.68));
+ if(k==1.0||k==2.0){
+   vec3 P=p*mix(1.0,3.4,closeView);
+   float f=sin(P.x*0.81+P.z*1.16+P.y*0.73+t*1.22)*sin(P.z*1.55+P.x*0.33-t*0.9);
+   float g=sin(2.2*P.x+1.4*P.y+1.44*P.z+1.8*t+f*2.0);
+   vec3 W=normalize(R+vec3(f,g,g-f)*0.048);
+   float sp=pow(max(0.0,dot(W,normalize(L+V))),100.0);
+   float foam=smoothstep(0.78,0.98,g*f);
+   color=paint*(shade+direct*0.52+vec3(f*0.046+g*0.035));
+   color+=vec3(1.0,0.95,0.73)*(sp*0.75+foam*0.47)*shadow*lit;
+   color=mix(color,vec3(0.69,0.95,1.0),rim*0.35);
+ }
+ if(k==3.0){color=paint*(vec3(0.76,0.83,0.92)+vec3(diff*0.28));}
+ if(k==7.0){color=paint*(1.35-sun*0.26);}
+ if(k==4.0||k==6.0){color=paint;}
+ if(k!=6.0){
+   color=mix(color,vec3(0.39,0.86,1.0),rim*0.48*(1.0-closeView));
+   float fog=smoothstep(20.0,64.0,length(p-u.eye.xyz))*closeView;
+   color=mix(color,mix(vec3(0.10,0.20,0.36),vec3(0.77,0.9,0.87),sun),fog*0.79);
+   color=mix(color,vec3(0.38,0.55,0.64),rain*0.18);
+ }
+`
+function wgsl(s) {
+  return s.replace(/(vec[234]|float) (\w+)\s*=/g, 'var $2=').replace(/vec([234])\(/g, 'vec$1f(')
+}
+const shadow = `
+ vec4 lp=u.sunVP*vec4(p,1.0);
+ vec2 uv=lp.xy*0.5+vec2(0.5);
+ float dep=lp.z*0.5+0.5-0.0011;
+`
+export function shaders(gpu) {
+  if (gpu) {
+    const head = `
+ struct U {vp:mat4x4f,sunVP:mat4x4f,eye:vec4f,light:vec4f,info:vec4f}
+ @group(0) @binding(0) var<uniform> u:U;
+ struct Out {@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) normal:vec3f,@location(2) paint:vec3f,@location(3) @interpolate(flat) k:f32}
+ @vertex fn vs(@location(0) point:vec3f,@location(1) n:vec3f,@location(2) c:vec3f,@location(3) kind:f32)->Out{
+ ${wgsl(vertexBody)}
+ `
+    return {
+      depth: head + `var q=u.sunVP*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,n,c,kind);}`,
+      scene:
+        head +
+        `var q=u.vp*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,n,c,kind);}
+ @group(0) @binding(1) var shadowMap:texture_depth_2d;
+ @group(0) @binding(2) var cmp:sampler_comparison;
+ @fragment fn fs(in:Out)->@location(0) vec4f{
+ let p=in.p;let k=in.k;let normal=in.normal;let paint=in.paint;
+ ${wgsl(
+   body.replace(
+     '@shadow',
+     shadow +
+       `
+ if(u.info.z>0.5 && abs(lp.x)<0.997 && abs(lp.y)<0.997){
+   shadow=textureSampleCompareLevel(shadowMap,cmp,vec2(uv.x,1.0-uv.y),dep);
+   shadow=mix(1.0,shadow,u.info.z);
+ }`,
+   ),
+ )}
+ return vec4f(color,1.0);}`,
+    }
+  }
+  const gl = `#version 300 es
+ precision highp float;
+ layout(std140) uniform U{mat4 vp;mat4 sunVP;vec4 eye;vec4 light;vec4 info;}u;
+ `
+  const vert =
+    gl +
+    `layout(location=0) in vec3 point;layout(location=1) in vec3 n;layout(location=2) in vec3 c;layout(location=3) in float kind;
+ out vec3 p;out vec3 normal;out vec3 paint;flat out float k;
+ void main(){${vertexBody}p=pos;normal=n;paint=c;k=kind;`
+  return {
+    depth: [vert + 'gl_Position=u.sunVP*vec4(pos,1.0);}', gl + 'void main(){}'],
+    scene: [
+      vert + 'gl_Position=u.vp*vec4(pos,1.0);}',
+      gl +
+        `in vec3 p;in vec3 normal;in vec3 paint;flat in float k;
+ uniform highp sampler2DShadow shadowMap;out vec4 outputColor;
+ void main(){
+ ${body.replace(
+   '@shadow',
+   shadow +
+     `
+ if(u.info.z>0.5 && abs(lp.x)<0.997 && abs(lp.y)<0.997){
+   shadow=mix(1.0,texture(shadowMap,vec3(uv,dep)),u.info.z);
+ }`,
+ )}
+ outputColor=vec4(color,1.0);}`,
+    ],
+  }
+}

@@ -1,9 +1,54 @@
-# 一粒星球 · Tiny Planet
+# 一粒星球 · 第一片河湾
 
-立项版本 0.0.1。先验证河湾聚落和一条可信的纪录短片，再决定扩张。当前只有无画面实验，不含游戏客户端、大模型、音视频服务或自动发布。
+**P1 可玩原型 · 0.1.0**　给第一户人家选一块地。靠河只要三份木料，高坡要六份。等雨落下来，再看看这笔账。
 
-- [制作总纲](docs/plan.md) 记录范围、数据流、放行条件和成本假设。表里的数值是项目目标，历史实测单独标出。
-- Node.js 22 以上，无需安装依赖。运行 `node demo.js` 看两个策略的结果，`node test/plan.test.js` 做五项检查，`node budget.js` 从 plan.json 重算范围。
-- src/world.js 负责唯一状态，player.js 只接收公开观察，replay.js 用已接受的输入复算。样例种子 42 用来回归，不能作为玩家行为盲测样本。
-- 修改规则要升级 build，保留旧回放读取器或明确拒绝。迭代按总纲登记证据，不能用放松阈值、替换参考截图或降低分辨率换取通过。
-- 下一步为 P1。当前没有发布游戏、外传资料或启用付费服务。风铃群岛仅作只读基线。
+![从轨道看河湾](docs/views/planet.png)
+
+[下载整个项目](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip) · [下载 18 秒无声片段](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/river.mp4) · [本机制作指南](docs/studio.md) · [验收记录](docs/P1.md)
+
+## 先玩一局
+
+1. 解压 ZIP，在电脑上用 Chrome 或 Edge 打开 **TinyPlanet.html**。游戏已打包，游玩无需账号、安装命令或网络。浏览器限制本地文件时，用下方的本机服务。
+2. 拖动星球，点「降落河湾」。点居民跟随，看看他们取水、砍树和搬木材。滚轮或双指缩放，右键或近景双指同向拖动可以环视。
+3. 点「建造新家」，选地上的 ＋ 试摆。按返回可以反悔。确认才扣材料。第一局试试浅滩 1，等雨季再决定要不要迁到高处。点左下角加速，空格或暂停按钮可以停下来细看。
+4. 点右上角摄像机，选「导出录制包」。也可选「只读回放」，打开 **examples/river.json**。拖到 94.8 秒看进水，128.2 秒看迁居。退出后回到自己的村庄。
+
+![跟随居民](docs/views/builder.png)
+
+## 想在自己电脑上配音
+
+**一次游玩可以拍出多条片子。** 录制包保存当时的决定、事件和镜头。可以只重拍下雨的几秒，改成竖屏，或者跟着另一个人。换旁白时连画面也不用重拍。
+
+- 先用 [无声样片](examples/river.mp4) 和 [试读字幕](examples/river.srt) 对一次时间。这个样例由固定的三条输入生成，手动选了四段，试读词另写。
+- [本机制作指南](docs/studio.md) 包含 Windows 和 macOS 操作、旧版本封存、导出 MP4、字幕和混音。私人项目放进 local/，该目录由 Git 忽略。
+- 这一版能手玩、回放和本地制片。有限视野的智能玩家、自动选故事和生成旁白还在后续计划中。
+
+## 取回源码
+
+独立分支为 **tiny-planet**。请克隆到新目录，保留原有项目。运行工具用 Node.js 22 或更高版本。
+
+```sh
+git clone --single-branch --branch tiny-planet https://github.com/lance-baba/fused-world.git tiny-planet
+cd tiny-planet
+node studio/make.js verify examples/river.json
+npm start
+```
+
+打开终端显示的本机地址。用 Ctrl+C 停止。只在修改代码或需要无界面录制时安装依赖。
+
+```sh
+npm ci
+npm run build
+npm test
+npm run check
+```
+
+最后一项用已安装的 Chrome 检查 WebGPU 和 WebGL2。独立显卡、集成显卡与软件渲染的速度会有差别。手机表现要单独实测。
+
+| 文件 | 从这里开始 |
+|---|---|
+| [制作总纲](docs/plan.md) | 立项时的路线、预算、画质与性能目标 |
+| [架构与兼容约定](docs/architecture.md) | 世界规则、录制格式、客户端和离线制作的边界 |
+| [模拟](src/core) · [渲染](src/view) · [交互](src/client) | 改源码后重新构建 TinyPlanet.html |
+| [桌面制作](studio/make.js) · [测试](test) | 处理录制包和核对结果 |
+| [P0 实验](experiments/basin-001) · [初期记录](docs/evidence.md) | 两种简单策略的早期对照实验，与当前河湾隔离 |

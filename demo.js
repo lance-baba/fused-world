@@ -1,4 +1,4 @@
-import {record,cue} from './src/replay.js'
+import {record,cue} from './experiments/basin-001/replay.js'
 for(const style of ['quick','curious']){
  const run=record(42,style,60)
  const key=run.events.filter(e=>e.type!=='water')

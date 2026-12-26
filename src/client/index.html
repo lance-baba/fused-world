@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>一粒星球 · 第一片河湾</title>
+<style>/*css*/</style>
+<canvas id="stars"></canvas><div id="halo"></div><div id="sky"></div>
+<canvas id="scene"></canvas><div id="rain"></div>
+<main id="hud">
+<header><div class="brand"><svg viewBox="0 0 48 48" width="43" height="43" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="24" cy="24" r="14"/><ellipse cx="24" cy="24" rx="24" ry="6" transform="rotate(-32 24 24)"/><path d="M11 20Q18 18 19 23T29 31M23 10Q20 17 30 17T35 23M38 2v9M34 6h8"/></svg><div>一粒星球<small>TINY PLANET</small></div></div>
+<div class="top"><button id="audio" aria-label="环境音"></button><button id="movie" aria-label="制作室"></button><button id="settings" aria-label="设置"></button></div></header>
+<div id="stats" hidden></div>
+<div id="marks"></div><div id="note" hidden></div>
+<div id="card" hidden></div>
+<div id="bar"><div class="tools"><button id="pause" aria-label="暂停"></button><button id="speed">1×</button></div>
+<div class="call"><small id="tip">拖动旋转　·　双指缩放</small><button id="visit" class="gold"></button></div>
+<div class="tools"><button id="minus" aria-label="拉远"></button><button id="plus" aria-label="拉近"></button></div></div>
+<div id="scrub" hidden><button id="play">▶</button><input id="seek" type="range" min="0"><b id="time"></b><button id="leave">退出</button></div>
+</main>
+<dialog id="sheet"><div id="panel"></div><button id="dismiss" aria-label="关闭">×</button></dialog>
+<input id="file" type="file" hidden accept="application/json,.json">
+<div id="load">✧</div>
+<script>/*game*/</script></html>

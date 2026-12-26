@@ -1,1 +1,25 @@
-{"name":"tiny-planet","version":"0.0.1","private":true,"type":"module","scripts":{"test":"node --test","demo":"node demo.js","budget":"node budget.js"},"engines":{"node":">=22"}}
+{
+  "name": "tiny-planet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/plan.test.js test/river.test.js test/studio.test.js",
+    "demo": "node demo.js",
+    "budget": "node budget.js",
+    "build": "node scripts/build.js",
+    "run-demo": "node scripts/example.js",
+    "check": "node scripts/check-browser.js",
+    "start": "node scripts/serve.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.56.1"
+  }
+}

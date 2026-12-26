@@ -1,0 +1,227 @@
+import { shaders } from './shading.js'
+const resolution = 1024
+function gl2(canvas) {
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true })
+  if (!gl) throw Error('此浏览器没有可用的 WebGL2')
+  function program(pair) {
+    const prog = gl.createProgram()
+    pair.forEach((text, i) => {
+      const s = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER)
+      gl.shaderSource(s, text)
+      gl.compileShader(s)
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s))
+      gl.attachShader(prog, s)
+    })
+    gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog))
+    gl.uniformBlockBinding(prog, gl.getUniformBlockIndex(prog, 'U'), 0)
+    return prog
+  }
+  const source = shaders(false),
+    main = program(source.scene),
+    depth = program(source.depth)
+  const u = gl.createBuffer()
+  gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, u)
+  const tex = gl.createTexture(),
+    fbo = gl.createFramebuffer()
+  gl.bindTexture(gl.TEXTURE_2D, tex)
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, resolution, resolution)
+  for (const [p, v] of [
+    [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE],
+    [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+    [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+  ])
+    gl.texParameteri(gl.TEXTURE_2D, p, v)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tex, 0)
+  gl.drawBuffers([gl.NONE])
+  gl.readBuffer(gl.NONE)
+  gl.enable(gl.DEPTH_TEST)
+  return {
+    name: 'WebGL2',
+    upload(rec, data) {
+      rec.buf ??= gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER, rec.buf)
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
+    },
+    drop: (r) => gl.deleteBuffer(r.buf),
+    draw(info, objects, cast) {
+      gl.bindBuffer(gl.UNIFORM_BUFFER, u)
+      gl.bufferData(gl.UNIFORM_BUFFER, info, gl.DYNAMIC_DRAW)
+      function pass(shadow, list) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, shadow ? fbo : null)
+        gl.useProgram(shadow ? depth : main)
+        gl.viewport(0, 0, shadow ? resolution : canvas.width, shadow ? resolution : canvas.height)
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+        for (const rec of list) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, rec.buf)
+          for (let i = 0; i < 4; i++) {
+            gl.enableVertexAttribArray(i)
+            gl.vertexAttribPointer(i, i === 3 ? 1 : 3, gl.FLOAT, false, 40, i * 12)
+          }
+          gl.drawArrays(gl.TRIANGLES, 0, rec.count)
+        }
+      }
+      if (cast.length) pass(true, cast)
+      pass(false, objects)
+    },
+  }
+}
+async function webgpu(canvas, onError) {
+  const adapter = await navigator.gpu?.requestAdapter()
+  if (!adapter) throw Error('当前环境未提供 WebGPU')
+  const device = await adapter.requestDevice()
+  device.lost.then((info) => onError(info.message || '图形设备断开'))
+  device.pushErrorScope('validation')
+  const format = navigator.gpu.getPreferredCanvasFormat()
+  const src = shaders(true)
+  function pipeline(shadow) {
+    const module = device.createShaderModule({ code: shadow ? src.depth : src.scene })
+    return device.createRenderPipelineAsync({
+      layout: 'auto',
+      vertex: {
+        module,
+        entryPoint: 'vs',
+        buffers: [
+          {
+            arrayStride: 40,
+            attributes: [0, 1, 2, 3].map((i) => ({
+              shaderLocation: i,
+              format: i === 3 ? 'float32' : 'float32x3',
+              offset: 12 * i,
+            })),
+          },
+        ],
+      },
+      ...(shadow ? {} : { fragment: { module, entryPoint: 'fs', targets: [{ format }] } }),
+      multisample: { count: shadow ? 1 : 4 },
+      depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' },
+    })
+  }
+  const depth = await pipeline(true),
+    scene = await pipeline(false)
+  const u = device.createBuffer({ size: 176, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+  const map = device
+    .createTexture({
+      size: [resolution, resolution],
+      format: 'depth24plus',
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+    })
+    .createView()
+  const cmp = device.createSampler({ compare: 'less-equal', minFilter: 'linear', magFilter: 'linear' })
+  const group = (p, extra = []) =>
+    device.createBindGroup({
+      layout: p.getBindGroupLayout(0),
+      entries: [{ buffer: u }, ...extra].map((resource, binding) => ({ binding, resource })),
+    })
+  const ds = group(depth),
+    ss = group(scene, [map, cmp])
+  const err = await device.popErrorScope()
+  if (err) throw err
+  const context = canvas.getContext('webgpu')
+  context.configure({ device, format, alphaMode: 'premultiplied' })
+  device.addEventListener('uncapturederror', (e) => onError(e.error.message))
+  let color, z
+  return {
+    name: 'WebGPU',
+    upload(rec, data) {
+      if (!rec.buf || rec.buf.size < data.byteLength) {
+        rec.buf?.destroy()
+        rec.buf = device.createBuffer({
+          size: Math.max(4, data.byteLength),
+          usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+        })
+      }
+      device.queue.writeBuffer(rec.buf, 0, data)
+    },
+    drop: (r) => r.buf.destroy(),
+    draw(info, objects, cast) {
+      device.queue.writeBuffer(u, 0, info)
+      if (!color || color.width !== canvas.width || color.height !== canvas.height) {
+        color?.destroy()
+        z?.destroy()
+        const target = (format) =>
+          device.createTexture({
+            size: [canvas.width, canvas.height],
+            sampleCount: 4,
+            format,
+            usage: GPUTextureUsage.RENDER_ATTACHMENT,
+          })
+        color = target(format)
+        z = target('depth24plus')
+      }
+      const enc = device.createCommandEncoder()
+      function pass(shadow, list) {
+        const r = enc.beginRenderPass({
+          colorAttachments: shadow
+            ? []
+            : [
+                {
+                  view: color.createView(),
+                  resolveTarget: context.getCurrentTexture().createView(),
+                  loadOp: 'clear',
+                  storeOp: 'discard',
+                  clearValue: [0, 0, 0, 0],
+                },
+              ],
+          depthStencilAttachment: {
+            view: shadow ? map : z.createView(),
+            depthClearValue: 1,
+            depthLoadOp: 'clear',
+            depthStoreOp: shadow ? 'store' : 'discard',
+          },
+        })
+        r.setPipeline(shadow ? depth : scene)
+        r.setBindGroup(0, shadow ? ds : ss)
+        for (const v of list) {
+          r.setVertexBuffer(0, v.buf)
+          r.draw(v.count)
+        }
+        r.end()
+      }
+      if (cast.length) pass(true, cast)
+      pass(false, objects)
+      device.queue.submit([enc.finish()])
+    },
+  }
+}
+export async function device(canvas, prefer, fail) {
+  let api,
+    why = ''
+  if (prefer !== 'webgl2')
+    try {
+      api = await webgpu(canvas, fail)
+    } catch (e) {
+      why = e.message
+      console.warn(why)
+    }
+  if (!api) api = gl2(canvas)
+  const assets = new Map()
+  return {
+    name: api.name,
+    why,
+    set(key, mesh) {
+      const v = assets.get(key) || {},
+        data = new Float32Array(mesh.v)
+      api.upload(v, data)
+      v.count = data.length / 10
+      assets.set(key, v)
+    },
+    drop(key) {
+      if (assets.has(key)) {
+        api.drop(assets.get(key))
+        assets.delete(key)
+      }
+    },
+    draw(info, keys, casters) {
+      const list = (k) => k.map((x) => assets.get(x)).filter((v) => v?.count)
+      const main = list(keys),
+        shadow = list(casters)
+      api.draw(info, main, shadow)
+      return {
+        calls: main.length + shadow.length,
+        triangles: [...main, ...shadow].reduce((s, v) => s + v.count / 3, 0),
+      }
+    },
+  }
+}

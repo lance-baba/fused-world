@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {start,observe,step} from '../src/world.js'
-import {record,replay,cue} from '../src/replay.js'
+import {start,observe,step} from '../experiments/basin-001/world.js'
+import {record,replay,cue} from '../experiments/basin-001/replay.js'
 test('player projection and hidden plot',()=>{
  const w=start(42)
  assert.deepEqual(observe(w),observe(start(19)))
