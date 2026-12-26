@@ -1,0 +1,17 @@
+{
+ "reference":"lance-baba/fused-world@7748a17f5bba68fb7de722d216de10d93eaa419c",
+ "input":[30000,60000],"output":[6000,12000],
+ "stages":[
+ {"name":"立项与验证","hours":[2,4]},
+ {"name":"可交互的河湾","hours":[18,30]},
+ {"name":"有限视野玩家","hours":[10,18]},
+ {"name":"回放与历史","hours":[8,14]},
+ {"name":"镜头与重拍","hours":[8,16]},
+ {"name":"故事与旁白","hours":[6,12]},
+ {"name":"配音与剪辑","hours":[8,14]},
+ {"name":"第一期成片","hours":[8,12]},
+ {"name":"扩建和封版","hours":[72,140]}
+ ],
+ "opening":{"size":[393,852],"maxCalls":46,"maxTriangles":190000,"maxHtmlBytes":620000,"maxCoreBytes":1000000},
+ "phone":{"device":"iPhone 16 Pro","runs":3,"seconds":60,"soakMinutes":20,"targetFps":60,"floorFps":30}
+}
