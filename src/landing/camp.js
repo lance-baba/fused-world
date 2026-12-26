@@ -269,7 +269,8 @@ export function meadowMotion(m, site, p, t) {
     }
   }
   for (const o of s.nodes) {
-    if (distance(o.n, p.n) > 0.26) continue
+    if (o === s.tide?.ridge || o === s.tide?.store || o === s.tide?.winch || distance(o.n, p.n) > 0.26)
+      continue
     place(m, site, o)
     if (o.key === 'spring') {
       for (let i = 0; i < 13; i++) {
@@ -289,7 +290,7 @@ export function meadowMotion(m, site, p, t) {
       const r = 0.05 + ((t * 0.65) % 0.43)
       m.join(m.ring(0, 0.33, 0.128, r, r, 12), m.ring(0, 0.33, 0.128, r + 0.021, r + 0.021, 12), 0xcfffee, 7)
     }
-    if (o.key === 'camp' && s.choice === 'camp' && s.lit) {
+    if (o.key === 'camp' && s.choice === 'camp' && s.lit && !s.tide?.doused) {
       for (let i = 0; i < 6; i++) {
         const a = i * 2.19
         const h = 0.34 + 0.23 * Math.sin(t * 7 + i * 4)

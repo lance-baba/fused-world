@@ -75,7 +75,7 @@ export function step(p, site, map, control) {
     p.vx -= inward * dot(away, right)
     p.vz -= inward * dot(away, p.f)
   }
-  const { ground, water } = site.sample(next)
+  const { ground, water } = site.sample(next, p.night?.tide?.level)
   const travelled = distance(next, p.n) * p.r
   // Tangent transport rather than polar coordinates. The right vector
   // never flips at a chart boundary or at either pole.

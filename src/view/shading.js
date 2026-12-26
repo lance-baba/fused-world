@@ -3,6 +3,7 @@ import { poseVertex, coastalLight, skydome } from './coastal-light.js'
 // final position write. Only the presentation adapter converts depth and UVs.
 const vertexBody = `
  vec3 pos = point;
+ vec3 dye=c;
  float t = u.eye.w;
  vec3 shadeNormal=n;
  float surface=kind;
@@ -13,7 +14,7 @@ ${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? poseVertex : ''}
  if (kind==3.0) {
    pos.x+=1.7*sin(t*0.12);
  }
- if (kind==1.0 || kind==2.0) {
+ if (surface==1.0 || surface==2.0) {
    pos+=normalize(pos)*0.035*sin(t*1.5+pos.x*1.3+pos.z*0.84);
  }
 `
@@ -101,10 +102,10 @@ export function shaders(gpu) {
     return {
       depth:
         head +
-        `var q=u.sunVP*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,shadeNormal,c,surface${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',' + wgsl(weave) : ''});}`,
+        `var q=u.sunVP*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,shadeNormal,dye,surface${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',' + wgsl(weave) : ''});}`,
       scene:
         head +
-        `var q=u.vp*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,shadeNormal,c,surface${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',' + wgsl(weave) : ''});}
+        `var q=u.vp*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,shadeNormal,dye,surface${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',' + wgsl(weave) : ''});}
  @group(0) @binding(1) var shadowMap:texture_depth_2d;
  @group(0) @binding(2) var cmp:sampler_comparison;
 ${
@@ -138,7 +139,7 @@ ${
     gl +
     `layout(location=0) in vec3 point;layout(location=1) in vec3 n;layout(location=2) in vec3 c;layout(location=3) in float kind;
  out vec3 p;out vec3 normal;out vec3 paint;flat out float k;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'out vec2 weave;' : ''}
- void main(){${vertexBody}p=pos;normal=shadeNormal;paint=c;k=surface;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'weave=' + weave + ';' : ''}`
+ void main(){${vertexBody}p=pos;normal=shadeNormal;paint=dye;k=surface;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'weave=' + weave + ';' : ''}`
   return {
     depth: [vert + 'gl_Position=u.sunVP*vec4(pos,1.0);}', gl + 'void main(){}'],
     scene: [

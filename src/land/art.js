@@ -143,10 +143,10 @@ export function terrainBuilder() {
 }
 // Reuse one staging buffer. Do not stretch a water triangle through a
 // submerged but isolated basin across the diagonal of a coastal quad.
-export function waterBuilder() {
+export function waterBuilder(moving = false) {
   const v = new Float32Array(grid.quads.length * 15)
   let cursor = 0
-  function vertex(i, level, height, spill) {
+  function vertex(i, level, height, spill, threshold) {
     const offset = 3 * i
     const dry = spill[i] > level && height[i] <= level
     const r = 100.05 + (dry ? height[i] - 2 : level) / 10
@@ -159,13 +159,22 @@ export function waterBuilder() {
     v[cursor + 7] = 0.86 - depth * 0.59
     v[cursor + 8] = 0.8 - depth * 0.26
     v[cursor + 9] = 1
+    // The ground walk keeps one crest mesh. Reuse the colour slots for
+    // height, spill and the triangle's entry sill (all in decimetres).
+    if (moving) {
+      v[cursor + 6] = height[i]
+      v[cursor + 7] = spill[i]
+      v[cursor + 8] = threshold
+      v[cursor + 9] = 23
+    }
     cursor += 10
   }
   function tri(a, b, c, h, el, spill) {
     if (spill[a] > h && spill[b] > h && spill[c] > h) return
-    vertex(a, h, el, spill)
-    vertex(b, h, el, spill)
-    vertex(c, h, el, spill)
+    const threshold = Math.min(spill[a], spill[b], spill[c])
+    vertex(a, h, el, spill, threshold)
+    vertex(b, h, el, spill, threshold)
+    vertex(c, h, el, spill, threshold)
   }
   return ({ height, spill }, sea) => {
     cursor = 0

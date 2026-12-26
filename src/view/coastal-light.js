@@ -21,6 +21,22 @@ export const poseVertex = `
    }
    shadeNormal=(u.bones[int(slot)]*vec4(n,0.0)).xyz;
  }
+ if(kind==23.0){
+   float sea=u.coastX.w;
+   float height=sea;
+   if(c.y>sea && c.x<=sea){height=c.x-2.0;}
+   float depth=clamp((sea-c.x)*0.02,0.0,1.0);
+   dye=vec3(0.19,0.86,0.8)-depth*vec3(0.14,0.59,0.26);
+   pos=n*(100.05+0.1*height);
+   surface=1.0;
+   if(c.z>sea){pos=n*80.0;}
+ }
+ if(kind==24.0 || kind==25.0){
+   float lift=u.pole.w;
+   if(kind==25.0){lift=u.coastZ.w;}
+   pos+=normalize(point)*lift;
+   surface=0.0;
+ }
  if(kind==22.0){
    float reach=clamp((dot(pos,u.coastX.xyz)+2.22)*0.335,0.0,1.0);
    pos+=reach*(u.coastZ.xyz*0.38*sin(t*3.85-7.5*reach)+u.pole.xyz*0.118*sin(t*4.82-8.1*reach));

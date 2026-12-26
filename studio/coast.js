@@ -4,6 +4,7 @@ import { chromium } from 'playwright-core'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { trip, wait, approach, complete } from '../scripts/first-night.js'
+import { tideRun } from '../scripts/first-tide.js'
 import { bearing } from '../src/landing/night.js'
 import { TOUCHDOWN } from '../src/landing/flight.js'
 import assert from 'node:assert/strict'
@@ -14,9 +15,11 @@ const { maxTriangles, maxCalls } = JSON.parse(readFileSync('plan.json')).opening
 const portrait = mode.startsWith('portrait-')
 const survivor = mode.startsWith('survivor-') || portrait
 const film = mode.endsWith('reel')
+const speed = mode === 'tide-reel' ? 6 : 1
 mkdirSync(out, { recursive: true })
 const fade = (t) => t * t * (3 - 2 * t)
 function walk(key) {
+  if (mode === 'tide' || mode === 'tide-reel') return tideRun(key).export()
   const g = trip(key.startsWith('rain') ? 1 : 42)
   switch (key) {
     case 'eyes':
@@ -192,16 +195,22 @@ try {
             ['path', 1],
             ['dusk', 1],
           ]
-  for (const [key, count] of clips) {
+  const selected = process.argv.slice(6)
+  const tideShots = selected.length
+    ? selected
+    : ['before', 'crest', 'crop', 'dawn', 'carry', 'pulley', 'rain', 'swim']
+  const shots =
+    mode === 'tide-reel' ? [['crest', 168]] : mode === 'tide' ? tideShots.map((k) => [k, 1]) : clips
+  for (const [key, count] of shots) {
     const size = film
       ? { width: 864, height: 486 }
-      : key === 'first'
+      : key === 'first' || key === 'pulley'
         ? { width: 393, height: 852 }
         : { width: 1056, height: 604 }
     await p.setViewportSize({ width: Math.round(size.width / 6), height: Math.round(size.height / 6) })
     const time = await p.evaluate((data) => trailStudio.load(data), walk(key))
     const start = film
-      ? time - count / 24
+      ? time - (speed * count) / 24
       : key === 'meeting'
         ? time - 99 / 60
         : key === 'path'
@@ -221,7 +230,7 @@ try {
             film ? document.getElementById('globe').toDataURL('image/jpeg', 0.955).split(',')[1] : null,
           ]
         },
-        { t: start + i / 24, film },
+        { t: start + (speed * i) / 24, film },
       )
       assert.equal(metrics.backend.toLowerCase(), backend)
       peak = Math.max(peak, metrics.triangles)

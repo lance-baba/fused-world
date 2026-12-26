@@ -399,6 +399,7 @@ export function motion(site, p, t, age) {
   local(m, p.n, p.f, p.r)
   if (p.night) meadowMotion(m, site, p, t)
   if (p.swim) {
+    local(m, p.n, p.f, p.r)
     const rr = 0.35 + ((t * 1.5) % 1)
     const ring = m.ring(0, 0.836, 0, rr, rr, 18)
     m.join(ring, m.ring(0, 0.836, 0, rr + 0.033, rr + 0.038, 18), 0xb6efff, 7)

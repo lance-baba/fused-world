@@ -1,5 +1,15 @@
 # 一粒星球 · 最后的陆地
 
+**P4.4 · 看不见的危险**　同一片海岸，昨天还要走过去的地方，今天也许得换个办法。留心木桩上的白线，也看看山坡上有什么。
+
+[第一次玩，下载无攻略包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p44/FirstLook.zip) · [清晨试玩包，含五份进度](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p44/Morning.zip) · [7 秒游戏回放，含剧透](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p44/coast.mp4) · [本轮玩法与验收](docs/P4.4.md)
+
+解压后用桌面 Chrome 或 Edge 打开 **LastLand.html**。想直接去第二天，可以在默认星球点「载入足迹」选 **dawn.json**。已有进度请先从暂停页导出备份。
+
+![清晨从高处回望营地](docs/views/p44-before.png)
+
+## 人物与海岸
+
 **P4.3.3 · 回眸**　落地后别急着走。等他抬手按住耳机，试试跳起来，或者朝小路跑几步。到了清晨，看看采花人是怎样接过果酱、递出花，再挥手送别的。
 
 [看 14 秒游戏回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p433/portrait.mp4) · [下载试玩包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p433/Portrait.zip) · [单文件游戏](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/LastLand.html) · [人物近景与性能对比](docs/P4.3.3.md) · [后续计划](docs/P4-plan.md)

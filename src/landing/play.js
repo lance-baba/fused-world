@@ -82,7 +82,7 @@ export function playLanding(seed, view, inspect) {
     $('#pad').hidden = !resume
     $('#skip').hidden = resume
     $('#find').textContent = ''
-    if (resume && game.p.night.done) title('第二天　·　清晨')
+    if (resume && game.p.night.done) title(game.p.night.tide?.age ? '继续探索' : '第二天　·　清晨')
   }
   function stop() {
     save()
@@ -192,7 +192,26 @@ export function playLanding(seed, view, inspect) {
         const event = p.events[shown++]
         hud.notify(event)
         audio.event(event)
-        if (['dawn', 'preserve', 'share'].includes(event.type)) save()
+        if (
+          [
+            'dawn',
+            'preserve',
+            'share',
+            'shell',
+            'rings',
+            'hoist',
+            'ferry',
+            'sow',
+            'memory',
+            'lowered',
+            'soaked',
+            'saved',
+            'drained',
+            'rinse',
+            'reap',
+          ].includes(event.type)
+        )
+          save()
         if (event.type === 'discover') {
           title('✦　' + game.site.features[event.which].name)
           audio.signal()

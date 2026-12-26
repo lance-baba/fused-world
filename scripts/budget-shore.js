@@ -2,6 +2,7 @@
 // shadow submissions together. This measures neither frame time nor VRAM.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { CREST, CLEAR } from '../src/landing/tide.js'
 import { flight, TOUCHDOWN } from '../src/landing/flight.js'
 import { trip, complete, approach, wait } from './first-night.js'
 import { terrainBuilder, waterBuilder, atmosphere } from '../src/land/art.js'
@@ -85,5 +86,13 @@ for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
   }
   assert.equal(g.p.night.flower, 'blue')
   if (pan) sweep('overhead', 45, 1056, 604, 0.93, 8)
+  const tide = g.p.night.tide
+  wait(g, CREST - tide.age)
+  assert.equal(tide.level, tide.peak)
+  frame(120)
+  assert(assets.has('surge'))
+  if (pan) sweep('crest', 122, 1056, 604, 0.68, 7)
+  wait(g, CLEAR - tide.age)
+  frame(163)
   console.log({ seed, first, peak, calls })
 }

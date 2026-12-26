@@ -1,3 +1,4 @@
+import { seedHouse, basketRise } from './seed-house.js'
 import { glowPoint, meadow, tuckedIn } from './camp.js'
 import { lightAt, nearbyAction, bearing, receiving } from './night.js'
 import { Matrix4 } from 'three/src/math/Matrix4.js'
@@ -24,19 +25,21 @@ const rotation = (n, r) =>
     new Matrix4().makeBasis(new Vector3(...r), new Vector3(...cross(n, r)), new Vector3(...n)),
   )
 const axis = (rot, x, y, z) => new Vector3(x, y, z).applyQuaternion(rot).toArray()
-function safeRange(site, target, boom, requested, props = []) {
+function safeRange(site, target, boom, requested, props = [], level = 0) {
   // Contract the boom before a ridge, ruin or the hull can hide the player.
   for (let l = 0.36; l < requested; l += 0.19) {
     const e = add(target, boom, l),
       n = unit(e),
       r = Math.hypot(...e)
-    const sample = site.sample(n)
+    const sample = site.sample(n, level)
     if (r < Math.max(sample.ground, sample.water) + 0.23) return Math.max(0.4, l - 0.19)
     for (const o of props) {
       if (
-        (o.key === 'camp' || o.key === 'spring') &&
+        ['camp', 'spring', 'store', 'winch', 'ridge'].includes(o.key) &&
         distance(o.n, n) * 100 < o.r + 0.21 &&
-        r < site.sample(o.n).ground + (o.key === 'camp' ? 2.26 : 1.68)
+        r <
+          site.sample(o.n).ground +
+            (o.key === 'camp' ? 2.26 : o.key === 'spring' ? 1.68 : o.key === 'ridge' ? 2.08 : 6.9)
       )
         return Math.max(0.55, l - 0.19)
     }
@@ -60,7 +63,8 @@ export function flight(dev, site, map, land, initial, metrics) {
     oldHeight = -1,
     smoothedR,
     prior = 0
-  let revision = -1,
+  let storeRevision = -1,
+    revision = -1,
     lamp,
     shoulder = 0,
     pair = 0,
@@ -83,6 +87,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     const dt = clamp(t - prior, 0, 0.1)
     prior = t
     const { n, f } = p
+    const tide = p.night?.tide
     const night = lightAt(p.night)
     const sleeping = p.night?.work?.type === 'sleep' ? p.night.work.elapsed / p.night.work.total : 0
     const rest = smooth(sleeping, 0, 0.27) * (1 - smooth(sleeping, 0.81, 1))
@@ -128,7 +133,10 @@ export function flight(dev, site, map, land, initial, metrics) {
     }
     const talking = nearPair && !freeLook && Math.cos(delta) > 0.45
     if (talking && !pairSide) {
-      const middle = plus(mul(n, (p.r + 1.2) * 0.5), mul(other.n, (site.sample(other.n).ground + 1.2) * 0.5))
+      const middle = plus(
+        mul(n, (p.r + 1.2) * 0.5),
+        mul(other.n, (site.sample(other.n).ground + (tide?.raft || 0) + 1.2) * 0.5),
+      )
       const room = (sign) =>
         safeRange(
           site,
@@ -136,6 +144,7 @@ export function flight(dev, site, map, land, initial, metrics) {
           add(mul(n, 0.194), heading(n, f, across + sign * 1.17), -0.981),
           3.74,
           p.night.nodes,
+          tide?.level,
         )
       const a = room(1),
         b = room(-1)
@@ -208,7 +217,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     // still leaves the object directly behind the avatar on screen.
     focus = add(focus, right, 0.31 * shoulder * (w > h ? 1 : 0.53))
     if (pair > 0) {
-      const guest = mul(other.n, site.sample(other.n).ground + 1.2)
+      const guest = mul(other.n, site.sample(other.n).ground + (tide?.raft || 0) + 1.2)
       focus = plus(mul(add(focus, up, -0.26 * framing), 1 - 0.5 * framing), mul(guest, 0.5 * framing))
       if (portrait > 0) focus = plus(mul(focus, 1 - portrait), mul(add(guest, other.n, 0.28), portrait))
     }
@@ -222,7 +231,7 @@ export function flight(dev, site, map, land, initial, metrics) {
       0.32 * pace -
       0.19 * working * Math.abs(shoulder)
     const arm = add(boom, right, -shoulder * 0.21)
-    const range = turn > 0.45 && !rest ? safeRange(site, focus, arm, dist, p.night?.nodes) : dist
+    const range = turn > 0.45 && !rest ? safeRange(site, focus, arm, dist, p.night?.nodes, tide?.level) : dist
     // Immediate obstruction response, damped extension after clearing it.
     boomLength = boomLength ? Math.min(range, mix(boomLength, range, 1 - Math.exp(-dt * 5.9))) : range
     const distanceToGround = Math.exp(mix(Math.log(395), Math.log(boomLength), dive))
@@ -258,14 +267,16 @@ export function flight(dev, site, map, land, initial, metrics) {
     u.set(vp.elements)
     u.set(shadow.elements, 16)
     u.set([...eye, t, ...light, 0, 1 - night, groundView, 0.72 + 0.16 * groundView, night], 32)
-    u.set([...up, 0], 60)
+    u[51] = (tide?.level || 0) * 10
+    u[55] = tide?.raft || 0
+    u.set([...up, tide ? basketRise(site, p.night) : 0], 60)
     const height = Math.max(0, IMPACT - time) * 13
     const woodland = ground(p, eye, vp.elements)
     if (height !== oldHeight) {
       dev.set('pod', capsule(site, height))
       oldHeight = height
     }
-    const layers = time < IMPACT ? ['terrain', 'sea'] : surface(eye),
+    const layers = time < IMPACT ? ['terrain', 'sea'] : surface(eye, tide),
       cast = ['terrain']
     if (time < 3.17) {
       layers.push('trees')
@@ -290,6 +301,14 @@ export function flight(dev, site, map, land, initial, metrics) {
         lamp = glowPoint(site, p.night)
       }
       u.set(lamp, 44)
+      if (tide && time >= IMPACT && (distance(n, tide.ridge.n) < 0.52 || distance(n, tide.store.n) < 0.52)) {
+        if (storeRevision !== tide.revision) {
+          dev.set('seedHouse', seedHouse(site, p.night))
+          storeRevision = tide.revision
+        }
+        layers.push('seedHouse')
+        cast.push('seedHouse')
+      }
       if (distance(n, site.n) < 0.52) {
         layers.push('camp')
         cast.push('camp')

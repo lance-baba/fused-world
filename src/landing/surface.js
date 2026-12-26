@@ -22,7 +22,7 @@ export function face(n) {
 const inv = normals.map((p) => 1 / Math.max(Math.abs(p[0]), Math.abs(p[1]), Math.abs(p[2])))
 export function surface(map) {
   const coeff = Float64Array.from(inv, (s, i) => s / (100 + map.height[i] * 0.1))
-  return (n) => {
+  return (n, level = 0) => {
     const { k, u, w, v } = face(n)
     const q = grid.quads,
       a = q[k],
@@ -37,6 +37,18 @@ export function surface(map) {
       map.spill[a] <= 0 || map.spill[b] <= 0 || map.spill[c] <= 0
         ? 100.05 / (v * (inv[a] * s + inv[b] * t + inv[c] * r))
         : 0
+    if (level > 0) {
+      // Match the displaced water mesh, including the dry side of a sill.
+      const h = level * 10
+      if (Math.min(map.spill[a], map.spill[b], map.spill[c]) > h) return { ground, water: 0, id }
+      const radius = (i) =>
+        100.05 + (map.spill[i] > h && map.height[i] <= h ? map.height[i] / 10 - 0.2 : level)
+      return {
+        ground,
+        water: 1 / (v * ((inv[a] * s) / radius(a) + (inv[b] * t) / radius(b) + (inv[c] * r) / radius(c))),
+        id,
+      }
+    }
     return { ground, water, id }
   }
 }

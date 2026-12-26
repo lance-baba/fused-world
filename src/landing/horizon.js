@@ -28,8 +28,8 @@ export function cap(source, n) {
   return { v: out.subarray(0, write + source.length - start) }
 }
 export function horizon(dev, map, land) {
-  let pole, water
-  return (eye) => {
+  let pole, water, crest, previous
+  return (eye, tide) => {
     const n = unit(eye)
     if (Math.hypot(...eye) > 130) return ['terrain', 'sea']
     if (!pole || dot(pole, n) < 0.993) {
@@ -37,8 +37,15 @@ export function horizon(dev, map, land) {
       water ??= waterBuilder()(map, 0)
       dev.set('headland', cap(land.ground.v, n))
       dev.set('tide', cap(water.v, n))
+      previous = undefined
     }
-    return ['headland', 'tide']
+    if (!tide?.level) return ['headland', 'tide']
+    if (previous !== pole) {
+      crest ??= waterBuilder(true)(map, Math.round(tide.peak * 10))
+      dev.set('surge', cap(crest.v, n))
+      previous = pole
+    }
+    return ['headland', 'surge']
   }
 }
 // Bound real vertices, including the animated tips of blades. The support

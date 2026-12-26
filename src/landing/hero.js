@@ -179,7 +179,7 @@ function walk(a, p, site, t, u, m) {
   const reach = weight * envelope(k, 0, 0.205, 0.773, 1)
   // Both impacts meet the simulation's strike events at 1/4 and 3/4.
   const strike = axe ? envelope(k % 0.5, 0.112, 0.25, 0.267, 0.487) : 0
-  const low = ['gather', 'water', 'fire', 'split'].includes(act)
+  const low = ['gather', 'water', 'fire', 'split', 'sow', 'ferry', 'rinse', 'shell', 'reap'].includes(act)
   const bend =
     reach *
     (give ? 0.135 : axe ? (low ? 0.28 : 0.09) + 0.33 * strike : low ? 0.86 : act === 'berry' ? 0.39 : 0.22)
@@ -355,7 +355,11 @@ function walk(a, p, site, t, u, m) {
       arm.rotation.y *= 1 - immersion
       elbow.rotation.x += immersion * (0.45 - elbow.rotation.x)
     }
-    if (act && !give) {
+    if (act === 'hoist') {
+      arm.rotation.x += reach * (1.11 + side * 0.48 * sin(4 * PI * k))
+      elbow.rotation.x += reach * (0.48 + side * 0.31 * cos(4 * PI * k))
+      arm.rotation.y += side * reach * 0.22
+    } else if (act && !give) {
       const hitting = axe && side === 1
       arm.rotation.x += reach * (hitting ? 2.1 - 1.62 * strike : side === 1 ? (low ? 0.68 : 1.07) : 0.39)
       elbow.rotation.x += reach * (hitting ? 0.73 - 0.72 * strike : side === 1 ? 0.125 : 0.34)
@@ -378,12 +382,17 @@ function walk(a, p, site, t, u, m) {
       .applyMatrix4(board.invert())
       .toArray()
     if (axe) hatchet(m, q, 0.05 + 0.302 * strike, 0.35 - 0.5 * strike)
-    else if (act === 'water' || act === 'sleep') jar(m, q, 0x52afb5)
+    else if (act === 'water' || act === 'sleep' || act === 'rinse') jar(m, q, 0x52afb5)
     else if (act === 'berry' && k > 0.45) m.ball(...q, 0.063, 0.073, 0.064, 0xda3427, 8)
   }
   const pack = new Vector3(0, 0, kit.bag ? 0.164 : 0.032).applyMatrix4(a.satchel.world)
   const [x, y, z] = pack.applyMatrix4(board.copy(a.rig.world).invert()).toArray()
   const frame = local(m, n, f, p.r + hipH)
+  if (p.night?.tide?.carrying) {
+    m.ball(x - 0.17, y + 0.18, z + 0.052, 0.14, 0.157, 0.123, 0xd79041, 8)
+    m.cone(x - 0.17, y + 0.29, z + 0.052, 0.04, 0.084, 0xffd279, 8, 0.086)
+    m.cone(x - 0.17, y + 0.29, z + 0.052, 0.052, 0.036, 0xbb4727, 8, 0.064)
+  }
   if (p.night?.flower) {
     const age = (p.tick - p.night.giftTick) / 60
     if (age < 0.316 && !job) offer(a, a.limbs[0], pin(a), 1 - ease(age, 0, 0.316), u)
@@ -424,7 +433,7 @@ function gardener(a, p, site, t, u, actor, m, wave) {
     trail = weight * envelope(k, 0.176, 0.381, 0.721, 0.923)
   const offset = step * (lead + trail) * 0.5
   const stance = unit(add(n, f, offset / 100)),
-    floor = site.sample(stance).ground
+    floor = site.sample(stance).ground + (s.tide?.raft || 0)
   a.rig.position.y = 0.918 - 0.04 * receive - 0.017 * dip
   a.body.rotation.set(-dip - 0.159 * receive, 0.047 * shift, 0.023 * shift)
   a.head.rotation.x = 0.091 * interest - 0.158 * nod - 0.11 * (1 - interest) + 0.017 * sin(t * 1.75)
@@ -456,9 +465,9 @@ function gardener(a, p, site, t, u, actor, m, wave) {
     const moving = side === 1 ? lead : trail
     const forward = (moving * step - offset) / 0.938 + 0.06 * side
     const lift = sin(PI * moving) * clamp(step * 4) * 0.103
-    const ground = site.sample(
-      unit(add(add(stance, f, forward / 100), cross(f, stance), side * 0.001)),
-    ).ground
+    const ground =
+      site.sample(unit(add(add(stance, f, forward / 100), cross(f, stance), side * 0.001))).ground +
+      (s.tide?.raft || 0)
     leg(limb, a.rig.position.y - 0.115 - (ground - floor) / 0.938 - lift, forward, 0)
     foot.rotation.y = -0.12 * side
     arm.rotation.set(

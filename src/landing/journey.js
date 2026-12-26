@@ -1,3 +1,4 @@
+import { firstTide } from './tide.js'
 import { follow } from './movement.js'
 import { walker, step, HZ } from './walk.js'
 import { firstNight, survive, dawnVisitor } from './night.js'
@@ -24,7 +25,7 @@ function normal(input) {
 }
 const same = (a, b) => a && !!a.use === !!b.use && Object.keys(b).every((k) => a[k] === b[k])
 export class Journey {
-  constructor(site, map, seed, nightAt = 0, meetingAt = nightAt) {
+  constructor(site, map, seed, nightAt = 0, meetingAt = nightAt, tideAt = meetingAt) {
     this.site = site
     this.map = map
     this.seed = seed
@@ -33,7 +34,9 @@ export class Journey {
     this.input = rest()
     this.nightAt = nightAt
     this.meetingAt = meetingAt
+    this.tideAt = tideAt
     if (nightAt === 0) this.p.night = firstNight(site, map)
+    if (tideAt === 0) firstTide(this.p, site, map, seed)
   }
   upgrade() {
     if (!this.p.night) {
@@ -42,10 +45,12 @@ export class Journey {
       this.p.zone = -1
     }
     if (this.meetingAt === null) this.meetingAt = this.p.tick
+    if (this.tideAt === null) this.tideAt = this.p.tick
     this.welcome()
   }
   welcome() {
     if (this.meetingAt !== null && this.p.tick >= this.meetingAt) dawnVisitor(this.p, this.site, this.map)
+    if (this.tideAt !== null && this.p.tick >= this.tideAt) firstTide(this.p, this.site, this.map, this.seed)
   }
   advance(raw) {
     if (this.p.tick >= limit) throw Error('请先导出这一小时的足迹')
@@ -70,7 +75,15 @@ export class Journey {
   export() {
     return {
       format: FORMAT,
-      version: this.nightAt === null ? 'shore-1' : this.meetingAt === null ? 'night-1' : 'verge-1',
+      version:
+        this.nightAt === null
+          ? 'shore-1'
+          : this.meetingAt === null
+            ? 'night-1'
+            : this.tideAt === null
+              ? 'verge-1'
+              : 'flood-1',
+      ...(this.tideAt === null ? {} : { tideAt: this.tideAt }),
       ...(this.meetingAt === null ? {} : { meetingAt: this.meetingAt }),
       ...(this.nightAt === null ? {} : { nightAt: this.nightAt }),
       rate: HZ,
@@ -83,8 +96,11 @@ export class Journey {
   static read(data, site, map, seed) {
     if (
       data?.format !== FORMAT ||
-      !['shore-1', 'night-1', 'verge-1'].includes(data.version) ||
-      (data.version === 'verge-1'
+      !['shore-1', 'night-1', 'verge-1', 'flood-1'].includes(data.version) ||
+      (data.version === 'flood-1'
+        ? !Number.isInteger(data.tideAt) || data.tideAt < data.meetingAt || data.tideAt > data.end
+        : data.tideAt !== undefined) ||
+      (data.version === 'verge-1' || data.version === 'flood-1'
         ? !Number.isInteger(data.meetingAt) || data.meetingAt < data.nightAt || data.meetingAt > data.end
         : data.meetingAt !== undefined) ||
       (data.version !== 'shore-1' &&
@@ -105,6 +121,7 @@ export class Journey {
       seed,
       data.version === 'shore-1' ? null : data.nightAt,
       data.meetingAt ?? null,
+      data.tideAt ?? null,
     )
     let i = 0
     while (copy.p.tick < data.end) {

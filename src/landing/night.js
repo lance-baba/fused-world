@@ -1,3 +1,4 @@
+import { CLEAR, advanceTide, tideAction, tideTasks, tideNotes, finishTide } from './tide.js'
 // Simulation only. The journal records button edges, never a grant of items or a destination.
 import { clamp, cross, dot, sub } from '../view/mesh.js'
 import { distance, nearbyObstacles } from './surface.js'
@@ -8,6 +9,9 @@ export const SUNSET = 65 * HZ,
   SLEEP = 8 * HZ
 const metres = (a, b) => distance(a, b) * 100
 export const names = {
+  ridge: '坡上苗床',
+  store: '木桩屋',
+  winch: '绞盘',
   pod: '坠落舱',
   spring: '石泉',
   bush: '星莓丛',
@@ -18,6 +22,7 @@ export const names = {
   visitor: '采花人',
 }
 export const tasks = {
+  ...tideTasks,
   salvage: ['拆取物资', 62],
   craft: ['组装手斧', 77],
   water: ['装满水壶', 62],
@@ -33,6 +38,7 @@ export const tasks = {
   preserve: ['送她烤果酱', 99],
 }
 export const notes = {
+  ...tideNotes,
   salvage: '找到金属片、隔热帆和电芯',
   craft: '手斧装好了。一张帆，修舱还是搭棚？',
   water: '清泉装满了水壶',
@@ -159,23 +165,29 @@ export function dawnVisitor(p, site, map) {
   const z = s.choice === 'camp' ? 8.4 : 5.25
   let best,
     score = Infinity
-  for (let j = -9; j <= 9; j++)
-    for (let i = -6; i <= 6; i++) {
-      const x = i * 0.42,
-        y = z + j * 0.43,
-        n = site.at(x, y)
-      const ground = site.sample(n).ground
-      if (ground < 100.38 || metres(n, p.n) < 1.48 || s.nodes.some((o) => metres(n, o.n) < 1.42 + o.r))
-        continue
-      const slope = Math.abs(
-        site.sample(site.at(x + 0.28, y)).ground - site.sample(site.at(x - 0.28, y)).ground,
-      )
-      const cost = Math.abs(x - 0.76) + Math.abs(y - z) + slope * 9
-      if (cost >= score || nearbyObstacles(site, map, n).some((o) => metres(n, o.n) < o.r + 0.85)) continue
-      best = n
-      score = cost
-    }
+  // Keep the original verge first. A new store on a very narrow shore
+  // can occupy its last open spot, so also check the outer path.
+  for (const radius of s.tide ? [6, 11] : [6]) {
+    for (let j = -radius - 3; j <= radius + 3; j++)
+      for (let i = -radius; i <= radius; i++) {
+        const x = i * 0.42,
+          y = z + j * 0.43,
+          n = site.at(x, y)
+        const ground = site.sample(n).ground
+        if (ground < 100.38 || metres(n, p.n) < 1.48 || s.nodes.some((o) => metres(n, o.n) < 1.42 + o.r))
+          continue
+        const slope = Math.abs(
+          site.sample(site.at(x + 0.28, y)).ground - site.sample(site.at(x - 0.28, y)).ground,
+        )
+        const cost = Math.abs(x - 0.76) + Math.abs(y - z) + slope * 9
+        if (cost >= score || nearbyObstacles(site, map, n).some((o) => metres(n, o.n) < o.r + 0.85)) continue
+        best = n
+        score = cost
+      }
+    if (best) break
+  }
   if (!best) return
+  if (s.tide) s.tide.revision++
   s.visitor = { key: 'visitor', n: best, r: 0.79 }
   s.nodes.push(s.visitor)
   s.revision++
@@ -189,12 +201,15 @@ function actionFor(s, key) {
   if (key === 'log') return 'split'
   if (key === 'tree') return s.axe ? 'chop' : null
   if (key === 'visitor' && !s.flower) return s.jam ? 'preserve' : s.fruit ? 'share' : null
-  if (s.done) return
+  if (s.done || key === 'store' || key === 'winch' || key === 'ridge') return tideAction(s, key)
   if (key === 'pod' && !s.axe) return s.plate ? 'craft' : 'salvage'
   if (!s.choice) return key === 'pod' ? 'patch' : 'pitch'
   if (s.choice === key) return s.lit ? 'sleep' : 'fire'
 }
 function missing(s, type) {
+  if (type === 'hoist' && !s.wood && !s.cell) return '缺木料，可从旁边背种子'
+  if (type === 'rinse' && !s.water) return '去石泉装一壶清水'
+
   if (['split', 'chop', 'patch', 'pitch'].includes(type) && !s.axe) return '先在坠落舱组装手斧'
   if (type === 'pitch' && s.wood < 2) return '搭棚还差 ' + (2 - s.wood) + ' 份木料'
   if ((type === 'patch' || type === 'fire') && !s.wood) return '还需要一根干枝'
@@ -231,6 +246,9 @@ export function nearbyAction(p, map) {
 // Only a suggestion. Either shelter is reachable regardless of the selected heading.
 export function guide(p, preferred) {
   const s = p.night
+  if (s?.tide?.carrying) return s.tide.ridge
+  if (s?.tide?.wet && s.tide.age >= CLEAR)
+    return s.water ? s.tide.store : s.nodes.find((o) => o.key === 'spring')
   if (!s || s.done) return
   const route = s.choice || preferred
   const node = (key) => s.nodes.find((a) => a.key === key)
@@ -252,6 +270,7 @@ function finish(p, map, job) {
     { target, type } = job
   const location = target.key
   let amount
+  if (tideTasks[type]) finishTide(s, type)
   switch (type) {
     case 'preserve':
       s.jam--
@@ -322,7 +341,7 @@ function finish(p, map, job) {
   // The forest and the camp are different GPU batches. An axe strike
   // on a tree must not upload the meadow, or vice versa.
   if (type === 'chop') s.cutRevision++
-  else if (type !== 'water') s.revision++
+  else if (type !== 'water' && !tideTasks[type]) s.revision++
   emit(p, type === 'sleep' ? 'dawn' : type, {
     location,
     ...(amount ? { amount } : {}),
@@ -331,6 +350,7 @@ function finish(p, map, job) {
 }
 export function survive(p, site, map, input) {
   const s = p.night
+  if (s.done && s.tide) advanceTide(p, site, emit)
   if (!s.work && input.use) {
     const near = nearbyAction(p, map)
     if (near && !near.reason) {
@@ -343,7 +363,11 @@ export function survive(p, site, map, input) {
   if (
     s.work &&
     s.work.type !== 'sleep' &&
-    (input.jump || (!input.use && Math.hypot(input.x, input.z) > 0.25))
+    ((s.tide &&
+      ((tideTasks[s.work.type] && tideAction(s, s.work.target.key) !== s.work.type) ||
+        (s.tide.level > 0 && site.sample(p.n, s.tide.level).water - p.r > 0.8))) ||
+      input.jump ||
+      (!input.use && Math.hypot(input.x, input.z) > 0.25))
   ) {
     emit(p, 'cancel', { action: s.work.type })
     s.work = null

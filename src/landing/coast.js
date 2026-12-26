@@ -172,11 +172,22 @@ export function coast(dev, site, map, land) {
       line = sub(eye, head),
       ll = dot(line, line)
     const hidden = []
-    for (const { n, i } of groups) {
+    for (const { n, i, box } of groups) {
       if (dot(n, p.n) < 0.993 || p.night?.cut[i]) continue
       const trunk = mul(n, 101.7 + map.height[i] / 10)
       const q = clamp(dot(sub(trunk, head), line) / ll)
-      if (distance(add(head, line, q), trunk) < 1.93) hidden.push(i)
+      // On a high bank the lens can sit inside a tall crown even with
+      // the trunk far below it. Use the wind-expanded mesh bounds there.
+      const inside =
+        map.timber[i] &&
+        p.night?.tide &&
+        eye[0] >= box[0] &&
+        eye[0] <= box[3] &&
+        eye[1] >= box[1] &&
+        eye[1] <= box[4] &&
+        eye[2] >= box[2] &&
+        eye[2] <= box[5]
+      if (inside || distance(add(head, line, q), trunk) < 1.93) hidden.push(i)
     }
     const key = (p.night?.cutRevision ?? 0) + ':' + hidden.join()
     if (key !== signature) {

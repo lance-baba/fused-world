@@ -1,3 +1,4 @@
+import { CLEAR } from './tide.js'
 import { bearing, guide, names, nearbyAction, notes, tasks, NIGHT, SUNSET } from './night.js'
 import { distance } from './surface.js'
 
@@ -25,6 +26,24 @@ function bag(s) {
       .map(([k, v]) => v + ' × ' + Number(s[k]))
       .join('　') || '背囊空空，去坠落舱看看。'
   )
+}
+function journal(q) {
+  if (!q) return ''
+  const lines = []
+  if (q.memory) lines.push(notes.memory)
+  if (q.rings) lines.push(notes.rings)
+  if (q.shell) lines.push(notes.shell)
+  if (q.carrying) lines.push('把种子送去坡上挂金穗旗的苗床。')
+  else if (q.wet) lines.push(q.age >= CLEAR ? '石泉的水能洗掉盐壳。' : '篮子浸了海水，等退潮再看看。')
+  else if (q.lifted && q.age < CLEAR) lines.push('种篮吊在高处，退水后会落回原处。')
+  else if (q.rings && q.stock)
+    lines.push(
+      q.age < CLEAR ? '木桩屋左边能背种子，右边的绞盘缺一份木料或电芯。' : '木桩屋里还有种子，可以送到坡上。',
+    )
+  if (q.grain === 3) lines.push('三束金穗，一袋种子也没浪费。')
+  else if (q.beds.length > q.grain) lines.push('苗床已种下 ' + q.beds.length + ' 袋，穗子变金黄就能摘。')
+  if (q.lost) lines.push('盐水泡坏了 ' + q.lost + ' 袋种子。')
+  return lines.join(' ')
 }
 export function nightHud(title) {
   let prefer = 'pod'
@@ -57,6 +76,9 @@ export function nightHud(title) {
       const hint =
         near?.reason ||
         {
+          hoist: s.wood ? '用木料 × 1' : '用电芯 × 1',
+          ferry: s.tide?.age < CLEAR && !s.tide?.lifted ? '也可到旁边修绞盘' : '背到坡上苗床',
+          rinse: '用清泉 × 1',
           share: '星莓 × 1',
           preserve: '烤果酱 × 1',
           pitch: '用掉隔热帆 · 木料 × 2',
@@ -98,7 +120,11 @@ export function nightHud(title) {
       txt(
         $('period'),
         s.done
-          ? '第二天 · 清晨'
+          ? s.tide?.age >= CLEAR
+            ? '第二天 · 潮退'
+            : s.tide?.level > 0
+              ? '第二天 · 岸边'
+              : '第二天 · 清晨'
           : s.age >= NIGHT
             ? '第一夜 · 星光'
             : s.age >= SUNSET
@@ -107,19 +133,25 @@ export function nightHud(title) {
       )
       txt(
         $('bag'),
-        [bag(s), s.flower === 'gold' ? '金盏花' : s.flower === 'blue' ? '蓝星花' : '']
+        [
+          bag(s),
+          s.tide?.carrying ? '种子 × 1' : '',
+          s.tide?.grain ? '金穗 × ' + s.tide.grain : '',
+          s.flower === 'gold' ? '金盏花' : s.flower === 'blue' ? '蓝星花' : '',
+        ]
           .filter(Boolean)
           .join('　'),
       )
       txt(
         $('memo'),
-        s.flower
-          ? '采花人认得你了。她送的花别在背囊上。'
-          : s.done
-            ? s.choice === 'camp'
-              ? '泉边的帆棚留住了火种。背囊里多了一份烤果酱，电芯也还在。小路上有一串新脚印。'
-              : '用一根木料封住舱门，电芯让暖气撑到了天亮。还有一颗星莓。小路上有一串新脚印。'
-            : '先拆舱里的物资，做把手斧。去泉边装水、摘星莓。只有一张隔热帆，修舱用 1 份木料和电芯，搭棚生火共用 3 份木料。点左上方的指引可以换路。',
+        (s.done && journal(s.tide)) ||
+          (s.flower
+            ? '采花人认得你了。她送的花别在背囊上。'
+            : s.done
+              ? s.choice === 'camp'
+                ? '泉边的帆棚留住了火种。背囊里多了一份烤果酱，电芯也还在。小路上有一串新脚印。'
+                : '用一根木料封住舱门，电芯让暖气撑到了天亮。还有一颗星莓。小路上有一串新脚印。'
+              : '先拆舱里的物资，做把手斧。去泉边装水、摘星莓。只有一张隔热帆，修舱用 1 份木料和电芯，搭棚生火共用 3 份木料。点左上方的指引可以换路。'),
       )
     },
     notify(event) {
