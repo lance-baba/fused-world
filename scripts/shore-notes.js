@@ -104,6 +104,26 @@ export function observations(data) {
             '。',
         ]
       : []),
+    ...(g.p.night?.grid
+      ? [
+          '转子　' + when('armature') + '　接通山脊　' + when('link') + '　首趟运麦　' + when('delivery'),
+          ...g.p.night.grid.history.map(
+            (a) =>
+              '守夜 ' +
+              a.watch +
+              '　' +
+              (a.read ? '已测风' : '未测风') +
+              (a.relayed ? ' · 织娘接力' : '') +
+              '　' +
+              (a.arrived ? '归港' : '折返') +
+              '　' +
+              (a.dry ? '仓干' : '湿麦 ' + a.wet + ' 捆') +
+              '　引航 ' +
+              (a.signal / HZ).toFixed(1) +
+              ' 秒',
+          ),
+        ]
+      : []),
     '地面时长　' + seconds(g.p),
     '请另记玩家亲口说出的发现、猜想、依据、第二次尝试和离开的原因。',
   ].join('\n')

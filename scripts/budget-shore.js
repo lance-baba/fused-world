@@ -1,3 +1,4 @@
+import { gridRun } from './first-grid.js'
 import { ironRun } from './first-iron.js'
 import { windRun } from './first-wind.js'
 import { moveRun } from './first-homes.js'
@@ -33,8 +34,17 @@ for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
     },
     draw(u, layers, cast) {
       assert(u.every(Number.isFinite))
-      const list = [...layers, ...cast].filter((k) => assets.get(k))
-      const triangles = list.reduce((sum, k) => sum + assets.get(k), 0)
+      const list = [...layers, ...cast].filter((k) => (typeof k === 'string' ? assets.get(k) : k.count))
+      const triangles = list.reduce((sum, k) => {
+        if (typeof k === 'string') return sum + assets.get(k)
+        assert(
+          k.first >= 0 &&
+            k.first % 3 === 0 &&
+            k.count % 3 === 0 &&
+            k.first + k.count <= 3 * assets.get(k.key),
+        )
+        return sum + k.count / 3
+      }, 0)
       peak = Math.max(peak, triangles)
       calls = Math.max(calls, list.length)
       assert(peak <= limits.maxTriangles && calls <= limits.maxCalls, JSON.stringify({ seed, peak, calls }))
@@ -189,6 +199,36 @@ for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
       const recorded = g.p.tick / 60 + TOUCHDOWN
       for (let j = 0; j < 15; j++) frame(recorded + j / 60)
       if (pan) sweep('iron-' + key, recorded + 0.5, 1056, 604, g.input.pitch, g.input.range)
+    }
+  if (seed === 42 && g.site.groves)
+    for (const key of [
+      'rotor',
+      'wire',
+      'generator',
+      'line',
+      'cell',
+      'switch',
+      'tower',
+      'basket',
+      'cloth',
+      'watch',
+      'ridge',
+      'calm',
+      'dark',
+      'return',
+      'shore',
+      'wet',
+      'fixed',
+      'win',
+      'order',
+      'parcel',
+      'duty',
+      'relay',
+    ]) {
+      g = gridRun(key)
+      const recorded = g.p.tick / 60 + TOUCHDOWN
+      for (let j = 0; j < 15; j++) frame(recorded + j / 60)
+      if (pan) sweep('grid-' + key, recorded + 0.5, 1056, 604, g.input.pitch, g.input.range)
     }
   console.log({ seed, first, peak, calls })
 }

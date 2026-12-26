@@ -1,3 +1,4 @@
+import { gridHarbour } from './grid-art.js'
 import { homesteads, familyMotion } from './hearth-art.js'
 import { local } from './hero.js'
 import { Mesh, rng } from '../view/mesh.js'
@@ -132,7 +133,12 @@ export function drawRefuge(dev, site) {
   return (p, layers, cast) => {
     const f = p.night.storm
     if (!f || distance(p.n, f.haven.n) * site.radius > 95) return
-    const key = f.stock + 10 * f.meals + 100 * (p.night.district?.revision || 0)
+    const g = p.night.grid
+    const key =
+      (g ? (+g.battery + 2 * Number(g.link) + 4 * Number(g.station) + 8 * Number(g.lit)) * 100000 : 0) +
+      f.stock +
+      10 * f.meals +
+      100 * (p.night.district?.revision || 0)
     if (saved !== f || version !== key) {
       const m = new Mesh(),
         o = f.haven
@@ -147,6 +153,7 @@ export function drawRefuge(dev, site) {
         m.tri(m.f(0.56, 1, 0), m.f(0.56, 0.71, 0), m.f(0.56, 0.91, -0.47), teal)
       }
       homesteads(m, site, p.night)
+      gridHarbour(m, site, p.night)
       dev.set('harbour', m)
       saved = f
       version = key

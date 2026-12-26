@@ -1,3 +1,4 @@
+import { gridBarn, gridField, utilityMotion } from './grid-art.js'
 import { kiln, smithMotion } from './forge-art.js'
 import { pumpFrame, windMotion } from './wind-art.js'
 // Timber frames on stone feet. Only the sails, bundles and survey ropes
@@ -241,7 +242,7 @@ export function village(dev, site) {
   const refuge = drawRefuge(dev, site)
   const rain = site.identity.roof === 'bell',
     saved = {}
-  function draw(p, eye, layers, cast, vp) {
+  function draw(p, eye, layers, cast, vp, shadow) {
     const v = p.night.vale
     if (!v) return
     const f = p.night.storm
@@ -262,13 +263,18 @@ export function village(dev, site) {
               : key === 'lodge'
                 ? v.hauled
                 : true
-      const state = f
+      let state = f
         ? key === 'field'
           ? 1 + 2 * Number(f.raft) + Number(f.salted) + (p.night.wind?.rotor ? 8 : p.night.wind?.pump ? 4 : 0)
           : key === 'barn'
             ? 1 + f.tier + 3 * Number(f.breached) + 6 * f.wet
             : 0
         : 0
+      if (p.night.grid) {
+        const g = p.night.grid
+        if (key === 'field' && g.generator) state += 64
+        if (key === 'barn' && g.barn) state += g.seal ? 128 : 64
+      }
       if (saved[key]?.o !== o || saved[key].value !== value || saved[key].state !== state) {
         const m = new Mesh()
         anchor(m, site, o)
@@ -276,18 +282,26 @@ export function village(dev, site) {
         if (key === 'mill') mill(m, rain)
         if (key === 'lodge') shed(m, rain, value ? 4 : 8, true)
         if (key === 'barn' && f) raiseFloor(m, site, o, f)
-        if (key === 'barn') shed(m, rain, value)
+        if (key === 'barn') {
+          shed(m, rain, value)
+          gridBarn(m, p.night, site)
+        }
         if (key === 'field') {
           plot(m, value)
           if (f) bindBed(m, f)
           pumpFrame(m, p.night.wind, rain)
+          gridField(m, p.night)
           path(m, site, v)
         }
         dev.set(id, m)
         saved[key] = { o, value, state, box: bounds(m.v) }
       }
       // Distant outposts cannot cast into the local 36-metre shadow map.
-      if (distance(o.n, p.n) * site.radius < 52) cast.push(id)
+      if (
+        distance(o.n, p.n) * site.radius < 52 &&
+        (!p.night.grid || key === 'field' || !shadow || inView(shadow, saved[key].box))
+      )
+        cast.push(id)
       // Keep casting nearby shadows and always include the floating bed.
       if (f && key !== 'field' && !inView(vp, saved[key].box)) continue
       if (key !== 'field' && distance(o.n, p.n) * site.radius < 13) {
@@ -321,6 +335,7 @@ export function valeMotion(m, site, p, t) {
   const v = p.night.vale
   if (!v) return
   if (p.night.storm) stormMotion(m, site, p, t)
+  if (p.night.grid) utilityMotion(m, site, p)
   if (p.night.smith) smithMotion(m, site, p)
   if (p.night.wind) windMotion(m, site, p)
   if (v.mill && distance(p.n, v.mill.n) * site.radius < 178) {

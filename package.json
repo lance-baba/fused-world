@@ -1,10 +1,10 @@
 {
   "name": "tiny-planet",
-  "version": "0.4.7-1",
+  "version": "0.4.7-5",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/plan.test.js test/river.test.js test/studio.test.js test/player.test.js test/life.test.js test/mind.test.js test/director.test.js test/edits.test.js test/land.test.js test/landing.test.js test/night.test.js test/verge.test.js test/coast.test.js test/survivor.test.js test/portrait.test.js test/tide.test.js test/vale.test.js test/surge.test.js test/homes.test.js test/wind.test.js test/forge.test.js",
+    "test": "node --test test/plan.test.js test/river.test.js test/studio.test.js test/player.test.js test/life.test.js test/mind.test.js test/director.test.js test/edits.test.js test/land.test.js test/landing.test.js test/night.test.js test/verge.test.js test/coast.test.js test/survivor.test.js test/portrait.test.js test/tide.test.js test/vale.test.js test/surge.test.js test/homes.test.js test/wind.test.js test/forge.test.js test/grid.test.js",
     "demo": "node demo.js",
     "budget": "node budget.js",
     "build": "node scripts/build.js",
@@ -29,6 +29,8 @@
     "check:landing": "node scripts/check-landing.js",
     "trail": "node studio/trail.js",
     "check:verge": "node scripts/check-verge.js",
+    "check:sampler": "node scripts/check-verge.js --sampler",
+    "check:grid": "node scripts/check-verge.js --grid",
     "check:iron": "node scripts/check-verge.js --iron",
     "check:wind": "node scripts/check-verge.js --wind",
     "check:homes": "node scripts/check-verge.js --homes",

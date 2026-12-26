@@ -1,5 +1,6 @@
 import { build } from 'esbuild'
 import fs from 'node:fs'
+import { gzipSync } from 'node:zlib'
 const read = (f) => fs.readFileSync(f, 'utf8')
 async function bundle(entry, define = {}) {
   return (
@@ -37,15 +38,43 @@ if (!process.argv.includes('--land-only')) {
 
 // Keep the river archive and its launch path independent of the new rules.
 const clock = await bundle('src/land/clock.js')
-const land = await bundle('src/land/app.js', { LAND_LIGHTS: 'true', CLOCK: JSON.stringify(clock) })
-const lab =
-  read('src/land/index.html')
-    .replace('/*css*/', () => read('src/land/style.css'))
-    .replace('/*game*/', () => land.replace(/<\/script/gi, '<\\/script')) +
-  '\n<!-- Three.js math library\n' +
-  read('node_modules/three/LICENSE') +
-  '-->\n'
-if (Buffer.byteLength(lab) > JSON.parse(read('plan.json')).opening.maxHtmlBytes)
-  throw Error('P4 HTML budget exceeded')
-fs.writeFileSync('LastLand.html', lab)
-console.log('LastLand', Buffer.byteLength(lab), 'bytes')
+async function buildLand(path, clips) {
+  const land = await bundle('src/land/app.js', {
+    LAND_LIGHTS: 'true',
+    CLOCK: JSON.stringify(clock),
+    CHAPTERS: clips ? JSON.stringify(clips) : 'undefined',
+  })
+  const extra = clips
+    ? '#chapters{display:block;margin:0 auto 10px;max-width:95vw;font:inherit;font-size:16px;border:1px solid #d7b672;border-radius:24px;color:#fff0cd;background:#122f43;padding:12px 18px;}#welcome #brief{font-size:12px;margin:5px auto 9px}'
+    : ''
+  const lab =
+    read('src/land/index.html')
+      .replace('/*css*/', () => read('src/land/style.css') + extra)
+      .replace('/*game*/', () => land.replace(/<\/script/gi, '<\\/script')) +
+    '\n<!-- Three.js math library\n' +
+    read('node_modules/three/LICENSE') +
+    '-->\n'
+  if (Buffer.byteLength(lab) > JSON.parse(read('plan.json')).opening.maxHtmlBytes)
+    throw Error('P4 HTML budget exceeded')
+  fs.writeFileSync(path, lab)
+  console.log(path, Buffer.byteLength(lab), 'bytes')
+}
+await buildLand('LastLand.html')
+if (process.argv.includes('--watch')) {
+  const folder = 'examples/p475/'
+  const stages = [
+    ['watch', '第一晚 · 点灯守夜'],
+    ['rotor', '从头接电 · 绕转子'],
+    ['switch', '傍晚 · 点亮两家窗户'],
+    ['basket', '田边 · 运麦吊篮'],
+    ['bare', '不装雨篷 · 挑战停风'],
+    ['dark', '停电了 · 紧急救援'],
+    ['wet', '天亮后 · 抢救湿麦'],
+    ['order', '第二晚 · 请织娘守镜'],
+  ]
+  const clips = stages.map(([key, label]) => [
+    label,
+    gzipSync(read(folder + key + '.json'), { level: 9 }).toString('base64'),
+  ])
+  await buildLand(folder + 'Watch.html', clips)
+}

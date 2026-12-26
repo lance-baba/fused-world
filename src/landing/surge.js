@@ -193,7 +193,14 @@ export function floodAction(s, key) {
     if (f.done && f.stock >= 2 && !v.load) return 'reclaim'
   }
   if (key === 'castaway' && f.status === 'adrift') return f.done ? 'comfort' : 'launch'
-  if (key === 'barn' && f.done && f.wet && v.stock <= 4 && !v.load) return 'rescueGrain'
+  if (
+    key === 'barn' &&
+    f.done &&
+    f.wet &&
+    v.stock <= (s.grid && v.worker?.phase === 'back' ? 2 : 4) &&
+    !v.load
+  )
+    return 'rescueGrain'
   if (key === 'field' && f.done && f.salted) return 'desalinate'
 }
 export function stormReason(s, type) {
@@ -295,6 +302,15 @@ export function finishStorm(p, job) {
       break
   }
 }
+export function stepRoute(a, target, i, site) {
+  const d = metres(a.n, target, site.radius),
+    step = (a.lift > 0.1 ? 2.25 : 1.87) / HZ
+  if (d > 0.0001) a.f = tangent(a.n, target)
+  a.n = d <= step ? target : unit(plus(mul(a.n, 1 - step / d), mul(target, step / d)))
+  if (d <= step) a.at = i
+  a.travel += Math.min(step, d)
+  a.walk = true
+}
 function move(p, site, emit) {
   const s = p.night,
     v = s.vale,
@@ -319,13 +335,7 @@ function move(p, site, emit) {
       i = a.at + (out ? 1 : -1),
       target = f.path[i]
     if (target) {
-      const d = metres(a.n, target, site.radius),
-        step = (a.lift > 0.1 ? 2.25 : 1.87) / HZ
-      if (d > 0.0001) a.f = tangent(a.n, target)
-      a.n = d <= step ? target : unit(plus(mul(a.n, 1 - step / d), mul(target, step / d)))
-      if (d <= step) a.at = i
-      a.travel += Math.min(step, d)
-      a.walk = true
+      stepRoute(a, target, i, site)
     } else if (out) {
       f.status = 'safe'
       emit(p, 'ashore')

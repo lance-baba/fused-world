@@ -82,7 +82,7 @@ function gl2(canvas) {
           if (rec.indexed) {
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, rec.ix)
             gl.drawElements(gl.TRIANGLES, rec.count, gl.UNSIGNED_SHORT, 0)
-          } else gl.drawArrays(gl.TRIANGLES, 0, rec.count)
+          } else gl.drawArrays(gl.TRIANGLES, rec.first ?? 0, rec.count)
         }
       }
       if (cast.length) pass(true, cast)
@@ -124,7 +124,7 @@ async function webgpu(canvas, onError) {
   const depth = await pipeline(true),
     scene = await pipeline(false)
   const u = device.createBuffer({
-    size: typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 7424 : 176,
+    size: typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 7472 : 176,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   const map = device
@@ -242,7 +242,7 @@ async function webgpu(canvas, onError) {
           if (v.indexed) {
             r.setIndexBuffer(v.ix, 'uint16')
             r.drawIndexed(v.count)
-          } else r.draw(v.count)
+          } else r.draw(v.count, 1, v.first ?? 0)
         }
         r.end()
       }
@@ -283,7 +283,16 @@ export async function device(canvas, prefer, fail) {
       }
     },
     draw(info, keys, casters) {
-      const list = (k) => k.map((x) => assets.get(x)).filter((v) => v?.count)
+      const list = (k) =>
+        k
+          .map((x) => {
+            if (typeof x === 'string') return assets.get(x)
+            const v = assets.get(x.key)
+            if (!v || v.indexed || x.first < 0 || x.first + x.count > v.count)
+              throw Error('Invalid vertex span ' + x.key)
+            return { buf: v.buf, first: x.first, count: x.count }
+          })
+          .filter((v) => v?.count)
       const main = list(keys),
         shadow = list(casters)
       api.draw(info, main, shadow)

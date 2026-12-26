@@ -70,6 +70,11 @@ const body = `
    float falloff=max(0.0,1.0-length(p-u.lamp.xyz)*0.186);
    float flicker=u.lamp.w*falloff*falloff*(1.0+0.06*sin(t*11.0)+0.028*sin(t*22.8));
    color+=paint*vec3(1.7,0.82,0.28)*flicker*night;
+   if(u.beacon.w>0.0){
+     vec3 halo=max(vec3(0.0),vec3(1.0)-vec3(length(p-u.beacon.xyz),length(p-u.sawLight.xyz),length(p-u.loomLight.xyz))*vec3(0.147,0.193,0.193));
+     vec3 glow=halo*halo*vec3(u.beacon.w,u.sawLight.w,u.loomLight.w);
+     color+=paint*night*(vec3(1.27,.86,.412)*glow.x+vec3(1.13,.694,.38)*glow.y+vec3(1.16,.702,.426)*glow.z);
+   }
  }
  ${skydome}`
      : ''
@@ -93,7 +98,7 @@ const weave = 'fabricUV'
 export function shaders(gpu) {
   if (gpu) {
     const head = `
- struct U {vp:mat4x4f,sunVP:mat4x4f,eye:vec4f,light:vec4f,info:vec4f${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',lamp:vec4f,coastX:vec4f,coastZ:vec4f,actor:vec4f,pole:vec4f,bones:array<mat4x4f,112>' : ''}}
+ struct U {vp:mat4x4f,sunVP:mat4x4f,eye:vec4f,light:vec4f,info:vec4f${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',lamp:vec4f,coastX:vec4f,coastZ:vec4f,actor:vec4f,pole:vec4f,bones:array<mat4x4f,112>,beacon:vec4f,sawLight:vec4f,loomLight:vec4f' : ''}}
  @group(0) @binding(0) var<uniform> u:U;
  struct Out {@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) normal:vec3f,@location(2) paint:vec3f,@location(3) @interpolate(flat) k:f32${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',@location(4) weave:vec2f' : ''}}
  @vertex fn vs(@location(0) point:vec3f,@location(1) n:vec3f,@location(2) c:vec3f,@location(3) kind:f32)->Out{
@@ -133,7 +138,7 @@ ${
   }
   const gl = `#version 300 es
  precision highp float;
- layout(std140) uniform U{mat4 vp;mat4 sunVP;vec4 eye;vec4 light;vec4 info;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'vec4 lamp;vec4 coastX;vec4 coastZ;vec4 actor;vec4 pole;mat4 bones[112];' : ''}}u;
+ layout(std140) uniform U{mat4 vp;mat4 sunVP;vec4 eye;vec4 light;vec4 info;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'vec4 lamp;vec4 coastX;vec4 coastZ;vec4 actor;vec4 pole;mat4 bones[112];vec4 beacon;vec4 sawLight;vec4 loomLight;' : ''}}u;
  `
   const vert =
     gl +

@@ -11,6 +11,9 @@ import { Journey } from '../src/landing/journey.js'
 import { moveRun } from './first-homes.js'
 import { windRun } from './first-wind.js'
 import { ironRun } from './first-iron.js'
+import { gridRun } from './first-grid.js'
+const sample = process.argv.includes('--sampler')
+const grid = sample || process.argv.includes('--grid')
 const iron = process.argv.includes('--iron')
 const wind = process.argv.includes('--wind')
 const homes = process.argv.includes('--homes')
@@ -18,23 +21,25 @@ const surge = process.argv.includes('--surge')
 const extended = process.argv.includes('--survivor')
 const vale = process.argv.includes('--vale')
 const tide = process.argv.includes('--tide')
-const dir = iron
-  ? 'local/p471/live'
-  : wind
-    ? 'local/p47/live'
-    : homes
-      ? 'local/p461/live'
-      : surge
-        ? 'local/p46/live'
-        : vale
-          ? 'local/p45/live'
-          : tide
-            ? 'local/p44/live'
-            : extended
-              ? 'local/p433/real'
-              : 'local/p43'
+const dir = grid
+  ? 'local/p475/live'
+  : iron
+    ? 'local/p471/live'
+    : wind
+      ? 'local/p47/live'
+      : homes
+        ? 'local/p461/live'
+        : surge
+          ? 'local/p46/live'
+          : vale
+            ? 'local/p45/live'
+            : tide
+              ? 'local/p44/live'
+              : extended
+                ? 'local/p433/real'
+                : 'local/p43'
 mkdirSync(dir, { recursive: true })
-const html = readFileSync('LastLand.html')
+const html = readFileSync(sample ? 'examples/p475/Watch.html' : 'LastLand.html')
 const { maxTriangles, maxCalls } = JSON.parse(readFileSync('plan.json')).opening
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' }),
@@ -72,16 +77,76 @@ try {
     await goto()
     await wait('window.land?.metrics.calls')
     assert.equal((await page.evaluate(() => land.metrics.backend)).toLowerCase(), backend)
+    if (sample) {
+      const menu = page.locator('#chapters')
+      assert.equal(await menu.locator('option').count(), 8)
+      await page.evaluate(() => localStorage.setItem('tiny.trail.v1.42', 'existing'))
+      if (!phone) await menu.selectOption({ label: '第二晚 · 请织娘守镜' })
+      await page.screenshot({ path: dir + '/chapters-' + route + '.png' })
+      await page.locator('#drop').tap()
+      await wait('window.trail?.night?.grid && trail.metrics.calls')
+      const use = page.locator('#use')
+      assert.match(await use.textContent(), phone ? /点灯守夜/ : /请织娘守镜/)
+      await use.tap()
+      await wait(phone ? 'trail.night.grid.run' : 'trail.night.grid.parcel>0')
+      await page.locator('#pauseTrail').tap()
+      const data = await page.evaluate(() => {
+        if (localStorage.getItem('tiny.trail.v1.42') !== 'existing') throw Error('wrong save slot')
+        return JSON.parse(localStorage.getItem('tiny.sample.p475.42'))
+      })
+      const ref = trip(42, true),
+        q = Journey.read(data, ref.site, ref.map, ref.seed).p.night.grid
+      assert(phone ? q.run : q.parcel > 0)
+      assert.deepEqual(errors, [])
+      console.log(backend, 'chapter selected, action performed, independent slot verified', data.end)
+      await page.close()
+      continue
+    }
+    if (grid) {
+      const key = phone ? 'switch' : 'watch',
+        data = gridRun(key).export()
+      await page.locator('#trailFile').setInputFiles({
+        name: key + '.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(data)),
+      })
+      await wait('window.trail?.tick>' + (data.end + 46))
+      const use = page.locator('#use'),
+        alt = page.locator('#build')
+      assert.match(await use.textContent(), phone ? /接通山脊/ : /点灯守夜/)
+      if (!phone) {
+        assert.match(await alt.textContent(), /保引航灯/)
+        await alt.tap()
+        await wait('trail.night.grid.mode===1')
+      }
+      await use.tap()
+      const state = phone ? 'trail.night.grid.lit' : 'trail.night.grid.run&&trail.night.grid.mode===1'
+      await wait(state)
+      assert.match(await use.textContent(), phone ? /架起测风塔/ : /手摇发电/)
+      const m = await page.evaluate(() => trail.metrics)
+      assert(m.triangles <= maxTriangles && m.calls <= maxCalls)
+      await page.screenshot({ path: dir + '/' + key + '.png' })
+      await page.locator('#pauseTrail').tap()
+      assert.match(await page.locator('#memo').textContent(), /风舟|引航/)
+      const tick = await page.evaluate(() => trail.tick)
+      await page.waitForTimeout(350)
+      assert.equal(await page.evaluate(() => trail.tick), tick)
+      await page.reload()
+      await page.locator('#continue').tap()
+      await wait('window.trail?.night?.grid&&' + state)
+      assert.deepEqual(errors, [])
+      console.log(backend, key, 'touch, pause, autosave and resume OK', m.triangles, m.calls)
+      await page.close()
+      continue
+    }
     if (iron) {
       const key = phone ? 'vein' : 'choice'
       const data = ironRun(key).export()
-      await page
-        .locator('#trailFile')
-        .setInputFiles({
-          name: key + '.json',
-          mimeType: 'application/json',
-          buffer: Buffer.from(JSON.stringify(data)),
-        })
+      await page.locator('#trailFile').setInputFiles({
+        name: key + '.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(data)),
+      })
       await wait('window.trail?.tick>' + (data.end + 46))
       const use = page.locator('#use'),
         alt = page.locator('#build')

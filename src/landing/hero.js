@@ -1,3 +1,4 @@
+import { gridStrikes } from './grid.js'
 import { smithStrikes } from './forge.js'
 import { inView } from './horizon.js'
 import { Matrix4 } from 'three/src/math/Matrix4.js'
@@ -196,6 +197,7 @@ function walk(a, p, site, t, u, m) {
   const weight = release ? ease(release.until - p.tick, 0, 15) : 1
   const give = act === 'share' || act === 'preserve'
   const axe = [
+    ...gridStrikes,
     ...smithStrikes,
     'fitPump',
     'fitWind',
@@ -417,7 +419,14 @@ function walk(a, p, site, t, u, m) {
       arm.rotation.y *= 1 - immersion
       elbow.rotation.x += immersion * (0.45 - elbow.rotation.x)
     }
-    if (act === 'stoke' || act === 'hoist' || act === 'crank' || act === 'helpSail') {
+    if (
+      act === 'pedal' ||
+      act === 'bail' ||
+      act === 'stoke' ||
+      act === 'hoist' ||
+      act === 'crank' ||
+      act === 'helpSail'
+    ) {
       arm.rotation.x += reach * (1.11 + side * 0.48 * sin(4 * PI * k))
       elbow.rotation.x += reach * (0.48 + side * 0.31 * cos(4 * PI * k))
       arm.rotation.y += side * reach * 0.22
@@ -451,7 +460,7 @@ function walk(a, p, site, t, u, m) {
         0.35 - 0.5 * strike,
         act === 'dig'
           ? 'pick'
-          : ['edgeAxe', 'makePick', 'cog', 'mountCog', 'stackKiln'].includes(act)
+          : [...gridStrikes, 'edgeAxe', 'makePick', 'cog', 'mountCog', 'stackKiln'].includes(act)
             ? 'hammer'
             : p.night?.smith?.edge
               ? 'steel'

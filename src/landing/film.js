@@ -14,7 +14,9 @@ export function trailFilm(view) {
       const map = create(data.seed, 'survival'),
         site = landfall(
           map,
-          ['vale-1', 'surge-1', 'hearth-1', 'wind-1', 'iron-1'].includes(data.version) ? LARGE : 100,
+          ['vale-1', 'surge-1', 'hearth-1', 'wind-1', 'iron-1', 'grid-1'].includes(data.version)
+            ? LARGE
+            : 100,
         )
       take = Journey.read(data, site, map, data.seed).export()
       view.set({ surface: map, probe: map.probe, sea: 0, reset: true })
@@ -29,6 +31,7 @@ export function trailFilm(view) {
         take.districtAt ?? null,
         take.windAt ?? null,
         take.ironAt ?? null,
+        take.gridAt ?? null,
       )
       draw = view.launch(site)
       index = 0
@@ -51,6 +54,7 @@ export function trailFilm(view) {
         take.districtAt ?? null,
         take.windAt ?? null,
         take.ironAt ?? null,
+        take.gridAt ?? null,
       )
       fx.start()
       fx.on(true)

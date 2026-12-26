@@ -1,3 +1,4 @@
+import { gridTasks, gridMemo, gridLine, gridStop, gridJob } from './grid.js'
 import { smithJob, smithTasks, smithMemo, smithLine, smithStop } from './forge.js'
 import { windStop, windLine, windMemo, windSwitch, windTasks } from './wind.js'
 import { familyStop, familyMemo } from './households.js'
@@ -124,14 +125,16 @@ export function nightHud(title) {
     const v = s.vale
     settled = openVale(s)
     const f = s.storm,
-      alternative = defence(p) || windSwitch(p) || smithJob(p, map, true)
+      alternative = defence(p) || windSwitch(p) || gridJob(p, true) || smithJob(p, map, true)
     preparing = !!f && !f.done
     powered = !!s.wind?.rotor
     const suggested =
       settled &&
       (familyStop(s) ||
         (f && (f.status === 'adrift' || (f.status === 'safe' && !f.meals)) && stormStop(s)) ||
+        gridStop(s) ||
         smithStop(s) ||
+        (s.smith?.installed && !s.grid && s.smith.goal && 'vein') ||
         windStop(s) ||
         (f && stormStop(s)) ||
         suggestedStop(s))
@@ -229,7 +232,13 @@ export function nightHud(title) {
       const d = Math.round(2 * p.radius * Math.asin(Math.min(1, distance(p.n, goal.n) / 2)))
       const a = bearing(p, goal.n) - yaw
       direction.style.transform = 'rotate(' + a + 'rad)'
-      txt(cue, names[goal.key] + (d > 2 ? '  ' + d + ' m' : ''))
+      const label =
+        s.grid?.station && goal.key === 'ridge'
+          ? '山坡风标'
+          : s.grid?.station && goal.key === 'haven'
+            ? '引航灯塔'
+            : names[goal.key]
+      txt(cue, label + (d > 2 ? '  ' + d + ' m' : ''))
     }
     hide(options, !settled && (!s.axe || !!s.choice))
     txt(
@@ -261,6 +270,13 @@ export function nightHud(title) {
       txt(
         pack,
         residents ||
+          (s.smith?.installed &&
+            !s.grid &&
+            !s.smith.hot &&
+            !s.smith.remaining &&
+            dest === 'vein' &&
+            '发电机转子 · 铁矿 ' + s.smith.ore + '/2') ||
+          gridLine(s, dest) ||
           smithLine(s, dest) ||
           (s.wind && f.status !== 'adrift' && !(f.status === 'safe' && !f.meals) && windLine(s)) ||
           (f && stormLine(s)) ||
@@ -290,7 +306,9 @@ export function nightHud(title) {
         s.storm
           ? s.wind
             ? s.smith
-              ? '地下的财富 · 石炉'
+              ? s.grid
+                ? '点亮黑夜 · 山脊电网'
+                : '地下的财富 · 石炉'
               : '文明的火种 · 风帆井'
             : '第二场洪水 · ' + period(s.storm)
           : s.done
@@ -321,7 +339,9 @@ export function nightHud(title) {
         $('memo'),
         (s.storm &&
           (s.smith
-            ? smithMemo(s) + ' ' + windMemo(s)
+            ? s.grid
+              ? gridMemo(s)
+              : smithMemo(s) + ' ' + windMemo(s)
             : s.wind
               ? windMemo(s) + ' ' + stormMemo(s)
               : stormMemo(s) + familyMemo(s))) ||
@@ -339,13 +359,28 @@ export function nightHud(title) {
     notify(event) {
       const { type, location } = event
       if (
+        gridTasks[type] ||
+        type === 'current' ||
         smithTasks[type] ||
         type === 'ironTrail' ||
         windTasks[type] ||
         ['swell', 'joinery', 'weaving', 'tow', 'leadHome', 'packTools', 'packCloth'].includes(type)
       )
         target = ''
-      if (type === 'collect' && !preparing && powered) title('带去麦田磨干粮，或去风磨坊烤饼。')
+      if (type === 'mountCog') title('铁轮转起来了。再炼一块铁入架，就能做发电机。')
+      else if (type === 'onDuty') title('织娘接到晚饭了。到山坡读风标，她能多守十二秒。')
+      else if (type === 'priority') title('供电 · ' + event.mode)
+      else if (type === 'sampleSky')
+        title('约 ' + event.until + ' 秒后停风，持续约 ' + event.duration + ' 秒')
+      else if (type === 'dawnGrid')
+        title(
+          '天亮了 · ' +
+            (event.arrived ? '风舟已归' : '风舟折返') +
+            ' · ' +
+            (event.dry ? '粮仓安全' : '仓闸待修'),
+        )
+      else if (type === 'landMail' && !event.upgrade) title('风舟平安归港，电池架已满。')
+      else if (type === 'collect' && !preparing && powered) title('带去麦田磨干粮，或去风磨坊烤饼。')
       else if (type === 'collect' && preparing) title('背好了两捆麦。去避难台存粮，或去磨坊烤饼。')
       else if (type === 'dawn')
         title(location === 'camp' ? '第二天　·　炉边留了份烤果酱' : '第二天　·　舱里的暖气撑到了天亮')

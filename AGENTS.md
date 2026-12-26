@@ -2,6 +2,7 @@
 
 - 和用户交流先用简单的话说明结果。当前路线见 [P4–P5 计划书](docs/P4-plan.md)，工程约定和测试见 [P4.0 技术契约](docs/P4.0.md)。P0 的估算与旧版河湾设计留作历史。
 - P4 主线为文明求生，另有共用世界规则的创造沙盒。[P4.3 陌生的邻居](docs/P4.3.md)已接通两条过夜路线。居民互动先保留在场动作和可见回礼，暂缓复杂关系网。后续以 [P4.3.3 回眸](docs/P4.3.3.md) 的近景、表情、动作中断和绘制预算为基线。保留固定步长复算和同机位对照，人物改动运行 test/portrait.test.js。装备必须来自已完成的求生动作。新星球要同步设计居民长相与服饰、建筑轮廓和当地植物，保留同输入画面对比、竖屏触控和性能预算。P4.4 做首次无引导试玩，再决定工业和远航的细节。每轮在版本文档记录实际证据、未达项和路线变动。
+- [P4.7.5 守灯之夜](docs/P4.7.5.md)把第四炉铁、村庄电网、运麦、停风与风舟接力接在一起。接手旧足迹用 grid-1 与 gridAt。改电量、运粮、天气或夜间避险时跑 test/grid.test.js、node scripts/check-grid.js、npm run check:grid 和环视预算。确认满仓停机、吊篮半途断电、修闸洗麦、人员返田、织娘只领一次粮。改示例先用 scripts/first-grid.js 复建公开足迹，再用 npm run build -- --land-only --watch 重建两个 HTML 并运行 npm run check:sampler。试玩版与常规续玩分开。
 - [P4.7.1 地下的财富](docs/P4.7.1.md)接通地表矿脉、石炉、金属工具和铁轮。大星球接手用 iron-1 与 ironAt，旧足迹在接手前保留原规则。修改采矿、燃料、工具或动力时加跑 test/forge.test.js、npm run check:iron、node scripts/check-ore-sites.js 和环视预算。矿藏底图保持只读，核对取矿、剩余、余炭、铁锭和已制工具。保留先打镐与先换斧刃两条路线。
 - [P4.7 文明的火种](docs/P4.7.md)先交付机械生产。接手大星球时用 wind-1 和 windAt，新旧足迹在接手前保持原有规则。改动作坊、生产和食物时运行 test/wind.test.js、npm run check:wind 和 node scripts/budget-shore.js --wide --pan。保护手摇路线、单轴分工、在途粮食、井水收支、收帆续作和满仓停机。游戏与制作端分别复算。电力、冶炼、气象预测和工业区仍待验证。
 - [P4.6.1 两家灯火](docs/P4.6.1.md)加入木匠和织娘分户撤离、救援、分粮和安家。保留 surge-1 历史复算，接手旧版时保留 districtAt。涉及居民、背带、粮食或屋基时加跑 test/homes.test.js、npm run check:homes、node scripts/check-vale-sites.js 和 node scripts/budget-shore.js --wide --pan。

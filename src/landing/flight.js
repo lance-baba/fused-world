@@ -1,3 +1,4 @@
+import { gridLights } from './grid-art.js'
 import { village } from './vale-art.js'
 import { weather } from './surge-art.js'
 import { seedHouse, basketRise } from './seed-house.js'
@@ -56,7 +57,7 @@ export function flight(dev, site, map, land, initial, metrics) {
   const factor = site.radius / 100
   const actors = ensemble(dev, site)
   const start = rotation(initial.n, initial.east)
-  const u = new Float32Array(1856)
+  const u = new Float32Array(1868)
   u.set([...cross(site.f, site.n), 0, ...site.f, 0], 48)
   const ground = coast(dev, site, map, land),
     surface = horizon(dev, map, land, site.radius)
@@ -73,6 +74,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     lamp,
     shoulder = 0,
     bench = 0,
+    lookout = 0,
     pair = 0,
     pairSide = 0,
     pairTurn = 0,
@@ -98,7 +100,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     const { n, f } = p
     const tide = p.night?.tide
     const flood = p.night?.storm
-    const night = lightAt(p.night) + weather(flood)
+    const night = lightAt(p.night) + weather(flood) + (p.night?.grid?.night || 0)
     const sleeping = p.night?.work?.type === 'sleep' ? p.night.work.elapsed / p.night.work.total : 0
     const rest = smooth(sleeping, 0, 0.27) * (1 - smooth(sleeping, 0.81, 1))
     const subject = p.night?.work?.target || (Math.hypot(p.vx, p.vz) < 0.32 && nearbyAction(p, map)?.target)
@@ -170,6 +172,16 @@ export function flight(dev, site, map, land, initial, metrics) {
     }
     // At a stationary workbench give the right hand and the fire their
     // own space. Let go as soon as the player moves or orbits the camera.
+    // Widen the view above the ridge while the pilot searches for a signal.
+    // Walking, zooming in or turning away gives control straight back.
+    const watch = p.night?.grid
+    const beacon = watch?.run && watch.age > watch.eye - 14 * 60 && speed < 0.34 ? p.night.storm.haven : null
+    const seeing = beacon
+      ? clamp((Math.cos(bearing(p, beacon.n) - control.yaw) - 0.83) * 7) *
+        clamp((4 - distance(p.n, beacon.n) * site.radius) / 1.5) *
+        smooth(control.range, 2.4, 3.8)
+      : 0
+    lookout = mix(lookout, seeing, 1 - Math.exp(-dt * (seeing > lookout ? 1.9 : 5.8)))
     const smithView = subject?.key === 'forge' || subject?.key === 'vein'
     bench = mix(bench, smithView ? shoulderGoal : 0, 1 - Math.exp(-dt * 5.2))
     shoulder = mix(shoulder, shoulderGoal, 1 - Math.exp(-dt * 5.2))
@@ -197,7 +209,15 @@ export function flight(dev, site, map, land, initial, metrics) {
     const pitch = mix(
       Math.PI / 2,
       mix(
-        mix(control.pitch + 0.148 * Math.abs(shoulder) - 0.036 * pace, 0.24, rest),
+        mix(
+          mix(
+            control.pitch + 0.148 * Math.abs(shoulder) - 0.036 * pace,
+            Math.min(control.pitch, -0.139),
+            lookout,
+          ),
+          0.24,
+          rest,
+        ),
         0.137 - 0.107 * portrait,
         framing,
       ),
@@ -239,7 +259,11 @@ export function flight(dev, site, map, land, initial, metrics) {
     const twoShot = w > h ? 2.67 - 0.28 * working : 3.39 - 0.19 * working
     const dist =
       mix(
-        mix(control.range, mix(twoShot, w > h ? 0.935 : 1.12, portrait), framing),
+        mix(
+          mix(control.range, Math.max(control.range, 7.8), lookout),
+          mix(twoShot, w > h ? 0.935 : 1.12, portrait),
+          framing,
+        ),
         subject?.key === 'camp' ? 4.9 : 5.2,
         rest,
       ) +
@@ -340,7 +364,8 @@ export function flight(dev, site, map, land, initial, metrics) {
         lamp = glowPoint(site, p.night)
       }
       u.set(lamp, 44)
-      drawVillage(p, eye, layers, cast, vp.elements)
+      gridLights(u, p, site)
+      drawVillage(p, eye, layers, cast, vp.elements, shadow.elements)
       if (
         !community &&
         tide &&

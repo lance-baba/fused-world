@@ -1,5 +1,15 @@
 # 一粒星球 · 最后的陆地
 
+**P4.7.5 · 守灯之夜**　山上两户人家的灯刚亮，风就停了。灯塔要引一艘风舟回港，山下的粮仓要抽水，两处共用一组电池。你留在塔边手摇发电，还是下山守住粮仓？
+
+[下载直接试玩版 Watch.html](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p475/Watch.html) · [完整离线包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p475/Light.zip) · [看 8 秒游戏回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p475/lights.mp4) · [玩法与验收](docs/P4.7.5.md)
+
+用桌面 Chrome 或 Edge 打开下载的 **Watch.html**，默认选中「第一晚 · 点灯守夜」。点「从这里开始」，在塔下点一次「点灯守夜」，看山坡上的风标。想试试另一个结局，回到星球画面选「不装雨篷」或「第二晚」。试玩版有独立续玩位置。
+
+![夜雨中，风舟靠近两户人家之间的灯塔](docs/views/p475-return.jpg)
+
+## 地下的财富
+
 **P4.7.1 · 地下的财富**　敲开锈色岩石，烧出村里第一块铁。用它打镐能挖出硬矿心，先换斧刃能更快砍树。等两件工具都做好了，再把铁轮背回村子，让风帆井提水和磨麦更快。
 
 [下载游戏和九个试玩起点](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p471/Forge.zip) · [看 5 秒回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p471/forge.mp4) · [玩法及验收](docs/P4.7.1.md)

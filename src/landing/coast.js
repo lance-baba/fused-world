@@ -7,6 +7,24 @@ import { grid, hash, SIDE } from '../land/globe.js'
 import { normals, above } from '../land/art.js'
 import { distance, add } from './surface.js'
 
+// Trim whole offscreen patches at both ends of the original GPU upload.
+// Interior gaps are harmless. Preserve draw order and never change casters.
+function portion(key, array, vp) {
+  let first = 0,
+    end = 0,
+    cursor = 0,
+    seen = false
+  for (const part of array) {
+    const count = part.mesh.length / 10
+    if (inView(vp, part.box)) {
+      if (!seen) first = cursor
+      seen = true
+      end = cursor + count
+    }
+    cursor += count
+  }
+  return seen ? { key, first, count: end - first } : null
+}
 function patch(map, site, k) {
   const m = new Mesh(),
     r = rng(hash(4096, k)),
@@ -300,9 +318,17 @@ export function coast(dev, site, map, land) {
         return { key, trees }
       })
     }
-    const layers = wood.filter((b) => b.trees.some((c) => inView(vp, c.box))).map((c) => c.key)
+    const layers = p.night?.grid
+      ? wood.map((b) => portion(b.key, b.trees, vp)).filter(Boolean)
+      : wood.filter((b) => b.trees.some((c) => inView(vp, c.box))).map((c) => c.key)
     for (const tile of active) {
       if (!inView(vp, tile.box)) continue
+      if (p.night?.grid && tile.pieces) {
+        tile.parts ??= tile.pieces.map((mesh) => ({ mesh, box: bounds(mesh) }))
+        const span = portion(tile.key, tile.parts, vp)
+        if (span) layers.push(span)
+        continue
+      }
       if (p.night?.wind && tile.pieces) {
         tile.patches ??= tile.pieces.map(bounds)
         if (!tile.patches.some((box) => inView(vp, box))) continue

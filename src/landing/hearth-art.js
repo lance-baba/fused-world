@@ -39,9 +39,9 @@ function awning(m, cloth, height) {
   m.rod([0, height, -1.45], [0, height, 1.19], 0.067, cedar, 6)
   for (const k of [-1, 1]) m.rod([0, height, -1.36], [k * 1.46, height - 0.645, -1.36], 0.046, plank, 6)
 }
-function lamp(m, x, y, z) {
+function lamp(m, x, y, z, off) {
   m.rod([x, y + 0.12, z], [x, y + 0.38, z], 0.017, cedar, 4)
-  m.ball(x, y, z, 0.139, 0.194, 0.131, 0xffb131, 7, 7)
+  m.ball(x, y, z, 0.139, 0.194, 0.131, off ? 0x6d4740 : 0xffb131, 7, off ? 0 : 7)
   for (const k of [-1, 1]) m.cone(x, y + k * 0.136, z, 0.111, 0.043, berry, 6, 0.108)
 }
 export function homesteads(m, site, s) {
@@ -101,10 +101,11 @@ export function homesteads(m, site, s) {
         m.rod([0.826, 0.374, -1.28], [x, 0.55 + 0.04 * i, z], 0.017, sea, 4)
         m.ball(x, 0.55 + 0.04 * i, z, 0.087, 0.109, 0.077, site.identity.flowers[i], 4)
       }
-      m.rect(0, 1.37, 0.753, 1.57, 0.755, 0.102, 0xffbe55, 7)
+      const off = s.grid?.link && !s.grid.lit
+      m.rect(0, 1.37, 0.753, 1.57, 0.755, 0.102, off ? 0x233b54 : 0xffbe55, off ? 0 : 7)
       for (let j = -2; j <= 2; j++) m.rect(j * 0.387, 1.37, 0.68, 0.047, 0.81, 0.056, cedar)
       m.rect(0, 1.33, 0.65, 1.61, 0.056, 0.06, cedar)
-      lamp(m, -0.9, 1.703, -1.255)
+      lamp(m, -0.9, 1.703, -1.255, off)
       m.rect(0, 2.147, -1.289, 1.057, 0.313, 0.091, cedar)
       for (let i = -1; i <= 1; i++)
         m.rect(i * 0.257, 2.147, -1.345, 0.131, i ? 0.091 : 0.172, 0.025, i ? sun : ivory)

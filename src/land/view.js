@@ -32,7 +32,7 @@ export async function renderer(canvas, backend, fail) {
   for (const [name, mesh] of Object.entries(atmosphere())) dev.set(name, mesh)
   const terrain = terrainBuilder(),
     water = waterBuilder(),
-    u = new Float32Array(1856)
+    u = new Float32Array(1868)
   let map,
     land,
     sea,

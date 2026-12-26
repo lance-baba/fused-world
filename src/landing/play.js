@@ -1,3 +1,5 @@
+import { chapters } from './chapters.js'
+import { gridJob, gridNotes, gridLine, gridStop } from './grid.js'
 import { smithJob, smithNotes } from './forge.js'
 import { windNotes, windSwitch } from './wind.js'
 import { familyNotes } from './households.js'
@@ -18,13 +20,14 @@ function smithWelcome(m, action) {
   if (m.cog && !m.installed) return '带铁轮回田边'
   if (action === 'dig') return '试试用铁镐挖矿心'
   if (action === 'chip') return '锈壳已开，沿着矿纹敲'
-  if (m.installed) return '村里的铁轮已装好'
+  if (m.installed) return m.stock ? '铁架上有铁锭，去绕发电机转子' : '下一炉铁能用来做发电机'
   if (m.ore >= 2) return !m.built ? '到石圈旁垒炉' : m.saved ? '余炭够再炼一炉' : '两块矿配一份木料就能点火'
   if (action === 'provisions') return '带上干粮，去山坡找锈色山岩'
   return '敲开锈色岩石，收集铁矿'
 }
 export function playLanding(seed, view, inspect) {
-  const trailKey = 'tiny.trail.v1.' + seed
+  const sampler = typeof CHAPTERS !== 'undefined' && seed === 42
+  const trailKey = (sampler ? 'tiny.sample.p475.' : 'tiny.trail.v1.') + seed
   const audio = soundscape()
   const hud = nightHud(title)
   const pause = $('#trailBook')
@@ -77,7 +80,7 @@ export function playLanding(seed, view, inspect) {
       return
     }
     game = next
-    game.upgrade(true, true, true)
+    game.upgrade(true, true, true, true)
     hud.reset(game.p.night)
     shown = game.p.events.length
     Object.assign(input.live, game.input, { x: 0, z: 0, run: false, jump: false, use: false, build: false })
@@ -98,35 +101,37 @@ export function playLanding(seed, view, inspect) {
     $('#skip').hidden = resume
     $('#find').textContent = ''
     if (resume && game.p.night.done) {
-      const { storm, wind, smith } = game.p.night
+      const { storm, wind, smith, grid } = game.p.night
       title(
-        smith
-          ? smithWelcome(smith, nearbyAction(game.p, game.map)?.type)
-          : wind
-            ? wind.folded
-              ? '去田边展帆，继续上次的活'
-              : wind.grinding
-                ? '石碾还在磨麦'
-                : wind.bags
-                  ? '田边有磨好的干粮'
-                  : wind.rotor
-                    ? '风帆井 · 仓满停浇'
-                    : wind.pump
-                      ? '摇柄提水，也可以加装风帆'
-                      : wind.axle === -2
-                        ? '带轮轴去田边架井'
-                        : '木匠车轮轴，织娘缝风帆'
-            : storm
-              ? storm.done
-                ? '潮水已退，去看看村子吧'
-                : storm.status === 'adrift'
-                  ? '红旗下的木筏在等你解缆'
-                  : !storm.signal
-                    ? '带两捆麦去避难台升旗'
-                    : '第二场洪水 · 留意水位'
-              : game.p.night.tide?.age
-                ? '继续探索'
-                : '第二天　·　清晨',
+        grid
+          ? gridLine(game.p.night, gridStop(game.p.night))
+          : smith
+            ? smithWelcome(smith, nearbyAction(game.p, game.map)?.type)
+            : wind
+              ? wind.folded
+                ? '去田边展帆，继续上次的活'
+                : wind.grinding
+                  ? '石碾还在磨麦'
+                  : wind.bags
+                    ? '田边有磨好的干粮'
+                    : wind.rotor
+                      ? '风帆井 · 仓满停浇'
+                      : wind.pump
+                        ? '摇柄提水，也可以加装风帆'
+                        : wind.axle === -2
+                          ? '带轮轴去田边架井'
+                          : '木匠车轮轴，织娘缝风帆'
+              : storm
+                ? storm.done
+                  ? '潮水已退，去看看村子吧'
+                  : storm.status === 'adrift'
+                    ? '红旗下的木筏在等你解缆'
+                    : !storm.signal
+                      ? '带两捆麦去避难台升旗'
+                      : '第二场洪水 · 留意水位'
+                : game.p.night.tide?.age
+                  ? '继续探索'
+                  : '第二天　·　清晨',
       )
     }
   }
@@ -172,6 +177,7 @@ export function playLanding(seed, view, inspect) {
   }
   $('#drop').onclick = () => start()
   $('#continue').onclick = () => start(true)
+  if (typeof CHAPTERS !== 'undefined' && sampler) chapters(CHAPTERS, start)
   $('#exportTrail').onclick = () => {
     const a = document.createElement('a')
     a.download = 'shore-' + seed + '-' + game.p.tick + '.json'
@@ -229,7 +235,7 @@ export function playLanding(seed, view, inspect) {
         const cmd = input.sample()
         if (cmd.use || cmd.build) {
           const action = cmd.build
-            ? defence(p) || windSwitch(p) || smithJob(p, game.map, true)
+            ? defence(p) || windSwitch(p) || gridJob(p, true) || smithJob(p, game.map, true)
             : nearbyAction(p, game.map)
           if (action?.reason) title(action.reason)
         }
@@ -238,11 +244,18 @@ export function playLanding(seed, view, inspect) {
       }
       while (shown < p.events.length) {
         const event = p.events[shown++]
-        if (event.type !== 'millReady' || !p.night.smith || p.night.smith.installed) hud.notify(event)
+        if (
+          !(
+            (p.night.grid?.run && ['millReady', 'watered', 'groundMeal'].includes(event.type)) ||
+            (event.type === 'millReady' && p.night.smith && !p.night.smith.installed)
+          )
+        )
+          hud.notify(event)
         audio.event(event)
         if (
           Object.hasOwn(stormNotes, event.type) ||
           Object.hasOwn(familyNotes, event.type) ||
+          Object.hasOwn(gridNotes, event.type) ||
           Object.hasOwn(smithNotes, event.type) ||
           Object.hasOwn(windNotes, event.type) ||
           [

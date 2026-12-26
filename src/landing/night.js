@@ -1,3 +1,4 @@
+import { gridNotes, gridTasks, gridStrikes, advanceGrid, finishGrid, gridAllowed, gridJob } from './grid.js'
 import { smithStrikes, advanceSmith, finishSmith, smithJob, smithNotes, smithTasks } from './forge.js'
 import {
   windTasks,
@@ -64,6 +65,7 @@ export const names = {
   visitor: '采花人',
 }
 export const tasks = {
+  ...gridTasks,
   ...smithTasks,
   ...windTasks,
   ...familyTasks,
@@ -85,6 +87,7 @@ export const tasks = {
   preserve: ['送她烤果酱', 99],
 }
 export const notes = {
+  ...gridNotes,
   ...smithNotes,
   ...windNotes,
   ...familyNotes,
@@ -303,7 +306,7 @@ export function receiving(p) {
 export function nearbyAction(p, map) {
   const s = p.night
   if (!s || s.work || receiving(p)) return null
-  const help = relief(p) || familyAction(p)
+  const help = gridJob(p) || relief(p) || familyAction(p)
   if (help && (p.grounded || p.swim)) return help
   if (p.swim || !p.grounded) return null
   const task = workshop(p) || smithJob(p, map)
@@ -361,6 +364,11 @@ function finish(p, site, map, job) {
     { target, type } = job
   const location = target.key
   let amount
+  if (gridTasks[type]) {
+    finishGrid(p, site, map, job, emit)
+    s.work = null
+    return
+  }
   if (smithTasks[type]) {
     finishSmith(p, site, map, job, emit)
     s.work = null
@@ -468,7 +476,17 @@ function finish(p, site, map, job) {
     ...(target.id != null ? { tree: target.id } : {}),
   })
 }
-export function survive(p, site, map, input, second = false, district = false, wind = false, iron = false) {
+export function survive(
+  p,
+  site,
+  map,
+  input,
+  second = false,
+  district = false,
+  wind = false,
+  iron = false,
+  grid = false,
+) {
   const s = p.night
   if (s.done && s.tide) advanceTide(p, site, emit)
   if (openVale(s)) {
@@ -476,11 +494,14 @@ export function survive(p, site, map, input, second = false, district = false, w
     if (district) advanceFamilies(p, site, map, emit)
     advanceVale(p, site, map, input, emit)
     if (iron) advanceSmith(p, site, map, emit)
+    if (grid) advanceGrid(p, site, map, emit)
     if (wind) advanceWind(p, emit)
   }
   if (!s.work && (input.use || (input.build && s.storm))) {
     const near =
-      input.build && s.storm ? defence(p) || windSwitch(p) || smithJob(p, map, true) : nearbyAction(p, map)
+      input.build && s.storm
+        ? defence(p) || windSwitch(p) || gridJob(p, true) || smithJob(p, map, true)
+        : nearbyAction(p, map)
     if (near && !near.reason) {
       const { type, target } = near
       s.work = { type, target, elapsed: 0, total: type === 'chop' && s.smith?.edge ? 54 : tasks[type][1] }
@@ -491,12 +512,15 @@ export function survive(p, site, map, input, second = false, district = false, w
   if (
     s.work &&
     s.work.type !== 'sleep' &&
-    ((!windTasks[s.work.type] &&
-      (familyTasks[s.work.type] ? !familyAllowed(s, s.work) : !stormAllowed(s, s.work))) ||
+    ((gridTasks[s.work.type]
+      ? !gridAllowed(s, s.work)
+      : !windTasks[s.work.type] &&
+        (familyTasks[s.work.type] ? !familyAllowed(s, s.work) : !stormAllowed(s, s.work))) ||
       (s.tide &&
         ((tideTasks[s.work.type] && tideAction(s, s.work.target.key) !== s.work.type) ||
           (!familyTasks[s.work.type] &&
             !stormTasks[s.work.type] &&
+            s.work.type !== 'bail' &&
             s.tide.level > 0 &&
             site.sample(p.n, s.tide.level).water - p.r > 0.8))) ||
       input.jump ||
@@ -514,6 +538,7 @@ export function survive(p, site, map, input, second = false, district = false, w
     job.elapsed++
     if (
       [
+        ...gridStrikes,
         ...smithStrikes,
         'fitPump',
         'fitWind',

@@ -44,9 +44,11 @@ windNotes.helpAxle = windNotes.takeAxle
 windNotes.helpSail = windNotes.takeSail
 const steps = ['orderAxle', 'orderSail', 'helpAxle', 'helpSail', 'takeAxle', 'takeSail']
 const breeze = [1, 2, 3, 2]
+export const still = (g) => !!g?.run && g.age >= g.eye && g.age < g.end
+export const torqueAt = (tick) => breeze[Math.floor(tick / (4 * HZ)) % 4]
 const partKey = ['axle', 'sail']
 const pumpWork = 8 * HZ * 2
-const grindWork = 12 * HZ * 2
+export const grindWork = 12 * HZ * 2
 const recharge = 20 * HZ
 export const rationTime = 60 * HZ
 export const capacity = 3
@@ -80,7 +82,7 @@ export function workshop(p) {
   }
   return result
 }
-function needsWater(s) {
+export function needsWater(s) {
   return s.storm.salted || (s.vale.planted === null && roomForCrop(s.vale))
 }
 export function fieldJob(s) {
@@ -90,7 +92,8 @@ export function fieldJob(s) {
   if (!w.pump && w.axle === -2) return w.sail === -2 ? 'fitWind' : 'fitPump'
   if (!w.pump) return
   if (!w.rotor && w.sail === -2) return 'rig'
-  if (w.rotor && v.load === 'milling' && !w.grinding && w.bags < capacity && !w.folded) return 'grind'
+  if (w.rotor && !s.grid?.cargo && v.load === 'milling' && !w.grinding && w.bags < capacity && !w.folded)
+    return 'grind'
   const harvestByHand = !v.worker && stage(v) === 3 && !v.load
   if (w.bags && !w.road && !harvestByHand) return 'provisions'
   if (w.water && needsWater(s)) return 'crank'
@@ -230,10 +233,12 @@ export function advanceWind(p, emit) {
   if (s.work?.type === 'crank') w.crankAngle += (2 * Math.PI * 2) / windTasks.crank[1]
   if (!w.rotor || w.folded) return
   // A repeating breeze in simulation time, never tied to frame rate.
-  const torque = breeze[Math.floor(p.tick / (4 * HZ)) % 4]
-  w.shaft += torque
+  const calm = still(s.grid)
+  if (calm && !s.grid.motor) return
+  const torque = calm ? 1 : torqueAt(p.tick)
+  if (!calm) w.shaft += torque
   const drive = s.smith?.installed ? 2 * torque : torque
-  if (s.smith?.installed) w.extraTurns = (w.extraTurns || 0) + torque
+  if (s.smith?.installed) w.extraTurns = (w.extraTurns || 0) + (calm ? drive : torque)
   if (w.grinding) {
     w.grinding = Math.max(0, w.grinding - drive)
     if (!w.grinding) {
