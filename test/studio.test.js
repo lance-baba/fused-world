@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readFileSync, mkdtempSync, existsSync, rmSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdtempSync, existsSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
 
@@ -44,4 +44,43 @@ test('archived rules run independently and refuse incompatible time ranges', (t)
   assert.notEqual(invoke(tool, 'draft', take, target, '--end', '176').status, 0)
   assert.equal(existsSync(target), false)
   assert.notEqual(invoke(cli, 'archive', example, pack).status, 0)
+})
+
+test('AI notes and factual cues stay separate after a cut and a portable archive', (t) => {
+  const dir = temp(t),
+    pack = join(dir, '包'),
+    notes = join(dir, '字幕')
+  const take = resolve('examples/p2/scout.json')
+  assert.equal(invoke(cli, 'archive', take, pack).status, 0)
+  const archiveTake = join(pack, 'world.take.json')
+  assert.deepEqual(JSON.parse(readFileSync(take)), JSON.parse(readFileSync(archiveTake)))
+  const draft = invoke(
+    join(pack, 'studio/make.js'),
+    'draft',
+    archiveTake,
+    notes,
+    '--start',
+    '94',
+    '--end',
+    '110',
+    '--view',
+    'player',
+  )
+  assert.equal(draft.status, 0, draft.stderr)
+  const reactions = readFileSync(join(notes, 'reactions.srt'), 'utf8')
+  assert.match(reactions, /00:00:02,800/)
+  assert.match(reactions, /进水了？/)
+  assert.doesNotMatch(readFileSync(join(notes, 'guide.srt'), 'utf8'), /进水了？/)
+  const report = JSON.parse(readFileSync(join(notes, 'player.json'), 'utf8'))
+  assert.ok(report.record.every((d) => d.second >= 0 && d.second < 16))
+})
+test('anonymous score reader calculates medians and rejects other questionnaires', (t) => {
+  const dir = temp(t),
+    tool = resolve('studio/ratings.js')
+  const sample = join(dir, 'example.rating.json')
+  const scores = [1, 2, 3, 4, 5, 5, 4, 3, 2, 1]
+  writeFileSync(sample, JSON.stringify({ version: 'P2-A', ratings: scores, comment: 'fixture' }))
+  assert.match(invoke(tool, dir).stdout, /中位数 3/)
+  writeFileSync(sample, JSON.stringify({ version: 'P2-X', ratings: scores, comment: 'fixture' }))
+  assert.notEqual(invoke(tool, dir).status, 0)
 })

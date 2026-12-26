@@ -14,3 +14,5 @@ __pycache__/
 
 # Only the public, synthetic example belongs in source control.
 !examples/river.mp4
+!examples/p2/first-look.mp4
+*.rating.json

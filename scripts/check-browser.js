@@ -1,3 +1,6 @@
+import { lens } from '../src/view/lens.js'
+import { pos } from '../src/view/planet.js'
+import { checkPilot } from './check-pilot.js'
 import { chromium } from 'playwright-core'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
@@ -59,6 +62,7 @@ try {
       await wait('window.tp&&document.querySelector("#load").hidden')
       await check('orbit')
       await shot('orbit')
+      await checkPilot(page, gpu, path, tap, wait, shot, js)
       await tap('visit')
       await wait('tp.view().zoom>.54')
       await check('valley')
@@ -77,6 +81,14 @@ try {
       await tap('speed')
       await wait('tp.state().homes.includes(0)')
       await tap('pause')
+      const beforeRoof = await js('tp.view()')
+      const roof = lens(beforeRoof, 393, 852).project(pos(-4, 6, 1.85))
+      assert.ok(roof.shown)
+      await page.touchscreen.tap(roof.x, roof.y)
+      await wait('tp.view().zoom>.735')
+      assert.equal(await js('document.querySelector("#card").hidden'), true)
+      await tap('visit')
+      await wait('tp.view().zoom<.58')
       await tap('movie')
       const download = page.waitForEvent('download')
       await tap('export')

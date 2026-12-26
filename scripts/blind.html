@@ -1,0 +1,19 @@
+<style>
+#counter,#buttons,#scoring {position:fixed;left:50%;transform:translateX(-50%);max-width:94vw;text-align:center;width:max-content;background:#092532e8;border-radius:28px;padding:6px 10px}
+#counter{top:max(14px,env(safe-area-inset-top));color:#ffdf9d;font-size:13px;padding:8px 16px}
+#scoring,#buttons{bottom:var(--low)}
+#scoring{padding:12px 18px}
+#rating{display:flex;gap:6px;margin:10px 0;justify-content:center}
+#rating button{padding:0}
+#again{border:none}
+textarea{background:#102e37;color:inherit;font:inherit;border-radius:12px;display:block;width:100%;margin-bottom:12px;padding:12px}
+</style>
+<div id="counter">一粒星球</div>
+<div id="buttons" hidden><button id="pause">暂停</button> <button id="restart">重看</button></div>
+<div id="scoring" hidden><small>操作自然吗？　1 生硬 · 5 自然</small>
+<div id="rating"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button></div>
+<button id="again">重看这一段</button></div>
+<dialog id="start"><h2>初见河湾</h2><p>五组无声片段，每组同一个世界，两位玩家。请独立评价每段操作的自然程度。看完一段，点分数进入下一段。</p>
+<p>建议横屏。共约 5 分 20 秒，可暂停。评分留在本机，最后可以导出。</p><button class="gold" id="begin">开始观看</button></dialog>
+<dialog id="end"><h2>最后一个问题</h2><p>你注意到了哪些不同的玩法？请各举一个亲眼看到的例子。看不出区别也可以直说。</p>
+<textarea rows="4" id="answer" maxlength="1200" aria-label="观察到的差别"></textarea><button id="save" class="gold" disabled>导出我的评分</button><p id="done"></p></dialog>

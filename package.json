@@ -1,15 +1,17 @@
 {
   "name": "tiny-planet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/plan.test.js test/river.test.js test/studio.test.js",
+    "test": "node --test test/plan.test.js test/river.test.js test/studio.test.js test/player.test.js",
     "demo": "node demo.js",
     "budget": "node budget.js",
     "build": "node scripts/build.js",
     "run-demo": "node scripts/example.js",
     "check": "node scripts/check-browser.js",
+    "holdout": "node scripts/holdout.js",
+    "check:blind": "node scripts/check-blind.js",
     "start": "node scripts/serve.js"
   },
   "engines": {

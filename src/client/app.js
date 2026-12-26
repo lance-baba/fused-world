@@ -5,6 +5,8 @@ import { RATE, CYCLE, create, names, plots, risk, place, quote, cost, raining, w
 import { Session } from '../core/session.js'
 import { icon } from './icons.js'
 import { camera } from './camera.js'
+import { offer, building, markerPoint, visibleHouses } from './controls.js'
+import { cast, audition, moment, overlay } from './spectator.js'
 import * as sound from './audio.js'
 const $ = (id) => document.getElementById(id),
   params = new URLSearchParams(location.search)
@@ -33,6 +35,7 @@ let lastPose,
   pending = null,
   selected = -1,
   follow = -1,
+  atHome = false,
   placing = false
 let rate = 1,
   paused = false,
@@ -81,6 +84,7 @@ function select(id) {
   dirty = true
 }
 function closeCard() {
+  atHome = false
   selected = follow = -1
   placing = false
   dirty = true
@@ -89,8 +93,7 @@ function closeCard() {
 }
 function visit() {
   closeCard()
-  cam.aim(0.1, 1, innerWidth < innerHeight ? 0.562 : 0.615)
-  cam.to.yaw = 0.18
+  cam.visit(innerWidth < innerHeight)
 }
 function snap() {
   const frame = cam.sample(state.tick)
@@ -109,8 +112,8 @@ function exportTake(save = false) {
 }
 function accept(take, save) {
   take.camera = track.filter((f) => f[0] <= take.end)
-  if (save) {
-    if (blockedSave) return
+  // Paused camera moves and the exported take share one point in time.
+  if (!blockedSave) {
     try {
       localStorage.setItem(saveKey, json(take))
       lastSave = take.end
@@ -120,13 +123,15 @@ function accept(take, save) {
         notify(actionNote)
       }
     }
-  } else {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([json(take)], { type: 'application/json' }))
-    a.download = 'river-' + take.seed + '-' + take.end + '.take.json'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000)
   }
+  if (!save) download(take, 'river')
+}
+function download(take, prefix) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([json(take)], { type: 'application/json' }))
+  a.download = prefix + '-' + take.seed + '-' + take.end + '.take.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
 worker.onerror = (err) => fail(err.message)
 worker.onmessage = ({ data: m }) => {
@@ -159,8 +164,9 @@ worker.onmessage = ({ data: m }) => {
   }
   if (m.op === 'load') {
     elapsed = 0
+    $('note').hidden = true
     if (!pending.live) {
-      review = { take: pending.take, playing: true, back: { ...cam.now }, paused }
+      review = { take: pending.take, playing: true, pace: 1, quiet: false, back: { ...cam.now }, paused }
       $('seek').max = review.take.end
       closeCard()
     } else {
@@ -173,6 +179,7 @@ worker.onmessage = ({ data: m }) => {
     pending = null
   }
   if (m.op === 'leave') {
+    $('pilotBar').hidden = $('tapEcho').hidden = $('line').hidden = $('pace').hidden = true
     elapsed = 0
     Object.assign(cam.to, review.back)
     Object.assign(cam.now, review.back)
@@ -208,10 +215,8 @@ function modal(content) {
 }
 function promptBuild() {
   closeCard()
-  visit()
   placing = true
-  cam.aim(3, 2, innerWidth < innerHeight ? 0.505 : 0.542)
-  cam.to.tilt = 0.32
+  cam.browse(innerWidth < innerHeight)
 }
 function order(a) {
   queue = a
@@ -223,8 +228,7 @@ function showResident(id) {
   closeCard()
   follow = id
   const p = state.people[id]
-  cam.aim(p.x / 100, p.z / 100, 0.86)
-  cam.to.tilt = 1.01
+  cam.follow(p)
 }
 function stats() {
   const job = state.jobs[0],
@@ -243,8 +247,8 @@ function stats() {
   )
 }
 function mark(x, z, h, text, fn, lot = false) {
-  const p = scene.project(pos(x, z, h))
-  if (!p.shown || p.y < 104 || p.y > innerHeight - 97) return
+  const p = markerPoint(scene.project, x, z, h, innerHeight)
+  if (!p) return
   const tag = lot ? 'lot' + x + '-' + z : text
   let b = [...badge.children].find((btn) => btn.dataset.key === tag)
   if (!b) {
@@ -272,7 +276,7 @@ function hud() {
     return
   }
   html('stats', stats())
-  const back = placing || follow >= 0
+  const back = placing || follow >= 0 || atHome
   html(
     'visit',
     back ? icon('back') + '返回' : orbit ? icon('visit') + '降落河湾' : icon('hammer') + '建造新家',
@@ -292,9 +296,7 @@ function hud() {
       html('tip', '点 ＋ 试摆，确认后扣料')
     } else {
       const id = selected,
-        msg = quote(state, id),
-        canMove = state.homes.some(risk) && !risk(id)
-      const moved = canMove && (wet(state) || state.homes.length === 8)
+        { msg, canMove, moved } = offer(state, id)
       const label = msg || (moved ? '迁到这里' : '确认建造')
       $('card').hidden = false
       html(
@@ -313,8 +315,8 @@ function hud() {
           (canMove && !moved && !msg ? '<button id="move">迁居</button>' : '') +
           '</div>',
       )
-      click('place', () => order({ type: 'build', plot: id }))
-      if ($('move')) click('move', () => order({ type: 'build', plot: id, move: true }))
+      click('place', () => order(building(state, id)))
+      if ($('move')) click('move', () => order(building(state, id, true)))
     }
   } else if (follow >= 0) {
     const p = state.people[follow]
@@ -359,7 +361,7 @@ function settings() {
   const m = scene.metrics
   modal(
     '<h2>河湾手记</h2><p>24 位居民，8 户人家。靠河建屋更省木料，遇到四级水位会进水。到高处选址可以迁居。每轮雨季在第 70 秒左右开始。</p>' +
-      '<p>点居民跟随，双指捏合或滚轮缩放。近景双指同向拖动或右键环视。桌面按空格暂停。</p>' +
+      '<p>点屋顶看近景，点居民跟随，双指捏合或滚轮缩放。近景双指同向拖动或右键环视。桌面按空格暂停。</p>' +
       '<p class="sub">世界 ' +
       state.seed +
       '　·　水位 ' +
@@ -386,7 +388,7 @@ function settings() {
       '</button><button id="other">切换到 ' +
       (m.backend === 'WebGPU' ? 'WebGL2' : 'WebGPU') +
       '</button><button id="new">新的世界</button></div>' +
-      '<p class="sub">一粒星球 P1 · 本机自动存档。保护林缘后仅采外围四棵树。</p>',
+      '<p class="sub">一粒星球 P2 · 本机自动存档。保护林缘后仅采外围四棵树。</p>',
   )
   if (blockedSave) notify('旧存档已保留，临时世界请手动导出')
   if (m.why) {
@@ -426,9 +428,36 @@ function settings() {
     })
   })
 }
+async function watch(profile) {
+  const controller = new AbortController()
+  const cancel = () => controller.abort()
+  sheet.addEventListener('close', cancel, { once: true })
+  modal('<h2>初见河湾</h2><p>正在这台设备上独立试玩……</p>')
+  try {
+    const take = await audition(state.seed, profile, controller.signal)
+    if (!controller.signal.aborted && sheet.open) {
+      startReview(take)
+    }
+  } catch (error) {
+    if (!controller.signal.aborted) {
+      modal('<h2>试玩已停止</h2><p id="watchError"></p>')
+      $('watchError').textContent = error.message
+    }
+  } finally {
+    sheet.removeEventListener('close', cancel)
+  }
+}
+function startReview(take) {
+  pending = { take }
+  send('load', { take })
+  sheet.close()
+}
 function movie() {
+  exportTake(true)
   modal(
-    '<h2>星球制作室</h2><p>游戏会自动记录你的决定、居民经历和镜头。导出后可在自己的电脑上重新拍摄、配音。所有文件都留在本机。</p><div class="row"><button id="export" class="gold">导出录制包</button><button id="import">只读回放</button></div><p class="sub">世界 ' +
+    '<h2>初见河湾</h2><p>选一位 AI 新手，看一场独立试玩。用同一个世界从头开始，你的村庄留在原地。</p>' +
+      cast +
+      '<p class="sub">每次都会重新探索。可快进、隐藏感想或导出。</p><h2>星球制作室</h2><div class="row"><button id="export" class="gold">导出录制包</button><button id="import">只读回放</button></div><p class="sub">世界 ' +
       state.seed +
       '　·　' +
       (state.tick / 10).toFixed(1) +
@@ -436,6 +465,8 @@ function movie() {
       events.length +
       ' 项事件</p><div id="history"></div>',
   )
+  for (const profile of ['scout', 'keeper']) click(profile, () => watch(profile))
+  sheet.scrollTop = 0
   for (const e of events.slice(-12).reverse()) {
     const p = document.createElement('p')
     p.textContent = (e.tick / 10).toFixed(1) + ' s　' + e.text + (e.log ? '　木料 #' + e.log : '')
@@ -450,9 +481,7 @@ $('file').onchange = async () => {
     if (!file) return
     if (file.size > 32 * 1024 * 1024) throw Error('文件超出 32 MB')
     const take = JSON.parse(await file.text())
-    pending = { take }
-    send('load', { take })
-    sheet.close()
+    startReview(take)
   } catch (e) {
     sheet.close()
     notify('读取失败 · ' + e.message)
@@ -474,7 +503,7 @@ click('movie', () => {
   if (!review) movie()
 })
 click('visit', () => {
-  if (placing || follow >= 0) {
+  if (placing || follow >= 0 || atHome) {
     visit()
     return
   }
@@ -510,6 +539,22 @@ function zoom(d) {
 }
 click('minus', () => zoom(-0.15))
 click('plus', () => zoom(0.15))
+click('storeRun', () => {
+  if (review?.take.pilot)
+    download(review.take, 'AI-' + review.take.pilot.profile + '-' + review.take.pilot.variation)
+})
+click('thoughts', () => {
+  if (review) {
+    review.quiet = !review.quiet
+    dirty = true
+  }
+})
+click('pace', () => {
+  if (review) {
+    review.pace = review.pace === 1 ? 2 : review.pace === 2 ? 4 : 1
+    dirty = true
+  }
+})
 click('leave', () => {
   if (review && !review.exiting) {
     review.exiting = true
@@ -580,7 +625,17 @@ screen.onpointerup = (e) => {
         best = d
       }
     })
-    if (id >= 0) showResident(id)
+    if (id >= 0 && best < 17) showResident(id)
+    else {
+      const house = visibleHouses(scene.project, state, innerWidth, innerHeight).find(
+        ({ q }) => hypot(q.x - e.clientX, q.y - e.clientY) < 24,
+      )
+      if (house) {
+        closeCard()
+        atHome = true
+        cam.inspect(...plots[house.id])
+      } else if (id >= 0) showResident(id)
+    }
   }
   tapped = false
 }
@@ -609,7 +664,7 @@ function draw(now) {
   const dt = previous ? Math.min(0.25, (now - previous) / 1000) : 0
   previous = now
   if (!busy) {
-    if (review?.playing || (!paused && !review)) elapsed += dt * (review ? 1 : rate) * RATE
+    if (review?.playing || (!paused && !review)) elapsed += dt * (review ? review.pace : rate) * RATE
     if (queue || elapsed >= 1) {
       const count = Math.max(1, Math.min(24, Math.floor(elapsed)))
       elapsed = Math.max(0, elapsed - count)
@@ -643,8 +698,8 @@ function draw(now) {
   // Interpolate only the displayed pose. Keep the worker's snapshot immutable.
   let shown = state,
     tick = state.tick
-  if (!paused && !review && lastPose && lastPose.tick + 1 === state.tick) {
-    const f = clamp((now - changedAt) * 0.01 * rate)
+  if ((review ? review.playing : !paused) && lastPose && lastPose.tick + 1 === state.tick) {
+    const f = clamp((now - changedAt) * 0.01 * (review?.pace ?? rate))
     tick -= 1 - f
     shown = {
       ...state,
@@ -654,7 +709,11 @@ function draw(now) {
       }),
     }
   }
-  scene.frame(shown, cam.now, tick / RATE, selected, quality)
+  const track = review?.take.pilot?.decisions
+  const record = track && moment(track, tick)
+  if (review) cam.read(review.take.camera, tick)
+  scene.frame(shown, cam.now, tick / RATE, record?.selected ?? selected, quality)
+  if (record || !$('pilotBar').hidden) overlay(review, record, tick, shown, scene.project)
   $('rain').style.opacity = raining(state) && cam.now.zoom > 0.46 ? 0.44 : 0
   sound.air(raining(state))
   if (dirty || now - lastHud > 70) {
@@ -699,7 +758,9 @@ async function start() {
             x: s.people[who].x / 100,
             z: s.people[who].z / 100,
           })
-        scene.frame(s, c, tick / RATE, -1)
+        const marks =
+          view === 'player' && clip.pilot && who < 0 ? moment(clip.pilot.decisions, tick).selected : -1
+        scene.frame(s, c, tick / RATE, marks)
         $('rain').style.animationPlayState = 'paused'
         $('rain').style.animationDelay = -tick / RATE + 's'
         $('rain').style.opacity = raining(s) && c.zoom > 0.46 ? 0.44 : 0

@@ -16,7 +16,8 @@ async function bundle(entry, define = {}) {
   ).outputFiles[0].text
 }
 const worker = await bundle('src/core/clock.js')
-const game = await bundle('src/client/app.js', { WORKER: JSON.stringify(worker) })
+const mind = await bundle('src/player/worker.js')
+const game = await bundle('src/client/app.js', { WORKER: JSON.stringify(worker), MIND: JSON.stringify(mind) })
 const html =
   read('src/client/index.html')
     .replace('/*css*/', () => read('src/client/style.css'))

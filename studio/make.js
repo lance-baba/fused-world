@@ -37,9 +37,11 @@ function plan(take) {
     '帧率须为 1 至 60，边长须是 240 至 3840 的偶数',
   )
   requireThat(
-    ['recorded', 'valley', 'orbit'].includes(view) && who >= -1 && who < 24,
+    ['recorded', 'valley', 'orbit', 'player'].includes(view) && who >= -1 && who < 24,
     '检查镜头或居民编号 0 至 23',
   )
+  if (view === 'player')
+    requireThat(take.pilot && who < 0, '玩家操作镜头需要 AI 试玩录制包，不能叠加居民跟拍')
   return { version: VERSION, start, end, fps, width, height, view, who, seed: take.seed }
 }
 function draft(take, cut, path) {
@@ -64,6 +66,28 @@ function draft(take, cut, path) {
   fs.writeFileSync(path('events.csv'), '\ufeff' + lines.join('\r\n'))
   fs.writeFileSync(path('timeline.json'), JSON.stringify({ cut, facts }, null, 2))
   fs.writeFileSync(path('guide.srt'), srt)
+  if (take.pilot) {
+    // Subjective reactions are kept out of the factual event feed.
+    const { profile, version, variation, decisions } = take.pilot
+    const actions = decisions.filter((d) => d.tick >= cut.start * RATE && d.tick < cut.end * RATE)
+    const moments = actions.filter((d) => d.reply.note)
+    const reactions = []
+    for (const [i, d] of moments.entries()) {
+      const start = d.tick / RATE - cut.start
+      const end = Math.min(
+        start + 3.4,
+        (moments[i + 1]?.tick ?? take.end) / RATE - cut.start,
+        cut.end - cut.start,
+      )
+      if (end - start >= 0.5)
+        reactions.push(
+          reactions.length + 1 + '\n' + stamp(start) + ' --> ' + stamp(end) + '\n' + d.reply.note + '\n',
+        )
+    }
+    const record = actions.map((d) => ({ second: d.tick / RATE - cut.start, ...d }))
+    fs.writeFileSync(path('player.json'), JSON.stringify({ profile, version, variation, record }, null, 2))
+    fs.writeFileSync(path('reactions.srt'), reactions.join('\n'))
+  }
 }
 async function render(take, cut, path) {
   const { chromium } = await import('playwright-core')

@@ -44,6 +44,7 @@ export class Session {
       actions: structuredClone(this.actions),
       events: structuredClone(this.events),
       camera,
+      ...(this.pilot ? { pilot: this.pilot } : {}),
     }
   }
   static read(data) {
@@ -75,6 +76,78 @@ export class Session {
     const run = new Session(data.seed)
     run.run(data.end, data.actions)
     if (JSON.stringify(run.events) !== JSON.stringify(data.events)) throw Error('事件与模拟结果不一致')
+    // Optional attention track. It can describe a recording, never alter world facts.
+    if (data.pilot !== undefined) {
+      const { version, profile, width, height, variation, decisions } = data.pilot || {}
+      function invalid() {
+        throw Error('试玩轨迹与录制包不符')
+      }
+      if (
+        version !== 'rookie-1' ||
+        !['scout', 'keeper'].includes(profile) ||
+        ![width, height].every((n) => Number.isInteger(n) && n >= 320 && n <= 3840) ||
+        !Number.isInteger(variation) ||
+        variation < 1 ||
+        variation > 4294967295 ||
+        !Array.isArray(decisions) ||
+        !decisions.length ||
+        decisions.length > 340 ||
+        data.end > 4200
+      )
+        invalid()
+      let tick = 0,
+        action = 0
+      for (const [i, d] of decisions.entries()) {
+        const { seen, reply: r, selected, follow } = d
+        if (
+          d.tick !== tick ||
+          tick >= data.end ||
+          seen?.turn !== i ||
+          r?.turn !== i ||
+          typeof r.note !== 'string' ||
+          r.note.length > 100 ||
+          !Array.isArray(seen.targets) ||
+          seen.targets.length > 50 ||
+          seen.targets.some(
+            (t) =>
+              typeof t?.ref !== 'string' ||
+              ![t.x, t.y].every((v) => Number.isInteger(v) && v >= 0 && v <= 1000),
+          ) ||
+          !Array.isArray(seen.tools) ||
+          typeof r.op !== 'string' ||
+          !seen.tools.includes(r.op) ||
+          !Array.isArray(r.from) ||
+          !r.from.includes(i) ||
+          (r.ref !== undefined && !seen.targets.some((t) => t.ref === r.ref)) ||
+          (selected >= 0 && r.op !== 'try' && decisions[i - 1]?.selected !== selected) ||
+          (follow >= 0 && r.op !== 'follow' && decisions[i - 1]?.follow !== follow) ||
+          r.from.some((n) => !Number.isInteger(n) || n < 0 || n > i) ||
+          !Number.isInteger(r.hold) ||
+          r.hold < 9 ||
+          r.hold > 60 ||
+          !Number.isInteger(selected) ||
+          selected < -1 ||
+          selected >= 11 ||
+          !Number.isInteger(follow) ||
+          follow < -1 ||
+          follow >= 24
+        )
+          invalid()
+        if (['confirm', 'move'].includes(r.op)) {
+          const order = run.actions[action++]
+          if (
+            order?.tick !== tick ||
+            order.type !== 'build' ||
+            order.plot !== decisions[i - 1]?.selected ||
+            order.move !== (r.op === 'move')
+          )
+            invalid()
+        }
+        tick += r.hold
+      }
+      if (tick < data.end || action !== run.actions.length) invalid()
+      run.pilot = data.pilot
+    }
     return run
   }
 }

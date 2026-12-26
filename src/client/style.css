@@ -426,3 +426,134 @@ p {
     top: 8px;
   }
 }
+
+.guest {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  border-radius: 16px;
+  padding: 11px 14px;
+  gap: 14px;
+  color: #ffdead;
+  background: linear-gradient(110deg, #41656488, #17384266);
+  font-size: 17px;
+  letter-spacing: 0.1em;
+}
+.guest svg {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #f9d793;
+  flex-shrink: 0;
+}
+#keeper svg {
+  background: #9fdbc7;
+}
+.guest small {
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  color: #d3e5de;
+  margin-top: 3px;
+}
+.guest span:last-child {
+  margin-left: auto;
+  font: 23px serif;
+}
+#pilotBar {
+  position: absolute;
+  top: max(22px, env(safe-area-inset-top));
+  right: var(--edge);
+  display: flex;
+  gap: 6px;
+}
+#pilotBar button,
+#pace {
+  padding: 0 12px;
+  font-size: 13px;
+}
+#thoughts {
+  color: #ffe4a6;
+}
+#pace {
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+#hud:has(#pilotBar:not([hidden])) #audio {
+  display: none;
+}
+#tapEcho {
+  position: absolute;
+  border: 2px solid #fff2b9;
+  box-shadow:
+    0 0 12px #ffd476c4,
+    inset 0 0 9px #ffd476bf;
+  background: #ffd27733;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+#line {
+  position: absolute;
+  bottom: calc(var(--low) + 78px);
+  width: max-content;
+  max-width: 88vw;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  line-height: 1.65;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  background: linear-gradient(115deg, #0e3034ed, #122633e0);
+  border: 1px solid #ffdc922e;
+  border-radius: 18px;
+  padding: 9px 18px;
+  box-shadow: 0 6px 19px #11293340;
+}
+#line small {
+  line-height: 1.65;
+  color: #ffdf9f;
+  font-size: 13px;
+}
+#scrub {
+  box-sizing: border-box;
+  border-radius: 28px;
+}
+#time {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 440px) {
+  #scrub button {
+    padding: 0 10px;
+  }
+  #time {
+    font-size: 12px;
+  }
+}
+@media (max-width: 355px) {
+  #pilotBar button {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  #hud:has(#pilotBar:not([hidden])) .brand svg {
+    display: none;
+  }
+}
+@media (max-height: 525px) {
+  #pilotBar {
+    top: 8px;
+  }
+  #line {
+    bottom: calc(var(--low) + 63px);
+    font-size: 14px;
+    padding: 6px 14px;
+  }
+}
+@media (max-height: 525px) and (min-width: 661px) {
+  #card {
+    left: auto;
+    right: var(--edge);
+    transform: none;
+    max-width: 340px;
+  }
+}

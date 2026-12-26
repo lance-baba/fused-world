@@ -72,3 +72,22 @@ node studio/make.js mix local/main/silent.mp4 local/voice.wav local/final.mp4
 | 14–18 秒 | 126–130 | 第 128.2 秒迁居完成，高坡需木料 6 份 |
 
 样例只用于学习剪辑。三次输入、摄像机和片段由人指定，故事的结果由世界规则计算。发布时请保留实际来源信息，区分手玩、预设输入演示和后续的智能玩家。
+
+## P2 · 让两位新手分别跑一局
+
+只看现成回放可以打开游戏的摄像机按钮。需要在自己的电脑批量生成时，进入完整源码目录，先执行 npm ci。以下命令会用两种性格分别试玩同一世界，生成独立录制包。无需录屏、账号或付费模型。
+
+```sh
+node studio/play.js both local/pair --seed 42 --variation 17
+node studio/play.js audit local/pair/scout.take.json
+node studio/make.js archive local/pair/scout.take.json local/episode02
+node studio/make.js draft local/pair/scout.take.json local/voice02 --start 94 --end 110
+node studio/make.js render local/pair/scout.take.json local/shot02 --view player --start 94 --end 110
+```
+
+- **both** 同时指定两种性格。也可单独选择 scout（阿野）或 keeper（予安）。默认 190 秒，`--seconds` 接受 1–420 的整数。
+- **seed** 指定世界。**variation** 调整这一次的个人差异。两者都接受 1 到 4294967295 的整数。只改变前者就能观察同一玩家碰到不同天气的反应。
+- **width 与 height** 是模拟时的视口，默认 960 × 540。制作竖屏节目时，建议先用 `--width 393 --height 852` 试玩，再按相近比例导出。重拍能换画幅，不能让人当时看到画面外的东西。
+- **audit** 在相同代码、依赖与数值环境中重新运行玩家并比对全部记录。遇到差异先保存原件，仍可用录制时封存的页面查看。封存包含回放页和制作工具，若要复算当年的策略，请同时保留该版本源码或 Git 提交号。
+- **player** 按原镜头拍摄并保留选址时的木架，默认 recorded 会隐去木架。两种模式都不烧录文字。若要复现分屏样片，分别渲染两份示例的 18–42 秒，画幅 704 × 396，15 fps，然后在剪辑软件里上下排列，保留各自来源。
+- **声音和证据**　guide.srt 与 events.csv 记录实际发生的事。reactions.srt 是试玩时的主观短句，会有猜错和改口。player.json 能查当时的动作和所见，跨选段的引用在完整录制包的 pilot.decisions 里。写解说前先确认事实，不要把两次试玩剪成一人的经历。配音、混音继续按上文完成，公开视频标明 AI 试玩。
