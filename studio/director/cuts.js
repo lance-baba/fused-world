@@ -43,7 +43,7 @@ export const films = {
 }
 export const duration = (film) => film.cuts.at(-1)[1]
 export function shot(film, t) {
-  const [a, b, start, end, from, to, split] = film.cuts.find(([a, b]) => a <= t && t < b)
+  const [a, b, start, end, from, to, split, solo] = film.cuts.find(([a, b]) => a <= t && t < b)
   const k = (t - a) / (b - a),
     u = k * k * (3 - 2 * k)
   const [x, z, zoom, yaw, tilt] = from.map((v, i) => v + (to[i] - v) * u)
@@ -51,5 +51,6 @@ export function shot(film, t) {
     tick: start + k * (end - start),
     camera: { x, z, zoom, yaw, tilt, orbit: 0.67, polar: 0.62 },
     split,
+    solo,
   }
 }

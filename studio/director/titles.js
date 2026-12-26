@@ -14,9 +14,12 @@ function stamp(t, ass = false) {
     (ass ? '' : '0')
   )
 }
-export function titles(key) {
-  const { series, accent, cues, labels } = words[key],
-    end = duration(films[key])
+export function titles(key, timing) {
+  const { series, accent, cues, labels } = timing ?? words[key],
+    end = timing?.end ?? duration(films[key])
+  const splitStart = timing?.split ?? 11,
+    splitEnd = splitStart + 7,
+    paired = timing || key === 'rain'
   const srt = cues
     .map(([a, b, t], i) =>
       [String(i + 1), stamp(a) + ' --> ' + stamp(b), t.replaceAll('\\N', '\n'), ''].join('\n'),
@@ -94,25 +97,24 @@ export function titles(key) {
         '{\\p0}',
       0,
     )
-  const regions =
-    key === 'rain'
-      ? [
-          [0, 11],
-          [18, end],
-        ]
-      : [[0, end]]
+  const regions = paired
+    ? [
+        [0, splitStart],
+        [splitEnd, end],
+      ]
+    : [[0, end]]
   for (const [a, b] of regions)
     for (let i = 0; i < 52; i++)
       box(a, b, 0, 760 + i * 10, 720, 10, (255 - Math.round(104 * Math.min(i / 29, 1))).toString(16))
-  add(0, key === 'rain' ? 11 : end, 'Mark', '{\\pos(46,113)}一粒星球   /   ' + series)
-  if (key === 'rain') add(18, end, 'Mark', '{\\pos(46,113)}一粒星球   /   对照实验')
+  add(0, paired ? splitStart : end, 'Mark', '{\\pos(46,113)}一粒星球   /   ' + series)
+  if (paired) add(splitEnd, end, 'Mark', '{\\pos(46,113)}一粒星球   /   ' + (timing ? series : '对照实验'))
   for (const [a, b, y, t] of labels) {
     const width = 39 + Array.from(t).reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 27 : 17), 0)
     box(a, b, 39, y - 26, width, 52, '32')
     add(a, b, 'Flag', '{\\pos(55,' + y + ')}' + t)
   }
   for (const [i, [a, b, t]] of cues.entries()) {
-    const split = key === 'rain' && a >= 11 && a < 18
+    const split = paired && a >= splitStart && a < splitEnd
     if (split) box(a, b, 0, 640 - (t.includes('\\N') ? 57 : 32), 720, t.includes('\\N') ? 114 : 64, '26')
     const emphasis = i === 0 || i === cues.length - 1 || (key === 'cabin' && i === 4)
     add(a, b, emphasis ? 'Accent' : 'Text', '{\\pos(350,' + (split ? 640 : 976) + ')\\fad(50,70)}' + t)

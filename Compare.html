@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>同一场雨 · 一粒星球放映室</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    :root {
+      --cream: #ffe4a8;
+      --paper: #fff7e2;
+      --muted: #aec4bb;
+      --line: #44605d;
+      color-scheme: dark;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 22% 22%, #294c44, transparent 57%), #0b1e24;
+      color: var(--paper);
+      font:
+        16px/1.55 system-ui,
+        'PingFang SC',
+        sans-serif;
+    }
+    main {
+      min-height: 100svh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(30px, 6vw, 92px);
+      padding: 24px;
+    }
+    video {
+      display: block;
+      width: min(47svh, 41vw);
+      aspect-ratio: 9/16;
+      box-shadow: 0 20px 82px #03100fb0;
+      object-fit: contain;
+      border-radius: 16px;
+      background: #081e20;
+    }
+    article {
+      width: min(420px, 45vw);
+    }
+    header {
+      font-size: 15px;
+      letter-spacing: 0.12em;
+      color: var(--cream);
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    svg {
+      width: 35px;
+      height: 35px;
+    }
+    h1 {
+      font-size: 38px;
+      margin: 20px 0 0;
+    }
+    p {
+      color: var(--muted);
+      font-size: 15px;
+      margin: 8px 0 19px;
+    }
+    button,
+    a {
+      font: inherit;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      background: #163033;
+      color: var(--paper);
+      padding: 10px 13px;
+      text-align: left;
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:hover,
+    a:hover {
+      border-color: var(--cream);
+    }
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+    button[aria-pressed='true'],
+    .accent {
+      color: #172f30;
+      background: var(--cream);
+    }
+    nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    nav b {
+      margin-right: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    #tools {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0 20px;
+    }
+    #tools button {
+      flex: 1;
+      text-align: center;
+      padding: 8px 2px;
+      font-size: 15px;
+      color: #d9eadf;
+      background: transparent;
+    }
+    #cue {
+      font-size: 20px;
+      margin: 19px 0;
+      min-height: 3.1em;
+      display: flex;
+      align-items: center;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-top: 14px;
+    }
+    footer button,
+    footer a {
+      background: none;
+      border: none;
+      font-size: 15px;
+      padding: 6px 0;
+      color: var(--muted);
+    }
+    #entry {
+      text-align: center;
+    }
+    #entry header {
+      justify-content: center;
+    }
+    #entry button {
+      margin: 5px;
+    }
+    dialog {
+      background: #102c30;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      width: min(390px, 94vw);
+      padding: 22px;
+      color: var(--paper);
+    }
+    dialog::backdrop {
+      background: #06181bcf;
+    }
+    label {
+      display: block;
+      margin-bottom: 12px;
+    }
+    textarea {
+      padding: 12px;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      font: inherit;
+      background: #0a1f24;
+      resize: vertical;
+      margin-top: 9px;
+    }
+    #trial {
+      text-align: center;
+    }
+    #trial button {
+      margin: 7px;
+    }
+    @media (max-width: 750px) {
+      main {
+        flex-direction: column;
+        gap: 12px;
+        padding: 10px 14px;
+      }
+      article {
+        width: min(100%, 420px);
+      }
+      video {
+        width: min(100%, 34svh);
+      }
+      main.blind video {
+        width: min(100%, 46svh);
+      }
+      #editor h1,
+      #editor p {
+        display: none;
+      }
+      #editor header {
+        font-size: 13px;
+        margin-bottom: 9px;
+      }
+      svg {
+        width: 25px;
+        height: 25px;
+      }
+      #editor button {
+        font-size: 14px;
+        padding: 7px;
+      }
+      nav {
+        gap: 5px;
+      }
+      nav b {
+        margin-right: 7px;
+      }
+      #tools {
+        gap: 5px;
+        margin: 7px 0;
+      }
+      #cue {
+        font-size: 15px;
+        margin: 6px 0;
+        min-height: 24px;
+      }
+      footer {
+        padding-top: 4px;
+      }
+    }
+  </style>
+  <main>
+    <section id="entry">
+      <header>一粒星球　/　河湾放映室</header>
+      <h1>同一场雨</h1>
+      <p>30 秒 · 普通话解说 · 建议开声音</p>
+      <button id="blind" class="accent">随机盲看一条</button>
+      <button id="compare">对比四版</button>
+      <p>盲看可随时划走。反馈仅在你选择导出时保存在本机。</p>
+    </section>
+    <video hidden playsinline aria-label="同一场雨" disablepictureinpicture></video>
+    <article id="editor" hidden>
+      <header>
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.9">
+          <circle cx="24" cy="24" r="14" />
+          <ellipse cx="24" cy="24" rx="24" ry="6.2" transform="rotate(-32 24 24)" />
+          <path d="M34 7h8m-4-4v8" /></svg
+        >一粒星球　/　剪辑对比
+      </header>
+      <h1>同一场雨</h1>
+      <p>切换开场从头重放，切换顺序从两版分开的地方重放。</p>
+      <nav aria-label="版本">
+        <button data-cut="a"><b>A</b>猜测 · 先讲原因</button>
+        <button data-cut="b"><b>B</b>巧合 · 先讲原因</button>
+        <button data-cut="c"><b>C</b>猜测 · 先看结果</button>
+        <button data-cut="d"><b>D</b>巧合 · 先看结果</button>
+      </nav>
+      <div id="cue" aria-live="polite"></div>
+      <div id="tools">
+        <button id="hook">换开场</button><button id="order">换揭晓顺序</button
+        ><button id="end">看片尾</button>
+      </div>
+      <footer><button class="home">‹ 放映室</button><a id="save" download>下载这一版</a></footer>
+    </article>
+    <section id="trial" hidden>
+      <button id="pause">暂停</button><button id="skip" disabled>划走</button
+      ><button class="home">退出</button>
+    </section>
+    <p id="error" hidden role="alert"></p>
+  </main>
+  <dialog>
+    <form>
+      <label
+        >看完还记得什么？<textarea
+          rows="3"
+          maxlength="240"
+          placeholder="想起什么写什么，也可以不填。"
+        ></textarea>
+      </label>
+      <label><input name="follow" type="checkbox" /> 想看他们的后续</label>
+      <label><input name="share" type="checkbox" /> 想发给某个人</label>
+      <p>导出版本、停下的时间、是否拖动或切到后台，以及回答。不会上传。</p>
+      <button class="accent">导出反馈</button> <button type="button" id="cancel">不保留</button>
+    </form>
+  </dialog>
+  <script>
+    const $ = (s) => document.querySelector(s)
+    const v = $('video'),
+      dialog = $('dialog'),
+      ids = 'abcd'
+    let current,
+      trial = null,
+      report = null,
+      revision = 0
+    function show(id) {
+      for (const section of ['entry', 'trial', 'editor']) $('#' + section).hidden = section !== id
+      v.hidden = id === 'entry'
+      $('main').classList.toggle('blind', id === 'trial')
+      $('#error').hidden = true
+    }
+    function openCut(i, start = 0) {
+      const token = ++revision
+      current = i
+      $('#error').hidden = true
+      v.pause()
+      v.controls = !trial
+      v.src = 'examples/p37/' + ids[i] + '.mp4'
+      for (const btn of document.querySelectorAll('[data-cut]'))
+        btn.setAttribute('aria-pressed', btn.dataset.cut === ids[i] ? 'true' : 'false')
+      $('#cue').textContent = i % 2 ? '“我还以为，他俩是碰巧坐一块儿的。”' : '“你猜，她会不会停下来等他？”'
+      $('#save').href = v.src
+      if (start) v.currentTime = start
+      v.play().catch(() => {
+        if (token === revision) $('#pause').textContent = '播放'
+      })
+    }
+    function home() {
+      ++revision
+      trial = null
+      v.pause()
+      v.removeAttribute('src')
+      v.load()
+      show('entry')
+    }
+    function finish(ended) {
+      if (!trial || report || !trial.started) return
+      v.pause()
+      const { started, ...data } = trial
+      report = { ...data, ended, stoppedAt: ended ? 30 : Math.floor(v.currentTime * 100) / 100 }
+      dialog.showModal()
+    }
+    $('#compare').onclick = () => {
+      show('editor')
+      openCut(0)
+    }
+    $('#blind').onclick = () => {
+      const i = Math.floor(Math.random() * 4)
+      trial = { format: 'tiny.cuts/1', key: ids[i], started: false, interrupted: false }
+      $('#skip').disabled = true
+      show('trial')
+      openCut(i)
+    }
+    document.querySelectorAll('.home').forEach((el) => (el.onclick = home))
+    document
+      .querySelectorAll('[data-cut]')
+      .forEach((el) => (el.onclick = () => openCut(ids.indexOf(el.dataset.cut))))
+    $('#hook').onclick = () => openCut(current ^ 1)
+    $('#order').onclick = () => openCut(current ^ 2, 12.5)
+    $('#end').onclick = () => {
+      v.currentTime = 23.5
+      v.play().catch(() => {})
+    }
+    $('#skip').onclick = () => finish(false)
+    $('#pause').onclick = () => (v.paused ? v.play().catch(() => {}) : v.pause())
+    v.onplaying = () => {
+      if (trial) {
+        trial.started = true
+        $('#skip').disabled = false
+      }
+      $('#pause').textContent = '暂停'
+    }
+    v.onpause = () => ($('#pause').textContent = '继续')
+    v.onseeking = () => {
+      if (trial) trial.interrupted = true
+    }
+    document.onvisibilitychange = () => {
+      if (document.hidden && trial && !report) {
+        trial.interrupted = true
+        v.pause()
+      }
+    }
+    v.onended = () => finish(true)
+    v.onerror = () => {
+      if (v.hasAttribute('src')) {
+        $('#error').textContent = '请解压整个项目后重试。'
+        $('#error').hidden = false
+      }
+    }
+    $('#cancel').onclick = () => dialog.close()
+    $('form').onsubmit = (e) => {
+      e.preventDefault()
+      const f = new FormData(e.target)
+      const row = { ...report, share: f.has('share'), follow: f.has('follow'), recall: $('textarea').value }
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(row)], { type: 'application/json' }))
+      a.download = 'rain-' + Date.now() + '.rating.json'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+      dialog.close()
+    }
+    dialog.onclose = () => {
+      report = null
+      $('form').reset()
+      home()
+    }
+  </script>
+</html>

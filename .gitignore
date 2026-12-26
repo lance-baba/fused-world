@@ -22,3 +22,4 @@ __pycache__/
 !examples/p36/cabin.mp4
 !examples/p36/flowers.mp4
 *.dat
+!examples/p37/[abcd].mp4

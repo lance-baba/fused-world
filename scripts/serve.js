@@ -6,7 +6,8 @@ const port = Number(process.env.PORT || 4173)
 const server = createServer((req, res) => {
   const path = req.url.split('?')[0]
   const media = path.match(/^\/examples\/p36\/(rain|cabin|flowers)\.(mp4|jpg)$/)
-  if (media) {
+  const pilot = /^\/examples\/p37\/[abcd]\.mp4$/.test(path)
+  if (media || pilot) {
     // Only public pilot media. Never expose the local footage or feedback directory.
     const file = new URL('..' + path, import.meta.url)
     const size = statSync(file, { throwIfNoEntry: false })?.size
@@ -18,7 +19,7 @@ const server = createServer((req, res) => {
     if (range && (!match || start > end))
       return res.writeHead(416, { 'Content-Range': 'bytes */' + size }).end()
     res.writeHead(range ? 206 : 200, {
-      'Content-Type': media[2] === 'mp4' ? 'video/mp4' : 'image/jpeg',
+      'Content-Type': pilot || media[2] === 'mp4' ? 'video/mp4' : 'image/jpeg',
       'Accept-Ranges': 'bytes',
       'Content-Length': end - start + 1,
       ...(range ? { 'Content-Range': 'bytes ' + start + '-' + end + '/' + size } : {}),
@@ -28,6 +29,10 @@ const server = createServer((req, res) => {
       .on('error', () => res.destroy())
       .pipe(res)
     return
+  }
+  if (path === '/compare' || path === '/Compare.html') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+    return res.end(readFileSync(new URL('../Compare.html', import.meta.url)))
   }
   const screening = path === '/screening' || path === '/Screening.html'
   if (!screening && !['/', '/blind', '/Blind.html'].includes(path)) {

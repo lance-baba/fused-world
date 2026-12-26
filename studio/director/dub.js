@@ -2,9 +2,12 @@
 // Reuse the separate music/effects bed so the video never needs re-encoding.
 import { execFileSync } from 'node:child_process'
 import { films, duration } from './cuts.js'
+import { variants, seconds as editLength } from '../edits/plan.js'
 const [key, voice, out] = process.argv.slice(2)
-if (!Object.hasOwn(films, key) || !voice || !out) throw Error('请传入影片代号、本地旁白音频、新的 MP4 文件名')
-const end = duration(films[key])
+const recut = Object.hasOwn(variants, key)
+if ((!recut && !Object.hasOwn(films, key)) || !voice || !out)
+  throw Error('请传入影片代号、本地旁白音频、新的 MP4 文件名')
+const end = recut ? editLength : duration(films[key])
 const seconds = Number(
   execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', voice]),
 )
@@ -17,9 +20,9 @@ execFileSync(
     'error',
     '-n',
     '-i',
-    'examples/p36/' + key + '.mp4',
+    (recut ? 'examples/p37/' : 'examples/p36/') + key + '.mp4',
     '-i',
-    'examples/p36/' + key + '.m4a',
+    (recut ? 'examples/p37/' + variants[key].order : 'examples/p36/' + key) + '.m4a',
     '-i',
     voice,
     '-filter_complex',

@@ -1,5 +1,18 @@
 # 一粒星球 · 第一片河湾
 
+**P3.7 · 0.3.7 · 同一场雨**　同一份游戏回放，四条 30 秒中文解说短片。先猜她会不会等，再看同一场雨里的两种选择。
+
+[下载完整项目](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip) · [四版对比与本地配音](docs/P3.7.md)
+
+| 开场 | 先解释 | 先揭晓 |
+| --- | --- | --- |
+| 你猜，她会不会停下来等他？ | [A 版](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p37/a.mp4) | [C 版](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p37/c.mp4) |
+| 我还以为，他俩是碰巧坐一块儿的。 | [B 版](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p37/b.mp4) | [D 版](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p37/d.mp4) |
+
+解压后打开 **Compare.html** 盲看或切换版本。运行 npm start 后访问 /compare 也能播放。游戏仍由 **TinyPlanet.html** 启动。
+
+## 上一轮试播
+
 **P3.6 · 0.3.6 · 智能导演**　同一场雨，两份回放。要是阿禾忘了上次谁陪过她，田埂上还会坐着两个人吗？
 
 [整包下载](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip) · [选材与本地配音指南](docs/P3.6.md) · [导演的选材单](examples/p36/guide.md)

@@ -35,8 +35,10 @@ window.prepare = async (take, film, omit) => {
     })
     return s
   }
-  function draw({ tick, camera, split }, i) {
-    const s = sample(paths[i], tick, i ? omit : null)
+  function draw({ tick, camera, split, solo }, i) {
+    const branch = solo || i
+    if (branch && !omit) throw Error('缺少对照记录')
+    const s = sample(paths[branch ? 1 : 0], tick, branch ? omit : null)
     scene.frame(s, camera, tick / RATE)
     const sh = split ? h / 2 : h,
       sy = split ? h * 0.29 : 0

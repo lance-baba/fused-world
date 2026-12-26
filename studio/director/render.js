@@ -2,6 +2,7 @@
 import { chromium } from 'playwright-core'
 import { build } from 'esbuild'
 import fs from 'node:fs'
+import { pickups } from './pickups.js'
 import { inspect } from './find.js'
 import { films, duration } from './cuts.js'
 
@@ -21,7 +22,7 @@ const browser = await chromium.launch({
 })
 try {
   for (const name of keys.length ? keys : Object.keys(films)) {
-    const film = films[name]
+    const film = name === 'pickups' ? pickups : films[name]
     const take = JSON.parse(fs.readFileSync('examples/' + film.source + '.json'))
     const selection = JSON.parse(fs.readFileSync('examples/p36/selection.json'))
     const pick = selection.selected.find((s) => s.genre === film.genre)

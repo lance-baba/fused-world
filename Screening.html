@@ -205,6 +205,7 @@
         >一粒星球　/　河湾放映室
       </header>
       <h1>河湾的三个瞬间</h1>
+      <p id="other"><a style="color: var(--light)" href="Compare.html">同一场雨 · 四版中文解说对比 ↗</a></p>
       <nav aria-label="片单">
         <button data-key="rain"><small>01</small>她还会等他吗？<span>对照实验　22 秒</span></button>
         <button data-key="cabin"><small>02</small>三根木头的河景房<span>喜剧　19 秒</span></button>
@@ -258,7 +259,7 @@
     mode.onclick = () => {
       if (trial) return finish(false)
       trial = true
-      for (const el of document.querySelectorAll('nav,h1,#download')) el.hidden = true
+      for (const el of document.querySelectorAll('nav,h1,#download,#other')) el.hidden = true
       mode.textContent = '划走'
       $('#help').textContent = '随时可以停。片尾可自愿留下反馈。'
       load(buttons[Math.floor(Math.random() * buttons.length)].dataset.key)
@@ -290,7 +291,7 @@
     dialog.onclose = () => {
       trial = false
       $('form').reset()
-      for (const el of document.querySelectorAll('nav,h1,#download')) el.hidden = false
+      for (const el of document.querySelectorAll('nav,h1,#download,#other')) el.hidden = false
       mode.textContent = '随机试映'
       $('#help').textContent = '结果只供内部试映参考。可再选一条播放。'
     }
