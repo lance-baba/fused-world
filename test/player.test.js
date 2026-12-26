@@ -5,15 +5,15 @@ import { simulate } from '../studio/simulate.js'
 import { play, check } from '../src/player/play.js'
 import { newcomer } from '../src/player/instinct.js'
 import { screenReader } from '../src/player/eyes.js'
-import { create, plots, risk } from '../src/core/basin.js'
+import { create, plots, risk, FAMILY } from '../src/core/basin.js'
 import { Session } from '../src/core/session.js'
 import { camera } from '../src/client/camera.js'
 import { channel } from '../src/player/port.js'
 
 const options = { seed: 42, variation: 17, width: 960, height: 540 }
-const trial = (profile, seed = 42, end = 1900) =>
-  play({ ...options, profile, seed, end }, newcomer(profile, 17))
-test('hidden weather and offscreen resources have zero influence on observations', async () => {
+const trial = (profile, seed = 42, end = 1900, version) =>
+  play({ ...options, profile, seed, end, version }, newcomer(profile, 17))
+test('hidden weather and offscreen resources have zero influence on observations', async (t) => {
   const a = create(42),
     b = create(44),
     cam = camera(() => 393)
@@ -39,13 +39,24 @@ test('hidden weather and offscreen resources have zero influence on observations
   for (const p of seen.targets) assert.deepEqual(Object.keys(p).sort(), ['byWater', 'kind', 'ref', 'x', 'y'])
   ui.selected = picks.get(seen.targets[0].ref).id
   assert.equal(see(a).card.warning, risk(ui.selected))
-  for (const profile of ['scout', 'keeper']) {
-    const wet = await trial(profile, 42, 700),
-      dry = await trial(profile, 44, 700)
-    assert.deepEqual(wet.pilot, dry.pilot)
-    assert.deepEqual(wet.actions, dry.actions)
-    assert.deepEqual(wet.camera, dry.camera)
+  const compareForecasts = async (version) => {
+    for (const profile of ['scout', 'keeper']) {
+      const wet = await trial(profile, 42, 700, version),
+        dry = await trial(profile, 44, 700, version)
+      assert.deepEqual(wet.pilot, dry.pilot)
+      assert.deepEqual(wet.actions, dry.actions)
+      assert.deepEqual(wet.camera, dry.camera)
+    }
   }
+  await compareForecasts(FAMILY)
+  // P3.5 also seeds residents' needs and destinations. Hold those fixed so
+  // only the future peak changes. The raw seed still differs in every step.
+  const step = Session.prototype.step
+  t.mock.method(Session.prototype, 'step', function (action) {
+    if (!this.state.tick) this.state.minds = create(42).minds
+    return step.call(this, action)
+  })
+  await compareForecasts()
 })
 test('picker rejects forged ids, unseen targets, stale replies, timing abuse and extra fields', () => {
   const seen = { turn: 1, tools: ['try', 'wait', 'pan'], targets: [{ kind: 'lot', ref: 'pin3' }] }

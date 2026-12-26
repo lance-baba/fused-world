@@ -106,3 +106,30 @@ node studio/make.js render examples/p3/move.json local/flowers-film --start 43 -
 - **people.json** 给出片段结束前的人物、亲属身份、职业、工作次数、见面次数、熟人和片内事件编号。earlier 是片前线索，可查到叶秋何时送木。世界经历和镜头里看得见的内容须分开核实。旧规则片段不补写家庭经历。
 - **events.csv** 和 **timeline.json** 保留这段时间发生的所有事，包括别家的活动。**guide.srt** 是可选的事实提示。此例在片内 7.9 秒出现送花。压制视频时没有烧录字幕，能换口吻、另配声音。样片与同名字幕在 examples/p3 目录。
 - **archive** 会复制相应模拟规则和制作脚本。可在离线电脑上继续核对和写稿。渲染需要本机浏览器、依赖和 FFmpeg，每次输出用新的目录。
+
+## P3.5 · 把两次相遇剪成一段
+
+[20 秒无声画面](../examples/p35/encounter.mp4)与[独立字幕](../examples/p35/encounter.srt)同名，建议放在同一目录。原片由同一局中的两段各十秒拼接而成，中间省去了 47.1 秒。小榆穿白衣，帽子上有绿色装饰。阿禾穿红衣，戴红色装饰。两人的左右位置在换镜头后保持不变。
+
+先用下面两条命令核对第二幕。只用 Node.js 即可，不需要配音服务。
+
+```sh
+node studio/make.js verify examples/p35/encounter.json
+node studio/make.js draft examples/p35/encounter.json local/p35-notes --start 82.5 --end 92.5 --story 0
+```
+
+看 local/p35-notes/people.json。earlier 里的 297.0 能追到第一次陪伴。relationships 中，阿禾编号为 0，小榆编号为 3。feeling 是剪辑结束前最后一步的状态。guide.srt 只在这一幕的第 4.3 秒出现提示，不会把上一次的字幕也再播一次。
+
+重拍时保留录制包里的取景。可按需改分辨率，以下命令与样片的两个片段一致。
+
+```sh
+node studio/make.js render examples/p35/encounter.json local/wheat --start 25.4 --end 35.4 --story 0 --width 854 --height 480 --fps 20
+node studio/make.js render examples/p35/encounter.json local/rain --start 82.5 --end 92.5 --story 0 --width 854 --height 480 --fps 20
+ffmpeg -n -i local/wheat/silent.mp4 -i local/rain/silent.mp4 -filter_complex "[0:v][1:v]concat=n=2:v=1:a=0[out]" -map "[out]" -an -c:v libx264 -crf 21 -pix_fmt yuv420p -movflags +faststart local/encounter.mp4
+```
+
+把第二段的字幕整体向后挪十秒即可对齐。小榆在 28.8 秒先到，等了阿禾 0.9 秒。到了田埂上，阿禾在 85.4 秒先到，等了小榆 1.4 秒。如果给这两段另录解说，可以从观察者的视角开口。
+
+> 我一开始还以为，白衣服那个就是过来歇个脚。你看，他偏偏在阿禾旁边坐下了。后来雨一下，我才发现，欸，怎么这回等人的，换成阿禾了？
+
+这是给后期试读的旁白。人物没有讲过这段话。若需核对谁先走到田埂，把播放位置拖回第二幕开头，逐步看两人的动作。

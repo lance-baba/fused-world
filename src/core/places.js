@@ -1,7 +1,8 @@
 // Spatial contract: map coordinates are metres on the north cube face.
 // Logical positions are integer centimetres. The renderer alone curves the map.
 export const LEGACY = 'river-1',
-  VERSION = 'river-2',
+  FAMILY = 'river-2',
+  VERSION = 'river-3',
   RATE = 10,
   CYCLE = 2400
 export const depot = [2, 0],

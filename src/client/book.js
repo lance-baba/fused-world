@@ -1,7 +1,13 @@
+import { corners, reasonText } from '../core/mind.js'
 import { ribbon } from '../view/ribbons.js'
 import { names, place, plots, CYCLE, RATE, risk, wet } from '../core/places.js'
 import { familyOf, members, familyName, kin, craft } from '../core/life.js'
 const title = {
+  rest: '歇脚',
+  discover: '发现',
+  listen: '陪伴',
+  talk: '闲聊',
+  share: '同游',
   well: '提水',
   store: '入库',
   deliver: '送木',
@@ -41,6 +47,10 @@ export function memoryCamera(e, shown, t) {
   const f = Math.max(0, Math.min(1, (t - e.tick + 43) / 100))
   const p = shown.people[e.person]
   const [x, z] = e.spot ? e.spot.map((v) => v / 100) : p ? [p.x / 100, p.z / 100] : plots[e.plot]
+  if (e.site !== undefined) {
+    const angle = [0.75, 0.17, -0.55, 0.18, -0.22, -0.14, 0.3, 3.04][e.site]
+    return { x, z, zoom: 0.949 + 0.048 * f, yaw: angle - 0.12 + 0.23 * f, tilt: 1.02 + 0.125 * f }
+  }
   return {
     x,
     z,
@@ -51,6 +61,43 @@ export function memoryCamera(e, shown, t) {
 }
 export function when(tick) {
   return '第 ' + (1 + Math.floor(tick / CYCLE)) + ' 天 · ' + ((tick % CYCLE) / RATE).toFixed(1) + ' 秒'
+}
+export function insight(m) {
+  const r = reasonText(m.reason)
+  if (r) return r
+  if (m.grateful >= 0) return '还记着' + names[m.grateful] + '的陪伴'
+  if (m.mood === '疲惫') return '想找个地方坐坐'
+  if (m.mood === '担心') return '心里还不太踏实'
+  if (m.mood === '寂寞') return '想找个人说说话'
+  if (m.place >= 0) return '还惦记着' + corners[m.place][0] + '的风景'
+  return {
+    踏实: '喜欢把手里的事做完',
+    合群: '喜欢和人结伴',
+    沉静: '爱找清静的地方',
+    好奇: '爱去没到过的地方',
+    体贴: '常留意身边的人',
+  }[m.type]
+}
+function innerLife(m) {
+  if (!m) return ''
+  const bars = [
+    ['精力', 100 - m.tired],
+    ['想作伴', m.lonely],
+    ['好奇心', m.wonder],
+  ]
+  return (
+    '<aside class="heart"><strong>' +
+    m.type +
+    '　·　' +
+    m.mood +
+    '</strong><div>' +
+    insight(m) +
+    '</div><div class="wants">' +
+    bars
+      .map(([k, v]) => '<label>' + k + '<meter min="0" max="100" value="' + v + '"></meter></label>')
+      .join('') +
+    '</div></aside>'
+  )
 }
 export function album(s, id, list, page, workOnly) {
   const f = familyOf(id),
@@ -76,11 +123,20 @@ export function album(s, id, list, page, workOnly) {
     .slice(page * 5, page * 5 + 5)
     .map((e, j) => {
       const personal = e.cast?.includes(id) || e.person === id
-      const extra = e.welcome
-        ? '<small>' + names[e.welcome.from] + '先向' + names[e.welcome.to] + '招手</small>'
-        : e.waiting >= 24 && e.type !== 'meal'
-          ? '<small>' + names[e.early] + '先到，等了' + Math.floor(e.waiting / RATE) + '秒</small>'
-          : ''
+      const change = e.cast?.indexOf(id)
+      const extra =
+        e.before && change >= 0
+          ? '<small>' +
+            (e.cause ? '可回看前情　' : '') +
+            (e.before[change] !== e.after[change]
+              ? e.before[change] + ' → ' + e.after[change]
+              : corners[e.site][0]) +
+            '</small>'
+          : e.welcome
+            ? '<small>' + names[e.welcome.from] + '先向' + names[e.welcome.to] + '招手</small>'
+            : e.waiting >= 24 && e.type !== 'meal'
+              ? '<small>' + names[e.early] + '先到，等了' + Math.floor(e.waiting / RATE) + '秒</small>'
+              : ''
       return (
         '<button class="entry" data-index="' +
         (j + page * 5) +
@@ -128,12 +184,13 @@ export function album(s, id, list, page, workOnly) {
     '　·　相聚 ' +
     meet +
     ' 次' +
+    innerLife(s.feelings?.[id]) +
     '<div class="actions">' +
     bud +
     (s.playback ? '' : '<button id="find">去找' + names[id] + '</button>') +
     '</div></div>' +
     '<div class="chapter">' +
-    (workOnly ? '做过的事' : '我们一家') +
+    (workOnly ? '做过的事' : s.feelings ? '一路走来' : '我们一家') +
     '<button id="mode">' +
     (workOnly ? '看家里的事' : '看' + names[id] + '的活计') +
     ' ›</button></div>' +

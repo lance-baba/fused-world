@@ -142,7 +142,7 @@ export function district(s, selection = -1) {
   return m
 }
 const shirts = [0xed572c, 0x147377, 0xf9c656, 0xf6edce, 0x375186, 0x845581]
-export function people(s, t, near, blend) {
+export function people(s, t, near) {
   const m = new Mesh()
   for (let [i, p] of s.people.entries()) {
     const x = p.x / 100,
@@ -152,6 +152,14 @@ export function people(s, t, near, blend) {
         : p.goal
           ? Math.atan2(p.goal[0] - p.x, p.goal[1] - p.z)
           : i
+    const action = p.pose
+    const age = action ? Math.max(0, t - p.hello / 10) : 0
+    const on = Math.max(0, Math.min(1, age * 1.35, ((action === 'rest' ? 9.5 : 7.6) - age) * 1.3))
+    const blendPose = on * on * (3 - 2 * on)
+    const sit = action === 'rest' || action === 'listen' ? blendPose : 0
+    const showing = action === 'share' || action === 'discover'
+    const turn = action === 'talk' || action === 'listen'
+    const speak = turn ? Math.max(0, sin(age * 2.06 + (p.lead ? 0 : Math.PI))) * blendPose : 0
     const stride = p.goal && !p.wait ? sin(t * 8 + i) : 0
     const water = p.kind === '提水'
     m.local(x < -5.5 && abs(z) < 0.75 ? surface(x, z, 0.72) : pos(x, z, 0.018 + 0.045 * abs(stride)), angle)
@@ -163,7 +171,26 @@ export function people(s, t, near, blend) {
     const exchange = presenting || taking
     const holding = (p.gift && (!presenting || duration < 1.15)) || (taking && duration >= 1.15)
     const reach = exchange ? greeting * 0.21 : 0
-    if (p.face) {
+    if (action) {
+      // Bend around the hips and neck. Feet plant independently as knees fold.
+      const base = m.f,
+        nod = turn ? 0.11 * sin(age * 4.12 + i) * (blendPose - speak) : 0
+      const tilt = showing ? -0.105 * blendPose : action === 'rest' ? 0.085 * blendPose : 0.045 * speak
+      const glance = showing ? sin(age * 1.28 + i) * 0.36 * blendPose : 0
+      const ca = cos(glance),
+        sa = sin(glance)
+      m.f = (a, b, d) => {
+        const head = b > 0.72,
+          shift = head ? nod + tilt : 0
+        const dx = head ? a * ca + d * sa : a
+        const depth = head ? d * ca - a * sa : d
+        return base(
+          dx,
+          b - 0.226 * sit - depth * shift,
+          depth + shift * (b - 0.7) + Math.max(0, b - 0.35) * 0.076 * sit,
+        )
+      }
+    } else if (p.face) {
       const base = m.f,
         lean = 0.08 * greeting + 0.012 * sin(t * 2 + i)
       m.f = (a, b, d) => base(a, b - 0.03 * greeting * Math.max(0, b - 0.4), d + lean * Math.max(0, b - 0.32))
@@ -187,11 +214,21 @@ export function people(s, t, near, blend) {
       m.tri(v(0.151, 0.671, -0.178), v(0, 0.452, -0.222), v(-0.151, 0.671, -0.178), cloth)
     }
     for (const a of [-1, 1]) {
-      m.rod([0.088 * a, 0.38, 0], [0.11 * a, 0.044, 0.16 * a * stride], 0.075, blue, 4)
+      if (sit) {
+        const knee = [a * 0.118, 0.215 + 0.18 * sit, 0.18 * sit]
+        m.rod([a * 0.09, 0.38, 0], knee, 0.078, blue, 4)
+        m.rod(knee, [a * 0.116, 0.052 + 0.226 * sit, 0.27 * sit], 0.071, blue, 4)
+      } else m.rod([0.088 * a, 0.38, 0], [0.11 * a, 0.044, 0.16 * a * stride], 0.075, blue, 4)
       if (near) m.ball(0.082 * a, 0.88, 0.174, 0.024, 0.033, 0.02, 0x302a28, 4)
       const wave = p.work ? sin(t * 8) : 0
       const hand = [0.213 * a, 0.37 + 0.11 * wave, p.load ? 0.28 : 0.07 - 0.135 * a * stride]
-      if (holding || exchange) {
+      if (action) {
+        // Alternate listening and gesturing. Only the guide points things out.
+        const point = showing && p.lead && a === 1 ? blendPose * Math.max(0, sin((age - 0.7) * 1.25)) : 0
+        hand[0] = a * (0.213 + 0.052 * speak - 0.074 * sit)
+        hand[1] += 0.1 * sit + 0.26 * speak + 0.38 * point
+        hand[2] += 0.155 * sit + 0.169 * speak + 0.237 * point
+      } else if (holding || exchange) {
         hand[0] = a * 0.092
         hand[1] = 0.51 + 0.128 * greeting
         hand[2] = 0.276 + reach

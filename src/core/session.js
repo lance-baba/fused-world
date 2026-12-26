@@ -1,8 +1,8 @@
-import { create, advance, VERSION, LEGACY, RATE } from './basin.js'
+import { create, advance, VERSION, FAMILY, LEGACY, RATE } from './basin.js'
 export const FORMAT = 'tiny.take/1'
 export class Session {
-  constructor(seed, version = VERSION, since = 0) {
-    this.state = create(seed, version, since)
+  constructor(seed, version = VERSION, since = 0, aware = since) {
+    this.state = create(seed, version, since, aware)
     this.snapshots = [structuredClone(this.state)]
     this.actions = []
     this.events = []
@@ -39,6 +39,7 @@ export class Session {
       format: FORMAT,
       version: this.state.version,
       ...(this.state.since ? { since: this.state.since } : {}),
+      ...(this.state.aware ? { aware: this.state.aware } : {}),
       rate: RATE,
       seed: this.state.seed,
       end: this.state.tick,
@@ -49,14 +50,21 @@ export class Session {
     }
   }
   static resume(data) {
-    if (data.version !== LEGACY) return Session.read(data)
     if (data.pilot) throw Error('智能试玩只能回放')
+    if (![LEGACY, FAMILY].includes(data.version)) return Session.read(data)
+    if (data.aware !== undefined || (data.version === LEGACY && data.since !== undefined))
+      throw Error('旧记录接续时间无效')
     // Replay the original rules to the exact handoff tick, with the same
     // evidence. Do not rewrite any decisions made before that point.
-    return Session.read({ ...data, version: VERSION, since: data.end })
+    return Session.read({
+      ...data,
+      version: VERSION,
+      since: data.version === LEGACY ? data.end : (data.since ?? 0),
+      aware: data.end,
+    })
   }
   static read(data) {
-    if (data.format !== FORMAT || ![VERSION, LEGACY].includes(data.version) || data.rate !== RATE)
+    if (data.format !== FORMAT || ![VERSION, FAMILY, LEGACY].includes(data.version) || data.rate !== RATE)
       throw Error('录制包版本不兼容')
     if (
       !Number.isInteger(data.end) ||
@@ -82,9 +90,17 @@ export class Session {
     )
       throw Error('录制包格式错误')
     const since = data.since ?? 0
-    if (!Number.isInteger(since) || since < 0 || since > data.end || (since && data.version !== VERSION))
+    if (!Number.isInteger(since) || since < 0 || since > data.end || (since && data.version === LEGACY))
       throw Error('存档接续时间无效')
-    const run = new Session(data.seed, data.version, since)
+    const aware = data.aware ?? 0
+    if (
+      !Number.isInteger(aware) ||
+      aware < 0 ||
+      aware > data.end ||
+      (data.version === VERSION ? aware < since : aware !== 0)
+    )
+      throw Error('性情接续时间无效')
+    const run = new Session(data.seed, data.version, since, aware)
     run.run(data.end, data.actions)
     if (JSON.stringify(run.events) !== JSON.stringify(data.events)) throw Error('事件与模拟结果不一致')
     // Optional attention track. It can describe a recording, never alter world facts.

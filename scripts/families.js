@@ -3,7 +3,7 @@ import { Session } from '../src/core/session.js'
 const path = 'examples/p3'
 mkdirSync(path, { recursive: true })
 for (const branch of ['move', 'return']) {
-  const timeline = new Session(42)
+  const timeline = new Session(42, 'river-2')
   const actions = [15, 260, 500, 1190]
     .slice(0, branch === 'move' ? 4 : 3)
     .map((tick, i) => ({ tick, type: 'build', plot: [0, 1, 4, 2][i] }))

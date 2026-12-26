@@ -1,10 +1,10 @@
 {
   "name": "tiny-planet",
-  "version": "0.3.0",
+  "version": "0.3.5",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/plan.test.js test/river.test.js test/studio.test.js test/player.test.js test/life.test.js",
+    "test": "node --test test/plan.test.js test/river.test.js test/studio.test.js test/player.test.js test/life.test.js test/mind.test.js",
     "demo": "node demo.js",
     "budget": "node budget.js",
     "build": "node scripts/build.js",
@@ -15,6 +15,7 @@
     "check:history": "node scripts/check-history.js",
     "check:frames": "node scripts/check-frames.js",
     "families": "node scripts/families.js",
+    "encounters": "node scripts/encounters.js",
     "start": "node scripts/serve.js"
   },
   "engines": {

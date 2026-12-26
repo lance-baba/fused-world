@@ -1,10 +1,20 @@
 # 一粒星球 · 第一片河湾
 
-**P3 · 0.3.0 · 世界的记忆**　叶秋给河边的新屋送过一根木料。等大水漫进门，她会不会认出这一家人？
+**P3.5 · 0.3.5 · 真正活着的居民**　小榆在麦田旁陪阿禾坐了一会儿。雨下起来以后，换谁留下来陪谁？
 
 ![从轨道看河湾](docs/views/planet.png)
 
-[下载整个项目](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip) · [观看 24 秒上下分屏](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p2/first-look.mp4) · [本机制作指南](docs/studio.md) · [P2 试玩与验收](docs/P2.md)
+[下载整个项目](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip) · [看 20 秒「两次相遇」](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p35/encounter.mp4) · [本机制作指南](docs/studio.md) · [P3.5 制作与验收](docs/P3.5.md)
+
+## 两次相遇
+
+解压后用 Chrome 或 Edge 打开 **TinyPlanet.html**，点右上角摄像机 → **两次相遇**。看完第一幕，点「看后来」。点「家书」能看小榆此时的心情、精力和牵挂。退出回到自己的河湾。
+
+<img src="docs/views/p35-companion.png" width="31%" alt="小榆陪阿禾在麦田旁歇脚"> <img src="docs/views/p35-reciprocity.png" width="31%" alt="雨中阿禾陪小榆坐下"> <img src="docs/views/p35-feeling.png" width="31%" alt="在小榆的家书里回看往事">
+
+想遇见自己的故事，降落后先别急着盖房子。跟着一位居民走，看他忙完会去哪里，想找谁，会不会捎个人一起去。也可以在浅滩安家，看看涨水后这一家人怎样互相照应。
+
+这两幕从编号 3 的世界中挑出，全程没有玩家指令。[完整记录](examples/p35/encounter.json)和[另一局六分钟内没人回访的记录](examples/p35/quiet.json)都能从「只读回放」打开。样片[另附字幕](examples/p35/encounter.srt)。新局使用 river-3 规则，旧录制仍按当时的规则回放。
 
 ## 翻开第一封家书
 
@@ -17,6 +27,8 @@
 在摄像机的「只读回放」里分别选 **examples/p3/move.json** 和 **examples/p3/return.json**。两局的前 119 秒完全相同。先看第 50.9 秒的花，再跳到第 115.5 秒的雨。之后只多下一道建造指令，这家人的去处就变了。
 
 ## 让新手自己玩
+
+[看 24 秒上下分屏](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p2/first-look.mp4) · [P2 试玩与验收](docs/P2.md)
 
 解压下载的项目，用桌面 Chrome 或 Edge 打开 **TinyPlanet.html**。点右上角的摄像机，选 **阿野** 或 **予安**。两人各自从零开始，自己的存档单独保留。点上方人名可以收起反应文字，底部可快进或拖动。想留作剪辑素材，请在退出前点「导出」。
 
@@ -57,6 +69,7 @@ npm start
 ```sh
 npm ci
 npm run build
+npm run encounters
 npm test
 npm run check
 npm run check:history

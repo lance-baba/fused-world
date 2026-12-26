@@ -2,10 +2,11 @@ import { createScene } from '../view/scene.js'
 import { clamp, hypot } from '../view/mesh.js'
 import { pos } from '../view/planet.js'
 import { RATE, CYCLE, create, names, plots, risk, place, quote, cost, raining, wet } from '../core/basin.js'
+import { encounters } from './stories.js'
 import { Session } from '../core/session.js'
 import { familyName, kin, craft } from '../core/life.js'
-import { vault } from './vault.js'
-import { album, entries, when, homeLabel, memoryCamera } from './book.js'
+import { vault, shouldSave } from './vault.js'
+import { album, insight, entries, when, homeLabel, memoryCamera } from './book.js'
 import { icon } from './icons.js'
 import { camera } from './camera.js'
 import { offer, building, markerPoint, visibleHouses } from './controls.js'
@@ -197,6 +198,14 @@ worker.onmessage = ({ data: m }) => {
       review = { take: pending.take, playing: true, pace: 1, quiet: false, back: { ...cam.now }, paused }
       $('seek').max = review.take.end
       closeCard()
+      reader = 0
+      if (pending.pair) {
+        const [first, second] = pending.pair
+        pending = null
+        reader = first.cast[0]
+        recall(first, second)
+        return
+      }
     } else {
       saves.accept(pending.slot)
       slots = null
@@ -217,6 +226,7 @@ worker.onmessage = ({ data: m }) => {
     Object.assign(cam.now, review.back)
     paused = review.paused
     review = null
+    $('thread').hidden = true
   }
   if (m.op === 'step') {
     events.push(...m.events)
@@ -228,11 +238,7 @@ worker.onmessage = ({ data: m }) => {
       }
     }
     snap()
-    if (
-      state.tick - lastSave >= 150 ||
-      m.events.some((e) => e.cast || ['built', 'order', 'reserve', 'flood'].includes(e.type))
-    )
-      exportTake(true)
+    if (shouldSave(state.tick - lastSave, m.events)) exportTake(true)
   }
   if (review) {
     if (review.memory) Object.assign(cam.to, cam.now, memoryCamera(review.memory, state, state.tick))
@@ -318,7 +324,13 @@ function hud() {
       const e = review.memory,
         line = $('line')
       line.hidden = false
-      line.firstElementChild.textContent = when(e.tick)
+      const visible = state.tick >= e.tick
+      $('thread').hidden = !visible || !review.link
+      line.firstElementChild.textContent =
+        when(e.tick) +
+        (visible && e.before && e.before[0] !== e.after[0]
+          ? '　·　' + names[e.cast[0]] + ' ' + e.before[0] + ' → ' + e.after[0]
+          : '')
       const w = e.welcome
       line.lastElementChild.textContent =
         state.tick >= e.tick
@@ -391,6 +403,13 @@ function hud() {
         ' · ' +
         homeLabel(state, family) +
         (p.load && p.kind !== '提水' ? '　木料 #' + p.load : '') +
+        (state.feelings
+          ? '<br><span class="whisper">' +
+            state.feelings[follow].mood +
+            ' · ' +
+            insight(state.feelings[follow]) +
+            '</span>'
+          : '') +
         '<button id="memo">家书 ›</button>',
     )
     click('memo', () => openAlbum(follow))
@@ -453,7 +472,7 @@ function settings() {
       '</button><button id="other">切换到 ' +
       (m.backend === 'WebGPU' ? 'WebGL2' : 'WebGPU') +
       '</button><button id="new">新的世界</button></div>' +
-      '<p class="sub">一粒星球 P3 · 本机自动存档。保护林缘后仅采外围四棵树。</p>',
+      '<p class="sub">一粒星球 P3.5 · 本机自动存档。保护林缘后仅采外围四棵树。</p>',
   )
   if (blockedSave) notify('旧存档已保留，临时世界请手动导出')
   if (m.why) {
@@ -512,8 +531,8 @@ async function watch(profile) {
     sheet.removeEventListener('close', cancel)
   }
 }
-function startReview(take) {
-  pending = { take }
+function startReview(take, pair = null) {
+  pending = { take, pair }
   send('load', { take })
   sheet.close()
 }
@@ -540,7 +559,7 @@ function openAlbum(id = 0, page = 0, work = false) {
       showResident(id)
     })
 }
-function recall(memory) {
+function recall(memory, other = null) {
   const active = !!review
   if (!active) {
     exportTake(true)
@@ -550,21 +569,38 @@ function recall(memory) {
   }
   elapsed = 0
   $('note').hidden = $('pilotBar').hidden = $('tapEcho').hidden = $('pace').hidden = true
-  Object.assign(review, { playing: true, pace: 1, memory, stop: Math.min(memory.tick + 57, review.take.end) })
+  const link =
+    other ||
+    (memory.site !== undefined && memory.cause
+      ? review.take.events.find((e) => e.id === memory.cause && e.tick < memory.tick)
+      : null)
+  $('thread').hidden = true
+  if (link) $('thread').textContent = link.tick < memory.tick ? '‹ 看上一次' : '看后来 ›'
+  Object.assign(review, {
+    playing: true,
+    pace: 1,
+    memory,
+    link,
+    stop: Math.min(memory.tick + 57, review.take.end),
+  })
   send(active ? 'seek' : 'recall', { tick: Math.max(0, memory.tick - 43) })
   sheet.close()
 }
 function endMemory() {
   if (!review.memory) return
-  review.memory = null
+  review.memory = review.link = null
+  $('thread').hidden = true
   review.stop = 0
   $('line').hidden = true
 }
+click('thread', () => {
+  if (review?.link && !review.exiting) recall(review.link, review.memory)
+})
 click('chronicle', () => openAlbum(reader))
 function movie() {
   exportTake(true)
   modal(
-    '<button id="library">河湾家书　·　八户人家 <span>›</span></button><h2>初见河湾</h2><p>选一位 AI 新手，看一场独立试玩。用同一个世界从头开始，你的村庄留在原地。</p>' +
+    '<button id="library">河湾家书　·　八户人家 <span>›</span></button><button id="encounter"><span>两次相遇 <small>没有下达指令的河湾 · 回放</small></span>▶</button><h2>初见河湾</h2><p>选一位 AI 新手，看一场独立试玩。用同一个世界从头开始，你的村庄留在原地。</p>' +
       cast +
       '<p class="sub">每次都会重新探索。可快进、隐藏感想或导出。</p><h2>星球制作室</h2><div class="row"><button id="export" class="gold">导出录制包</button><button id="import">只读回放</button></div><p class="sub">世界 ' +
       state.seed +
@@ -575,6 +611,13 @@ function movie() {
       ' 项事件</p><div id="history"></div>',
   )
   click('library', () => openAlbum(follow >= 0 ? follow : atHome ? 3 * household : 0))
+  click('encounter', () => {
+    // Recompute a short, input-free world locally. Only after it has run
+    // can the viewer pick a pair of events to photograph.
+    const story = encounters(3, 1100)
+    if (!story) return notify('这次没遇见回访')
+    startReview(story.take, story.pair)
+  })
   for (const profile of ['scout', 'keeper']) click(profile, () => watch(profile))
   sheet.scrollTop = 0
   for (const e of events.slice(-12).reverse()) {
@@ -635,6 +678,7 @@ click('visit', () => {
 })
 click('pause', () => {
   paused = !paused
+  if (paused) elapsed = 0
   dirty = true
   exportTake(true)
 })
@@ -891,6 +935,7 @@ async function start() {
         $('rain').style.opacity = raining(s) && cam.now.zoom > 0.46 ? 0.44 : 0
         $('load').hidden = true
       },
+      settled: () => paused && !busy && !queue && !pending && !review,
       state: () => state,
       view: () => cam.now,
     }

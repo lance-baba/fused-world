@@ -6,7 +6,8 @@ import { spawnSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { Session } from '../src/core/session.js'
-import { RATE, VERSION, names } from '../src/core/basin.js'
+import { RATE, LEGACY, names } from '../src/core/basin.js'
+import { temperament } from '../src/core/mind.js'
 import { kin, craft, familyOf, familyName } from '../src/core/life.js'
 const [op, file, folder, ...argv] = process.argv.slice(2)
 const option = (key, d) => (argv.includes('--' + key) ? argv[argv.indexOf('--' + key) + 1] : d)
@@ -58,6 +59,7 @@ function profiles(run, cut, path, facts) {
     family: familyName(familyOf(i)),
     role: kin(i),
     work: craft(i),
+    ...(state.minds ? { feeling: temperament(state.minds[i]) } : {}),
     completed: p.work,
     meetings: p.meet,
     neighbour: p.close < 0 ? null : names[p.close],
@@ -89,7 +91,7 @@ function profiles(run, cut, path, facts) {
 }
 function draft(run, take, cut, path) {
   const facts = take.events.filter((e) => e.tick >= cut.start * RATE && e.tick < cut.end * RATE)
-  if (take.version === VERSION) profiles(run, cut, path, facts)
+  if (take.version !== LEGACY) profiles(run, cut, path, facts)
   const lines = ['片内秒,世界步,事件编号,类别,居民编号,木材编号,现场记录']
   let srt = '',
     i = 0,
@@ -109,7 +111,7 @@ function draft(run, take, cut, path) {
     )
     // Keep the whole timeline for the editor. A resident cut only gets cues
     // the resident experienced, plus changes affecting their own address.
-    const focused = take.version === VERSION && cut.story >= 0
+    const focused = take.version !== LEGACY && cut.story >= 0
     if (
       focused &&
       !(
@@ -257,6 +259,7 @@ function archive(folder, take) {
     'studio/make.js',
     'src/core/basin.js',
     'src/core/life.js',
+    'src/core/mind.js',
     'src/core/places.js',
     'src/core/routes.js',
     'src/core/session.js',

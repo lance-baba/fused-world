@@ -30,7 +30,7 @@ test('eight households have distinct roles, real arrivals and no shared work loa
     }
     if (e.cause) assert.ok(r.events.some((q) => q.id === e.cause && q.tick < e.tick))
   }
-  const empty = new Session(42)
+  const empty = new Session(42, 'river-2')
   empty.run(4000)
   assert.ok(empty.events.some(get('meal')))
   assert.ok(
@@ -120,12 +120,12 @@ test('family pages and camera are read-only, bounded by the selected moment', ()
 test('resume mid-gathering, mid-delivery and after moving reproduces uninterrupted play', () => {
   const source = Session.read(sample('p3/move'))
   for (const tick of [50, 100, 300, 498, 512, 599, 600, 947, 1020, 1151, 1201, 1508, 1510]) {
-    const r = new Session(42)
+    const r = new Session(42, 'river-2')
     r.run(
       tick,
       source.actions.filter((a) => a.tick < tick),
     )
-    const restored = Session.resume(JSON.parse(JSON.stringify(r.export())))
+    const restored = Session.read(JSON.parse(JSON.stringify(r.export())))
     restored.run(
       source.state.tick,
       source.actions.filter((a) => a.tick >= tick),
@@ -160,7 +160,7 @@ test('legacy archives keep their original rules and a live handoff starts a new 
 })
 test('rotating saves retain a verified backup on damage, quota and interrupted pointer updates', () => {
   const legacy = JSON.stringify(sample('river')),
-    k = 'tiny-planet.river-2'
+    k = 'tiny-planet.river-3'
   const map = new Map([['tiny-planet.river-1', legacy]])
   let blocked = ''
   const store = {

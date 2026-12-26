@@ -17,9 +17,10 @@ for (let tick = 0; tick < 10000; tick++) {
 }
 assert.equal(full.state.homes.length, 8)
 const budget = JSON.parse(readFileSync('plan.json')).opening
-const baseline = execFileSync('git', ['show', 'f8330107c8b97df8cc5ca8e0174b34664b7418b5:TinyPlanet.html'])
+const baseline = execFileSync('git', ['show', '0519603d8cac64fd3c9826f843e6ae2f4b77801b:TinyPlanet.html'])
 const today = readFileSync('TinyPlanet.html')
 const clip = JSON.parse(readFileSync('examples/river.json'))
+const family = JSON.parse(readFileSync('examples/p3/move.json'))
 const args = process.env.SOFTWARE
   ? [
       '--enable-unsafe-webgpu',
@@ -52,7 +53,12 @@ try {
         [99, 'valley', 5],
         [1070, 'recorded', -1],
         [1420, 'recorded', -1],
+        [520, 'recorded', -1],
+        [1166, 'recorded', -1],
+        [1521, 'recorded', -1],
+        [1914, 'recorded', -1],
       ]) {
+        if (tick === 520) await page.evaluate((data) => tp.load(data), family)
         const m = await page.evaluate(
           (spec) => {
             tp.shoot(spec)
@@ -70,8 +76,8 @@ try {
         if (html === baseline) expected.push(frame)
         else {
           const old = expected.shift()
-          writeFileSync(dir + '/' + label + '-p2.png', old)
-          writeFileSync(dir + '/' + label + '-p3.png', frame)
+          writeFileSync(dir + '/' + label + '-p3.png', old)
+          writeFileSync(dir + '/' + label + '-p35.png', frame)
           assert.ok(old.equals(frame), 'image difference ' + label)
           console.log('Identical', label, m.triangles, m.calls)
         }

@@ -116,3 +116,36 @@ test('P3 archive exports a cast and context, without revealing a later flood', (
   assert.doesNotMatch(JSON.stringify(cast), /进水|避雨|高坡/)
   assert.match(readFileSync(join(notes, 'events.csv'), 'utf8'), /gift,2\|8/)
 })
+
+test('P3.5 a late cut keeps the first meeting and the state at the cut', (t) => {
+  const dir = temp(t),
+    pack = join(dir, '两次相遇'),
+    notes = join(dir, '第二幕')
+  const take = resolve('examples/p35/encounter.json')
+  assert.equal(invoke(cli, 'archive', take, pack).status, 0)
+  const child = invoke(
+    join(pack, 'studio/make.js'),
+    'draft',
+    join(pack, 'world.take.json'),
+    notes,
+    '--start',
+    '82.5',
+    '--end',
+    '92.5',
+    '--story',
+    '0',
+  )
+  assert.equal(child.status, 0, child.stderr)
+  const cast = JSON.parse(readFileSync(join(notes, 'people.json')))
+  assert.equal(cast.tick, 924)
+  assert.equal(cast.relationships[0].name, '阿禾')
+  assert.equal(cast.relationships[0].feeling.memory.tick, 868)
+  assert.equal(cast.relationships[0].feeling.memory.peer, 3)
+  assert.deepEqual(
+    cast.earlier.map((e) => [e.id, e.cast]),
+    [['297.0', [3, 0]]],
+  )
+  const cues = readFileSync(join(notes, 'guide.srt'), 'utf8')
+  assert.match(cues, /00:00:04,300.*\n上次是小榆陪着阿禾，这回换阿禾陪小榆/)
+  assert.doesNotMatch(cues, /在麦田旁/)
+})

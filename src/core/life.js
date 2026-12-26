@@ -1,5 +1,6 @@
 // Fixed kinship. The ties with neighbours, home and memories are earned in play.
 // No wall time, render state, global random stream or scripted story clock.
+import { corners, temperament, finishOuting, interrupted, rememberFamily, satisfaction } from './mind.js'
 import { names, plots, place, risk, wet, CYCLE } from './places.js'
 export const familyOf = (id) => Math.floor(id / 3)
 export const members = (f) => [3 * f, 3 * f + 1, 3 * f + 2]
@@ -82,44 +83,63 @@ export function workDone(s, p, i, emit) {
   if (p.kind !== '运木' && p.kind !== '提水') return
   const info = s.life.people[i]
   info.work++
+  satisfaction(s, i)
   if (p.kind === '提水' && (info.work === 1 || info.work === 10 || info.work === 50))
     emit('well', names[i] + '把第' + info.work + '桶水提回了仓库', { person: i, amount: info.work })
 }
 export function keepDeliverer(s, job, i) {
   const p = s.life.people[i]
   p.work++
+  satisfaction(s, i)
   // Only deliveries which really reached the building site create an invitation.
   ;(job.hands ??= []).push(i)
 }
-function release(life, g) {
+function release(s, g) {
+  const { life } = s
+  if (g.outing && !g.done) {
+    for (const id of g.cast) s.minds[id].reason = ''
+  }
   for (const i of g.cast) if (life.plans[i]?.id === g.id) life.plans[i] = null
   life.pending.splice(life.pending.indexOf(g), 1)
 }
-function interrupt(life, f) {
+function interrupt(s, f) {
+  const { life } = s
   for (let j = life.pending.length - 1; j >= 0; j--) {
     const g = life.pending[j]
-    if (g.family === f || g.host === f || g.cast.some((i) => familyOf(i) === f)) release(life, g)
+    if (g.family === f || g.host === f || g.cast.some((i) => familyOf(i) === f)) release(s, g)
   }
 }
-function gather(s, type, f, cast, host, cause, guest = -1) {
+export function planOuting(s, cast, option) {
+  const f = familyOf(cast[0])
+  return gather(s, option.kind, f, cast, f, option.cause, cast[0], option)
+}
+function gather(s, type, f, cast, host, cause, guest = -1, outing = null) {
   const l = s.life
   if (cast.some((i) => l.plans[i])) return false
   const [x, z] = point(s, host)
-  const at = [Math.round(x * 100), Math.round(z * 100)]
+  const at = outing ? corners[outing.site].slice(1, 3) : [Math.round(x * 100), Math.round(z * 100)]
   const g = { id: ++l.counter, cast, type, family: f, host, cause, guest, at, end: s.tick + 450, done: false }
+  if (outing) g.outing = outing
   const spots =
-    cast.length === 2
-      ? [
-          [-48, 0],
-          [48, 0],
-        ]
-      : [
-          [-74, -18],
-          [0, 44],
-          [74, -18],
-          [0, -55],
-        ]
+    cast.length === 1
+      ? [[0, 0]]
+      : cast.length === 2
+        ? [
+            [-48, 0],
+            [48, 0],
+          ]
+        : [
+            [-74, -18],
+            [0, 44],
+            [74, -18],
+            [0, -55],
+          ]
   const walk = {
+    rest: '去歇脚',
+    discover: '去看风景',
+    share: '结伴出游',
+    listen: '去陪伴',
+    talk: '去碰面',
     settle: '去看新家',
     moveIn: '认新门',
     return: '回家看看',
@@ -136,8 +156,15 @@ function gather(s, type, f, cast, host, cause, guest = -1) {
       point: [at[0] + dx, at[1] + dz],
       look: at,
       arrived: 0,
-      idle: receiving ? '迎客' : i === guest ? '等朋友' : '等家人',
-      walk: receiving ? '去迎客' : walk,
+      idle:
+        outing && cast.length === 2
+          ? '等' + names[cast[1 - k]]
+          : receiving
+            ? '迎客'
+            : i === guest
+              ? '等朋友'
+              : '等家人',
+      walk: outing && i !== guest ? '一起去' + corners[outing.site][0] : receiving ? '去迎客' : walk,
       gift: type === 'gift' && i === guest,
     }
   })
@@ -166,9 +193,10 @@ export function noticeWater(s, cause, emit) {
   for (const [f, id] of s.homes.entries()) {
     if (!risk(id)) continue
     const fam = s.life.families[f]
-    interrupt(s.life, f)
+    interrupt(s, f)
     if (wet(s)) {
       fam.floods++
+      rememberFamily(s, members(f), 'flood')
       const flood = emit('flood', place(id) + '进水，' + familyName(f) + '要找地方避雨', {
         family: f,
         plot: id,
@@ -185,7 +213,7 @@ export function noticeWater(s, cause, emit) {
 export function newHouse(s, f, j, built) {
   const life = s.life,
     fam = life.families[f]
-  interrupt(life, f)
+  interrupt(s, f)
   if (j.move >= 0) {
     fam.old = j.move
     fam.moves++
@@ -208,6 +236,7 @@ function together(s, g, emit) {
     house = s.homes[g.host]
   const where = safe(s, house) ? place(house) : '营地'
   const { cast, type, family: f, host, guest, cause } = g
+  rememberFamily(s, cast, type)
   const first = cast[0],
     last = cast.at(-1)
   const order = [...cast].sort((a, b) => l.plans[a].arrived - l.plans[b].arrived)
@@ -313,13 +342,15 @@ export function assemble(s, emit) {
   const l = s.life
   for (let j = l.pending.length - 1; j >= 0; j--) {
     const g = l.pending[j]
-    if (s.tick >= g.end) {
-      release(l, g)
+    if (s.tick >= g.end || interrupted(s, g)) {
+      release(s, g)
       continue
     }
     if (g.done) continue
-    if (g.cast.every((i) => l.plans[i].arrived)) together(s, g, emit)
-    else recognise(s, g)
+    if (g.cast.every((i) => l.plans[i].arrived)) {
+      if (g.outing) finishOuting(s, g, emit, bond)
+      else together(s, g, emit)
+    } else recognise(s, g)
   }
 }
 // Free time competes with a pending thank-you, work and missing one's family.
@@ -371,8 +402,9 @@ export function flowerBits(s) {
   return s.life?.families.reduce((bits, f, i) => (f.flowers ? bits | (1 << i) : bits), 0) ?? 0
 }
 // The render thread needs neither private plans nor the whole social graph.
-export function visibleState({ life, ...state }) {
+export function visibleState({ life, minds, ...state }) {
   if (!life) return state
+  if (minds) state.feelings = minds.map(temperament)
   state.flowers = flowerBits({ life })
   state.portraits = life.people.map(({ work, meet, close }) => [work, meet, close])
   state.shelters = life.families.map((f) => f.shelter)

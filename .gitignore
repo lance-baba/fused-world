@@ -17,3 +17,4 @@ __pycache__/
 !examples/p2/first-look.mp4
 *.rating.json
 !examples/p3/flowers.mp4
+!examples/p35/encounter.mp4

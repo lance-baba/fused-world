@@ -22,6 +22,14 @@ export function historyRun(seed) {
       trace = Math.imul(trace, 31) + p.z
       trace = Math.imul(trace, 31) + p.load + p.wait * 17
     }
+    for (const m of s.minds)
+      trace =
+        Math.imul(trace, 31) +
+        m.worry +
+        m.lonely * 101 +
+        m.tired * 10201 +
+        m.wonder * 1030301 +
+        m.joy * 104060401
     trail[step] = trace + events.length
   }
   const ms = performance.now() - begin

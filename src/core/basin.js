@@ -1,12 +1,22 @@
+import { beginMinds, tickNeeds, choose, commitChoice } from './mind.js'
 import { routes } from './routes.js'
-import { VERSION, LEGACY, CYCLE, names, plots, woods, risk, wet, place, cost } from './places.js'
+import { VERSION, FAMILY, LEGACY, CYCLE, names, plots, woods, risk, wet, place, cost } from './places.js'
 export * from './places.js'
-import { beginLife, workDone, assemble, afterWork, noticeWater, newHouse, keepDeliverer } from './life.js'
+import {
+  planOuting,
+  beginLife,
+  workDone,
+  assemble,
+  afterWork,
+  noticeWater,
+  newHouse,
+  keepDeliverer,
+} from './life.js'
 const path = routes(plots)
 const node = ([x, z]) => [Math.round(x * 100), Math.round(z * 100)]
 const store = (i) => [200 + ((i % 3) - 1) * 67, ((i % 5) - 2) * 39]
-export function create(seed = 42, version = VERSION, since = 0) {
-  if (![VERSION, LEGACY].includes(version)) throw Error('不支持的规则版本')
+export function create(seed = 42, version = VERSION, since = 0, aware = since) {
+  if (![VERSION, FAMILY, LEGACY].includes(version)) throw Error('不支持的规则版本')
   if (!Number.isInteger(seed) || seed < 1 || seed > 4294967295) throw Error('无效世界编号')
   const state = {
     version,
@@ -33,9 +43,13 @@ export function create(seed = 42, version = VERSION, since = 0) {
       job: 0,
     })),
   }
-  if (version === VERSION) {
+  if (version !== LEGACY) {
     state.since = since
     if (!since) beginLife(state)
+  }
+  if (version === VERSION) {
+    state.aware = aware
+    if (!aware) beginMinds(state)
   }
   return state
 }
@@ -136,6 +150,7 @@ function person(s, p, i, emit) {
   if (s.life) {
     const task = s.life.plans[i]
     if (p.gather && !task) {
+      if (p.pose) p.pose = null
       p.gather = false
       p.work = 0
       p.wait = 0
@@ -150,6 +165,7 @@ function person(s, p, i, emit) {
     }
     if (task && (!p.goal || p.gather || p.kind === '回家' || p.kind === '散步')) {
       if (p.gather !== task.id) {
+        if (p.pose) p.pose = null
         p.gather = task.id
         p.kind = task.walk
         p.wait = 0
@@ -170,6 +186,10 @@ function person(s, p, i, emit) {
     return
   }
   if (!p.goal) {
+    if (s.minds && !s.life.plans[i]) {
+      const option = choose(s, i)
+      if (option && commitChoice(s, i, option, planOuting)) return
+    }
     assign(s, p, i)
     const route = path([p.x, p.z], p.goal)
     p.route = [...route, p.goal]
@@ -263,6 +283,7 @@ export function advance(s, a) {
       for (const id of s.homes.filter(risk)) emit('flood', place(id) + '进水，住户暂回营地', { plot: id })
   }
   if (t % 300 === 0) s.water = Math.max(0, s.water - 3)
+  if (s.minds) tickNeeds(s)
   s.people.forEach((p, i) => person(s, p, i, emit))
   const j = s.jobs[0]
   if (j && j.delivered === j.logs.length && !(risk(j.id) && wet(s)) && ++j.progress >= 45) {
@@ -282,5 +303,6 @@ export function advance(s, a) {
     assemble(s, emit)
     afterWork(s)
   } else if (s.tick === s.since) beginLife(s)
+  if (s.tick === s.aware) beginMinds(s)
   return events
 }

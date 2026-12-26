@@ -743,3 +743,83 @@ p {
   height: 6px;
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
+#encounter {
+  width: 100%;
+  display: flex;
+  text-align: left;
+  justify-content: space-between;
+  margin: 0 0 18px;
+  border: 1px solid #ebcc8361;
+  background: linear-gradient(115deg, #644737, #334543);
+  padding: 11px 18px;
+  border-radius: 15px;
+  color: #ffe6a7;
+}
+#encounter small {
+  margin-top: 4px;
+  letter-spacing: 0;
+  color: #f6eddb;
+}
+#library {
+  margin-bottom: 8px;
+}
+#thread {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  background: #133338ee;
+  border-color: #ffdb8599;
+  color: #ffe0a1;
+  font-size: 13px;
+}
+.whisper {
+  color: #9fdbc7;
+  font-size: 13px;
+}
+.heart {
+  margin-top: 8px;
+  border-radius: 14px;
+  background: linear-gradient(115deg, #325852, #213f42);
+  padding: 10px 12px;
+  line-height: 1.55;
+}
+.heart strong {
+  color: #ffe6ae;
+  letter-spacing: 0.05em;
+  font-family: serif;
+}
+.wants {
+  display: flex;
+  gap: 14px;
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+.wants label {
+  flex: 1;
+  color: #c0dcd0;
+}
+.wants meter {
+  width: 100%;
+  display: block;
+  height: 10px;
+  appearance: none;
+  background: none;
+}
+.wants meter::-webkit-meter-bar {
+  background: #102f32;
+  border: none;
+}
+.wants meter::-webkit-meter-optimum-value {
+  background: #e6c377;
+  border-radius: 4px;
+}
+.wants label:first-child meter::-webkit-meter-optimum-value {
+  background: #8dd4b1;
+}
+@media (max-height: 525px) {
+  #thread {
+    position: static;
+    margin: 0 6px 0 0;
+    min-height: 38px;
+  }
+}
