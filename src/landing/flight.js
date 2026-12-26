@@ -1,3 +1,5 @@
+import { glowPoint, meadow, tuckedIn } from './camp.js'
+import { lightAt, nearbyAction, bearing } from './night.js'
 import { Matrix4 } from 'three/src/math/Matrix4.js'
 import { Vector3 } from 'three/src/math/Vector3.js'
 import { Quaternion } from 'three/src/math/Quaternion.js'
@@ -38,7 +40,7 @@ function safeRange(site, target, boom, requested) {
 
 export function flight(dev, site, map, land, initial, metrics) {
   const start = rotation(initial.n, initial.east)
-  const u = new Float32Array(44)
+  const u = new Float32Array(48)
   const ground = coast(dev, site, map, land)
   const sky = document.querySelector('#air'),
     glow = document.querySelector('#glow')
@@ -46,12 +48,31 @@ export function flight(dev, site, map, land, initial, metrics) {
     oldHeight = -1,
     smoothedR,
     prior = 0
+  let revision = -1,
+    lamp,
+    skyPhase = -1,
+    shoulder = 0
   dev.set('ruins', ruins(site))
   return function draw(p, control, time, t, w, h) {
     const dt = clamp(t - prior, 0, 0.1)
     prior = t
     const { n, f } = p
-    const aim = heading(n, f, control.yaw),
+    const night = lightAt(p.night)
+    const sleeping = p.night?.work?.type === 'sleep' ? p.night.work.elapsed / p.night.work.total : 0
+    const rest = smooth(sleeping, 0, 0.27) * (1 - smooth(sleeping, 0.81, 1))
+    const subject = p.night?.work?.target || (Math.hypot(p.vx, p.vz) < 0.32 && nearbyAction(p, map)?.target)
+    const aimDelta = subject ? bearing(p, subject.n) - control.yaw : 0
+    // Ease into an over-the-shoulder view only when looking at something in reach.
+    const angle = subject
+      ? clamp((Math.cos(aimDelta) - 0.68) * 4) * clamp(1 - Math.abs(Math.sin(aimDelta)) * 2.1)
+      : 0
+    const shoulderSide = subject?.key === 'camp' || Math.sin(aimDelta) > 0.09 ? -1 : 1
+    const shoulderGoal = angle * shoulderSide * (1 - rest)
+    shoulder = mix(shoulder, shoulderGoal, 1 - Math.exp(-dt * 5.2))
+    const bedYaw = subject?.key === 'camp' ? -0.4 : 0.12
+    const yaw =
+      control.yaw + Math.atan2(Math.sin(bedYaw - control.yaw), Math.cos(bedYaw - control.yaw)) * rest
+    const aim = heading(n, f, yaw),
       right = unit(cross(aim, n))
     const level = smooth(time, 0, 2.8),
       dive = smooth(time, 0.6, TOUCHDOWN),
@@ -61,7 +82,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     const up = direction ? axis(direction, 0, 0, 1) : n,
       leftRight = direction ? axis(direction, 1, 0, 0) : right
     const front = cross(up, leftRight)
-    const pitch = mix(Math.PI / 2, control.pitch, turn)
+    const pitch = mix(Math.PI / 2, mix(control.pitch + 0.18 * Math.abs(shoulder), 0.24, rest), turn)
     const boom = add(mul(up, Math.sin(pitch)), front, -Math.cos(pitch))
     const cameraUp = add(mul(up, Math.cos(pitch)), front, Math.sin(pitch))
     const impact = Math.max(0, time - IMPACT)
@@ -69,12 +90,28 @@ export function flight(dev, site, map, land, initial, metrics) {
     const ideal = p.r + 1.52 + rumble - (p.swim ? 0.2 : 0)
     smoothedR =
       smoothedR === undefined ? ideal : mix(smoothedR, ideal, 1 - Math.exp(-dt * (p.grounded ? 19 : 10)))
-    const focus = mul(up, smoothedR * smooth(time, 0, 2.7))
-    const dist = control.range + 0.22 * clamp((Math.hypot(p.vx, p.vz) - 3) * 0.35)
-    const range = turn > 0.45 ? safeRange(site, focus, boom, dist) : dist
+    let focus = mul(up, smoothedR * smooth(time, 0, 2.7))
+    if (rest > 0) {
+      const bed = subject.n
+      const here = add(
+        mul(bed, site.sample(bed).ground + 1.14),
+        tangent(bed, site.f),
+        subject.key === 'camp' ? -0.54 : -1.95,
+      )
+      focus = add(
+        plus(mul(focus, 1 - rest), mul(here, rest)),
+        right,
+        subject.key === 'camp' ? 0.21 * rest : 0,
+      )
+    }
+    focus = add(focus, up, -0.31 * Math.abs(shoulder))
+    const dist =
+      mix(control.range, subject?.key === 'camp' ? 4.9 : 5.2, rest) +
+      0.22 * clamp((Math.hypot(p.vx, p.vz) - 3) * 0.35)
+    const range = turn > 0.45 && !rest ? safeRange(site, focus, boom, dist) : dist
     boomLength = !boomLength ? range : Math.min(range, boomLength + dt * 6)
     const distanceToGround = Math.exp(mix(Math.log(395), Math.log(boomLength), dive))
-    const eye = add(focus, boom, distanceToGround)
+    const eye = add(add(focus, boom, distanceToGround), right, -shoulder * distanceToGround * 0.33)
     const from =
       (h * 100) /
       (2 * Math.min(w * 0.363, h * (w > h ? 0.308 : 0.288)) * initial.zoom) /
@@ -87,7 +124,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     const lighting = level < 1 ? front : f
     const light = unit(
       plus(
-        mul(up, mix(0.72, 0.75, level)),
+        mul(up, mix(0.72, 0.75 - 0.45 * Math.sin(night * Math.PI), level)),
         plus(mul(cross(lighting, up), mix(-0.64, -0.81, level)), mul(lighting, mix(0.61, 0.3, level))),
       ),
     )
@@ -101,7 +138,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     )
     u.set(vp.elements)
     u.set(shadow.elements, 16)
-    u.set([...eye, t, ...light, 0, 1, groundView, 0.72 + 0.16 * groundView, 0], 32)
+    u.set([...eye, t, ...light, 0, 1 - night, groundView, 0.72 + 0.16 * groundView, night], 32)
     const height = Math.max(0, IMPACT - time) * 13
     const grass = ground(p, eye)
     if (height !== oldHeight) {
@@ -126,6 +163,18 @@ export function flight(dev, site, map, land, initial, metrics) {
       layers.push('pod')
       cast.push('pod')
     }
+    if (p.night && time >= 2.75) {
+      if (revision !== p.night.revision) {
+        revision = p.night.revision
+        dev.set('camp', meadow(site, p.night))
+        lamp = glowPoint(site, p.night)
+      }
+      u.set(lamp, 44)
+      if (distance(n, site.n) < 0.52) {
+        layers.push('camp')
+        cast.push('camp')
+      }
+    }
     if (time >= 2.75) layers.push(...grass)
     if (time >= IMPACT) {
       dev.set('life', motion(site, p, t, impact))
@@ -146,7 +195,21 @@ export function flight(dev, site, map, land, initial, metrics) {
           impact: k < 1 ? 0 : 1 - smooth(impact, 1.02, 1.44),
         }
       }
-      dev.set('hero', explorer(arriving, site, t))
+      const inside = smooth(sleeping, 0.09, 0.28) * (1 - smooth(sleeping, 0.8, 0.96))
+      if (inside > 0 && inside < 1) {
+        const spot = subject.n
+        const n = unit(plus(mul(p.n, 1 - inside), mul(spot, inside)))
+        arriving = {
+          ...p,
+          n,
+          f: tangent(n, p.f),
+          r: mix(p.r, site.sample(spot).ground, inside),
+          stride: inside * 6.3,
+          vz: 2.8,
+          night: { ...p.night, work: null },
+        }
+      }
+      dev.set('hero', inside === 1 ? tuckedIn(site, subject) : explorer(arriving, site, t))
       layers.push('hero')
       cast.push('hero')
     }
@@ -155,9 +218,15 @@ export function flight(dev, site, map, land, initial, metrics) {
       eye,
       progress: time / TOUCHDOWN,
     })
+    const phase = Math.round(night * 200)
+    if (phase !== skyPhase) {
+      skyPhase = phase
+      sky.style.setProperty('--dusk', Math.min(1, night * 2.3))
+      sky.style.setProperty('--night', smooth(night, 0.44, 1))
+    }
     glow.style.opacity = 1 - smooth(time, 0.4, 2.2)
     sky.style.opacity = smooth(time, 2.54, 4.12)
-    sky.style.setProperty('--sky-y', Math.round(h * (0.51 - Math.sin(control.pitch) / (2 * half))) + 'px')
-    sky.style.setProperty('--sky-x', Math.round((-control.yaw * 1080) / (2 * Math.PI)) + 'px')
+    sky.style.setProperty('--sky-y', Math.round(h * (0.51 - Math.sin(pitch) / (2 * half))) + 'px')
+    sky.style.setProperty('--sky-x', Math.round((-yaw * 1080) / (2 * Math.PI)) + 'px')
   }
 }

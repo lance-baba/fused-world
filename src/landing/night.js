@@ -1,0 +1,330 @@
+// Simulation only. The journal records button edges, never a grant of items or a destination.
+import { clamp, cross, dot, sub } from '../view/mesh.js'
+import { distance, nearbyObstacles } from './surface.js'
+import { HZ, walker, step } from './walk.js'
+
+export const SUNSET = 65 * HZ,
+  NIGHT = 112 * HZ,
+  SLEEP = 8 * HZ
+const metres = (a, b) => distance(a, b) * 100
+export const names = {
+  pod: '坠落舱',
+  spring: '石泉',
+  bush: '星莓丛',
+  log: '倒木',
+  branch: '断枝',
+  camp: '泉边营地',
+  tree: '林木',
+}
+export const tasks = {
+  salvage: ['拆取物资', 62],
+  craft: ['组装手斧', 77],
+  water: ['装满水壶', 62],
+  berry: ['采星莓', 48],
+  split: ['劈开倒木', 85],
+  chop: ['砍取木料', 99],
+  gather: ['拾起断枝', 39],
+  patch: ['修补舱门', 103],
+  pitch: ['支起帆棚', 112],
+  fire: ['生火', 72],
+  sleep: ['安睡到清晨', SLEEP],
+}
+export const notes = {
+  salvage: '找到金属片、隔热帆和电芯',
+  craft: '手斧装好了。一张帆，修舱还是搭棚？',
+  water: '清泉装满了水壶',
+  berry: '摘到一捧星莓',
+  gather: '捡到一根干枝',
+  split: '劈出两份木料',
+  patch: '舱灯亮了，今晚有暖气了',
+  pitch: '棚子搭好了，再添一根柴',
+  fire: '火升起来了',
+  sunset: '太阳快落山了',
+  night: '入夜了，在暖光旁能回温',
+  chill: '好冷，快回岸边取暖',
+  rescue: '应急信标把你送回岸边，行囊还在',
+  sleep: '晚安，陌生的星球',
+}
+export function firstNight(site, map) {
+  // Stay in the clear arrival corridor. Snap props to dry ground, favour
+  // level footprints, never replace trees or flatten a coast for a tent.
+  const nodes = [{ key: 'pod', n: site.features[0].n, r: 1.48 }]
+  function place(key, x, z, r) {
+    let best,
+      cost = Infinity
+    for (let i = -4; i <= 4; i++)
+      for (let j = key === 'camp' ? -10 : -5; j <= 4; j++) {
+        const a = x + i * 0.38,
+          b = z + j * 0.38,
+          n = site.at(a, b)
+        const ground = site.sample(n).ground
+        if (
+          Math.abs(a) > 3.55 ||
+          ground < 100.38 ||
+          Math.abs(a) < r + 0.4 ||
+          nodes.some((o) => metres(o.n, n) < o.r + r + 1.02)
+        )
+          continue
+        const slope = Math.max(
+          ...[
+            [r, 0],
+            [-r, 0],
+            [0, r],
+            [0, -r],
+          ].map(([dx, dz]) => Math.abs(site.sample(site.at(a + dx, b + dz)).ground - ground)),
+        )
+        const score = i * i + j * j + 30 * slope * slope
+        if (score >= cost || nearbyObstacles(site, map, n).some((o) => metres(o.n, n) < o.r + r + 0.32))
+          continue
+        best = n
+        cost = score
+      }
+    // An exceptional steep coast can put the nominal anchor under water.
+    // Search the wider landing area before accepting a fallback.
+    if (!best) {
+      for (let a = -6; a <= 6; a += 0.5)
+        for (let b = -3; b <= 13; b += 0.5) {
+          const n = site.at(a, b)
+          const score = (a - x) ** 2 + (b - z) ** 2
+          if (
+            score >= cost ||
+            Math.abs(a) < r + 0.4 ||
+            site.sample(n).ground < 100.38 ||
+            nodes.some((o) => metres(o.n, n) < o.r + r + 0.8) ||
+            nearbyObstacles(site, map, n).some((o) => metres(o.n, n) < o.r + r + 0.3)
+          )
+            continue
+          cost = score
+          best = n
+        }
+    }
+    if (!best) throw Error('这片海岸没有安全营地，请换一颗星球')
+    nodes.push({ key, n: best, r })
+  }
+  place('camp', -2.05, 11.95, 1.04)
+  place('spring', -2.15, 8.35, 0.86)
+  place('bush', 1.67, 3.18, 0.52)
+  place('log', 2.25, 8.8, 0.55)
+  place('branch', 1.55, 5.92, 0.27)
+  return {
+    nodes,
+    age: 0,
+    warmth: 100,
+    rescues: 0,
+    done: false,
+    choice: '',
+    lit: false,
+    wood: 0,
+    water: 0,
+    fruit: 0,
+    plate: 0,
+    sail: 0,
+    cell: 0,
+    axe: false,
+    jam: 0,
+    empty: {},
+    cut: {},
+    cutRevision: 0,
+    revision: 0,
+    work: null,
+  }
+}
+
+export function lightAt(s) {
+  if (!s || s.done) return 0
+  const phase = clamp((s.age - SUNSET) / (NIGHT - SUNSET))
+  const h = s.work
+  if (h?.type !== 'sleep') return phase
+  const t = h.elapsed / SLEEP
+  return Math.max(phase, clamp(t * 2.75)) * (1 - clamp((t - 0.63) / 0.37))
+}
+export function bearing(p, n) {
+  const v = sub(n, p.n)
+  return Math.atan2(dot(v, cross(p.f, p.n)), dot(v, p.f))
+}
+export function warmSpot(s) {
+  if (!s.lit) return null
+  return s.nodes.find((o) => o.key === s.choice)
+}
+function actionFor(s, key) {
+  if (s.empty[key]) return
+  if (key === 'spring') return !s.water ? 'water' : null
+  if (key === 'bush') return 'berry'
+  if (key === 'branch') return 'gather'
+  if (key === 'log') return 'split'
+  if (key === 'tree') return s.axe ? 'chop' : null
+  if (s.done) return
+  if (key === 'pod' && !s.axe) return s.plate ? 'craft' : 'salvage'
+  if (!s.choice) return key === 'pod' ? 'patch' : 'pitch'
+  if (s.choice === key) return s.lit ? 'sleep' : 'fire'
+}
+function missing(s, type) {
+  if (['split', 'chop', 'patch', 'pitch'].includes(type) && !s.axe) return '先在坠落舱组装手斧'
+  if (type === 'pitch' && s.wood < 2) return '搭棚还差 ' + (2 - s.wood) + ' 份木料'
+  if ((type === 'patch' || type === 'fire') && !s.wood) return '还需要一根干枝'
+  if (type === 'sleep') return !s.water ? '先去石泉装水' : !s.fruit ? '先去摘些星莓' : ''
+  return ''
+}
+// All interaction queries, including the HUD, resolve against the same local set.
+export function nearbyAction(p, map) {
+  const s = p.night
+  if (!s || s.work || p.swim || !p.grounded) return null
+  let candidate = null,
+    best = Infinity
+  function consider(o) {
+    const d = metres(p.n, o.n) - o.r
+    if (d > 1.23 || d >= best) return
+    const type = actionFor(s, o.key)
+    if (!type) return
+    best = d
+    candidate = { type, target: o, reason: missing(s, type) }
+  }
+  for (const o of s.nodes) consider(o)
+  if (s.axe)
+    for (const c of p.colliders || []) {
+      if (c.id != null && map.timber[c.id] && !s.cut[c.id]) consider({ ...c, key: 'tree' })
+    }
+  return candidate
+}
+// Only a suggestion. Either shelter is reachable regardless of the selected heading.
+export function guide(p, preferred) {
+  const s = p.night
+  if (!s || s.done) return
+  const route = s.choice || preferred
+  const node = (key) => s.nodes.find((a) => a.key === key)
+  if (!s.axe) return node('pod')
+  if (!s.fruit) return node('bush')
+  const cost = s.lit ? 0 : s.choice ? 1 : route === 'camp' ? 3 : 1
+  if (s.wood < cost) {
+    if (!s.empty.branch) return node('branch')
+    if (!s.empty.log) return node('log')
+  }
+  if (!s.water) return node('spring')
+  return node(route)
+}
+function emit(p, type, detail = {}) {
+  p.events.push({ tick: p.tick, type, ...detail })
+}
+function finish(p, map, job) {
+  const s = p.night,
+    { target, type } = job
+  const location = target.key
+  let amount
+  switch (type) {
+    case 'salvage':
+      s.plate = s.cell = s.sail = 1
+      break
+    case 'craft':
+      s.plate--
+      s.axe = true
+      break
+    case 'water':
+      s.water = 1
+      break
+    case 'berry':
+      s.fruit += 2
+      s.empty.bush = true
+      break
+    case 'split':
+    case 'gather':
+      amount = type === 'split' ? 2 : 1
+      s.wood += amount
+      s.empty[location] = true
+      break
+    case 'chop':
+      amount = map.timber[target.id]
+      s.cut[target.id] = amount
+      s.wood += amount
+      break
+    case 'patch':
+      s.wood--
+      s.sail--
+      s.cell--
+      s.choice = 'pod'
+      s.lit = true
+      break
+    case 'pitch':
+      s.wood -= 2
+      s.sail--
+      s.choice = 'camp'
+      break
+    case 'fire':
+      s.wood--
+      s.lit = true
+      break
+    case 'sleep':
+      s.water--
+      s.fruit--
+      s.warmth = 100
+      s.done = true
+      s.empty.bush = false
+      if (s.choice === 'camp') {
+        s.fruit--
+        s.jam = 1
+      }
+      break
+  }
+  s.work = null
+  // The forest and the camp are different GPU batches. An axe strike
+  // on a tree must not upload the meadow, or vice versa.
+  if (type === 'chop') s.cutRevision++
+  else if (type !== 'water') s.revision++
+  emit(p, type === 'sleep' ? 'dawn' : type, {
+    location,
+    ...(amount ? { amount } : {}),
+    ...(target.id != null ? { tree: target.id } : {}),
+  })
+}
+export function survive(p, site, map, input) {
+  const s = p.night
+  if (!s.work && input.use) {
+    const near = nearbyAction(p, map)
+    if (near && !near.reason) {
+      const { type, target } = near
+      s.work = { type, target, elapsed: 0, total: tasks[type][1] }
+      p.vx = p.vz = p.jumpQueue = 0
+      emit(p, 'begin', { action: type, location: target.key })
+    }
+  }
+  if (
+    s.work &&
+    s.work.type !== 'sleep' &&
+    (input.jump || (!input.use && Math.hypot(input.x, input.z) > 0.25))
+  ) {
+    emit(p, 'cancel', { action: s.work.type })
+    s.work = null
+  }
+  const job = s.work
+  if (job) {
+    const delta = bearing(p, job.target.n) - p.angle
+    p.angle += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)) * 0.38, -0.3, 0.3)
+    p.impact = 0
+    p.tick++
+    job.elapsed++
+    if (
+      ['chop', 'split', 'patch', 'pitch', 'craft'].includes(job.type) &&
+      (job.elapsed === Math.round(job.total * 0.25) || job.elapsed === Math.round(job.total * 0.75))
+    )
+      emit(p, 'strike', { action: job.type })
+    if (job.elapsed === job.total) finish(p, map, job)
+  } else step(p, site, map, input)
+  if (s.done || job?.type === 'sleep') return
+  s.age++
+  if (s.age === SUNSET) emit(p, 'sunset')
+  if (s.age === NIGHT) emit(p, 'night')
+  const heat = warmSpot(s)
+  const warm = heat && metres(p.n, heat.n) < 4
+  const loss = p.swim ? 2.5 : s.age >= NIGHT ? 1.12 : 0
+  const was = s.warmth
+  s.warmth = clamp(was + (warm ? 12 : loss ? -loss : 2.5) / HZ, 0, 100)
+  if (was > 25 && s.warmth <= 25) emit(p, 'chill')
+  if (s.warmth === 0) {
+    // Keep successful work, discoveries, time and supplies. Cancel a pending strike.
+    const { tick, events, found, travel, stride } = p
+    Object.assign(p, walker(site), { tick, events, found, travel, stride })
+    s.work = null
+    s.warmth = 100
+    s.rescues++
+    emit(p, 'rescue')
+  }
+}

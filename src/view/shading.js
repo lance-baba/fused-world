@@ -13,6 +13,8 @@ const vertexBody = `
    pos+=normalize(pos)*0.035*sin(t*1.5+pos.x*1.3+pos.z*0.84);
  }
 `
+// P4 builds alone append a local light. Orbit, the lab and archived
+// walks send zero darkness. Other games retain the 44-float layout.
 const body = `
  vec3 V=normalize(u.eye.xyz-p);
  vec3 R=normalize(p);
@@ -50,6 +52,20 @@ const body = `
    float fog=smoothstep(20.0,64.0,length(p-u.eye.xyz))*closeView;
    color=mix(color,mix(vec3(0.10,0.20,0.36),vec3(0.77,0.9,0.87),sun),fog*0.79);
    color=mix(color,vec3(0.38,0.55,0.64),rain*0.18);
+ }${
+   typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS
+     ? `
+ if(u.info.w>0.0 && k!=7.0){
+   float night=u.info.w;
+   float amber=4.0*night*(1.0-night);
+   float blue=smoothstep(0.36,1.0,night);
+   vec3 tint=vec3(1.0)+vec3(0.16,-0.18,-0.24)*amber;
+   color=color*tint*mix(vec3(1.0),vec3(0.20,0.35,0.61),blue)+vec3(0.035,0.048,0.10)*blue;
+   float falloff=max(0.0,1.0-length(p-u.lamp.xyz)*0.186);
+   float flicker=u.lamp.w*falloff*falloff*(1.0+0.06*sin(t*11.0)+0.028*sin(t*22.8));
+   color+=paint*vec3(1.7,0.82,0.28)*flicker*night;
+ }`
+     : ''
  }
 `
 function wgsl(s) {
@@ -63,7 +79,7 @@ const shadow = `
 export function shaders(gpu) {
   if (gpu) {
     const head = `
- struct U {vp:mat4x4f,sunVP:mat4x4f,eye:vec4f,light:vec4f,info:vec4f}
+ struct U {vp:mat4x4f,sunVP:mat4x4f,eye:vec4f,light:vec4f,info:vec4f${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',lamp:vec4f' : ''}}
  @group(0) @binding(0) var<uniform> u:U;
  struct Out {@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) normal:vec3f,@location(2) paint:vec3f,@location(3) @interpolate(flat) k:f32}
  @vertex fn vs(@location(0) point:vec3f,@location(1) n:vec3f,@location(2) c:vec3f,@location(3) kind:f32)->Out{
@@ -94,7 +110,7 @@ export function shaders(gpu) {
   }
   const gl = `#version 300 es
  precision highp float;
- layout(std140) uniform U{mat4 vp;mat4 sunVP;vec4 eye;vec4 light;vec4 info;}u;
+ layout(std140) uniform U{mat4 vp;mat4 sunVP;vec4 eye;vec4 light;vec4 info;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'vec4 lamp;' : ''}}u;
  `
   const vert =
     gl +

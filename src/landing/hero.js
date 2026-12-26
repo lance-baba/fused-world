@@ -28,6 +28,13 @@ function helmet(m, y, z, w, h, d, c) {
     last = ring
   }
 }
+function hatchet(m, base, reach, raise) {
+  const [x, y, z] = base
+  const head = [x, y + raise, z - reach]
+  m.rod([x, y - raise * 0.47, z + reach * 0.47], head, 0.031, 0x873e1f, 6)
+  m.ball(...head, 0.041, 0.074, 0.131, 0x7291a1, 6)
+  m.rect(x, head[1], head[2] - 0.115, 0.062, 0.171, 0.056, ice)
+}
 export function explorer(p, site, t) {
   const n = p.n,
     f = heading(n, p.f, p.angle),
@@ -39,11 +46,22 @@ export function explorer(p, site, t) {
   const swim = p.swim,
     air = !p.grounded && !swim
   const phase = swim ? t * 5 : p.stride
+  const job = p.night?.work
+  const act = job?.type
+  const u = job ? job.elapsed / job.total : 0
+  const reach = clamp(Math.min(u, 1 - u) * 6)
+  const swingTool = ['chop', 'split', 'patch', 'pitch'].includes(act)
+  const chop = reach * (0.5 - 0.5 * Math.cos(4 * Math.PI * u))
+  const sleep = act === 'sleep' ? reach : 0
+  const crouch =
+    sleep * 0.38 +
+    (act === 'sleep' ? 0 : reach * (act === 'chop' || act === 'patch' ? 0.05 : 0.22) + 0.076 * chop)
   const bounce = swim
     ? 0.05 * Math.sin(t * 4)
     : 0.012 * Math.sin(t * 2.4) - 0.046 * amount * Math.cos(phase * 2) - p.impact * 0.13
-  const lean = swim ? 0.24 : fast * 0.11 + (air ? 0.07 : 0)
-  const pelvis = 0.65 + bounce
+  const lean = swim ? 0.24 : fast * 0.11 + (air ? 0.07 : 0) + 0.17 * reach + 0.097 * chop
+
+  const pelvis = 0.65 + bounce - crouch
   for (let sign of [-1, 1]) {
     const swing = sign * Math.sin(phase) * amount
     const lift = Math.max(0, sign * Math.cos(phase)) * amount
@@ -56,7 +74,11 @@ export function explorer(p, site, t) {
         ? 0.23 + sign * 0.1
         : 0.058 + lift * (0.145 + 0.12 * fast) + clamp(site.sample(foot).ground - p.r, -0.09, 0.18)
     const hip = [x, pelvis, 0],
-      knee = [x * 1.09, (y + pelvis) * 0.5 + 0.045, z * 0.51 - 0.095 - (air ? 0.115 : lift * 0.087)],
+      knee = [
+        x * 1.09,
+        (y + pelvis) * 0.5 + 0.045,
+        z * 0.51 - 0.095 - (air ? 0.115 : lift * 0.087) - crouch * 0.51,
+      ],
       ankle = [x, y + 0.055, z]
     m.rod(hip, knee, 0.107, orange, 7)
     m.ball(...knee, 0.107, 0.115, 0.115, navy, 7)
@@ -72,6 +94,24 @@ export function explorer(p, site, t) {
       pelvis + (air ? 0.47 : swim ? 0.27 : 0.025 + fast * 0.13),
       -lean - 0.125 + arm * 0.29,
     ]
+    if (job) {
+      const up =
+        swingTool && sign === 1
+          ? 0.79 * reach - 0.77 * chop
+          : (act === 'water' || act === 'berry' ? 0.17 : 0.09) * reach
+      elbow[1] += up * 0.54
+      elbow[2] -= 0.16 * reach
+      hand[1] += up
+      hand[2] -= 0.32 * reach + 0.105 * chop
+      hand[0] -= 0.138 * reach * sign
+      if (sign === 1) {
+        if (swingTool) hatchet(m, hand, 0.31 * chop, 0.34 * reach - 0.45 * chop)
+        else if (act === 'water' || act === 'sleep') {
+          m.ball(...hand, 0.127, 0.175, 0.124, cyan, 7)
+          m.cone(hand[0], hand[1] + 0.12, hand[2], 0.059, 0.09, navy)
+        } else if (act === 'berry') m.ball(...hand, 0.115, 0.115, 0.115, 0xef362a, 7)
+      }
+    }
     m.rod(shoulder, elbow, 0.094, orange, 7)
     m.ball(...shoulder, 0.12, 0.124, 0.125, ice, 7)
     m.ball(...elbow, 0.09, 0.09, 0.1, navy, 6)
@@ -104,6 +144,16 @@ export function explorer(p, site, t) {
   m.rect(0, base - 0.14, 0.327 - lean, 0.307, 0.352, 0.068, 0xee8134)
   m.rect(0, base - 0.1, 0.365 - lean, 0.24, 0.157, 0.017, dark)
   for (let i = -1; i <= 1; i++) m.rect(i * 0.054, base - 0.1, 0.38 - lean, 0.027, 0.08, 0.014, cyan, 7)
+  if (p.night?.axe && !swingTool) hatchet(m, [-0.24, base - 0.22, 0.365 - lean], 0, 0.25)
+  if (p.night?.wood)
+    for (let i = 0; i < Math.min(3, p.night.wood); i++)
+      m.rod(
+        [-0.246, base - 0.367, 0.32 + i * 0.058 - lean],
+        [0.255, base - 0.367, 0.32 + i * 0.058 - lean],
+        0.041,
+        0xb16a35,
+        6,
+      )
   m.rod([0.137, base, 0.24 - lean], [0.18, base + 0.37, 0.25 - lean], 0.014, dark, 4)
   m.ball(0.18, base + 0.37, 0.25 - lean, 0.03, 0.035, 0.03, cyan, 5, 7)
   m.cone(0, base + 0.055, -lean, 0.272, 0.101, 0xed4021, 10, 0.248)

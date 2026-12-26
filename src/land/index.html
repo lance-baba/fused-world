@@ -22,7 +22,7 @@
           <path d="M11 22 Q20 17 22 22 T33 30 M21 11 Q21 17 27 17 T36 23 M42 1V11M37 6H47" />
         </svg>
         <div>
-          <small>一粒星球　/　P4.1</small>
+          <small>一粒星球　/　P4.2</small>
           <h1>最后的陆地</h1>
         </div>
       </div>
@@ -43,6 +43,19 @@
       <button id="skip">跳过</button>
       <div id="find" role="status"></div>
       <div id="pad" hidden>
+        <div id="supplies">
+          <div id="guide" hidden>
+            <svg id="needle" width="19" height="19" viewBox="0 0 20 20">
+              <path d="M10 1 18 18 10 14 2 18Z" fill="currentColor" /></svg
+            ><span id="cue"></span>
+          </div>
+          <button id="choose" hidden aria-label="切换修舱或搭棚指引"></button>
+          <span id="pack" hidden></span>
+          <span id="cold" hidden></span>
+        </div>
+        <button id="use" hidden>
+          <strong id="verb"></strong><span id="stepHint"></span><i id="taskLine"></i>
+        </button>
         <div id="stick" aria-label="移动摇杆"><i></i></div>
         <button id="dash">疾跑</button>
         <button id="leap">跳跃</button>
@@ -50,10 +63,15 @@
     </section>
     <dialog id="trailBook">
       <small>一粒星球　/　足迹</small>
-      <h2>海岸初见</h2>
+      <h2 id="period">第一夜</h2>
+      <p id="memo"></p>
+      <p id="bag"></p>
       <p id="visited"></p>
       <p>左手推摇杆，右手环视，双指缩放。把摇杆推远或按住疾跑加速，跳跃可越过低矮障碍。入深水会自动浮游。</p>
-      <p>键盘 WASD 移动，Shift 疾跑，空格跳跃。暂停和离开时尝试在本机保存，请导出足迹留底。</p>
+      <p>
+        键盘 WASD 移动，Shift 疾跑，空格跳跃，E
+        互动。走开或跳跃可取消手头的活。暂停和离开时尝试在本机保存，请导出足迹留底。
+      </p>
       <div class="bar">
         <button id="resume" class="gold">继续探索</button><button id="sound">声音 · 开</button>
       </div>

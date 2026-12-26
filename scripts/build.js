@@ -10,7 +10,7 @@ async function bundle(entry, define = {}) {
       platform: 'browser',
       format: 'iife',
       minify: true,
-      define,
+      define: { LAND_LIGHTS: 'false', ...define },
       target: 'es2021',
     })
   ).outputFiles[0].text
@@ -32,7 +32,7 @@ console.log(size, 'bytes')
 
 // Keep the river archive and its launch path independent of the new rules.
 const clock = await bundle('src/land/clock.js')
-const land = await bundle('src/land/app.js', { CLOCK: JSON.stringify(clock) })
+const land = await bundle('src/land/app.js', { LAND_LIGHTS: 'true', CLOCK: JSON.stringify(clock) })
 const lab =
   read('src/land/index.html')
     .replace('/*css*/', () => read('src/land/style.css'))

@@ -1,7 +1,7 @@
 # 一粒星球 · 开发交接
 
 - 和用户交流先用简单的话说明结果。当前路线见 [P4–P5 计划书](docs/P4-plan.md)，工程约定和测试见 [P4.0 技术契约](docs/P4.0.md)。P0 的估算与旧版河湾设计留作历史。
-- P4 主线为文明求生，另有共用世界规则的创造沙盒。[P4.1 坠落与探索](docs/P4.1.md)已交付，下一步 P4.2 为第一夜生存，P4.4 做首次无引导试玩，再决定工业和远航的细节。每轮在版本文档记录实际证据、未达项和路线变动。
+- P4 主线为文明求生，另有共用世界规则的创造沙盒。[P4.2 第一夜](docs/P4.2.md)已交付，下一步 P4.3 为陌生的邻居，P4.4 做首次无引导试玩，再决定工业和远航的细节。每轮在版本文档记录实际证据、未达项和路线变动。
 - 保留 TinyPlanet.html 的旧河湾、历史录制和本机制作能力。P4 入口 LastLand.html 由 npm run build 生成。修改源文件后重建和测试，模拟规则、智能玩家观察、只读制作分开维护。
-- 根据改变的范围选择 npm test、npm run check:landing、npm run check:land、npm run bench:land 及相关历史回归。软件渲染结果与真机测量分开报告。个人素材、试验记录与凭据不提交。
+- 根据改变的范围选择 npm test、npm run check:night、npm run check:landing、npm run check:land、npm run bench:land 及相关历史回归。软件渲染结果与真机测量分开报告。个人素材、试验记录与凭据不提交。
 - GitHub 使用 lance-baba/fused-world 的 tiny-planet 分支。不要改变 main 或发布到其他服务，除非用户另外指定。

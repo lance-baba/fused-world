@@ -1,3 +1,5 @@
+import { nightHud } from './hud.js'
+import { nearbyAction } from './night.js'
 import { Journey } from './journey.js'
 import { landfall } from './surface.js'
 import { controls } from './input.js'
@@ -9,6 +11,7 @@ const $ = (s) => document.querySelector(s)
 export function playLanding(seed, view, inspect) {
   const trailKey = 'tiny.trail.v1.' + seed
   const audio = soundscape()
+  const hud = nightHud(title)
   const pause = $('#trailBook')
   let game,
     draw,
@@ -59,8 +62,10 @@ export function playLanding(seed, view, inspect) {
       return
     }
     game = next
+    game.upgrade()
+    hud.reset(game.p.night)
     shown = game.p.events.length
-    Object.assign(input.live, game.input, { x: 0, z: 0, run: false, jump: false })
+    Object.assign(input.live, game.input, { x: 0, z: 0, run: false, jump: false, use: false })
     previousDraw = -1
     lastMotion = 0
     previousLook = ''
@@ -77,7 +82,7 @@ export function playLanding(seed, view, inspect) {
     $('#pad').hidden = !resume
     $('#skip').hidden = resume
     $('#find').textContent = ''
-    if (resume) title('回到岸边')
+    if (resume && game.p.night.done) title('第二天　·　清晨')
   }
   function stop() {
     save()
@@ -99,6 +104,7 @@ export function playLanding(seed, view, inspect) {
     $('#visited').textContent = game.site.features
       .map((f, i) => (game.p.found & (1 << i) ? f.name : '未发现'))
       .join('　·　')
+    hud.pause(game.p.night)
     pause.showModal()
   }
   pause.onclose = () => {
@@ -174,11 +180,19 @@ export function playLanding(seed, view, inspect) {
           menu()
           return
         }
-        game.advance(input.sample())
+        const cmd = input.sample()
+        if (cmd.use) {
+          const action = nearbyAction(p, game.map)
+          if (action?.reason) title(action.reason)
+        }
+        game.advance(cmd)
         acc--
       }
       while (shown < p.events.length) {
         const event = p.events[shown++]
+        hud.notify(event)
+        audio.event(event)
+        if (event.type === 'dawn') save()
         if (event.type === 'discover') {
           title('✦　' + game.site.features[event.which].name)
           audio.signal()
@@ -196,12 +210,14 @@ export function playLanding(seed, view, inspect) {
       Math.min(1, Math.max(0, 1 - (p.r - 100) * 0.22)),
     )
     const look = [input.live.yaw, input.live.pitch, input.live.range, innerWidth, innerHeight].join()
-    if (time < TOUCHDOWN || p.swim || !p.grounded || p.vx || p.vz || look !== previousLook) lastMotion = clock
+    if (time < TOUCHDOWN || p.night.work || p.swim || !p.grounded || p.vx || p.vz || look !== previousLook)
+      lastMotion = clock
     // Preserve every physics step. Stop sending duplicate geometry to
     // 120 Hz displays, and let a quiet shore settle to 30 Hz.
     const interval = clock - lastMotion > 4 ? 1 / 30 : 1 / 60
     if (clock - previousDraw >= interval - 0.0004 || look !== previousLook) {
       draw(p, input.live, time, clock)
+      if (time >= TOUCHDOWN) hud.draw(p, game.map, input.live.yaw)
       previousDraw = Math.min(clock, Math.max(previousDraw + interval, clock - interval * 0.75))
       previousLook = look
     }
@@ -216,6 +232,7 @@ export function playLanding(seed, view, inspect) {
         travel: p.travel,
         swim: p.swim,
         events: p.events,
+        night: p.night,
         metrics: view.metrics,
         input: { ...input.live },
         export: () => game.export(),

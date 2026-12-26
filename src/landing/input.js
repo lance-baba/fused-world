@@ -19,6 +19,7 @@ export function controls(canvas, active) {
     joy = -1
     boost = -1
     live.jump = false
+    live.use = false
     keys.clear()
     look.clear()
     nub.style.transform = ''
@@ -55,6 +56,12 @@ export function controls(canvas, active) {
           nub.style.transform = ''
         }
       }
+  function interact() {
+    if (!active() || document.querySelector('#use').hidden) return
+    neutral()
+    live.use = true
+  }
+  document.querySelector('#use').onclick = interact
   jump.onpointerdown = (e) => {
     if (active()) {
       e.preventDefault()
@@ -80,6 +87,7 @@ export function controls(canvas, active) {
     if (
       !active() ||
       ![
+        'KeyE',
         'KeyW',
         'KeyA',
         'KeyS',
@@ -95,6 +103,10 @@ export function controls(canvas, active) {
     )
       return
     e.preventDefault()
+    if (e.code === 'KeyE') {
+      if (!e.repeat) interact()
+      return
+    }
     if (!e.repeat && e.code === 'Space') live.jump = true
     keys.add(e.code)
   })
@@ -139,6 +151,7 @@ export function controls(canvas, active) {
       const z = dz + held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')
       const cmd = { ...live, x, z, run: held('ShiftLeft', 'ShiftRight') || boost !== -1 || extended }
       live.jump = false
+      live.use = false
       return cmd
     },
   }

@@ -1,3 +1,5 @@
+import { distance } from './surface.js'
+import { lightAt } from './night.js'
 // Local wind, breakers, footsteps and the pod's braking burn. Audio starts
 // only after a gesture and lives outside the fixed-step simulation.
 export function soundscape(offline = null) {
@@ -7,7 +9,10 @@ export function soundscape(offline = null) {
     master,
     wind,
     water,
+    stream,
+    fire,
     feet = 0,
+    call = -1,
     enabled = true
   function start() {
     if (!offline && !window.AudioContext) return
@@ -34,6 +39,8 @@ export function soundscape(offline = null) {
       }
       wind = loop(375)
       water = loop(1260)
+      stream = loop(3540)
+      fire = loop(731)
     }
     if (!offline) ctx.resume().catch(() => {})
   }
@@ -56,6 +63,21 @@ export function soundscape(offline = null) {
     const t = now()
     wind.setTargetAtTime(0.086 + burn * 0.74, t, 0.19)
     water.setTargetAtTime(0.014 + wet * (0.058 + 0.034 * Math.sin(t * 1.56)), t, 0.25)
+    const s = p.night
+    if (s) {
+      const near = (key) => Math.max(0, 1 - distance(p.n, s.nodes.find((o) => o.key === key).n) * 17)
+      const lit = s.lit && s.choice === 'camp' ? near('camp') : 0
+      const night = lightAt(s)
+      stream.setTargetAtTime(near('spring') * (0.054 + 0.009 * Math.sin(6 * t)), t, 0.16)
+      fire.setTargetAtTime(lit * (0.131 + 0.04 * Math.sin(t * 9.7)), t, 0.12)
+      const pulse = Math.floor(t * 3)
+      if (pulse !== call) {
+        call = pulse
+        if (lit > 0.12 && pulse % 4 !== 0) tone(350 + (pulse % 11) * 51, 65, 0.059, 0.049 * lit)
+        if (night > 0.5 && pulse % 11 === 2)
+          for (let j = 0; j < 3; j++) tone(2940, 3290, 0.072, 0.009 * night, j * 0.118)
+      }
+    }
     const next = Math.floor(p.stride / Math.PI)
     if (next !== feet && p.grounded) tone(121, 45, 0.124, 0.069)
     feet = next
@@ -74,6 +96,27 @@ export function soundscape(offline = null) {
       enabled = !enabled
       on(true)
       return enabled
+    },
+    event(e) {
+      if (e.type === 'begin') {
+        if (e.action === 'sleep')
+          for (let i = 0; i < 6; i++)
+            tone([220, 330, 415, 494, 330, 277][i], [220, 330, 415, 494, 330, 277][i], 2.8, 0.073, 0.68 * i)
+        else if (e.action === 'water')
+          for (let i = 0; i < 6; i++) tone(310 + 32 * i, 770, 0.11, 0.035, i * 0.109)
+        else tone(508, 154, 0.116, 0.043)
+      }
+      if (e.type === 'strike') {
+        tone(165, 41, 0.19, 0.13)
+        tone(641, 277, 0.085, 0.071)
+      }
+      if (['berry', 'gather', 'salvage', 'fire', 'craft', 'pitch', 'patch', 'water'].includes(e.type)) {
+        tone(523, 523, 0.52, 0.055)
+        tone(784, 784, 0.64, 0.041, 0.105)
+      }
+      if (e.type === 'dawn')
+        for (let i = 0; i < 4; i++)
+          tone([392, 494, 587, 784][i], [392, 494, 587, 784][i], 1.78, 0.081, 0.18 * i)
     },
     signal() {
       for (let i = 0; i < 3; i++) tone([587, 880, 1174][i], [587, 880, 1174][i], 1.45, 0.067, i * 0.135)

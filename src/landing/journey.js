@@ -1,4 +1,5 @@
 import { walker, step, HZ } from './walk.js'
+import { firstNight, survive } from './night.js'
 import { clamp } from '../view/mesh.js'
 
 const FORMAT = 'tiny.trail/1'
@@ -16,29 +17,44 @@ function normal(input) {
     range: quant(clamp(range, 2.4, 8)),
     run: !!run,
     jump: !!jump,
+    ...(input.use ? { use: true } : {}),
   }
 }
-const same = (a, b) => a && Object.keys(b).every((k) => a[k] === b[k])
+const same = (a, b) => a && !!a.use === !!b.use && Object.keys(b).every((k) => a[k] === b[k])
 export class Journey {
-  constructor(site, map, seed) {
+  constructor(site, map, seed, nightAt = 0) {
     this.site = site
     this.map = map
     this.seed = seed
     this.p = walker(site)
     this.track = []
     this.input = rest()
+    this.nightAt = nightAt
+    if (nightAt === 0) this.p.night = firstNight(site, map)
+  }
+  upgrade() {
+    if (this.p.night) return
+    this.nightAt = this.p.tick
+    this.p.night = firstNight(this.site, this.map)
+    this.p.zone = -1
   }
   advance(raw) {
     if (this.p.tick >= limit) throw Error('请先导出这一小时的足迹')
     const input = normal(raw)
+    if (!this.p.night && input.use) throw Error('旧足迹不含求生操作')
     if (!same(this.input, input)) this.track.push({ tick: this.p.tick, ...input })
     this.input = input
-    step(this.p, this.site, this.map, input)
+    if (this.p.night) survive(this.p, this.site, this.map, input)
+    else {
+      step(this.p, this.site, this.map, input)
+      if (this.p.tick === this.nightAt) this.upgrade()
+    }
   }
   export() {
     return {
       format: FORMAT,
-      version: 'shore-1',
+      version: this.nightAt === null ? 'shore-1' : 'night-1',
+      ...(this.nightAt === null ? {} : { nightAt: this.nightAt }),
       rate: HZ,
       seed: this.seed,
       end: this.p.tick,
@@ -49,7 +65,9 @@ export class Journey {
   static read(data, site, map, seed) {
     if (
       data?.format !== FORMAT ||
-      data.version !== 'shore-1' ||
+      !['shore-1', 'night-1'].includes(data.version) ||
+      (data.version === 'night-1' &&
+        (!Number.isInteger(data.nightAt) || data.nightAt < 0 || data.nightAt > data.end)) ||
       data.rate !== HZ ||
       data.seed !== seed ||
       !Number.isInteger(data.end) ||
@@ -60,7 +78,7 @@ export class Journey {
       !Array.isArray(data.events)
     )
       throw Error('足迹版本、星球或时间不符')
-    const copy = new Journey(site, map, seed)
+    const copy = new Journey(site, map, seed, data.version === 'shore-1' ? null : data.nightAt)
     let i = 0
     while (copy.p.tick < data.end) {
       const cmd = data.track[i]

@@ -100,7 +100,10 @@ async function webgpu(canvas, onError) {
   }
   const depth = await pipeline(true),
     scene = await pipeline(false)
-  const u = device.createBuffer({ size: 176, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
+  const u = device.createBuffer({
+    size: typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 192 : 176,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  })
   const map = device
     .createTexture({
       size: [resolution, resolution],

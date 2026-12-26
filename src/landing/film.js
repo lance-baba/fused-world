@@ -15,7 +15,7 @@ export function trailFilm(view) {
         site = landfall(map)
       take = Journey.read(data, site, map, data.seed).export()
       view.set({ surface: map, probe: map.probe, sea: 0, reset: true })
-      run = new Journey(site, map, data.seed)
+      run = new Journey(site, map, data.seed, take.nightAt ?? null)
       draw = view.launch(site)
       index = 0
       previous = -1
@@ -26,7 +26,7 @@ export function trailFilm(view) {
       const seconds = TOUCHDOWN + take.end / HZ
       const ctx = new OfflineAudioContext(1, Math.ceil(seconds * 44100), 44100)
       const fx = soundscape(ctx)
-      const soundRun = new Journey(run.site, run.map, take.seed)
+      const soundRun = new Journey(run.site, run.map, take.seed, take.nightAt ?? null)
       fx.start()
       fx.on(true)
       let i = 0,
@@ -40,6 +40,7 @@ export function trailFilm(view) {
           soundRun.advance(cmd?.tick === soundRun.p.tick ? take.track[i++] : soundRun.input)
           while (j < soundRun.p.events.length) {
             const event = soundRun.p.events[j++]
+            fx.event(event)
             if (event.type === 'discover') fx.signal()
             if (event.type === 'land' || event.type === 'splash') fx.touch()
           }

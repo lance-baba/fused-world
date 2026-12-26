@@ -1,3 +1,4 @@
+import { meadowMotion } from './camp.js'
 import { Mesh, rng, TAU, mix, unit, clamp } from '../view/mesh.js'
 import { local } from './hero.js'
 import { tangent, add } from './surface.js'
@@ -147,20 +148,21 @@ export function motion(site, p, t, age) {
     n = site.features[0].n,
     r = rng(47)
   local(m, n, tangent(n, site.f), site.sample(n).ground)
-  for (let i = 0; i < 9; i++) {
-    const k = (i * 0.135 + t * 0.28) % 1,
-      s = 0.125 + 0.37 * k
-    m.ball(
-      -0.65 - k * k * 2 + Math.sin(i + t) * 0.17,
-      2.66 + k * 4,
-      0.2,
-      s * (1 - k),
-      s * 0.79 * (1 - k),
-      s * (1 - k),
-      mix(0x66594d, 0xc6c8bb, k),
-      6,
-    )
-  }
+  if (p.night?.choice !== 'pod')
+    for (let i = 0; i < 9; i++) {
+      const k = (i * 0.135 + t * 0.28) % 1,
+        s = 0.125 + 0.37 * k
+      m.ball(
+        -0.65 - k * k * 2 + Math.sin(i + t) * 0.17,
+        2.66 + k * 4,
+        0.2,
+        s * (1 - k),
+        s * 0.79 * (1 - k),
+        s * (1 - k),
+        mix(0x66594d, 0xc6c8bb, k),
+        6,
+      )
+    }
   if (age < 1.1)
     for (let i = 0; i < 50; i++) {
       const a = r() * TAU,
@@ -183,6 +185,7 @@ export function motion(site, p, t, age) {
       m.tri(a, m.f(x + sign * 0.78, y + tip, z + 0.15), b, 0x43506b, 0, p.n)
     }
   }
+  if (p.night) meadowMotion(m, site, p, t)
   if (p.swim) {
     const rr = 0.35 + ((t * 1.5) % 1)
     const ring = m.ring(0, 0.836, 0, rr, rr, 18)

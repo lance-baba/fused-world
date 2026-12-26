@@ -1,8 +1,20 @@
 # 一粒星球 · 最后的陆地
 
+**P4.2 · 第一夜**　从舱里拆出一张隔热帆。太阳快落山了。是把它补在舱门上，还是扛到泉边，搭一个能看见星星的家？
+
+[下载离线试玩包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p42/FirstNight.zip) · [游戏单文件](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/LastLand.html) · [看 14 秒营地回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p42/first-night.mp4) · [第一夜玩法和验收](docs/P4.2.md) · [完整项目 ZIP](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip)
+
+<img width="32%" src="docs/views/p42-pod.png" alt="修舱后亮起的舷窗"> <img width="32%" src="docs/views/p42-camp.png" alt="泉边营火与星空">
+
+用桌面 Chrome 或 Edge 打开 **LastLand.html**。落地后走近坠落舱，按 E 或点右侧的金色按钮拆取物资，再组装手斧。左上角的箭头指向下一站，点「指引」可在修舱和搭棚间切换。把隔热帆真正用掉之前都能改主意。
+
+想直接试搭棚，可以下载[营地前的足迹](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p42/build.json)，在默认星球点「载入足迹」。如有自己的进度，请先暂停并导出留底。
+
+## 落地与探索
+
 **P4.1 · 坠落**　点「降落星球」，跟着返回舱穿过云层，落在海岸。左手推摇杆，右手拖动画面。沿着草丛里的碎片找到坠落舱，再去海边看看石门，听一听风鸣塔。暂停时可以导出自己的探索足迹。
 
-[下载 P4.1 单文件](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/LastLand.html) · [12 秒竖屏回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p41/landing.mp4) · [操作与验收](docs/P4.1.md) · [P4–P5 计划书](docs/P4-plan.md) · [完整项目 ZIP](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip)
+[下载 P4.1 存档版](https://raw.githubusercontent.com/lance-baba/fused-world/220dd6dd5c4e70b37b1e03c167970fa1b8c4f65a/LastLand.html) · [12 秒竖屏回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p41/landing.mp4) · [操作与验收](docs/P4.1.md) · [P4–P5 计划书](docs/P4-plan.md) · [完整项目 ZIP](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip)
 
 <img width="32%" src="docs/views/p41-ground.png" alt="海岸落点与手机触控"> <img width="32%" src="examples/p41/arch.jpg" alt="越过草坡看见石门">
 

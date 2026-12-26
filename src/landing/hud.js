@@ -1,0 +1,125 @@
+import { bearing, guide, names, nearbyAction, notes, tasks, NIGHT, SUNSET } from './night.js'
+import { distance } from './surface.js'
+
+const $ = (s) => document.getElementById(s)
+const txt = (el, s) => {
+  if (el.textContent !== s) el.textContent = s
+}
+const hide = (el, hidden) => {
+  if (el.hidden !== hidden) el.hidden = hidden
+}
+const labels = {
+  wood: '木料',
+  fruit: '星莓',
+  water: '清泉',
+  axe: '手斧',
+  cell: '电芯',
+  sail: '隔热帆',
+  plate: '金属片',
+  jam: '烤果酱',
+}
+function bag(s) {
+  return (
+    Object.entries(labels)
+      .filter(([k]) => s[k])
+      .map(([k, v]) => v + ' × ' + Number(s[k]))
+      .join('　') || '背囊空空，去坠落舱看看。'
+  )
+}
+export function nightHud(title) {
+  let prefer = 'pod'
+  const aim = $('guide'),
+    direction = $('needle'),
+    cue = $('cue'),
+    action = $('use'),
+    name = $('verb'),
+    step = $('stepHint'),
+    track = $('taskLine'),
+    pack = $('pack'),
+    options = $('choose'),
+    cold = $('cold')
+  function toggle() {
+    prefer = prefer === 'camp' ? 'pod' : 'camp'
+    title(prefer === 'camp' ? '泉边搭棚　·　木料 3 份，可留电芯' : '修补舱门　·　木料 1 份，消耗电芯')
+  }
+  options.onclick = toggle
+  const key = matchMedia('(pointer:coarse)').matches ? '' : 'E　'
+  function draw(p, map, yaw) {
+    const s = p.night
+    const job = s.work
+    const near = nearbyAction(p, map)
+    const sleep = job?.type === 'sleep'
+    $('pad').classList.toggle('asleep', sleep)
+    hide(action, sleep || !(job || near))
+    if (action.disabled !== !!job) action.disabled = !!job
+    const type = job?.type || near?.type
+    if (!action.hidden) {
+      const hint =
+        near?.reason ||
+        {
+          pitch: '用掉隔热帆 · 木料 × 2',
+          patch: '用掉隔热帆 · 木料和电芯',
+          fire: '添木料 × 1',
+          sleep: '吃星莓 · 喝清泉',
+        }[type] ||
+        ''
+      txt(name, (job ? '' : key) + tasks[type][0])
+      txt(step, job ? '' : hint)
+      action.classList.toggle('missing', !!near?.reason)
+      track.style.transform = 'scaleX(' + (job ? job.elapsed / job.total : 0) + ')'
+    }
+    const goal = guide(p, prefer)
+    hide(aim, !goal || sleep)
+    if (goal && !sleep) {
+      const d = Math.round(distance(p.n, goal.n) * 100)
+      const a = bearing(p, goal.n) - yaw
+      direction.style.transform = 'rotate(' + a + 'rad)'
+      txt(cue, names[goal.key] + (d > 2 ? '  ' + d + ' m' : ''))
+    }
+    hide(options, !s.axe || !!s.choice)
+    txt(options, prefer === 'pod' ? '指引 · 修舱 ⇄' : '指引 · 搭棚 ⇄')
+    const chilly = s.warmth < 62 && !s.done
+    hide(cold, !chilly)
+    if (chilly) txt(cold, '保暖 ' + Math.ceil(s.warmth) + '%')
+    hide(pack, sleep || s.done || (!s.axe && !s.water && !s.wood && !s.fruit && !s.plate))
+    if (!pack.hidden)
+      txt(pack, [s.water ? '水 ✓' : '找水', s.fruit ? '果 ✓' : '采果', '木 ' + s.wood].join('　'))
+  }
+  return {
+    draw,
+    reset(s) {
+      prefer = s.choice || 'pod'
+      for (const el of [aim, action, options, pack, cold]) el.hidden = true
+      $('pad').classList.remove('asleep')
+    },
+    pause(s) {
+      txt(
+        $('period'),
+        s.done
+          ? '第二天 · 清晨'
+          : s.age >= NIGHT
+            ? '第一夜 · 星光'
+            : s.age >= SUNSET
+              ? '第一夜 · 黄昏'
+              : '第一夜 · 海岸',
+      )
+      txt($('bag'), bag(s))
+      txt(
+        $('memo'),
+        s.done
+          ? s.choice === 'camp'
+            ? '泉边的帆棚留住了火种。背囊里多了一份烤果酱，电芯也还在。'
+            : '用一根木料封住舱门，电芯让暖气撑到了天亮。还有一颗星莓。'
+          : '先拆舱里的物资，做把手斧。去泉边装水、摘星莓。只有一张隔热帆，修舱用 1 份木料和电芯，搭棚生火共用 3 份木料。点左上方的指引可以换路。',
+      )
+    },
+    notify(event) {
+      const { type, location } = event
+      if (type === 'dawn')
+        title(location === 'camp' ? '第二天　·　炉边留了份烤果酱' : '第二天　·　舱里的暖气撑到了天亮')
+      else if (type === 'begin' && event.action === 'sleep') title(notes.sleep)
+      else if (type === 'chop') title('收进木料 × ' + event.amount)
+      else if (notes[type]) title(notes[type])
+    },
+  }
+}

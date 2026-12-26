@@ -63,8 +63,10 @@ export function step(p, site, map, control) {
   if (k !== p.zone) {
     p.zone = k
     p.colliders = nearbyObstacles(site, map, next)
+    if (p.night) p.colliders.push(...p.night.nodes.slice(1))
   }
   for (const c of p.colliders) {
+    if (p.night && (p.night.cut[c.id] || (p.night.empty[c.key] && c.key !== 'bush'))) continue
     const d = distance(next, c.n)
     if (d >= c.r / 100 || (c.rock && p.r > site.sample(c.n).ground + 1.15)) continue
     const away = tangent(c.n, sub(next, c.n))

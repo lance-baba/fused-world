@@ -1,3 +1,4 @@
+import { stump } from './camp.js'
 import { Mesh, mul, dot, cross, sub, clamp, rng, mix, TAU } from '../view/mesh.js'
 import { grid, hash } from '../land/globe.js'
 import { normals, above } from '../land/art.js'
@@ -128,15 +129,17 @@ export function coast(dev, site, map, land) {
       ll = dot(line, line)
     const hidden = []
     for (const { n, i } of groups) {
-      if (dot(n, p.n) < 0.993) continue
+      if (dot(n, p.n) < 0.993 || p.night?.cut[i]) continue
       const trunk = mul(n, 101.7 + map.height[i] / 10)
       const q = clamp(dot(sub(trunk, head), line) / ll)
       if (distance(add(head, line, q), trunk) < 1.93) hidden.push(i)
     }
-    const key = groups[0]?.i + ':' + groups.length + ':' + hidden.join()
+    const key = (p.night?.cutRevision ?? 0) + ':' + groups[0]?.i + ':' + groups.length + ':' + hidden.join()
     if (key !== signature) {
       signature = key
-      const cells = groups.filter((c) => !hidden.includes(c.i)).map((c) => land.grove(c.i).trees)
+      const cells = groups
+        .filter((c) => !hidden.includes(c.i))
+        .map((c) => (p.night?.cut[c.i] ? stump(c.n, site) : land.grove(c.i).trees))
       const v = new Float32Array(cells.reduce((n, t) => n + t.length, 0))
       let i = 0
       for (const tree of cells) {

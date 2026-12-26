@@ -1,7 +1,8 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { join } from 'node:path'
-const [out = 'local/trail', take = 'examples/p41/walk.json', format = 'film'] = process.argv.slice(2)
+const [out = 'local/trail', take = 'examples/p41/walk.json', format = 'film', start = '0'] =
+  process.argv.slice(2)
 const quick = format === 'proof'
 const html = readFileSync('LastLand.html')
 const data = JSON.parse(readFileSync(take))
@@ -19,9 +20,12 @@ try {
   await p.goto('http://127.0.0.1/land?studio' + (process.env.SOFTWARE ? '&backend=webgl2' : ''))
   await p.waitForFunction(() => window.trailStudio)
   const seconds = await p.evaluate((data) => trailStudio.load(data), data)
-  if (!quick && seconds <= 126) {
+  const from = Number(start)
+  if (!Number.isFinite(from) || from < 0 || from >= seconds || (quick && from))
+    throw Error('起始秒数超出了可拍范围')
+  if (!quick && data.end <= data.rate * 120) {
     const pcm = await p.evaluate(() => trailStudio.audio())
-    writeFileSync(join(out, 'room.s16le'), Buffer.from(pcm, 'base64'))
+    writeFileSync(join(out, 'room.s16le'), Buffer.from(pcm, 'base64').subarray(Math.round(from * 44100) * 2))
   }
   const times =
     format === 'audio'
@@ -31,7 +35,10 @@ try {
             0, 1, 1.5, 2, 2.32, 2.45, 2.55, 2.85, 3, 3.34, 3.67, 3.9, 4.12, 4.5, 5, 5.7, 6.2, 7.4, 8.16, 9.5,
             10, 10.67, 11.32, 12,
           ]
-        : Array.from({ length: Math.floor(seconds * 24) }, (_, i) => i / 24)
+        : Array.from({ length: Math.floor((seconds - from) * 24) }, (_, i) => from + i / 24)
+  // Prime streaming patches and camera smoothing before an excerpt.
+  if (times.length && from)
+    for (let i = 24; i > 0; i--) await p.evaluate((t) => trailStudio.frame(t), Math.max(0, from - i / 24))
   let count = 0
   for (const t of times) {
     if (t > seconds) break

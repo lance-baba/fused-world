@@ -132,6 +132,6 @@ export function nearbyObstacles(site, map, n) {
   const list = site.obstacles.slice()
   for (const i of ids)
     if (!site.clear.has(i) && map.spill[i] > 0 && (map.timber[i] || map.ore[i]))
-      list.push({ n: normals[i], r: map.timber[i] ? 0.39 : 1.08, rock: !!map.ore[i] })
+      list.push({ id: i, n: normals[i], r: map.timber[i] ? 0.39 : 1.08, rock: !!map.ore[i] })
   return list
 }
