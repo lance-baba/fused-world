@@ -1,0 +1,338 @@
+{
+  "format": "tiny.director/1",
+  "allow": [
+    "memory",
+    "comedy",
+    "gift"
+  ],
+  "limit": 3,
+  "sources": [
+    {
+      "source": "encounter.json",
+      "responses": 1,
+      "samePlace": 1,
+      "alone": 1,
+      "clear": 1,
+      "candidates": 1
+    },
+    {
+      "source": "quiet.json",
+      "responses": 0,
+      "samePlace": 0,
+      "alone": 0,
+      "clear": 0,
+      "candidates": 6
+    },
+    {
+      "source": "move.json",
+      "responses": 0,
+      "samePlace": 0,
+      "alone": 0,
+      "clear": 0,
+      "candidates": 2
+    },
+    {
+      "source": "return.json",
+      "responses": 0,
+      "samePlace": 0,
+      "alone": 0,
+      "clear": 0,
+      "candidates": 1
+    },
+    {
+      "source": "scout.json",
+      "responses": 0,
+      "samePlace": 0,
+      "alone": 0,
+      "clear": 0,
+      "candidates": 1
+    },
+    {
+      "source": "keeper.json",
+      "responses": 0,
+      "samePlace": 0,
+      "alone": 0,
+      "clear": 0,
+      "candidates": 0
+    },
+    {
+      "source": "river.json",
+      "responses": 0,
+      "samePlace": 0,
+      "alone": 0,
+      "clear": 0,
+      "candidates": 1
+    }
+  ],
+  "selected": [
+    {
+      "source": "scout.json",
+      "seed": 42,
+      "version": "river-1",
+      "genre": "comedy",
+      "event": "948.1",
+      "key": "comedy/6-6-5",
+      "cast": [],
+      "score": {
+        "contrast": 26,
+        "clarity": 25,
+        "continuity": 15,
+        "breathing": 15,
+        "pacing": 10
+      },
+      "total": 91,
+      "hooks": [
+        "河景房只花了3份木头，猜猜搬家又花了多少？",
+        "想住得离河近点，结果河自己搬来了。"
+      ],
+      "beats": [
+        {
+          "id": "573.0",
+          "tick": 573,
+          "type": "built",
+          "text": "浅滩7的新屋落成",
+          "at": [
+            -5,
+            12
+          ],
+          "in": 518,
+          "out": 609
+        },
+        {
+          "id": "948.1",
+          "tick": 948,
+          "type": "flood",
+          "text": "浅滩7进水，住户暂回营地",
+          "at": [
+            -5,
+            12
+          ],
+          "in": 916,
+          "out": 984
+        },
+        {
+          "id": "1190.0",
+          "tick": 1190,
+          "type": "built",
+          "text": "高坡6迁居完成",
+          "at": [
+            10,
+            -5
+          ],
+          "in": 1135,
+          "out": 1226
+        }
+      ],
+      "note": "确认同一间屋迁居。先建、进水、再搬，不能把相邻新房算成搬家。",
+      "wood": [
+        3,
+        6
+      ]
+    },
+    {
+      "source": "encounter.json",
+      "seed": 3,
+      "version": "river-3",
+      "genre": "memory",
+      "event": "868.0",
+      "key": "memory/0-3",
+      "cast": [
+        "阿禾",
+        "小榆"
+      ],
+      "score": {
+        "contrast": 30,
+        "clarity": 15,
+        "continuity": 20,
+        "breathing": 15,
+        "pacing": 10
+      },
+      "total": 90,
+      "hooks": [
+        "阿禾要是忘了上次谁陪过自己，还会等小榆吗？",
+        "同一个地方，为什么这一次少了个人？"
+      ],
+      "beats": [
+        {
+          "id": "297.0",
+          "tick": 297,
+          "type": "listen",
+          "text": "小榆看出阿禾累了，在麦田旁陪着歇了歇",
+          "at": [
+            5.37,
+            4.6
+          ],
+          "in": 265,
+          "out": 333
+        },
+        {
+          "id": "868.0",
+          "tick": 868,
+          "type": "listen",
+          "text": "上次是小榆陪着阿禾，这回换阿禾陪小榆歇脚",
+          "at": [
+            -1.53,
+            -7.24
+          ],
+          "in": 836,
+          "out": 904
+        }
+      ],
+      "note": "标明对照重放。只取消这一条感谢记录对后续决定的影响。",
+      "compare": {
+        "omit": {
+          "tick": 805,
+          "who": 0,
+          "cause": "297.0"
+        },
+        "soloTick": 854,
+        "hold": 4
+      }
+    },
+    {
+      "source": "move.json",
+      "seed": 42,
+      "version": "river-2",
+      "genre": "gift",
+      "event": "1155.0",
+      "key": "gift/2-8",
+      "cast": [
+        "岚生",
+        "叶秋"
+      ],
+      "score": {
+        "contrast": 26,
+        "clarity": 1,
+        "continuity": 20,
+        "breathing": 15,
+        "pacing": 10
+      },
+      "total": 72,
+      "hooks": [
+        "还记得岚生送出去的花吗？后来下雨了。",
+        "家里进了水，猜猜谁在门口接他们？"
+      ],
+      "beats": [
+        {
+          "id": "86.0",
+          "tick": 86,
+          "type": "deliver",
+          "text": "叶秋把木料送到浅滩1",
+          "at": [
+            -4,
+            6
+          ],
+          "in": 54,
+          "out": 122
+        },
+        {
+          "id": "509.0",
+          "tick": 509,
+          "type": "gift",
+          "text": "岚生把一束野花交给了帮忙送木料的叶秋",
+          "at": [
+            0.75,
+            4.75
+          ],
+          "in": 477,
+          "out": 545
+        },
+        {
+          "id": "948.1",
+          "tick": 948,
+          "type": "flood",
+          "text": "浅滩1进水，阿禾家要找地方避雨",
+          "at": [
+            -4,
+            6
+          ],
+          "in": 916,
+          "out": 984
+        },
+        {
+          "id": "1155.0",
+          "tick": 1155,
+          "type": "haven",
+          "text": "叶秋在风草地5接到了来避雨的阿禾家三人",
+          "at": [
+            2,
+            -3.61
+          ],
+          "in": 1123,
+          "out": 1191
+        }
+      ],
+      "note": "送木料、收花和接待的是同一个人（叶秋）。不能推断是花换来接待。"
+    }
+  ],
+  "skipped": [
+    {
+      "source": "move.json",
+      "key": "comedy/0-0-2",
+      "event": "948.1",
+      "total": 79,
+      "reason": "本轮已有同类转折"
+    },
+    {
+      "source": "quiet.json",
+      "key": "discovery/18-20",
+      "event": "2463.0",
+      "total": 75,
+      "reason": "未选这个栏目"
+    },
+    {
+      "source": "quiet.json",
+      "key": "discovery/10-15",
+      "event": "2946.0",
+      "total": 75,
+      "reason": "未选这个栏目"
+    },
+    {
+      "source": "river.json",
+      "key": "comedy/0-0-2",
+      "event": "948.1",
+      "total": 74,
+      "reason": "本轮已有同类转折"
+    },
+    {
+      "source": "quiet.json",
+      "key": "discovery/1-16",
+      "event": "2954.0",
+      "total": 73,
+      "reason": "未选这个栏目"
+    },
+    {
+      "source": "return.json",
+      "key": "gift/2-8",
+      "event": "1155.0",
+      "total": 72,
+      "reason": "同人物或同地块已有同类故事"
+    },
+    {
+      "source": "quiet.json",
+      "key": "discovery/1-23",
+      "event": "1870.0",
+      "total": 70,
+      "reason": "未选这个栏目"
+    },
+    {
+      "source": "quiet.json",
+      "key": "discovery/3-4",
+      "event": "2742.0",
+      "total": 70,
+      "reason": "未选这个栏目"
+    },
+    {
+      "source": "quiet.json",
+      "key": "discovery/1-2",
+      "event": "2453.0",
+      "total": 45,
+      "reason": "未选这个栏目"
+    }
+  ],
+  "history": [
+    "comedy/6-6-5",
+    "memory/0-3",
+    "gift/2-8"
+  ]
+}

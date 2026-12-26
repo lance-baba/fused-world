@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>河湾放映室 · 一粒星球</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --light: #ffe3a6;
+      --muted: #afc4bd;
+      --line: #364f4e;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 25% 28%, #24443e, transparent 55%), #0c2024;
+      color: #faf6e8;
+      font:
+        16px/1.6 system-ui,
+        'PingFang SC',
+        'Microsoft YaHei',
+        sans-serif;
+    }
+    main {
+      display: grid;
+      grid-template-columns: auto minmax(290px, 380px);
+      gap: clamp(24px, 6vw, 88px);
+      align-items: center;
+      justify-content: center;
+      min-height: 100svh;
+      padding: 28px;
+    }
+    video {
+      display: block;
+      background: #061819;
+      aspect-ratio: 9/16;
+      width: min(49svh, 44vw);
+      border-radius: 16px;
+      box-shadow: 0 25px 85px #0006;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      font-weight: 600;
+      color: var(--light);
+      letter-spacing: 2px;
+    }
+    svg {
+      width: 38px;
+      height: 38px;
+    }
+    h1 {
+      font-size: clamp(26px, 3.2vw, 40px);
+      letter-spacing: 0.03em;
+      margin: 23px 0 18px;
+    }
+    button {
+      color: inherit;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font: inherit;
+      text-align: left;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 9px;
+    }
+    button:focus-visible {
+      outline: 3px solid var(--light);
+    }
+    nav button {
+      width: 100%;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 5px;
+      font-weight: 600;
+      padding: 14px;
+    }
+    nav button span {
+      font-size: 13px;
+      font-weight: 400;
+      opacity: 0.78;
+      margin-left: auto;
+    }
+    nav button small {
+      color: #9cbcb2;
+      font-variant-numeric: tabular-nums;
+    }
+    button:hover {
+      background: #254443;
+    }
+    button[aria-current='true'],
+    .primary {
+      background: var(--light);
+      color: #192d2a;
+    }
+    button[aria-current='true'] small {
+      color: #7a5a2f;
+    }
+    .primary:hover {
+      background: #ffebbd;
+    }
+    p {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 16px 0;
+    }
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--line);
+      margin-top: 24px;
+      padding-top: 15px;
+    }
+    footer a {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    dialog {
+      background: #102d30;
+      border: 1px solid #416762;
+      color: #faf6e8;
+      border-radius: 18px;
+      width: min(400px, 94vw);
+      padding: 24px;
+    }
+    dialog::backdrop {
+      background: #041719c4;
+    }
+    textarea {
+      font: inherit;
+      color: inherit;
+      background: #071f23;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      resize: vertical;
+      width: 100%;
+      margin: 8px 0;
+      padding: 8px;
+    }
+    label {
+      display: block;
+      margin: 9px 0;
+    }
+    input {
+      accent-color: var(--light);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 720px) {
+      main {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 12px 14px 24px;
+      }
+      video {
+        width: min(100%, 34svh);
+        border-radius: 12px;
+      }
+      section {
+        width: min(100%, 430px);
+      }
+      h1 {
+        display: none;
+      }
+      header {
+        font-size: 15px;
+        margin: 0 0 10px;
+      }
+      svg {
+        width: 25px;
+        height: 25px;
+      }
+      nav button {
+        font-size: 15px;
+        padding: 9px 12px;
+        gap: 12px;
+        min-height: 42px;
+        margin: 0;
+      }
+      footer {
+        margin-top: 12px;
+        padding-top: 8px;
+      }
+      p {
+        margin: 6px 0;
+      }
+    }
+  </style>
+  <main>
+    <video controls playsinline preload="metadata" aria-label="试播片"></video>
+    <section>
+      <header>
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="24" cy="24" r="14" />
+          <ellipse cx="24" cy="24" rx="24" ry="6.2" transform="rotate(-32 24 24)" />
+          <path d="M34 7h8m-4-4v8" /></svg
+        >一粒星球　/　河湾放映室
+      </header>
+      <h1>河湾的三个瞬间</h1>
+      <nav aria-label="片单">
+        <button data-key="rain"><small>01</small>她还会等他吗？<span>对照实验　22 秒</span></button>
+        <button data-key="cabin"><small>02</small>三根木头的河景房<span>喜剧　19 秒</span></button>
+        <button data-key="flowers"><small>03</small>收花的那个人<span>河湾来信　24 秒</span></button>
+      </nav>
+      <p id="help">随机试映会隐藏标题，随时可以划走。</p>
+      <footer>
+        <button id="mode" class="primary">随机试映</button><a id="download" download>保存视频</a>
+      </footer>
+    </section>
+  </main>
+  <dialog>
+    <form>
+      <b>刚才发生了什么？</b>
+      <textarea
+        rows="3"
+        maxlength="240"
+        aria-label="试映反馈"
+        placeholder="记得什么就写什么，也可以留空。"
+      ></textarea>
+      <label><input type="checkbox" name="follow" /> 想看他们的后续</label>
+      <label><input type="checkbox" name="share" /> 想转给某个人</label>
+      <p>可选。导出文件记录片名、播放停止位置和你的回答。只保存在本机，不会自动上传。</p>
+      <button class="primary">导出反馈</button><button type="button" id="back">返回片单</button>
+    </form>
+  </dialog>
+  <script>
+    const $ = (s) => document.querySelector(s)
+    const v = $('video'),
+      mode = $('#mode'),
+      dialog = $('dialog'),
+      buttons = [...document.querySelectorAll('nav button')]
+    let trial = false,
+      key,
+      result
+    function load(k) {
+      key = k
+      v.pause()
+      v.src = 'examples/p36/' + key + '.mp4'
+      v.poster = 'examples/p36/' + key + '.jpg'
+      $('#download').href = v.src
+      for (const b of buttons) b.setAttribute('aria-current', String(b.dataset.key === key))
+    }
+    buttons.forEach((b) => (b.onclick = () => load(b.dataset.key)))
+    function finish(ended) {
+      if (!trial || dialog.open) return
+      v.pause()
+      result = { format: 'tiny.screening/1', key, ended, stoppedAt: Math.round(v.currentTime * 10) / 10 }
+      dialog.showModal()
+    }
+    mode.onclick = () => {
+      if (trial) return finish(false)
+      trial = true
+      for (const el of document.querySelectorAll('nav,h1,#download')) el.hidden = true
+      mode.textContent = '划走'
+      $('#help').textContent = '随时可以停。片尾可自愿留下反馈。'
+      load(buttons[Math.floor(Math.random() * buttons.length)].dataset.key)
+      v.play().catch(() => {
+        $('#help').textContent = '点画面播放，随时可以停。'
+      })
+    }
+    v.onended = () => finish(true)
+    v.onerror = () => {
+      $('#help').textContent = '未能读到视频，请解压整个项目，用系统浏览器打开放映室。'
+    }
+    $('form').onsubmit = (e) => {
+      e.preventDefault()
+      const f = new FormData(e.target)
+      const report = {
+        ...result,
+        follow: f.has('follow'),
+        share: f.has('share'),
+        recall: $('textarea').value,
+      }
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(report)], { type: 'application/json' }))
+      a.download = 'screening-' + key + '.rating.json'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+      dialog.close()
+    }
+    $('#back').onclick = () => dialog.close()
+    dialog.onclose = () => {
+      trial = false
+      $('form').reset()
+      for (const el of document.querySelectorAll('nav,h1,#download')) el.hidden = false
+      mode.textContent = '随机试映'
+      $('#help').textContent = '结果只供内部试映参考。可再选一条播放。'
+    }
+    load('rain')
+  </script>
+</html>

@@ -1,6 +1,16 @@
 # 一粒星球 · 第一片河湾
 
-**P3.5 · 0.3.5 · 真正活着的居民**　小榆在麦田旁陪阿禾坐了一会儿。雨下起来以后，换谁留下来陪谁？
+**P3.6 · 0.3.6 · 智能导演**　同一场雨，两份回放。要是阿禾忘了上次谁陪过她，田埂上还会坐着两个人吗？
+
+[整包下载](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip) · [选材与本地配音指南](docs/P3.6.md) · [导演的选材单](examples/p36/guide.md)
+
+| 竖屏试播 | 风格 | 时长 |
+| --- | --- | ---: |
+| [她还会等他吗？](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p36/rain.mp4) | 同一场雨的上下对照 | 22 秒 |
+| [三根木头的河景房](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p36/cabin.mp4) | 新手阿野的省钱妙计 | 19 秒 |
+| [收花的那个人](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p36/flowers.mp4) | 一顶蓝帽子串起的往事 | 24 秒 |
+
+解压后双击 **Screening.html** 看三条试播片或随机试映，双击 **TinyPlanet.html** 进入原游戏。短片有配乐、音效和中文字幕，旁白可在本地录制。运行 node studio/direct.js local/first --worlds 1 10 可从十个世界自动筛选故事。桌面工具不会随游戏加载。
 
 ![从轨道看河湾](docs/views/planet.png)
 
@@ -51,7 +61,7 @@
 
 - 先用 [无声样片](examples/river.mp4) 和 [试读字幕](examples/river.srt) 对一次时间。这个样例由固定的三条输入生成，手动选了四段，试读词另写。
 - [本机制作指南](docs/studio.md) 包含 Windows 和 macOS 操作、旧版本封存、导出 MP4、字幕和混音。私人项目放进 local/，该目录由 Git 忽略。
-- 两位 AI 玩家在本机以可见线索、记忆和偏好决定操作。已支持本地批跑、原镜头重拍和反应字幕。自动选故事和生成长篇旁白仍在后续计划中。
+- 两位 AI 玩家在本机以可见线索、记忆和偏好决定操作。已支持本地批跑、原镜头重拍和反应字幕。P3.6 可以自动筛选四种故事。三条试播片的分镜和字幕另行编排。
 
 ## 取回源码
 

@@ -18,3 +18,7 @@ __pycache__/
 *.rating.json
 !examples/p3/flowers.mp4
 !examples/p35/encounter.mp4
+!examples/p36/rain.mp4
+!examples/p36/cabin.mp4
+!examples/p36/flowers.mp4
+*.dat
