@@ -9,6 +9,7 @@ import { add, distance, tangent } from './surface.js'
 import { heading } from './walk.js'
 import { ensemble } from './hero.js'
 import { ruins, motion, capsule } from './landmarks.js'
+import { horizon } from './horizon.js'
 import { coast } from './coast.js'
 
 export const IMPACT = 4.1,
@@ -51,7 +52,8 @@ export function flight(dev, site, map, land, initial, metrics) {
   const start = rotation(initial.n, initial.east)
   const u = new Float32Array(960)
   u.set([...cross(site.f, site.n), 0, ...site.f, 0], 48)
-  const ground = coast(dev, site, map, land)
+  const ground = coast(dev, site, map, land),
+    surface = horizon(dev, map, land)
   const sky = document.querySelector('#air'),
     glow = document.querySelector('#glow')
   let boomLength = 0,
@@ -62,7 +64,17 @@ export function flight(dev, site, map, land, initial, metrics) {
     lamp,
     shoulder = 0,
     pair = 0,
-    pairSide = 0
+    pairSide = 0,
+    pairTurn = 0,
+    lastYaw,
+    freeLook = false,
+    orbitChange = 0,
+    leadX = 0,
+    leadZ = 0,
+    pace = 0,
+    shoulderKey,
+    shoulderSide = 1,
+    working = 0
   dev.set('ruins', ruins(site))
   const skybox = new Mesh()
   skybox.rect(0, 0, 0, 2, 2, 2, 0, 11)
@@ -80,7 +92,22 @@ export function flight(dev, site, map, land, initial, metrics) {
     const angle = subject
       ? clamp((Math.cos(aimDelta) - 0.68) * 4) * clamp(1 - Math.abs(Math.sin(aimDelta)) * 2.1)
       : 0
-    const shoulderSide = subject?.key === 'camp' || Math.sin(aimDelta) > 0.09 ? -1 : 1
+    // Pick the shoulder once per subject, so crossing the reticle cannot
+    // swap sides. Lead movement in the transported tangent frame, not in
+    // screen coordinates (turning the camera should not shift the feet).
+    if (subject?.key !== shoulderKey) {
+      shoulderKey = subject?.key
+      shoulderSide = shoulderKey === 'camp' || Math.sin(aimDelta) > 0.09 ? -1 : 1
+    }
+    const speed = Math.hypot(p.vx, p.vz)
+    const damping = 1 - Math.exp(-dt * 6)
+    leadX = mix(leadX, p.vx * 0.086, damping)
+    leadZ = mix(leadZ, p.vz * 0.086, damping)
+    pace = mix(pace, smooth(speed, 2.9, 6.35), damping)
+    const job = p.night?.work
+    const k = job ? job.elapsed / job.total : 0
+    const action = smooth(k, 0, 0.32) * (1 - smooth(k, 0.72, 1))
+    working = mix(working, action, damping)
     const shoulderGoal = subject?.key === 'visitor' ? 0 : angle * shoulderSide * (1 - rest)
     const other = p.night?.visitor
     const across = other ? bearing(p, other.n) : 0
@@ -88,12 +115,17 @@ export function flight(dev, site, map, land, initial, metrics) {
     const gap = other ? distance(p.n, other.n) * 100 : 100
     // Find the clear side once, then hold it during the hand-off. The view
     // releases immediately on walking away or deliberately looking past her.
-    const talking =
-      other &&
-      gap < 2.42 &&
-      (subject?.key === 'visitor' || receiving(p)) &&
-      Math.hypot(p.vx, p.vz) < 0.36 &&
-      Math.cos(delta) > 0.45
+    const nearPair = other && gap < 2.42 && (subject?.key === 'visitor' || receiving(p)) && speed < 0.36
+    const yawChange = control.yaw - (lastYaw ?? control.yaw)
+    lastYaw = control.yaw
+    if (!nearPair) {
+      orbitChange = 0
+      freeLook = false
+    } else if (pair > 0.015) {
+      orbitChange += Math.atan2(Math.sin(yawChange), Math.cos(yawChange))
+      if (Math.abs(orbitChange) > 0.22) freeLook = true
+    }
+    const talking = nearPair && !freeLook && Math.cos(delta) > 0.45
     if (talking && !pairSide) {
       const middle = plus(mul(n, (p.r + 1.2) * 0.5), mul(other.n, (site.sample(other.n).ground + 1.2) * 0.5))
       const room = (sign) =>
@@ -104,9 +136,14 @@ export function flight(dev, site, map, land, initial, metrics) {
           3.74,
           p.night.nodes,
         )
-      pairSide = room(1) > room(-1) ? 1 : -1
+      const a = room(1),
+        b = room(-1)
+      pairSide = Math.abs(a - b) < 0.22 ? (Math.sin(delta) < 0 ? 1 : -1) : a > b ? 1 : -1
+      pairTurn = Math.atan2(Math.sin(delta), Math.cos(delta)) + pairSide * 1.17
     }
-    pair = mix(pair, talking ? 1 : 0, 1 - Math.exp(-dt * 7))
+    pair = mix(pair, talking ? 1 : 0, 1 - Math.exp(-dt * (talking ? 4.3 : 6.6)))
+    // Hold the short arc while easing out, even if the drag crosses ±π.
+    const framing = smooth(pair, 0, 1)
     if (!talking && pair < 0.015) {
       pair = 0
       pairSide = 0
@@ -116,7 +153,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     const yaw =
       control.yaw +
       Math.atan2(Math.sin(bedYaw - control.yaw), Math.cos(bedYaw - control.yaw)) * rest +
-      pair * (Math.atan2(Math.sin(delta), Math.cos(delta)) + pairSide * 1.17)
+      framing * pairTurn
     const aim = heading(n, f, yaw),
       right = unit(cross(aim, n))
     const level = smooth(time, 0, 2.8),
@@ -129,17 +166,19 @@ export function flight(dev, site, map, land, initial, metrics) {
     const front = cross(up, leftRight)
     const pitch = mix(
       Math.PI / 2,
-      mix(mix(control.pitch + 0.18 * Math.abs(shoulder), 0.24, rest), 0.195, pair),
+      mix(mix(control.pitch + 0.148 * Math.abs(shoulder) - 0.036 * pace, 0.24, rest), 0.137, framing),
       turn,
     )
     const boom = add(mul(up, Math.sin(pitch)), front, -Math.cos(pitch))
     const cameraUp = add(mul(up, Math.cos(pitch)), front, Math.sin(pitch))
     const impact = Math.max(0, time - IMPACT)
     const rumble = impact < 0.55 ? 0.13 * Math.sin(impact * 44) * Math.exp(-impact * 7) : 0
-    const ideal = p.r + 1.52 + rumble - (p.swim ? 0.2 : 0)
+    const ideal = p.r + 1.46 + rumble - (p.swim ? 0.23 : 0) - 0.055 * pace - 0.074 * p.impact
     smoothedR =
-      smoothedR === undefined ? ideal : mix(smoothedR, ideal, 1 - Math.exp(-dt * (p.grounded ? 19 : 10)))
+      smoothedR === undefined ? ideal : mix(smoothedR, ideal, 1 - Math.exp(-dt * (p.grounded ? 13 : 7.2)))
     let focus = mul(up, smoothedR * smooth(time, 0, 2.7))
+    const follow = turn * (1 - rest) * (1 - framing)
+    focus = add(add(focus, cross(f, n), follow * leadX), f, follow * leadZ)
     if (rest > 0) {
       const bed = subject.n
       const here = add(
@@ -153,23 +192,34 @@ export function flight(dev, site, map, land, initial, metrics) {
         subject.key === 'camp' ? 0.21 * rest : 0,
       )
     }
-    focus = add(focus, up, -0.31 * Math.abs(shoulder))
+    focus = add(focus, up, -0.26 * Math.abs(shoulder))
+    // Shift both the target and the boom. Merely swinging the eye left
+    // still leaves the object directly behind the avatar on screen.
+    focus = add(focus, right, 0.31 * shoulder * (w > h ? 1 : 0.53))
     if (pair > 0) {
       const guest = mul(other.n, site.sample(other.n).ground + 1.2)
-      focus = plus(mul(add(focus, up, -0.33 * pair), 1 - 0.5 * pair), mul(guest, 0.5 * pair))
+      focus = plus(mul(add(focus, up, -0.26 * framing), 1 - 0.5 * framing), mul(guest, 0.5 * framing))
     }
+    const twoShot = w > h ? 2.67 - 0.28 * working : 3.39 - 0.19 * working
     const dist =
-      mix(mix(control.range, w > h ? 2.71 : 3.44, pair), subject?.key === 'camp' ? 4.9 : 5.2, rest) +
-      0.22 * clamp((Math.hypot(p.vx, p.vz) - 3) * 0.35)
-    const range = turn > 0.45 && !rest ? safeRange(site, focus, boom, dist) : dist
-    boomLength = !boomLength ? range : Math.min(range, boomLength + dt * 6)
+      mix(mix(control.range, twoShot, framing), subject?.key === 'camp' ? 4.9 : 5.2, rest) +
+      0.32 * pace -
+      0.19 * working * Math.abs(shoulder)
+    const arm = add(boom, right, -shoulder * 0.21)
+    const range = turn > 0.45 && !rest ? safeRange(site, focus, arm, dist, p.night?.nodes) : dist
+    // Immediate obstruction response, damped extension after clearing it.
+    boomLength = boomLength ? Math.min(range, mix(boomLength, range, 1 - Math.exp(-dt * 5.9))) : range
     const distanceToGround = Math.exp(mix(Math.log(395), Math.log(boomLength), dive))
-    const eye = add(add(focus, boom, distanceToGround), right, -shoulder * distanceToGround * 0.33)
+    const eye = add(focus, arm, distanceToGround)
     const from =
       (h * 100) /
       (2 * Math.min(w * 0.363, h * (w > h ? 0.308 : 0.288)) * initial.zoom) /
       Math.sqrt(395 ** 2 - 100 ** 2)
-    const half = mix(from, clamp(0.63 / Math.sqrt(w / h), 0.525, 0.82), smooth(time, 0.7, 4.8))
+    const half = mix(
+      from,
+      clamp(0.63 / Math.sqrt(w / h), 0.525, 0.82) * (1 + 0.046 * pace - 0.044 * framing * working),
+      smooth(time, 0.7, 4.8),
+    )
     const near = mix(1, 0.065, smooth(time, 1.8, 3.9))
     const b = half * near,
       a = (b * w) / h
@@ -194,18 +244,17 @@ export function flight(dev, site, map, land, initial, metrics) {
     u.set([...eye, t, ...light, 0, 1 - night, groundView, 0.72 + 0.16 * groundView, night], 32)
     u.set([...up, 0], 60)
     const height = Math.max(0, IMPACT - time) * 13
-    const grass = ground(p, eye)
+    const woodland = ground(p, eye, vp.elements)
     if (height !== oldHeight) {
       dev.set('pod', capsule(site, height))
       oldHeight = height
     }
-    const layers = ['terrain', 'sea'],
+    const layers = time < IMPACT ? ['terrain', 'sea'] : surface(eye),
       cast = ['terrain']
     if (time < 3.17) {
       layers.push('trees')
       cast.push('cast')
     } else {
-      layers.push('wood')
       cast[0] = 'nearGround'
       cast.push('woodShade')
     }
@@ -230,7 +279,7 @@ export function flight(dev, site, map, land, initial, metrics) {
         cast.push('camp')
       }
     }
-    if (time >= 3.17) layers.push(...grass)
+    if (time >= 3.17) layers.push(...woodland)
     if (time >= IMPACT) {
       dev.set('life', motion(site, p, t, impact))
       layers.push('life')
@@ -246,6 +295,7 @@ export function flight(dev, site, map, land, initial, metrics) {
           n,
           r,
           f: tangent(n, p.f),
+          v: 3.25 * (1 - 2 * k),
           grounded: k >= 1,
           impact: k < 1 ? 0 : 1 - smooth(impact, 1.02, 1.44),
         }
@@ -265,11 +315,11 @@ export function flight(dev, site, map, land, initial, metrics) {
         }
       }
       u.set([...mul(arriving.n, arriving.r), clamp(Math.hypot(arriving.vx, arriving.vz) / 5)], 56)
-      if (pair > 0) {
+      if (framing > 0 && !job) {
         const turnToLook = across - arriving.angle
         arriving = {
           ...arriving,
-          angle: arriving.angle + Math.atan2(Math.sin(turnToLook), Math.cos(turnToLook)) * pair,
+          angle: arriving.angle + Math.atan2(Math.sin(turnToLook), Math.cos(turnToLook)) * framing,
         }
       }
       const items = actors(arriving, t, u, layers, cast, inside === 1)

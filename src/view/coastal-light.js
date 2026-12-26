@@ -4,19 +4,22 @@ export const poseVertex = `
  if(kind>=32.0){
    float slot=floor((kind-32.0)*0.125);
    surface=12.0+kind-32.0-slot*8.0;
-   if(surface==17.0){
-     float tail=clamp(-point.y*1.85,0.0,1.0);
-     pos.x+=tail*0.051*sin(t*4.3-tail*5.0);
-     pos.y+=tail*(0.075*sin(t*5.5-tail*5.6)+0.31*u.actor.w);
-     pos.z+=tail*0.17*u.actor.w;
-   }
    pos=(u.bones[int(slot)]*vec4(pos,1.0)).xyz;
    shadeNormal=(u.bones[int(slot)]*vec4(n,0.0)).xyz;
+ }
+ if(kind==22.0){
+   float reach=clamp((dot(pos,u.coastX.xyz)+2.22)*0.335,0.0,1.0);
+   pos+=reach*(u.coastZ.xyz*0.38*sin(t*3.85-7.5*reach)+u.pole.xyz*0.118*sin(t*4.82-8.1*reach));
  }
  if(kind==11.0){pos=u.eye.xyz+point*370.0;}
  if((kind>5.0 && kind<6.0) || (kind>=10.0 && kind<11.0) || (kind>=19.0 && kind<20.0)){
    surface=floor(kind);
    float gust=sin(dot(pos,vec3(0.66,0.41,-0.69))+t*2.17)+0.46*sin(dot(pos,vec3(1.12,-1.89,1.94))+t*3.22);
+   if(kind<6.0){
+     vec3 away=pos-u.actor.xyz;
+     float bend=max(0.0,1.0-dot(away,away)*1.96)*fract(kind);
+     pos+=(away-u.pole.xyz*0.37)*bend;
+   }
    pos+=(u.coastX.xyz*0.05+u.coastZ.xyz*0.018)*gust*fract(kind);
  }
 `
@@ -31,9 +34,9 @@ export const coastalLight = `
    float upLight=0.5+0.5*dot(N,R);
    float back=pow(max(0.0,dot(-V,L)),3.0);
    float edge=pow(clamp(1.0-abs(dot(N,V)),0.0,1.0),3.0);
-   vec3 sky=mix(vec3(0.94,0.91,0.84),vec3(0.52,0.78,0.95),smoothstep(0.0,0.24,dot(-V,u.pole.xyz)));
-   vec3 ambient=mix(vec3(0.41,0.325,0.32),vec3(0.51,0.63,0.79),upLight);
-   vec3 key=vec3(0.81,0.686,0.45)*shadow;
+   vec3 sky=mix(vec3(0.75,0.861,0.908),vec3(0.41,0.73,0.95),smoothstep(0.0,0.24,dot(-V,u.pole.xyz)));
+   vec3 ambient=mix(vec3(0.399,0.353,0.348),vec3(0.47,0.576,0.728),upLight);
+   vec3 key=vec3(0.892,0.741,0.474)*shadow;
    vec3 base=paint;
    if(k==21.0){
      vec4 spray=grainAt(vec2(world.x+world.y,alt*0.29+t*0.42),0.0);
@@ -49,14 +52,17 @@ export const coastalLight = `
      vec4 b=grainAt(plane*0.44,mip+0.1);
      float mask=0.57*a.b+0.43*a.r;
      float fringe=clamp(0.22+0.67*mask+0.32*(b.r-0.5),0.0,1.0);
-     vec3 field=mix(vec3(0.126,0.34,0.19),vec3(0.72,0.755,0.27),smoothstep(0.23,0.89,fringe));
+     vec3 field=mix(vec3(0.056,0.318,0.216),vec3(0.691,0.78,0.331),smoothstep(0.23,0.89,fringe));
      field=mix(field,vec3(0.13,0.365,0.245),0.48*smoothstep(3.2,7.2,alt));
      float beach=1.0-smoothstep(0.24,1.04,alt+0.62*(mask-0.5)+0.25*(b.g-0.5));
      float rock=smoothstep(0.16,0.41,1.0-dot(N,R)+0.19*(mask-0.45));
      float snow=smoothstep(8.3,11.6,alt+3.0*(mask-0.5));
      float path=abs(world.x-0.6*sin(world.y*0.54)-world.y*0.13+0.23*(a.r-0.5));
      float lane=(1.0-smoothstep(0.22,0.93,path+0.68*(b.b-0.5)+0.54*(a.g-0.5)))*(1.0-smoothstep(6.2,10.2,abs(world.y-5.7)))*smoothstep(80.0,90.0,dot(p,cross(u.coastX.xyz,u.coastZ.xyz)));
-     base=mix(field,vec3(0.74,0.608,0.387),lane);
+     float grit=smoothstep(0.59,0.74,b.g+0.21*(a.r-0.5));
+     vec3 earth=mix(vec3(0.59,0.436,0.266),vec3(0.914,0.787,0.546),0.24+0.45*b.b+0.28*grit);
+     float mottled=0.85+0.2*smoothstep(0.33,0.64,a.b)+0.075*(b.g-0.5);
+     base=mix(field*mottled,earth,lane);
      base=mix(base,mix(vec3(0.46,0.395,0.273),vec3(0.94,0.816,0.62),smoothstep(0.04,0.35,alt)),beach);
      base=mix(base,vec3(0.47,0.423,0.372),rock);
      base=mix(base,vec3(0.93,0.954,1.0),snow);
@@ -69,13 +75,17 @@ export const coastalLight = `
      vec4 fiber=grainAt(plane*0.283,mip);
      vec4 stain=grainAt((plane+vec2(0.0,alt))*0.088,mip);
      base*=0.74+0.19*fiber.g+0.18*stain.r+0.09*fiber.r+0.06*fiber.a;
-     if(k==9.0){base*=0.81+0.38*grainAt((world+vec2(alt*0.055))*0.52,mip).r;}
+     if(k==9.0){
+       float grain=grainAt((world+vec2(alt*0.045))*0.62,mip).r;
+       base*=0.6+0.77*grain+0.22*smoothstep(.61,.68,grain);
+     }
      if(k==18.0){
        base=mix(base,vec3(0.314,0.457,0.208),smoothstep(0.57,0.9,0.55*stain.b+0.45*fiber.r)*upLight);
        base*=0.87+0.18*upLight;
      }
    }
    vec3 lightColor=base*(ambient+key*faceSun);
+   if(k==22.0){lightColor=base*(0.63+shadow*0.62);}
    if(k==19.0){
      float spine=grainAt(normal.xy,clamp(mip-0.82,0.0,2.2)).a;
      if(spine<0.36){discard;}
@@ -83,19 +93,22 @@ export const coastalLight = `
      lightColor+=base*vec3(0.79,0.57,0.119)*shadow*back;
    }
    if(k==5.0||k==10.0){
-     lightColor=base*(vec3(0.42,0.565,0.62)+key*(0.43+faceSun*0.42));
+     lightColor=base*(vec3(0.342,0.497,0.615)+key*(0.43+faceSun*0.42));
      if(k==10.0){
        vec4 mottling=grainAt(plane*.51,mip);
-       lightColor*=0.51+mottling.r*.51+mottling.g*.44;
+       lightColor*=0.44+mottling.r*.58+mottling.g*.47;
      }
      lightColor+=base*vec3(0.61,0.37,0.084)*shadow*back;
    }
    if(k>=12.0&&k<=17.0){
      lightColor=base*(ambient+vec3(0.109,0.093,0.091)+key*(0.146+0.814*faceSun));
      lightColor+=vec3(1.0,0.8,0.48)*edge*(0.05+0.25*faceSun)*shadow;
+     if(k==14.0){lightColor=max(lightColor,base*0.84);}
      if(k==13.0){lightColor+=vec3(0.09,0.037,0.024)*(1.0-faceSun);}
+     if(k==16.0){lightColor+=vec3(.11,.154,.185)*pow(max(0.0,dot(N,normalize(V+L))),28.0)+vec3(.064,.12,.143)*edge;}
      if(k==15.0){lightColor+=vec3(0.164,0.197,0.26)*pow(max(0.0,dot(N,normalize(V+L))),14.0);}
    }
+   if(k==17.0){lightColor=base*1.32;}
    if(k==1.0||k==2.0){
      vec4 rolling=grainAt(plane*0.061+vec2(t*0.018,t*0.009),mip);
      vec4 ripple=grainAt(plane*0.19+vec2(-t*0.023,t*0.035),mip);
@@ -107,7 +120,7 @@ export const coastalLight = `
      lightColor=mix(lightColor,vec3(0.94,1.0,0.95),shore*0.7)*(0.65+0.35*shadow)+vec3(1.0,0.94,0.8)*glitter;
    }
    if(k!=7.0&&k!=6.0&&k!=4.0&&k!=3.0){
-     float air=1.0-exp(-dist*dist*0.00037);
+     float air=1.0-exp(-dist*dist*0.00061);
      lightColor=mix(lightColor,sky+vec3(0.14,0.085,0.015)*back,air*0.89);
      color=mix(color,lightColor,closeView);
    }
@@ -122,9 +135,9 @@ export const skydome = `
    float arc=smoothstep(-0.018,0.62,y);
    float dusk=4.0*u.info.w*(1.0-u.info.w);
    float dark=smoothstep(0.43,0.96,u.info.w);
-   vec3 horizon=mix(vec3(0.985,0.923,0.814),vec3(0.995,0.586,0.262),dusk);
+   vec3 horizon=mix(vec3(0.963,0.946,0.853),vec3(0.995,0.586,0.262),dusk);
    vec3 high=mix(vec3(0.105,0.474,0.799),vec3(0.272,0.274,0.586),dusk);
-   vec3 blue=mix(horizon,mix(vec3(0.455,0.765,0.958),high,smoothstep(0.07,0.67,y)),smoothstep(-0.08,0.23,y));
+   vec3 blue=mix(horizon,mix(vec3(0.323,0.704,0.963),high,smoothstep(0.07,0.67,y)),smoothstep(-0.18,0.184,y));
    blue=mix(blue,mix(horizon,high,arc),dusk);
    blue=mix(blue,mix(vec3(0.195,0.32,0.501),vec3(0.027,0.062,0.158),smoothstep(-0.02,0.49,y)),dark);
    vec2 dir=vec2(dot(ray,u.coastX.xyz),dot(ray,u.coastZ.xyz));
@@ -132,7 +145,7 @@ export const skydome = `
    vec4 cloud=grainAt(uvSky,0.0);
    vec4 wisp=grainAt(uvSky*3.6+vec2(0.0,t*0.00076),0.0);
    float density=cloud.b*.66+cloud.r*.21+wisp.r*.13;
-   float cover=smoothstep(0.455,0.597,density)*smoothstep(-0.035,0.116,y)*(1.0-smoothstep(0.32,0.75,y));
+   float cover=smoothstep(0.498,0.587,density)*smoothstep(-0.071,0.082,y)*(1.0-smoothstep(0.32,0.75,y));
    float lining=clamp((density-grainAt(uvSky+vec2(0.012,0.016),0.0).b)*2.1+0.55,0.0,1.0);
    vec3 mist=mix(vec3(0.7,0.801,0.896),vec3(1.0,0.987,0.933),lining);
    mist=mix(mist,vec3(1.0,0.725,0.474)*(0.64+0.51*lining),dusk);
@@ -142,6 +155,31 @@ export const skydome = `
    blue+=shine*(0.3*exp(-disk*5.0)+0.52*exp(-disk*18.0)+1.15*(1.0-smoothstep(0.031,0.034,disk)));
    vec2 space=dir/(1.2+max(y,-0.56));
    blue+=vec3(0.84,0.93,1.0)*smoothstep(0.898,1.0,grainAt(fract(space*2.08)*vec2(1.0,0.48)+vec2(0.0,0.51),0.0).a)*dark*smoothstep(0.012,0.26,y);
-   color=mix(blue,mist,cover*0.91);
+   // A banded primary seen from the surface. Resolve the near and far
+   // arcs on opposite sides of the sphere, then lay the atmosphere over it.
+   vec3 primary=normalize(u.coastZ.xyz+u.coastX.xyz*.202+cross(u.coastX.xyz,u.coastZ.xyz)*.115);
+   if(dot(ray,primary)>.951){
+     vec3 sideAxis=normalize(cross(primary,cross(u.coastX.xyz,u.coastZ.xyz)));
+     vec3 axisUp=cross(sideAxis,primary);
+     vec2 st=vec2(dot(ray,sideAxis),dot(ray,axisUp))*12.6;
+     vec2 orb=vec2(dot(st,vec2(.954,.3)),dot(st,vec2(-.3,.954)));
+     float rad=length(orb);
+     float z=sqrt(max(0.0,1.0-rad*rad));
+     float glowEdge=pow(1.0-z,2.6);
+     float litSide=clamp(dot(vec3(orb,z),vec3(-.712,.41,.391))+.25,0.0,1.0);
+     float band=grainAt(vec2(orb.x*.045,orb.y*.49),0.0).r;
+     vec3 bands=mix(vec3(.61,.68,.853),vec3(1.0,.874,.701),smoothstep(.245,.644,band));
+     vec3 globe=bands*(.26+.76*litSide)+vec3(.38,.54,.733)*glowEdge;
+     float altitude=smoothstep(-.1,.165,y);
+     float opacity=(.205+.445*altitude+.29*dark)*(1.0-smoothstep(.981,1.014,rad));
+     blue=mix(blue,globe,opacity);
+     float belt=length(orb*vec2(1.0,4.69));
+     float arcVis=smoothstep(1.27,1.39,belt)*(1.0-smoothstep(2.19,2.25,belt));
+     float grainBand=.44+.066*sin(53.0*belt)+.18*smoothstep(1.77,1.84,belt);
+     float gap=1.0-smoothstep(.019,.049,abs(belt-1.71));
+     arcVis*=grainBand*(1.0-gap)*max(smoothstep(.98,1.01,rad),1.0-smoothstep(-.01,.01,orb.y));
+     blue=mix(blue,vec3(1.0,.928,.819),arcVis*(.45+.48*altitude));
+   }
+   color=mix(blue,mist,cover*.91);
  }
 `

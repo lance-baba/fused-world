@@ -129,15 +129,66 @@ export function ruins(site) {
           m.up,
         )
     }
-    m.rod(edge(a - 0.108, 3.04, 1.062), edge(a + 0.108, 3.04, 1.062), 0.036, 0xb8935b, 5)
+    // Inlaid brass and turquoise radial marks follow both faces.
+    for (const side of [-1, 1]) {
+      const z = side > 0 ? 1.064 : -1.014
+      for (const rr of [2.42, 3.49]) {
+        m.quad(
+          edge(a - 0.104, rr, z),
+          edge(a + 0.104, rr, z),
+          edge(a + 0.104, rr + 0.057, z),
+          edge(a - 0.104, rr + 0.057, z),
+          0xc09a62,
+          0,
+          m.up,
+        )
+      }
+      m.quad(
+        edge(a - 0.052, 3, z),
+        edge(a, 2.56, z),
+        edge(a + 0.052, 3, z),
+        edge(a, 3.41, z),
+        0x335252,
+        0,
+        m.up,
+      )
+      m.quad(
+        edge(a - 0.023, 3, z * 1.005),
+        edge(a, 2.79, z * 1.005),
+        edge(a + 0.023, 3, z * 1.005),
+        edge(a, 3.22, z * 1.005),
+        i % 3 === 1 ? 0x58d2c7 : 0xd49b56,
+        i % 3 === 1 ? 7 : 0,
+        m.up,
+      )
+    }
     if (i % 3 === 1)
       m.ball(...[3.03 * Math.cos(a), 3.62 * Math.sin(a), 1.051], 0.11, 0.118, 0.06, 0x6ce3dd, 6, 7)
     if (i === 0 || i === 14) m.cone(x, -3, 0, 1.51, 3.58, stone, 7, 1)
     if (y > 2.44) {
       for (let j = 0; j < 8; j++)
         spray(m, r, x + (r() - 0.5) * 0.8, y + size * 0.83, r() * 1.79 - 0.7, 0.38, 0x53943f, 7)
-      for (let j = 0; j < 3; j++)
-        m.rod([x, y + 0.75, 0.87], [x + r() * 0.4, y - 0.8 - r(), 0.87], 0.04, 0x3a7437, 4)
+      // Hanging ivy anchored on the seaward lip, never inside the opening.
+      for (let j = 0; j < 2; j++) {
+        const px = x + j * 0.303,
+          drop = 0.38 + r() * 0.83
+        m.rod([px, y + 0.751, 0.92], [px + 0.15, y + 0.51 - drop, 1.14], 0.019, 0x3f682f, 3)
+        for (let l = 0; l < 6; l++) {
+          const v = l / 6,
+            side = l % 2 ? 1 : -1
+          const a = px + v * 0.15,
+            b = y + 0.52 - drop * v
+          m.quad(
+            m.f(a, b, 1.125),
+            m.f(a + 0.137 * side, b + 0.01, 1.19),
+            m.f(a + 0.19 * side, b - 0.156, 1.155),
+            m.f(a, b - 0.125, 1.17),
+            mix(0x417341, 0x9eba40, r()),
+            10.31,
+            m.up,
+          )
+        }
+      }
     }
   }
   for (let s of [-1, 1]) {
@@ -189,7 +240,36 @@ export function ruins(site) {
     m.rod([1.69 * Math.sin(a), 7.89, 1.69 * Math.cos(a)], [0, 9.28, 0], 0.047, 0xc09651, 5)
   }
   m.rod([0, 8, 0], [0, 10, 0], 0.062, amber, 6)
-  m.tri(m.f(0, 10, 0), m.f(2.8, 9.4, 0.2), m.f(0, 9, 0), red)
+  m.ball(0, 10.12, 0, 0.114, 0.16, 0.114, amber, 7)
+  // Wind streams along a split pennant. The pole edge is fully pinned.
+  const flag = (x, y) => {
+    const f = x / 14,
+      v = y / 6
+    const tip = f ** 4 * Math.sin(v * Math.PI) * 0.54
+    return m.f(
+      0.033 + 2.94 * f - tip,
+      9.99 - v * (0.975 - 0.21 * f) - 0.136 * f + 0.074 * Math.sin(f * 7),
+      0.08 + 0.21 * Math.sin(f * 8),
+    )
+  }
+  for (let x = 0; x < 14; x++)
+    for (let y = 0; y < 6; y++) {
+      const border = x === 1 || y === 0 || y === 5
+      const c = border ? 0xffad43 : Math.abs(x - 5.5) + Math.abs(y - 2.5) < 2.2 ? white : 0xef3e22
+      m.quad(flag(x, y), flag(x + 1, y), flag(x + 1, y + 1), flag(x, y + 1), c, 22, m.up)
+    }
+  for (let j = 0; j < 3; j++) {
+    const h = 8.09 + 0.332 * j
+    m.cone(0, h, 0, 1.477 - 0.398 * j, 0.093, 0x1d515a, 16, 1.326 - 0.399 * j)
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (TAU * i) / 8,
+      x = Math.cos(a),
+      z = Math.sin(a)
+    m.rod([x * 1.08, 5.01, z * 1.08], [x * 1.82, 5.89, z * 1.82], 0.071, 0x54432c, 5)
+    m.cone(x * 1.57, 7.51, z * 1.57, 0.017, 0.37, 0xc78f42, 5, 0.062)
+    m.ball(x * 1.57, 7.46, z * 1.57, 0.063, 0.118, 0.063, 0xffdc8a, 5, 7)
+  }
   for (let y of [1.8, 3.1, 4.9]) m.rect(0, y, 1.6 - y * 0.116, 0.36, 0.66, 0.31, dark)
 
   for (let i = 0; i < 8; i++) {
@@ -264,7 +344,9 @@ export function motion(site, p, t, age) {
         s = (1.1 - age) * 0.27
       m.ball(Math.cos(a) * d, Math.max(0, age * (r() * 7 - age * 7)), Math.sin(a) * d, s, s, s, 0xe0b079, 5)
     }
-  local(m, p.n, p.f, p.r)
+  // Gulls orbit the coast, not the player. The elbow leads the tip of
+  // each wing on the short downstroke, followed by a longer glide.
+  local(m, site.n, site.f, 101.7)
   for (let i = 0; i < 8; i++) {
     const a = t * 0.19 + i * 0.65,
       x = 14 * Math.cos(a) + i * 1.33,
@@ -272,13 +354,14 @@ export function motion(site, p, t, age) {
       z = -18 - i * 0.84 + 4 * Math.sin(a)
     m.ball(x, y, z, 0.115, 0.087, 0.23, 0x374358, 5)
     for (let sign of [-1, 1]) {
-      const tip = 0.24 * Math.sin(t * 5 + i)
-      const a = m.f(x + sign * 0.32, y + 0.112 + tip * 0.48, z - 0.16)
+      const tip = 0.064 + 0.31 * Math.sin(t * 5 + i) * clamp(Math.cos(t * 1.3 + i) + 0.46)
+      const a = m.f(x + sign * 0.32, y + 0.107 + tip * 0.42 + 0.027 * Math.cos(t * 5 + i), z - 0.16)
       const b = m.f(x + sign * 0.36, y + 0.05 + tip * 0.48, z + 0.04)
       m.quad(m.f(x, y, z - 0.13), a, b, m.f(x, y, z + 0.13), 0xfff5d9, 0, p.n)
       m.tri(a, m.f(x + sign * 0.78, y + tip, z + 0.15), b, 0x43506b, 0, p.n)
     }
   }
+  local(m, p.n, p.f, p.r)
   if (p.night) meadowMotion(m, site, p, t)
   if (p.swim) {
     const rr = 0.35 + ((t * 1.5) % 1)

@@ -366,7 +366,7 @@ export function meadowMotion(m, site, p, t) {
   }
 }
 
-// During the short time lapse we can see the helmet tucked into bedding,
+// During the short time lapse we can see the surveyor under a blanket,
 // or the outline of the sleeper through the lit porthole.
 export function tuckedIn(site, spot) {
   const m = place(new Mesh(), site, spot)
@@ -377,7 +377,13 @@ export function tuckedIn(site, spot) {
   } else {
     m.ball(-0.38, 0.729, -0.18, 0.158, 0.159, 0.152, 0x202037, 9)
     m.ball(-0.38, 0.72, -0.106, 0.116, 0.111, 0.122, 0xd49369, 9)
-    m.ball(-0.52, 0.734, 0.067, 0.044, 0.082, 0.036, gold, 6)
+    for (let j = -3; j <= 3; j++)
+      m.ball(-0.458, 0.711 + 0.026 * j, -0.073, 0.067, 0.052, 0.107 - 0.008 * Math.abs(j), 0x242b3a, 6)
+    for (const y of [0.687, 0.751]) m.rod([-0.409, y, 0.009], [-0.384, y, 0.013], 0.004, 0x362a2b, 5)
+    m.ball(-0.282, 0.684, -0.074, 0.059, 0.149, 0.167, 0xeceee6, 8)
+    m.ball(-0.243, 0.684, -0.074, 0.043, 0.15, 0.17, 0xe5572b, 8)
+    m.ball(-0.327, 0.815, -0.126, 0.066, 0.016, 0.078, 0x344762, 7)
+    m.ball(-0.327, 0.828, -0.126, 0.05, 0.011, 0.062, 0xe4edeb, 7)
     m.ball(0.207, 0.535, -0.215, 0.538, 0.259, 0.36, 0x249592, 8)
     m.rod([-0.159, 0.677, 0.077], [-0.159, 0.693, -0.51], 0.072, rope, 5)
   }

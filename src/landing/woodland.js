@@ -202,8 +202,13 @@ function crown(m, r, x, y, z, w, h, shade, lod, pine) {
       vertex(-1, 1)
       vertex(-1, 0)
     }
-    w *= pine ? 0.49 : 0.71
-    h *= pine ? 0.61 : 0.76
+    w *= pine ? 0.44 : 0.665
+    h *= pine ? 0.42 : 0.68
+  }
+  // Folded peripheral sprays hide the hard central core.
+  if (lod === 2) {
+    const bud = rng((y * 1e5) | 0)
+    spray(m, bud, x, y + 0.31 * h, z, w * 1.65, shade, 6, pine ? 0.33 : -0.14)
   }
   const count = [5, 6, 7][lod]
   const peak = m.f(x + 0.09 * w, y + h, z),
@@ -226,8 +231,12 @@ export function woodland(map, i, lod) {
   const r = rng(hash(i, 112)),
     m = new Mesh().local(above(i, map.height[i]), r() * TAU)
   if (!map.timber[i]) {
-    m.ball(0, 0.38, 0, 1.1, 1.04, 1, 0x837e71, 7, 18)
-    if (lod) m.ball(0.61, 0.49, 0.22, 0.53, 0.87, 0.74, 0x9d9687, 6, 18)
+    crag(m, r, 0, 0, 1.08, 1.37, 0.99)
+    if (lod) {
+      crag(m, r, 0.7, 0.25, 0.57, 0.86, 0.79)
+      crag(m, r, -0.62, 0.34, 0.69, 0.55, 0.81)
+      if (lod === 2) spray(m, r, -0.36, 1.13, 0.08, 0.51, 0x607f3d, 11, 0.1)
+    }
     return new Float32Array(m.v)
   }
   const pine = map.height[i] > 30 || r() > 0.57
@@ -239,6 +248,33 @@ export function woodland(map, i, lod) {
       : blend(0x236337, 0x88ab37, r())
   const h = (pine ? 5.74 : 4.18) * (0.6 + 0.1 * map.timber[i] + 0.55 * r())
   m.cone(0, -0.58, 0, 0.218, h * 0.91, 0x624331, 4 + lod * 2, 0.071, 9)
+  if (lod) {
+    const bark = rng(hash(i, 792))
+    for (let j = 0; j < 4 + lod; j++) {
+      const a = j * 2.398,
+        u = cos(a),
+        v = sin(a),
+        top = 0.48 + bark() * 0.66
+      const c = blend(0x412d25, 0x956440, bark())
+      m.tri(
+        m.f(0.225 * u - 0.076 * v, -0.125, 0.225 * v + 0.076 * u),
+        m.f(0.182 * u, top, 0.182 * v),
+        m.f(0.31 * u, -0.12, 0.31 * v),
+        c,
+        9,
+      )
+      if (pine) {
+        m.rod(
+          [0.04 * u, h * (0.314 + j * 0.067), 0.04 * v],
+          [h * 0.205 * u, h * (0.335 + j * 0.067), h * 0.205 * v],
+          0.039,
+          c,
+          3,
+          9,
+        )
+      }
+    }
+  }
   if (lod === 2) {
     for (let j = 0; j < 5; j++) {
       const a = j * 1.257 + r() * 0.27,
@@ -288,4 +324,61 @@ export function woodland(map, i, lod) {
     }
   }
   return new Float32Array(m.v)
+}
+
+// Near the trail, sea poppies and blue flax grow in little colonies. The
+// vertex flex of the corolla matches its stem, even on the edge of a gust.
+export function blooms(m, r, h, c) {
+  const g = foliage(m)
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.399 + r() * 0.5,
+      x = 0.18 * cos(a),
+      z = 0.18 * sin(a)
+    const top = h * (0.65 + 0.45 * r()),
+      dx = x * 1.38,
+      dz = z * 1.38
+    const k = g.point(x - 0.009, -0.061, z, 0x2d6240)
+    g.point(x + 0.009, -0.061, z, 0x386940)
+    g.point(dx + 0.006, top, dz, 0x9ab232, 0.8)
+    g.point(dx - 0.006, top, dz, 0x82b239, 0.8)
+    g.quad(k, k + 1, k + 2, k + 3)
+    const heart = g.point(dx, top + 0.017, dz, 0xffae2d, 0.8)
+    for (let j = 0; j < 5; j++) {
+      const v = a + (j * TAU) / 5,
+        s = 0.064 + 0.025 * r()
+      const u = cos(v) * s,
+        w = sin(v) * s
+      const tip = g.point(dx + u, top + 0.041, dz + w, tint(c, 1.14), 0.8)
+      const l = g.point(dx + u * 0.67 - w * 0.42, top + 0.022, dz + w * 0.67 + u * 0.42, c, 0.8)
+      const b = g.point(dx + u * 0.67 + w * 0.42, top + 0.029, dz + w * 0.67 - u * 0.42, tint(c, 0.87), 0.8)
+      g.tri(heart, l, tip)
+      g.tri(heart, tip, b)
+    }
+  }
+}
+
+// Fractures run across several slabs. A displaced rim and a moss lip break
+// the silhouette without changing the underlying resource or its collider.
+function crag(m, r, x, z, w, h, d) {
+  const top = m.f(x + 0.08 * w, h, z - 0.07 * d),
+    edge = [],
+    base = [],
+    ledge = []
+  for (let i = 0; i < 7; i++) {
+    const a = (TAU * i) / 7,
+      f = 0.84 + 0.24 * r(),
+      u = w * cos(a) * f,
+      v = d * sin(a) * f
+    const y = h * (0.78 + 0.19 * r() - 0.14 * cos(a))
+    edge.push(m.f(x + 0.08 * w + u * 0.77, y, z + v * 0.76))
+    base.push(m.f(x + u, -0.26, z + v))
+    ledge.push(m.f(x + 0.04 * w + u * 0.94, y * 0.69, z + v * 0.97))
+  }
+  for (let i = 0; i < 7; i++) {
+    const j = (i + 1) % 7
+    const c = blend(0x475162, 0x888885, r())
+    m.quad(base[i], ledge[i], ledge[j], base[j], blend(c, 0x272e39, 0.26), 18)
+    m.quad(ledge[i], edge[i], edge[j], ledge[j], c, 18)
+    m.tri(edge[i], top, edge[j], blend(c, 0x70964c, r() * 0.87), 18, m.up)
+  }
 }

@@ -1,7 +1,7 @@
 import { Matrix4 } from 'three/src/math/Matrix4.js'
 import { Vector3 } from 'three/src/math/Vector3.js'
 import { tailor } from './traveller.js'
-import { Mesh, mul, plus, cross, clamp, unit } from '../view/mesh.js'
+import { Mesh, mul, plus, cross, clamp, unit, dot } from '../view/mesh.js'
 import { add, tangent, distance } from './surface.js'
 import { heading } from './walk.js'
 
@@ -35,6 +35,17 @@ function pose(a, n, f, r, scale, u) {
   a.rig.position.y *= scale
   for (const j of a.joints) {
     j.world.makeRotationFromEuler(j.rotation).scale(j.scale).setPosition(j.position)
+    if (j === a.hem) {
+      // Share a single deformation across outer folds, apron, embroidery
+      // and shadow. Anchor it at the belt, let the leading knee push the
+      // lower fabric out and lift the front edge on the return step.
+      const front = 0.418 * Math.max(sin(a.limbs[0].hip.rotation.x), sin(a.limbs[1].hip.rotation.x))
+      const pull = clamp((front - 0.148) / 0.167, 0, 1.48)
+      const e = j.world.elements
+      e[6] = 0.342 * pull
+      e[10] += 0.42 * pull
+      e[9] = -0.104 * pull
+    }
     j.world.premultiply(j.parent?.world || board)
     j.world.toArray(u, 64 + j.slot * 16)
   }
@@ -44,9 +55,6 @@ function glance(a, t, look) {
   for (const e of a.eyes) e.scale.y = blink
   for (const l of a.locks) l.rotation.x = 0.07 * sin(t * 4.7)
   a.head.rotation.y = look + 0.049 * sin(t * 0.97)
-  a.plume.rotation.z = sin(t * 2.6) * 0.086
-  a.charm.rotation.z = 0.16 * sin(t * 4.2)
-  a.needle.rotation.z = t * 0.09
 }
 function blossom(m, x, y, z, blue) {
   m.rod([x - 0.039, y - 0.109, z], [x, y, z], 0.008, 0x427450, 4)
@@ -56,130 +64,255 @@ function blossom(m, x, y, z, blue) {
   }
   m.ball(x, y, z + 0.018, 0.029, 0.029, 0.023, blue ? 0xffdf83 : 0x994d1b, 6)
 }
+const ease = (x, a, b) => {
+  const v = clamp((x - a) / (b - a))
+  return v * v * (3 - 2 * v)
+}
+const envelope = (x, a, b, c, d) => ease(x, a, b) * (1 - ease(x, c, d))
+// Phase advances with metres travelled. During stance the sole travels
+// backwards by exactly the distance walked, then rolls off the toe and
+// returns above the ground. Shorter support and a higher heel at speed.
+export function footfall(phase, run) {
+  const cycle = (((phase / (PI * 2)) % 1) + 1) % 1
+  const support = 0.314 - 0.103 * run
+  const length = (PI * support) / (2.52 - 0.67 * run)
+  const swing = clamp((cycle - support) / (1 - support))
+  const lift = sin(swing * PI) ** 2
+  const forward =
+    cycle < support ? length * (1 - (2 * cycle) / support) : length * (2 * ease(swing, 0.09, 0.94) - 1)
+  const roll =
+    0.102 * envelope(cycle, -0.13, 0, 0, 0.09) -
+    (0.32 + 0.59 * run) * envelope(cycle, support - 0.1, support + 0.063, support + 0.12, 0.9) +
+    0.102 * ease(cycle, 0.87, 1)
+  return { forward, lift: lift * (0.153 + 0.208 * run) * (1 + 0.39 * cos(swing * PI)), roll }
+}
+function leg(limb, down, forward, roll) {
+  const h = clamp(Math.hypot(down, forward), 0.1, 0.824)
+  const fold = Math.acos(clamp((h * h - 0.418 ** 2 - 0.406 ** 2) / (2 * 0.418 * 0.406), -1, 1))
+  const angle = Math.atan2(forward, down) + Math.atan2(0.406 * sin(fold), 0.418 + 0.406 * cos(fold))
+  limb.hip.rotation.x = angle
+  limb.knee.rotation.x = -fold
+  limb.foot.rotation.x = fold - angle + roll
+}
 function walk(a, p, site, t, u, m) {
   const n = p.n,
     f = heading(n, p.f, p.angle),
     right = cross(f, n)
   const speed = Math.hypot(p.vx, p.vz),
-    walk = clamp(speed / 3),
-    run = clamp((speed - 3) / 3.35)
+    walk = ease(speed, 0, 2.88),
+    run = ease(speed, 3.48, 6.35)
   const swim = p.swim,
     air = !p.grounded && !swim
   const job = p.night?.work,
     act = job?.type,
     k = job ? job.elapsed / job.total : 0
   const give = act === 'share' || act === 'preserve'
-  const axe = ['split', 'chop', 'pitch', 'patch'].includes(act)
-  const reach = clamp(Math.min(k, 1 - k) * 5),
-    strike = axe ? sin(2 * PI * k) ** 4 : 0
-  const bend = reach * (give ? 0.14 : axe ? 0.1 + 0.28 * strike : act === 'berry' ? 0.32 : 0.82)
-  const phase = swim ? t * 5 : p.stride
-  const breath = sin(t * 2.42)
-  const lean = swim ? -0.89 : -0.035 - 0.13 * run - bend - 0.26 * p.impact
+  const axe = ['split', 'chop', 'pitch', 'patch', 'craft'].includes(act)
+  const reach = envelope(k, 0, 0.18, 0.79, 1)
+  // Both impacts meet the simulation's strike events at 1/4 and 3/4.
+  const strike = axe ? envelope(k % 0.5, 0.112, 0.25, 0.267, 0.487) : 0
+  const low = ['gather', 'water', 'fire', 'split'].includes(act)
+  const bend =
+    reach *
+    (give ? 0.135 : axe ? (low ? 0.28 : 0.09) + 0.33 * strike : low ? 0.86 : act === 'berry' ? 0.39 : 0.22)
+  const phase = swim ? t * 5 : p.stride,
+    breath = sin(t * 2.42)
+  const land = p.impact * p.impact * (3 - 2 * p.impact),
+    fall = ease(-p.v, -4, 6)
+  const lean = swim ? -0.89 : air ? -0.21 + 0.18 * fall : -0.041 - 0.186 * run - bend - 0.31 * land
+  const shift = sin(phase + 0.49)
   const hipH =
-    0.933 -
-    0.049 * walk -
-    0.061 * run -
-    0.22 * p.impact -
-    0.26 * bend +
-    0.027 * walk * cos(phase * 2) +
-    0.004 * breath
+    0.919 -
+    0.069 * walk -
+    0.023 * run -
+    0.19 * land -
+    (low ? 0.293 : give ? 0.013 : 0.058) * reach +
+    0.036 * walk * cos(phase * 2 + 0.96) +
+    0.005 * breath
   a.rig.position.y = swim ? 0.902 + 0.048 * sin(t * 4) : hipH
+  a.rig.position.x = (0.018 * walk * shift + 0.009 * sin(t * 1.06) * (1 - walk)) * (air || swim ? 0 : 1)
   a.body.rotation.set(
     lean,
-    -0.134 * cos(phase) * walk + 0.09 * reach,
-    0.043 * walk * sin(phase) + 0.013 * breath,
+    -0.155 * shift * walk + reach * (axe ? 0.42 * strike - 0.17 : 0.048),
+    0.048 * walk * shift + 0.013 * breath + (low ? 0.106 * reach : 0),
   )
-  a.head.rotation.x = -lean * 0.63 - 0.099 * reach
-  a.satchel.rotation.z = 0.032 * walk * sin(phase)
-  glance(a, t, 0.038 * walk * sin(phase))
+  a.head.rotation.x = -lean * 0.76 - (low ? 0.32 : 0.19) * reach + 0.021 * sin(t * 1.53)
+  a.satchel.rotation.z = 0.025 * walk * sin(phase)
+  a.satchel.rotation.x = -0.036 * walk * sin(phase * 2 + 0.16)
+  glance(a, t, 0.083 * walk * shift + (1 - walk) * (1 - reach) * 0.19 * sin(t * 0.91) * sin(t * 0.37))
   for (const limb of a.limbs) {
     const { arm, elbow, side, hip, knee, foot } = limb
-    const swing = side * sin(phase) * walk,
-      lift = Math.max(0, side * cos(phase)) * walk
-    const forward = swing * (0.303 + 0.122 * run)
+    const swing = side * shift * walk
+    const step = footfall(phase + (side < 0 ? PI : 0), run)
+    const forward = walk * step.forward + (1 - walk) * side * (0.065 + 0.045 * reach)
     const sole = unit(add(add(n, right, (0.106 * side) / p.r), f, forward / p.r))
-    const rise = clamp(site.sample(sole).ground - p.r, -0.09, 0.17)
-    // Two-link leg solve, matching the radial floor on each side of a ridge.
-    const down = hipH - 0.115 - rise - lift * (0.124 + 0.159 * run)
-    const h = clamp(Math.hypot(down, forward), 0.1, 0.824)
-    const fold = Math.acos(clamp((h * h - 0.418 ** 2 - 0.406 ** 2) / (2 * 0.418 * 0.406), -1, 1))
-    const angle = Math.atan2(forward, down) + Math.atan2(0.406 * sin(fold), 0.418 + 0.406 * cos(fold))
-    hip.rotation.x = swim ? -0.96 + 0.26 * side * sin(phase) : air ? 0.74 + 0.43 * side : angle
-    knee.rotation.x = swim ? -0.43 : air ? -1.12 : -fold
-    foot.rotation.x = swim ? -0.28 : air ? 0.1 : fold - angle - 0.27 * lift
-    foot.rotation.y = -0.064 * side
-    arm.rotation.z = side * (air ? 1.17 : 0.12 + 0.08 * walk + 0.084 * reach)
-    arm.rotation.x = swim ? 1.37 + side * 1.06 * cos(phase) : air ? 0.28 : -0.43 * swing - 0.13 * walk
-    elbow.rotation.x = swim ? 0.45 : air ? 0.19 : 0.24 + 0.34 * walk + 0.78 * run
-    if (job) {
+    const rise = clamp(site.sample(sole).ground - p.r, -0.124, 0.18)
+    const roll = step.roll * walk
+    const down = hipH - 0.115 - rise - step.lift * walk - 0.144 * Math.max(0, -sin(roll))
+    leg(limb, down, forward, roll)
+    if (swim || air) {
+      hip.rotation.x = swim
+        ? -0.96 + 0.26 * side * sin(phase)
+        : 0.72 - 0.32 * fall + side * (0.47 - 0.25 * fall)
+      knee.rotation.x = swim ? -0.43 : -1.21 + 0.56 * fall
+      foot.rotation.x = swim ? -0.28 : -0.38 + 0.55 * fall
+    }
+    foot.rotation.y = -0.084 * side
+    arm.rotation.set(
+      swim
+        ? 1.37 + side * 1.06 * cos(phase)
+        : air
+          ? 0.28 + 0.43 * side * (1 - fall)
+          : -0.49 * swing - 0.32 * walk - 0.16 * run - 0.067 + 0.037 * breath,
+      0,
+      side * (air ? 0.72 + 0.36 * fall : 0.102 + 0.099 * walk + 0.084 * reach + 0.31 * land),
+      'YXZ',
+    )
+    elbow.rotation.set(swim ? 0.45 : air ? 0.38 : 0.282 + 0.39 * walk + 0.69 * run + 0.11 * swing, 0, 0)
+    if (job && !give) {
       const hitting = axe && side === 1
-      arm.rotation.x += reach * (hitting ? 1.87 - 1.51 * strike : give ? 1.06 : 0.74)
-      elbow.rotation.x += reach * (hitting ? 0.78 - 0.68 * strike : give ? 0.39 : 0.19)
-      arm.rotation.y = side * 0.29 * reach
-    } else arm.rotation.y = 0
+      arm.rotation.x += reach * (hitting ? 2.1 - 1.62 * strike : side === 1 ? (low ? 0.68 : 1.07) : 0.39)
+      elbow.rotation.x += reach * (hitting ? 0.73 - 0.72 * strike : side === 1 ? 0.125 : 0.34)
+      arm.rotation.y = side * 0.19 * reach
+    }
   }
   pose(a, n, f, p.r, 1, u)
-  if (job && (!give || k < 0.57)) {
+  if (job && !give) {
     local(m, n, f, p.r)
     const q = new Vector3(0, -0.278, 0)
       .applyMatrix4(a.limbs[1].elbow.world)
       .applyMatrix4(board.invert())
       .toArray()
-    if (axe) hatchet(m, q, 0.34 * strike, 0.36 - 0.5 * strike)
-    else if (act === 'water' || act === 'sleep' || act === 'preserve') {
-      const [x, y, z] = q
-      m.cone(x, y - 0.083, z, 0.064, 0.155, act === 'preserve' ? 0xcd4432 : 0x52afb5, 9, 0.061)
-      m.cone(x, y + 0.072, z, 0.064, 0.026, ice, 9, 0.055)
-    } else if (give || act === 'berry') m.ball(...q, 0.063, 0.073, 0.064, 0xda3427, 8)
+    if (axe) hatchet(m, q, 0.05 + 0.302 * strike, 0.35 - 0.5 * strike)
+    else if (act === 'water' || act === 'sleep') jar(m, q, 0x52afb5)
+    else if (act === 'berry' && k > 0.45) m.ball(...q, 0.063, 0.073, 0.064, 0xda3427, 8)
   }
   const pack = new Vector3(0, 0, 0.164).applyMatrix4(a.satchel.world)
-  const pivot = pack.applyMatrix4(board.copy(a.rig.world).invert()).toArray()
-  const [x, y, z] = pivot
+  const [x, y, z] = pack.applyMatrix4(board.copy(a.rig.world).invert()).toArray()
   const frame = local(m, n, f, p.r + hipH)
-  if (p.night?.flower) blossom(m, x + 0.11, y + 0.193, z - 0.031, p.night.flower === 'blue')
-  if (p.night?.axe && !axe) hatchet(frame, [x - 0.18, y + 0.024, z - 0.066], 0.01, 0.177)
+  if (p.night?.flower) {
+    const age = (p.tick - p.night.giftTick) / 60
+    if (age < 0.316 && !job) offer(a, a.limbs[0], pin(a), 1 - ease(age, 0, 0.316), u)
+    const spot = pin(a).applyMatrix4(board.copy(a.rig.world).invert())
+    blossom(m, spot.x + 0.036, spot.y + 0.108, spot.z, p.night.flower === 'blue')
+  }
+  if (p.night?.axe && !axe) hatchet(frame, [x + 0.207, y + 0.112, z - 0.065], 0.01, 0.177)
   for (let i = 0; i < Math.min(3, p.night?.wood || 0); i++)
     m.rod([x - 0.224, y - 0.067 + i * 0.053, z], [x + 0.169, y - 0.067 + i * 0.053, z], 0.029, 0x9c6033, 7)
 }
-function gardener(a, p, site, t, u, m) {
+function jar(m, [x, y, z], c) {
+  m.cone(x, y - 0.061, z, 0.052, 0.123, c, 12, 0.053)
+  m.cone(x, y - 0.026, z, 0.054, 0.043, 0xffce8b, 12, 0.054)
+  m.cone(x, y + 0.061, z, 0.055, 0.023, ice, 12, 0.05)
+}
+function gardener(a, p, site, t, u, actor, m, wave) {
   const s = p.night,
-    n = s.visitor.n
-  const f = tangent(n, p.n)
-  const d = distance(p.n, n) * 100
+    n = s.visitor.n,
+    d = distance(p.n, n) * 100
   const job = s.work?.target.key === 'visitor' ? s.work : null
-  const receive = job ? sin((PI * job.elapsed) / job.total) ** 2 : 0
-  const wave = s.flower && d < 5 ? Math.max(0, cos(t * 1.08)) ** 4 : 0
-  const dip = (1 - wave) * (0.5 + 0.5 * sin(2.31 * t)) * (s.flower ? 0.06 : 0.18)
-  a.rig.position.y = 0.93 - 0.035 * dip
-  a.body.rotation.set(-dip - 0.19 * receive, 0, 0.031 * sin(t * 1.53))
-  a.head.rotation.x = 0.56 * dip + 0.1 * sin(t * 2.1)
-  glance(a, t, 0.08 * sin(t * 1.26))
-  for (const { side, arm, elbow, hip, knee, foot } of a.limbs) {
-    arm.rotation.z = side * (0.13 + (side === 1 ? wave * 1.59 : 0))
-    arm.rotation.x = 0.1 + 0.78 * receive + 0.13 * sin(t * 2.2 + side)
-    elbow.rotation.x = 0.49 + 0.22 * receive
-    elbow.rotation.z = side === 1 ? wave * (1.05 + 0.46 * sin(t * 11)) : 0
-    hip.rotation.x = 0.19 + 0.04 * side
-    knee.rotation.x = -0.35
-    foot.rotation.x = 0.16
+  const k = job ? job.elapsed / job.total : 0,
+    receive = envelope(k, 0.04, 0.338, 0.779, 1)
+  const interest = 1 - ease(d, 2.7, 6.8)
+  const home = tangent(n, site.f),
+    toPlayer = tangent(n, p.n)
+  // Look up from gathering as the traveller comes within earshot.
+  const angle = Math.atan2(dot(toPlayer, cross(home, n)), dot(toPlayer, home))
+  const f = heading(n, home, angle * interest)
+  const dip = (0.224 + 0.084 * sin(t * 1.9)) * (1 - interest) + 0.023 * sin(t * 2.03)
+  const nod = envelope(k, 0.1, 0.38, 0.61, 0.86)
+  const shift = sin(t * 1.26 + 1.36)
+  const step = clamp(d - 1.187, 0, 0.842)
+  const lead = envelope(k, 0, 0.275, 0.82, 1),
+    trail = envelope(k, 0.176, 0.381, 0.721, 0.923)
+  const offset = step * (lead + trail) * 0.5
+  const stance = unit(add(n, f, offset / 100)),
+    floor = site.sample(stance).ground
+  a.rig.position.y = 0.918 - 0.04 * receive - 0.017 * dip
+  a.body.rotation.set(-dip - 0.159 * receive, 0.047 * shift, 0.023 * shift)
+  a.head.rotation.x = 0.091 * interest - 0.158 * nod - 0.11 * (1 - interest) + 0.017 * sin(t * 1.75)
+  glance(a, t + 1.294, (1 - interest) * 0.22 * shift + 0.036 * sin(t * 1.26))
+  for (const limb of a.limbs) {
+    const { arm, side, elbow, foot } = limb
+    const moving = side === 1 ? lead : trail
+    const forward = (moving * step - offset) / 0.938 + 0.06 * side
+    const lift = sin(PI * moving) * clamp(step * 4) * 0.103
+    const ground = site.sample(
+      unit(add(add(stance, f, forward / 100), cross(f, stance), side * 0.001)),
+    ).ground
+    leg(limb, a.rig.position.y - 0.115 - (ground - floor) / 0.938 - lift, forward, 0)
+    foot.rotation.y = -0.12 * side
+    arm.rotation.set(
+      0.062 + 0.047 * sin(t * 2.2 + side),
+      0,
+      side * (0.159 + (side === 1 ? wave * 1.53 : 0)),
+      'YXZ',
+    )
+    elbow.rotation.set(0.51 + 0.29 * (1 - interest), 0, side === 1 ? wave * (1.03 + 0.326 * sin(t * 10)) : 0)
   }
-  const step = receive * clamp(d - 1.16, 0, 0.37)
-  const stance = unit(add(n, f, step / 100))
-  const floor = site.sample(stance).ground
   pose(a, stance, tangent(stance, f), floor, 0.938, u)
-  if (job) {
-    const delivery = job.elapsed / job.total
-    const wrist = new Vector3(0, -0.289, 0).applyMatrix4(a.limbs[0].elbow.world).applyMatrix4(board.invert())
-    local(m, stance, tangent(stance, f), floor)
-    if (delivery >= 0.57) {
-      if (job.type === 'preserve') {
-        m.cone(wrist.x, wrist.y - 0.083, wrist.z, 0.064, 0.155, 0xcd4432, 9, 0.061)
-        m.cone(wrist.x, wrist.y + 0.072, wrist.z, 0.064, 0.026, ice, 9, 0.055)
-      } else m.ball(...wrist.toArray(), 0.065, 0.074, 0.065, 0xe54423, 7)
+  if (job) exchange(actor, a, job, k, p.n, heading(p.n, p.f, p.angle), u, m)
+}
+// Solve the two forearms to a shared point in world space. The food and
+// flower follow different pairs of hands and change owners at different
+// times. No inventory change until the simulation commits the exchange.
+const pin = (actor) => new Vector3(-0.249, 0.458, 0.174).applyMatrix4(actor.body.world)
+const hand = (limb) => new Vector3(0, -0.295, 0).applyMatrix4(limb.elbow.world)
+function offer(actor, limb, target, amount, u) {
+  const delta = target.clone().applyMatrix4(board.copy(actor.body.world).invert()).sub(limb.arm.position)
+  const h = clamp(delta.length(), 0.19, 0.595)
+  const angle = Math.acos(clamp((h * h - 0.301 ** 2 - 0.295 ** 2) / (2 * 0.301 * 0.295), -1, 1))
+  const reach =
+    Math.atan2(Math.hypot(delta.x, delta.z), -delta.y) -
+    Math.atan2(0.295 * sin(angle), 0.301 + 0.295 * cos(angle))
+  const { arm, elbow } = limb
+  arm.rotation.x += (reach - arm.rotation.x) * amount
+  arm.rotation.y = Math.atan2(-delta.x, -delta.z) * amount
+  arm.rotation.z *= 1 - amount
+  elbow.rotation.x += (angle - elbow.rotation.x) * amount
+  for (const j of [arm, elbow]) {
+    j.world.makeRotationFromEuler(j.rotation).setPosition(j.position).premultiply(j.parent.world)
+    j.world.toArray(u, 64 + 16 * j.slot)
+  }
+  return hand(limb)
+}
+function exchange(actor, guest, job, k, n, f, u, m) {
+  local(m, n, f, 0)
+  // Work in the tangent frame at the traveller's feet for upright props.
+  const basis = board
+    .makeBasis(new Vector3(...cross(f, n)), new Vector3(...n), new Vector3(...mul(f, -1)))
+    .invert()
+    .clone()
+  for (let i = 0; i < 2; i++) {
+    const first = i ? actor : guest,
+      last = i ? guest : actor
+    const a = first.limbs[1],
+      b = last.limbs[0]
+    const centre = new Vector3()
+      .setFromMatrixPosition(a.arm.world)
+      .lerp(new Vector3().setFromMatrixPosition(b.arm.world), 0.5)
+    centre.addScaledVector(new Vector3(...n), i ? -0.168 : -0.218)
+    // Opposite palms hold the sides of the jar or the flower stem.
+    const gap = new Vector3(...f).multiplyScalar(i ? 0.051 : -0.036)
+    const from = offer(
+      first,
+      a,
+      centre.clone().sub(gap),
+      envelope(k, i ? 0 : 0.186, i ? 0.32 : 0.55, i ? 0.46 : 0.747, i ? 0.716 : 0.97),
+      u,
+    )
+    // After accepting the flower, lift it outside the left elbow and
+    // fasten it at the shoulder strap before the simulation saves.
+    const target = centre.add(gap)
+    if (!i) {
+      const tuck = ease(k, 0.724, 0.985)
+      target.lerp(pin(actor), tuck).addScaledVector(new Vector3(...cross(f, n)), -0.216 * sin(PI * tuck))
     }
-    const palm = new Vector3(0, -0.289, 0).applyMatrix4(a.limbs[1].elbow.world).applyMatrix4(board)
-    blossom(m, palm.x, palm.y + 0.098, palm.z, job.type === 'preserve')
+    const to = offer(last, b, target, i ? envelope(k, 0.132, 0.341, 0.63, 1) : ease(k, 0.29, 0.586), u)
+    const gift = from.lerp(to, ease(k, i ? 0.36 : 0.609, i ? 0.46 : 0.725)).applyMatrix4(basis)
+    const [x, y, z] = gift.toArray()
+    if (!i) blossom(m, x + 0.036 * ease(k, 0.724, 0.985), y + 0.108, z, job.type === 'preserve')
+    else if (job.type === 'preserve') jar(m, [x, y, z], 0xc03927)
+    else m.ball(x, y + 0.039, z, 0.067, 0.072, 0.064, 0xe54423, 8)
   }
 }
 export function ensemble(dev, site) {
@@ -192,6 +325,8 @@ export function ensemble(dev, site) {
     dev.set(name, a.mesh)
     dev.set(name + 'Shade', a.shade)
   }
+  let greeted = false,
+    greeting = 0
   return (p, t, u, layers, cast, asleep) => {
     const props = new Mesh()
     if (!asleep) {
@@ -200,10 +335,17 @@ export function ensemble(dev, site) {
       cast.push('wandererShade')
     }
     if (p.night?.visitor && Math.hypot(...add(p.n, p.night.visitor.n, -1)) < 0.315) {
-      gardener(resident, p, site, t, u, props)
+      const gap = distance(p.n, p.night.visitor.n) * 100
+      if (gap > 5.8 || !p.night.flower) greeted = false
+      if (gap < 4.6 && p.night.flower && !greeted) {
+        greeted = true
+        greeting = t
+      }
+      const wave = greeted ? envelope(t - greeting, 0.14, 0.54, 1.66, 2.11) : 0
+      gardener(resident, p, site, t, u, actor, props, wave)
       layers.push('gardener')
       cast.push('gardenerShade')
-    }
+    } else greeted = false
     return props
   }
 }

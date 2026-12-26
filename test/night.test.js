@@ -204,7 +204,7 @@ test('standing still and gathering supplies do not upload the surrounding forest
   const frame = coast(
     {
       set: (key) => {
-        if (key === 'wood') forest++
+        if (key.startsWith('wood')) forest++
       },
       drop: () => {},
     },
@@ -213,10 +213,16 @@ test('standing still and gathering supplies do not upload the surrounding forest
     terrainBuilder()(g.map),
   )
   const eye = mul(g.p.n, g.p.r + 5)
-  frame(g.p, eye)
+  const { Matrix4 } = await import('three/src/math/Matrix4.js')
+  const vp = new Matrix4().makeScale(0.006, 0.006, 0.006).elements
+  const sectors = frame(g.p, eye, vp).filter((key) => key.startsWith('wood'))
+  assert(sectors.length > 0)
+  assert.equal(forest, sectors.length + 1) // include the shared shadow batch
+  const initial = forest
   use(g)
-  frame(g.p, eye)
+  frame(g.p, eye, vp)
+  assert.equal(forest, initial)
   use(g)
-  frame(g.p, eye)
-  assert.equal(forest, 1)
+  frame(g.p, eye, vp)
+  assert.equal(forest, initial)
 })

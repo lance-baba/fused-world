@@ -1,7 +1,8 @@
-import { woodland, blades, understory } from './woodland.js'
+import { woodland, blades, understory, blooms } from './woodland.js'
 import { stump } from './camp.js'
 import { Mesh, mul, dot, cross, sub, clamp, rng, mix, TAU } from '../view/mesh.js'
-import { grid, hash } from '../land/globe.js'
+import { bounds, inView } from './horizon.js'
+import { grid, hash, SIDE } from '../land/globe.js'
 import { normals, above } from '../land/art.js'
 import { distance, add } from './surface.js'
 
@@ -10,7 +11,8 @@ function patch(map, site, k) {
     r = rng(hash(4096, k)),
     q = grid.quads
   const corners = [0, 1, 2, 3].map((i) => above(q[k + i], map.height[q[k + i]]))
-  const right = cross(site.f, site.n)
+  const right = cross(site.f, site.n),
+    flowers = rng(hash(629, k))
   for (let j = 0; j < 116; j++) {
     const a = r(),
       b = r(),
@@ -36,8 +38,20 @@ function patch(map, site, k) {
       continue
     }
     const size = 0.092 + r() * 0.21
-    const tint = mix(0x467938, 0xcad250, clamp(0.28 + 0.26 * Math.sin(x * 1.6 + z) + r() * 0.48))
+    const tint = mix(0x2b7145, 0xb6c94b, clamp(0.28 + 0.26 * Math.sin(x * 1.6 + z) + r() * 0.48))
     blades(m, r, size, tint)
+    if (z > -6 && z < 18 && Math.hypot(...d) < 19) {
+      const verge = Math.abs(x - 0.6 * Math.sin(z * 0.54) - z * 0.13)
+      if ((verge < 3.6 && flowers() < 0.151) || (verge >= 3.6 && j === 46)) {
+        const hue = Math.floor(0.8 * x + z * 0.41 + flowers() * 0.71)
+        blooms(
+          m,
+          flowers,
+          0.176 + flowers() * 0.19,
+          [0xff6846, 0xffcb3e, 0xfff6df, 0x89a2ff, 0xffedcc][((hue % 5) + 5) % 5],
+        )
+      }
+    }
     if (j === 7 || j === 28 || j === 63)
       understory(m, r, 0.21 + r() * 0.145, j === 7 ? k % 7 : j === 63 ? 1 : 2 + (k % 5))
   }
@@ -49,11 +63,21 @@ function patch(map, site, k) {
 export function coast(dev, site, map, land) {
   const blocks = new Map()
   const dirty = new Set()
+  const tiles = new Map()
+  // Buffer names are local slots, never unbounded world coordinates. A
+  // new take reuses the slots of the previous walk on the same device.
+  const slots = Array.from({ length: 72 }, (_, i) => 'grass' + (71 - i))
+  // Three by three neighbouring quads on a cube face share an upload.
+  const tile = (k) =>
+    Math.floor(k / (4 * SIDE * SIDE)) * 256 +
+    Math.floor(((k / 4 / SIDE) % SIDE) / 3) * 16 +
+    Math.floor(((k / 4) % SIDE) / 3)
   const forest = normals
     .map((n, i) => ({ n, i }))
     .filter(({ i }) => land.grove(i) && map.spill[i] > 0 && !site.clear.has(i))
   let center,
     groups = [],
+    wood = [],
     signature = '',
     desired = [],
     active = []
@@ -72,6 +96,7 @@ export function coast(dev, site, map, land) {
       if (c.lod !== lod) {
         c.lod = lod
         c.mesh = woodland(map, c.i, lod)
+        c.box = bounds(c.mesh)
       }
       keepTrees.add(c)
     }
@@ -80,8 +105,7 @@ export function coast(dev, site, map, land) {
         c.mesh = null
         c.lod = null
       }
-    // Local shadow camera sees only the nearby slopes. Keep the full sphere
-    // for the colour pass so distant coasts never pop into view.
+    // The local shadow camera sees only nearby slopes.
     const floor = [],
       source = land.ground.v
     for (let k = 0; k < grid.quads.length; k += 4)
@@ -98,38 +122,48 @@ export function coast(dev, site, map, land) {
     for (const key of blocks.keys())
       if (!keep.has(key)) {
         blocks.delete(key)
-        dirty.add((key / 4) % 8)
+        dirty.add(tile(key))
       }
   }
-  function frame(p, eye) {
+  function frame(p, eye, vp) {
     if (!center || distance(center, p.n) > 0.045) refresh(p)
     let count = 0
     for (const k of desired)
       if (!blocks.has(k)) {
         blocks.set(k, patch(map, site, k))
-        dirty.add((k / 4) % 8)
+        dirty.add(tile(k))
         if (++count >= 6) break
       }
     if (dirty.size) {
-      // Stable buckets avoid a large vertex upload on every walking frame.
-      const buckets = Array.from({ length: 8 }, () => [])
-      for (const [k, v] of blocks) buckets[(k / 4) % 8].push(v)
-      active = []
-      buckets.forEach((batch, i) => {
-        const size = batch.reduce((n, v) => n + v.length, 0)
-        if (!size) return
-        const key = 'grass' + i
-        if (dirty.has(i)) {
-          const buffer = new Float32Array(size)
-          let j = 0
-          for (const v of batch) {
-            buffer.set(v, j)
-            j += v.length
+      const batches = new Map()
+      for (const [k, v] of blocks) {
+        const key = tile(k)
+        if (!dirty.has(key) || !v.length) continue
+        if (!batches.has(key)) batches.set(key, [])
+        batches.get(key).push(v)
+      }
+      for (const id of dirty) {
+        const batch = batches.get(id),
+          existing = tiles.get(id)
+        if (!batch) {
+          if (existing) {
+            tiles.delete(id)
+            dev.drop(existing.key)
+            slots.push(existing.key)
           }
-          dev.set(key, { v: buffer })
+          continue
         }
-        active.push(key)
-      })
+        const key = existing?.key ?? slots.pop()
+        const buffer = new Float32Array(batch.reduce((n, v) => n + v.length, 0))
+        let j = 0
+        for (const v of batch) {
+          buffer.set(v, j)
+          j += v.length
+        }
+        dev.set(key, { v: buffer })
+        tiles.set(id, { key, box: bounds(buffer) })
+      }
+      active = [...tiles.values()]
       dirty.clear()
     }
     // Omit a crown only when it intersects the sightline to the survivor.
@@ -143,32 +177,47 @@ export function coast(dev, site, map, land) {
       const q = clamp(dot(sub(trunk, head), line) / ll)
       if (distance(add(head, line, q), trunk) < 1.93) hidden.push(i)
     }
-    const key = (p.night?.cutRevision ?? 0) + ':' + groups[0]?.i + ':' + groups.length + ':' + hidden.join()
+    const key = (p.night?.cutRevision ?? 0) + ':' + hidden.join()
     if (key !== signature) {
       signature = key
       const visible = groups.filter((c) => !hidden.includes(c.i))
       const shade = visible
         .filter((c) => dot(center, c.n) > 0.944 && !p.night?.cut[c.i])
         .map((c) => land.grove(c.i).cast)
-      const shadow = new Float32Array(shade.reduce((sum, t) => sum + t.length, 0))
-      let offset = 0
-      for (const mesh of shade) {
-        shadow.set(mesh, offset)
-        offset += mesh.length
+      const batch = (name, cells) => {
+        const v = new Float32Array(cells.reduce((n, t) => n + t.length, 0))
+        let i = 0
+        for (const cell of cells) {
+          v.set(cell, i)
+          i += cell.length
+        }
+        if (v.length) dev.set(name, { v })
+        else dev.drop(name)
       }
-      if (offset) dev.set('woodShade', { v: shadow })
-      else dev.drop('woodShade')
-      const cells = visible.map((c) => (p.night?.cut[c.i] ? stump(c.n, site) : c.mesh))
-      const v = new Float32Array(cells.reduce((n, t) => n + t.length, 0))
-      let i = 0
-      for (const tree of cells) {
-        v.set(tree, i)
-        i += tree.length
+      // Keep shadow casters even when their trunks are behind the lens.
+      // The six sectors reuse the same buffers across a camera rotation.
+      batch('woodShade', shade)
+      const sectors = Array.from({ length: 6 }, () => [])
+      const east = cross(p.f, center)
+      for (const c of visible) {
+        const dir = Math.atan2(dot(c.n, east), dot(c.n, p.f))
+        const bucket = Math.floor((dir * 6) / TAU + 6.5) % 6
+        if (p.night?.cut[c.i]) {
+          const mesh = stump(c.n, site)
+          sectors[bucket].push({ mesh, box: bounds(mesh) })
+        } else sectors[bucket].push(c)
       }
-      if (v.length) dev.set('wood', { v })
-      else dev.drop('wood')
+      wood = sectors.map((trees, i) => {
+        const key = 'wood' + i
+        batch(
+          key,
+          trees.map((c) => c.mesh),
+        )
+        return { key, trees }
+      })
     }
-    return active
+    const layers = wood.filter((b) => b.trees.some((c) => inView(vp, c.box))).map((c) => c.key)
+    return layers.concat(active.filter((c) => inView(vp, c.box)).map((c) => c.key))
   }
   return frame
 }

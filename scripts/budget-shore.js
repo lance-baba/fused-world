@@ -54,6 +54,26 @@ for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
   for (const t of [0, 1.5, 2.74, 2.76, 2.8, 3.16, 3.17, 3.95, 4.1, 4.3, 4.8, 5.16, 5.45, 5.73, TOUCHDOWN])
     frame(t)
   const first = metrics.triangles
+  const pan = process.argv.includes('--pan')
+  // Turn in place without injecting a new game position. Keep all camera
+  // samples and all draw calls under the existing two geometry limits.
+  function sweep(label, from, w, h, pitch, range) {
+    const count = 120
+    let sum = 0,
+      maximum = 0,
+      batches = 0
+    for (let j = 0; j < count; j++) {
+      draw(g.p, { ...g.input, yaw: (j * Math.PI * 2) / count, pitch, range }, TOUCHDOWN, from + j / 60, w, h)
+      sum += metrics.triangles
+      maximum = Math.max(maximum, metrics.triangles)
+      batches = Math.max(batches, metrics.calls)
+    }
+    console.log(seed, label, Math.round(sum / count), maximum, batches)
+  }
+  if (pan) {
+    sweep('portrait', 6, ...limits.size, 0.25, 4.65)
+    sweep('wide', 9, 1056, 604, 0.25, 4.65)
+  }
   complete(g, 'camp')
   approach(g, 'visitor')
   const yaw = g.input.yaw
@@ -64,5 +84,6 @@ for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
     frame(40.25 + (j + 1) * 0.25)
   }
   assert.equal(g.p.night.flower, 'blue')
+  if (pan) sweep('overhead', 45, 1056, 604, 0.93, 8)
   console.log({ seed, first, peak, calls })
 }
