@@ -1,10 +1,24 @@
 // Shader fragments shared by the WebGPU and WebGL2 paths. Material numbers
 // below 8 also exist in the orbital view. 32+ encodes joint and surface.
 export const poseVertex = `
+ vec2 fabricUV=point.xy+point.z*vec2(0.72,-0.31);
  if(kind>=32.0){
    float slot=floor((kind-32.0)*0.125);
-   surface=12.0+kind-32.0-slot*8.0;
+   surface=12.0+floor(kind)-32.0-slot*8.0;
+   if(surface==15.0 && fract(kind)>0.0){
+     fabricUV=vec2(fract(kind),point.y*0.09+point.z*0.044);
+   }
+   if(surface==12.0 && fract(kind)>0.0){
+     float bend=1.0-clamp(dot(u.bones[int(slot)][1].xyz,u.bones[int(slot)+1][1].xyz),-1.0,1.0);
+     pos+=n*((fract(kind)-0.5)*0.008*bend);
+   }
    pos=(u.bones[int(slot)]*vec4(pos,1.0)).xyz;
+   // Keep the lash line visible while the opening closes.
+   if(surface==14.0 && fract(kind)>0.0){
+     vec3 lid=u.bones[int(slot)][1].xyz;
+     float openness=length(lid);
+     pos+=lid*((fract(kind)-0.5)*0.0045*(1.0-openness)/max(0.02,openness));
+   }
    shadeNormal=(u.bones[int(slot)]*vec4(n,0.0)).xyz;
  }
  if(kind==22.0){
@@ -106,18 +120,28 @@ export const coastalLight = `
      if(k==12.0 && dist<5.5){
        float detail=1.0-smoothstep(2.1,5.5,dist);
        vec4 cloth=grainAt(weave*2.34,clamp(log2(max(1.0,dist*1.35)),0.0,3.0));
-       float wool=0.76+0.26*cloth.b+0.14*cloth.r+0.08*cloth.a;
+       float wool=0.706+0.153*cloth.b+0.131*cloth.r+0.26*cloth.g+0.064*cloth.a;
        lightColor*=mix(1.0,wool,detail);
        lightColor+=base*vec3(.175,.127,.105)*edge;
      }
-     if(k==14.0){lightColor=max(lightColor,base*0.84);}
+     if(k==14.0){lightColor=max(lightColor,base*0.88);}
      if(k==13.0){
        float wrap=clamp(0.31+0.69*dot(N,L),0.0,1.0);
-       lightColor=base*(ambient+vec3(0.219,0.132,0.102)+key*(0.12+0.672*wrap));
-       lightColor+=vec3(0.149,0.064,0.036)*edge;
+       vec3 diffuse=vec3(0.886,0.692,0.498)*mix(0.43,1.0,shadow);
+       lightColor=base*(ambient+vec3(0.189,0.119,0.112)+diffuse*(0.092+0.691*wrap));
+       float sheen=pow(max(0.0,dot(N,normalize(V+L))),24.0);
+       lightColor+=vec3(0.162,0.072,0.047)*edge+vec3(.076,.053,.035)*sheen*shadow;
      }
      if(k==16.0){lightColor+=vec3(.11,.154,.185)*pow(max(0.0,dot(N,normalize(V+L))),28.0)+vec3(.064,.12,.143)*edge;}
-     if(k==15.0){lightColor+=vec3(0.173,0.115,0.094)*pow(max(0.0,dot(N,normalize(V+L))),14.0);}
+     if(k==15.0){
+       float gleam=pow(max(0.0,dot(N,normalize(V+L))),14.0);
+       float strands=1.0;
+       if(dist<3.6){
+         vec4 fibre=grainAt(weave*vec2(0.37,1.8),clamp(log2(max(1.0,dist*1.81)),0.0,2.8));
+         strands=mix(0.66+fibre.g*0.69,1.0,smoothstep(1.17,3.6,dist));
+       }
+       lightColor=(lightColor+vec3(.19,.121,.081)*gleam*shadow)*strands;
+     }
    }
    if(k==17.0){lightColor=base*1.32;}
    if(k==1.0||k==2.0){

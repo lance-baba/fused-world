@@ -64,15 +64,19 @@ function expression(a, t, look, focus, smile, down, effort) {
   const blinkAt = (x) => envelope(x, 0, 0.062, 0.082, 0.194)
   const time = (t + 0.086 * sin(t * 2.13)) % 8.91
   const blink = blinkAt(time - 1.63) + blinkAt(time - 5.39) + blinkAt(time - 5.698)
-  const open = (1 - 0.975 * blink) * (1 - 0.23 * effort - 0.18 * smile - 0.14 * down)
+  const open = (1 - 0.959 * blink) * (1 - 0.27 * effort - 0.205 * smile - 0.14 * down)
+  // Let the eyes narrow before the cheek lifts. Relax the jaw on the
+  // exhale. The asymmetric smile forms first on the side of the gift.
+  const soften = smile * (0.78 + 0.22 * smile)
+  const exhale = (0.5 - 0.5 * cos(2.42 * t - 0.61)) * effort
   for (let i = 0; i < 2; i++) {
     const d = 2 * i - 1,
       eye = a.eyes[i],
       pupil = a.pupils[i],
       brow = a.brows[i],
       lip = a.lips[i]
-    eye.scale.y = open
-    eye.position.y = 0.118 - 0.005 * (1 - open)
+    eye.scale.y = open * (1 + d * (0.046 * effort - 0.043 * smile))
+    eye.position.y = 0.118 - 0.005 * (1 - open) + 0.0013 * smile
     // A little shear keeps a visible lash line when the lids meet.
     eye.rotation.z = d * blink * 0.043
     pupil.position.x = 0.004 * gaze
@@ -80,8 +84,8 @@ function expression(a, t, look, focus, smile, down, effort) {
     pupil.position.z = d * pupil.position.x * 0.33
     brow.position.y = 0.146 + 0.003 * smile - 0.002 * effort + 0.003 * d * gaze + 0.001 * sin(t * 2 + d)
     brow.rotation.z = d * (0.158 * effort - 0.107 * smile - 0.075 * down + 0.024 * sin(t * 2.53))
-    lip.rotation.z = d * (0.133 * smile - 0.086 * effort + 0.017 * sin(t * 2.2)) + smile * 0.036
-    lip.scale.set(1 + 0.15 * smile - 0.12 * effort, 1 + 0.37 * effort + 0.14 * sin(t * 2.42), 1)
+    lip.rotation.z = d * (0.174 * soften - 0.074 * effort + 0.017 * sin(t * 2.2)) + smile * 0.036
+    lip.scale.set(1 + 0.15 * smile - 0.12 * effort, 1 + 0.52 * exhale + 0.085 * sin(t * 2.42), 1)
   }
   for (let i = 0; i < a.locks.length; i++) {
     const l = a.locks[i]
@@ -157,24 +161,29 @@ function walk(a, p, site, t, u, m) {
   const n = p.n,
     f = heading(n, p.f, p.angle),
     right = cross(f, n)
-  const speed = Math.hypot(p.vx, p.vz),
-    walk = ease(speed, 0, 2.88),
-    run = ease(speed, 3.48, 6.35)
+  const motion = p.motion
+  const speed = Math.hypot(p.vx, p.vz)
+  const walk = motion ? ease(motion.gait, 0, 1) : ease(speed, 0, 2.88)
+  const run = motion ? ease(motion.dash, 0, 1) : ease(speed, 3.48, 6.35)
+  const turn = motion?.turn ?? 0
+  const immersion = ease(motion?.water ?? +p.swim, 0, 1)
   const swim = p.swim,
     air = !p.grounded && !swim
   const job = p.night?.work,
-    act = job?.type,
-    k = job ? job.elapsed / job.total : 0
+    release = motion?.release,
+    act = job?.type ?? release?.type,
+    k = job ? job.elapsed / job.total : (release?.phase ?? 0)
+  const weight = release ? ease(release.until - p.tick, 0, 15) : 1
   const give = act === 'share' || act === 'preserve'
   const axe = ['split', 'chop', 'pitch', 'patch', 'craft'].includes(act)
-  const reach = envelope(k, 0, 0.18, 0.79, 1)
+  const reach = weight * envelope(k, 0, 0.205, 0.773, 1)
   // Both impacts meet the simulation's strike events at 1/4 and 3/4.
   const strike = axe ? envelope(k % 0.5, 0.112, 0.25, 0.267, 0.487) : 0
   const low = ['gather', 'water', 'fire', 'split'].includes(act)
   const bend =
     reach *
     (give ? 0.135 : axe ? (low ? 0.28 : 0.09) + 0.33 * strike : low ? 0.86 : act === 'berry' ? 0.39 : 0.22)
-  const phase = swim ? t * 5 : p.stride,
+  const phase = p.stride,
     breath = sin(t * 2.42)
   // At contact let the ankle catch first. The knees and shoulders absorb
   // the impact over several ticks instead of snapping down in one frame.
@@ -185,17 +194,17 @@ function walk(a, p, site, t, u, m) {
   const age = p.tick / 60
   const groundY = air ? site.sample(p.n).ground : p.r
   const flying = air
-    ? (p.tick === 0 ? 1 : ease(6.15 - p.v, 0, 1.72)) * (p.v > 0 ? 1 : ease(p.r - groundY, 0.012, 0.63))
+    ? (p.tick === 0 ? 1 : ease(6.15 - p.v, 0, 2.63)) * (p.v > 0 ? 1 : ease(p.r - groundY, 0.012, 0.88))
     : 0
-  const idle = !job && !air && !swim ? calm * (1 - touchdown) : 0
+  const idle = ease(motion?.rest ?? (job || air || swim ? 0 : calm), 0, 1) * (1 - touchdown)
   const check = envelope(age, 0, 0.65, 1.77, 2.84) * idle
   const dazed = (1 - ease(age, 1.67, 3.9)) * idle
   const s = p.night
   const after = s?.flower ? (p.tick - s.giftTick) / 60 : 999
   const inspect =
-    (give ? envelope(k, 0.18, 0.4, 0.82, 1) : 0) + envelope(after, -0.01, 0.25, 0.55, 1.1) * idle
-  const pleased = give ? ease(k, 0.51, 0.83) : 1 - ease(after, 1.5, 4.6)
-  const exert = clamp(0.74 * dazed + 0.65 * run + 0.47 * reach * (give ? 0 : 1) + 0.87 * land + 0.22 * air)
+    (give ? weight * envelope(k, 0.18, 0.4, 0.82, 1) : 0) + envelope(after, -0.01, 0.25, 0.55, 1.1) * idle
+  const pleased = give ? weight * ease(k, 0.51, 0.83) : 1 - ease(after, 1.5, 4.6)
+  const exert = clamp(0.74 * dazed + 0.65 * run + 0.47 * reach * (give ? 0 : 1) + 0.87 * land + 0.22 * flying)
   const visitor = s?.visitor
   const met = visitor ? 1 - ease(distance(p.n, visitor.n) * 100, 3, 4.7) : 0
   const restTime = (age + 2.37 * sin(age * 0.14)) % 24
@@ -206,7 +215,8 @@ function walk(a, p, site, t, u, m) {
   const stand = idle * (1 - check)
   const stance = idle * (0.4 + 0.6 * sin(0.94 * t + 0.45 * sin(t * 0.83)))
   const onFoot = -0.041 - 0.186 * run - bend - 0.31 * land - 0.095 * dazed + 0.016 * breath * calm
-  const lean = swim ? -0.89 : onFoot + flying * (-0.21 + 0.18 * fall - onFoot)
+  const spine = onFoot + flying * (-0.21 + 0.18 * fall - onFoot)
+  const lean = spine + immersion * (-0.89 - spine)
   const shift = sin(phase + 0.49)
   const hipH =
     0.919 -
@@ -218,18 +228,24 @@ function walk(a, p, site, t, u, m) {
     (low ? 0.293 : give ? 0.013 : 0.058) * reach +
     0.036 * walk * cos(phase * 2 + 0.96) +
     0.005 * breath
-  a.rig.position.y = swim ? 0.902 + 0.048 * sin(t * 4) : hipH
-  a.rig.position.x = (0.018 * walk * shift + 0.034 * stance) * (air || swim ? 0 : 1)
+  a.rig.position.y = hipH + immersion * (0.902 + 0.048 * sin(t * 4) - hipH)
+  a.rig.position.x = (0.018 * walk * shift + 0.034 * stance) * (1 - flying) * (1 - immersion)
   a.rig.rotation.y = 0.078 * walk * shift + 0.077 * stance
   a.rig.rotation.z = 0.026 * stance - 0.034 * walk * shift
   a.body.rotation.set(
     lean,
-    -0.21 * shift * walk -
+    -0.21 * sin(phase + 0.38) * walk +
+      0.23 * turn -
       0.215 * stance +
       0.237 * check -
       0.132 * scan +
       reach * (axe ? 0.42 * strike - 0.17 : 0.048),
-    0.09 * walk * shift + 0.017 * breath - 0.086 * stance + 0.048 * check + (low ? 0.106 * reach : 0),
+    0.09 * walk * shift -
+      0.108 * turn +
+      0.017 * breath -
+      0.086 * stance +
+      0.048 * check +
+      (low ? 0.106 * reach : 0),
   )
   a.head.rotation.x =
     -lean * 0.76 -
@@ -240,24 +256,30 @@ function walk(a, p, site, t, u, m) {
     0.19 * inspect -
     0.092 * land +
     0.16 * scan
-  a.satchel.rotation.z = 0.025 * walk * sin(phase)
-  a.satchel.rotation.x = -0.036 * walk * sin(phase * 2 + 0.16)
+  a.satchel.rotation.z = 0.033 * walk * sin(phase - 0.22) + 0.066 * turn
+  a.satchel.rotation.x = -0.044 * walk * sin(phase * 2 - 0.39) + 0.09 * land
   const kit = gear(s)
   a.cargo.scale.setScalar(+kit.bag)
   a.shelter.scale.setScalar(+kit.roll)
   a.repair.scale.setScalar(+kit.lid)
   a.tag.rotation.set(
     -0.05 - 0.18 * walk - 0.32 * run + 0.124 * sin(4.21 * t) + 0.11 * sin(phase * 2) * walk,
-    0.21 * sin(t * 2.21) + 0.174 * shift * walk,
+    0.21 * sin(t * 2.21) + 0.174 * shift * walk + 0.27 * turn,
     -0.047 + 0.07 * sin(3.4 * t),
   )
   a.fringe.rotation.x = 0.049 * sin(t * 3.2) + 0.09 * walk * sin(2 * phase - 0.46) + 0.26 * land
-  a.fringe.rotation.z = 0.046 * sin(t * 2.9) + 0.052 * walk * shift
+  a.fringe.rotation.z = 0.046 * sin(t * 2.9) + 0.052 * walk * shift + 0.106 * turn
   const focus = clamp(check + reach + pleased + walk)
   expression(
     a,
     t,
-    0.097 * walk * shift + 0.119 * stance - 0.31 * check + 0.21 * inspect - 0.37 * scan + 0.164 * listen,
+    0.097 * walk * shift -
+      0.319 * turn +
+      0.119 * stance -
+      0.31 * check +
+      0.21 * inspect -
+      0.37 * scan +
+      0.164 * listen,
     focus,
     pleased,
     clamp(check + reach * 0.49 + inspect),
@@ -268,7 +290,7 @@ function walk(a, p, site, t, u, m) {
     const { arm, elbow, side, hip, knee, foot } = limb
     // At heel strike the opposite hand is ahead. The elbow trails the
     // shoulder by a fraction of a stride rather than locking to the pelvis.
-    const swing = side * cos(phase + 0.19) * walk
+    const swing = side * cos(phase + 0.19) * walk * (1 - 0.67 * listen)
     const step = footfall(phase + (side < 0 ? PI : 0), run)
     const forward =
       walk * step.forward + (1 - walk) * side * (0.092 + 0.018 * reach) - 0.106 * side * sin(a.rig.rotation.y)
@@ -283,10 +305,10 @@ function walk(a, p, site, t, u, m) {
       step.lift * walk -
       0.144 * Math.max(0, -sin(roll))
     leg(limb, down, forward, roll)
-    if (swim) {
-      hip.rotation.x = -0.96 + 0.26 * side * sin(phase)
-      knee.rotation.x = -0.43
-      foot.rotation.x = -0.28
+    if (immersion) {
+      hip.rotation.x += immersion * (-0.96 + 0.26 * side * sin(5 * t) - hip.rotation.x)
+      knee.rotation.x += immersion * (-0.43 - knee.rotation.x)
+      foot.rotation.x += immersion * (-0.28 - foot.rotation.x)
     } else if (air) {
       hip.rotation.x += flying * (0.72 - 0.32 * fall + side * (0.47 - 0.25 * fall) - hip.rotation.x)
       knee.rotation.x += flying * (-1.21 + 0.56 * fall - knee.rotation.x)
@@ -294,9 +316,10 @@ function walk(a, p, site, t, u, m) {
     }
     // Knees follow the pelvis. Counter-roll the planted ankle so the
     // outward weight shift does not tilt the soles or skate the stance.
-    const balance = swim
-      ? 0
-      : -(a.rig.rotation.z + Math.asin(clamp(a.rig.position.x / 0.81, -0.1, 0.1))) * (1 - flying)
+    const balance =
+      -(1 - immersion) *
+      (a.rig.rotation.z + Math.asin(clamp(a.rig.position.x / 0.81, -0.1, 0.1))) *
+      (1 - flying)
     hip.rotation.z = balance
     foot.rotation.z = -(balance + a.rig.rotation.z)
     foot.rotation.y = -0.118 * side - a.rig.rotation.y
@@ -304,15 +327,13 @@ function walk(a, p, site, t, u, m) {
     const swingOut = 0.105 + 0.099 * walk + 0.084 * reach + 0.31 * land
     const flex = 0.282 + 0.39 * walk + 0.69 * run + 0.11 * swing
     arm.rotation.set(
-      swim
-        ? 1.37 + side * 1.06 * cos(phase)
-        : swingAngle + flying * (0.28 + 0.43 * side * (1 - fall) - swingAngle),
+      swingAngle + flying * (0.28 + 0.43 * side * (1 - fall) - swingAngle),
       0,
       side * (swingOut + flying * (0.72 + 0.36 * fall - swingOut)),
       'YXZ',
     )
-    elbow.rotation.set(swim ? 0.45 : flex + flying * (0.38 - flex), 0, 0)
-    if (!swim) {
+    elbow.rotation.set(flex + flying * (0.38 - flex), 0, 0)
+    if (immersion < 1) {
       // Relax the shoulder and let the forearm follow its swing a beat later.
       const rest = (1 - reach) * calm * (1 - flying)
       arm.rotation.x += rest * (0.035 * side + 0.067 * sin(1.9 * t + 0.9 * side)) - 0.24 * land
@@ -329,11 +350,16 @@ function walk(a, p, site, t, u, m) {
         elbow.rotation.x += 1.13 * check
       }
     } else arm.position.y = 0.491
-    if (job && !give) {
+    if (immersion) {
+      arm.rotation.x += immersion * (1.37 + side * 1.06 * cos(5 * t) - arm.rotation.x)
+      arm.rotation.y *= 1 - immersion
+      elbow.rotation.x += immersion * (0.45 - elbow.rotation.x)
+    }
+    if (act && !give) {
       const hitting = axe && side === 1
       arm.rotation.x += reach * (hitting ? 2.1 - 1.62 * strike : side === 1 ? (low ? 0.68 : 1.07) : 0.39)
       elbow.rotation.x += reach * (hitting ? 0.73 - 0.72 * strike : side === 1 ? 0.125 : 0.34)
-      arm.rotation.y = side * 0.19 * reach
+      arm.rotation.y += (side * 0.19 - arm.rotation.y) * reach
     }
   }
   pose(a, n, f, p.r, 1, u)
@@ -378,8 +404,11 @@ function gardener(a, p, site, t, u, actor, m, wave) {
     n = s.visitor.n,
     d = distance(p.n, n) * 100
   const job = s.work?.target.key === 'visitor' ? s.work : null
-  const k = job ? job.elapsed / job.total : 0,
-    receive = envelope(k, 0.04, 0.338, 0.779, 1)
+  const release = p.motion?.release
+  const leaving = release?.type === 'share' || release?.type === 'preserve'
+  const weight = leaving ? ease(release.until - p.tick, 0, 15) : 1
+  const k = job ? job.elapsed / job.total : leaving ? release.phase : 0,
+    receive = weight * envelope(k, 0.04, 0.338, 0.779, 1)
   const interest = 1 - ease(d, 2.7, 6.8)
   const home = tangent(n, site.f),
     toPlayer = tangent(n, p.n)
@@ -387,12 +416,12 @@ function gardener(a, p, site, t, u, actor, m, wave) {
   const angle = Math.atan2(dot(toPlayer, cross(home, n)), dot(toPlayer, home))
   const f = heading(n, home, angle * interest)
   const dip = (0.224 + 0.084 * sin(t * 1.9)) * (1 - interest) + 0.023 * sin(t * 2.03)
-  const nod = envelope(k, 0.1, 0.38, 0.61, 0.86)
+  const nod = weight * envelope(k, 0.1, 0.38, 0.61, 0.86)
   const shift = sin(t * 1.26 + 1.36)
   const tipHat = (1 - wave) * (1 - receive) * envelope(d, 2.74, 3.36, 4.44, 5.49)
   const step = clamp(d - 1.187, 0, 0.842)
-  const lead = envelope(k, 0, 0.275, 0.82, 1),
-    trail = envelope(k, 0.176, 0.381, 0.721, 0.923)
+  const lead = weight * envelope(k, 0, 0.275, 0.82, 1),
+    trail = weight * envelope(k, 0.176, 0.381, 0.721, 0.923)
   const offset = step * (lead + trail) * 0.5
   const stance = unit(add(n, f, offset / 100)),
     floor = site.sample(stance).ground
@@ -401,7 +430,13 @@ function gardener(a, p, site, t, u, actor, m, wave) {
   a.head.rotation.x = 0.091 * interest - 0.158 * nod - 0.11 * (1 - interest) + 0.017 * sin(t * 1.75)
   const warmth = s.flower ? 1 - ease((p.tick - s.giftTick) / 60, 1.9, 4) : 0
   a.rig.position.x = 0.024 * shift * (1 - receive)
-  a.head.rotation.x -= 0.09 * envelope(k, 0.04, 0.22, 0.29, 0.51) + 0.14 * envelope(k, 0.42, 0.62, 0.71, 0.8)
+  a.head.rotation.x -=
+    weight * (0.09 * envelope(k, 0.04, 0.22, 0.29, 0.51) + 0.14 * envelope(k, 0.42, 0.62, 0.71, 0.8))
+  const delight = warmth && envelope((p.tick - s.giftTick) / 60, 0, 0.33, 0.49, 0.92)
+  a.head.rotation.x -= 0.108 * delight
+  a.body.rotation.z -= 0.06 * wave
+  a.body.rotation.y += 0.057 * wave - 0.036 * receive
+  a.hem.rotation.z = 0.029 * shift - 0.035 * wave
   expression(
     a,
     t * 1.103 + 1.237,
@@ -411,6 +446,11 @@ function gardener(a, p, site, t, u, actor, m, wave) {
     clamp(1 - interest + nod),
     0,
   )
+  for (let i = 0; i < a.locks.length; i++) {
+    const curl = a.locks[i].rotation
+    curl.x += 0.134 * weight * envelope(k, 0.16, 0.45, 0.65, 0.94) + 0.124 * delight
+    curl.z += 0.08 * wave * sin(t * 6.1 + i * 0.66)
+  }
   for (const limb of a.limbs) {
     const { arm, side, elbow, foot } = limb
     const moving = side === 1 ? lead : trail
@@ -424,14 +464,14 @@ function gardener(a, p, site, t, u, actor, m, wave) {
     arm.rotation.set(
       0.062 + 0.057 * sin(t * 2.2 + side) + (1 - interest) * (0.31 + 0.131 * sin(t * 1.76 + side)),
       0,
-      side * (0.159 + (side === 1 ? wave * 1.53 : 0)),
+      side * (0.159 + (side === 1 ? wave * (1.31 + 0.088 * sin(t * 5.3)) : 0)),
       'YXZ',
     )
     arm.position.y = 0.491 + 0.006 * side * shift + 0.022 * (side === 1 ? wave : 0)
     elbow.rotation.set(
       0.43 + 0.064 * side * sin(t * 1.93) + 0.35 * (1 - interest),
       0,
-      side === 1 ? wave * (1.03 + 0.326 * sin(t * 10)) : 0,
+      side === 1 ? wave * wave * (1.16 + 0.377 * sin(t * 9.55 - 0.42)) : 0,
     )
   }
   pose(a, stance, tangent(stance, f), floor, 0.938, u)
@@ -439,7 +479,20 @@ function gardener(a, p, site, t, u, actor, m, wave) {
     const brim = new Vector3(-0.209, 0.226, -0.155).applyMatrix4(a.head.world)
     offer(a, a.limbs[0], brim, tipHat, u)
   }
-  if (job) exchange(actor, a, job, k, p.n, heading(p.n, p.f, p.angle), u, m)
+  if (job || leaving)
+    exchange(
+      actor,
+      a,
+      job,
+      k,
+      p.n,
+      heading(p.n, p.f, p.angle),
+      u,
+      m,
+      weight,
+      leaving ? release : null,
+      p.angle,
+    )
 }
 // Solve the two forearms to a shared point in world space. The food and
 // flower follow different pairs of hands and change owners at different
@@ -475,39 +528,62 @@ function offer(actor, limb, target, amount, u) {
   }
   return hand(limb)
 }
-function exchange(actor, guest, job, k, n, f, u, m) {
+function exchange(actor, guest, job, k, n, f, u, m, weight, release, angle) {
   local(m, n, f, 0)
   // Work in the tangent frame at the traveller's feet for upright props.
   const basis = board
     .makeBasis(new Vector3(...cross(f, n)), new Vector3(...n), new Vector3(...mul(f, -1)))
     .invert()
     .clone()
+  // Pull back from the last contact, not from the moving midpoint.
+  // When the player turns away both hands should return to their own
+  // bodies. Never attach a prop to the hands after cancellation.
+  let undo, up, oldOrigin, origin
+  if (release) {
+    undo = angle - release.angle
+    up = new Vector3(...n)
+    oldOrigin = new Vector3(...release.n).multiplyScalar(100)
+    origin = new Vector3(...n).multiplyScalar(100)
+  }
+  const saved = (point) => point.sub(origin).applyAxisAngle(up, undo).add(oldOrigin)
+  const current = (point) => point.sub(oldOrigin).applyAxisAngle(up, -undo).add(origin)
   for (let i = 0; i < 2; i++) {
     const first = i ? actor : guest,
       last = i ? guest : actor
     const a = first.limbs[1],
       b = last.limbs[0]
-    const centre = new Vector3()
-      .setFromMatrixPosition(a.arm.world)
-      .lerp(new Vector3().setFromMatrixPosition(b.arm.world), 0.5)
+    const centre = new Vector3().setFromMatrixPosition(a.arm.world)
+    const other = new Vector3().setFromMatrixPosition(b.arm.world)
+    if (release) saved(i ? centre : other)
+    centre.lerp(other, 0.5)
     centre.addScaledVector(new Vector3(...n), i ? -0.168 : -0.218)
     // Opposite palms hold the sides of the jar or the flower stem.
     const gap = new Vector3(...f).multiplyScalar(i ? 0.051 : -0.036)
+    if (release) gap.applyAxisAngle(up, undo)
+    const pick = centre.clone().sub(gap)
     const from = offer(
       first,
       a,
-      centre.clone().sub(gap),
-      envelope(k, i ? 0 : 0.186, i ? 0.32 : 0.55, i ? 0.46 : 0.747, i ? 0.716 : 0.97),
+      release && i ? current(pick) : pick,
+      weight * envelope(k, i ? 0 : 0.186, i ? 0.32 : 0.55, i ? 0.46 : 0.747, i ? 0.716 : 0.97),
       u,
     )
     // After accepting the flower, lift it outside the left elbow and
     // fasten it at the shoulder strap before the simulation saves.
     const target = centre.add(gap)
+    if (release && !i) current(target)
     if (!i) {
       const tuck = ease(k, 0.724, 0.985)
       target.lerp(pin(actor), tuck).addScaledVector(new Vector3(...cross(f, n)), -0.216 * sin(PI * tuck))
     }
-    const to = offer(last, b, target, i ? envelope(k, 0.132, 0.341, 0.63, 1) : ease(k, 0.29, 0.586), u)
+    const to = offer(
+      last,
+      b,
+      target,
+      weight * (i ? envelope(k, 0.132, 0.341, 0.63, 1) : ease(k, 0.29, 0.586)),
+      u,
+    )
+    if (!job) continue
     const gift = from.lerp(to, ease(k, i ? 0.36 : 0.609, i ? 0.46 : 0.725)).applyMatrix4(basis)
     const [x, y, z] = gift.toArray()
     if (!i) blossom(m, x + 0.036 * ease(k, 0.724, 0.985), y + 0.108, z, job.type === 'preserve')
@@ -525,8 +601,6 @@ export function ensemble(dev, site) {
     dev.set(name, a.mesh)
     dev.set(name + 'Shade', a.shade)
   }
-  let greeted = false,
-    greeting = 0
   return (p, t, u, layers, cast, asleep) => {
     const props = new Mesh()
     if (!asleep) {
@@ -535,17 +609,12 @@ export function ensemble(dev, site) {
       cast.push('wandererShade')
     }
     if (p.night?.visitor && Math.hypot(...add(p.n, p.night.visitor.n, -1)) < 0.315) {
-      const gap = distance(p.n, p.night.visitor.n) * 100
-      if (gap > 5.8 || !p.night.flower) greeted = false
-      if (gap < 4.6 && p.night.flower && !greeted) {
-        greeted = true
-        greeting = t
-      }
-      const wave = greeted ? envelope(t - greeting, 0.14, 0.54, 1.66, 2.11) : 0
+      const greeting = p.motion?.wave
+      const wave = greeting != null ? envelope((p.tick - greeting) / 60, 0.14, 0.58, 1.66, 2.18) : 0
       gardener(resident, p, site, t, u, actor, props, wave)
       layers.push('gardener')
       cast.push('gardenerShade')
-    } else greeted = false
+    }
     return props
   }
 }

@@ -1,6 +1,7 @@
 // Ported from Windvale 1.0 (7748a17), windvale/traveller.js, makeTraveller.
 // Keep the original garment patterns and facial curves in metres. No scene
 // graph or second renderer. The two actors share the land pass and palette.
+import { sculpt } from './portrait.js'
 import { identity } from './identity.js'
 import { Matrix4 } from 'three/src/math/Matrix4.js'
 import { Vector3 as V } from 'three/src/math/Vector3.js'
@@ -41,6 +42,9 @@ export function tailor(role = 0, world = identity()) {
     parts = [],
     indices = [],
     paint = []
+  // Fractional cloth weights are only attached to upper sleeves/thighs.
+  // The next joint always holds the corresponding elbow or knee.
+  const pulls = new Map()
   let dyeKind = 3
   function joint(parent, x, y, z) {
     const node = {
@@ -85,7 +89,7 @@ export function tailor(role = 0, world = identity()) {
   }
   // Horizontal patterns in metres. Superellipse sections give the pack flat
   // panels, the sleeves a little ease and the boot a broad, level sole.
-  function sew(node, color, x, z, sections, shape = 1, count = 10) {
+  function sew(node, color, x, z, sections, shape = 1, count = 10, gather = 0) {
     const dye = inkRGB(color),
       offset = paint.length / 4
     const p = [],
@@ -97,9 +101,16 @@ export function tailor(role = 0, world = identity()) {
         const a = (i * Math.PI * 2) / count,
           xx = power(Math.sin(a)),
           zz = power(Math.cos(a))
-        p.push(x + w * xx, y, z + dz + d * zz)
-        const k = shade * (1 + 0.026 * Math.cos(5 * a + j * 1.3))
+        const weight =
+          gather && j && j < sections.length - 1
+            ? clamp((w - 0.038) * 36) * (1 - sstepGL(-0.12, 0.015, y))
+            : 0
+        const pinch = weight * sin(2.45 * j + gather * 1.32 * xx + 0.87 * zz)
+        const ridge = 0.0064 * pinch * (1 - 0.24 * cos(3 * a))
+        p.push(x + (w + ridge) * xx, y + weight * 0.009 * xx * gather, z + dz + (d + ridge) * zz)
+        const k = shade * (1 + 0.026 * cos(5 * a + j * 1.3) + 0.117 * pinch)
         paint.push(dye[0] * k, dye[1] * k, dye[2] * k, dyeKind)
+        if (weight && j >= 2 && j < 6) pulls.set(offset + j * count + i, pinch)
         if (j) {
           const u = offset + j * count + i,
             v = offset + j * count + ((i + 1) % count)
@@ -116,9 +127,10 @@ export function tailor(role = 0, world = identity()) {
         const dx = p[b] - p[a],
           dz = p[b + 2] - p[a + 2],
           dy = p[h + 1] - p[l + 1]
-        const nx = -dz * dy,
+        const rise = p[b + 1] - p[a + 1]
+        const nx = rise * (p[h + 2] - p[l + 2]) - dz * dy,
           ny = dz * (p[h] - p[l]) - dx * (p[h + 2] - p[l + 2]),
-          nz = dx * dy
+          nz = dx * dy - rise * (p[h] - p[l])
         const len = Math.hypot(nx, ny, nz) || 1
         n.push(nx / len, ny / len, nz / len)
       }
@@ -223,10 +235,10 @@ export function tailor(role = 0, world = identity()) {
       [0.162, 0.187, 0.123, 0, 0.85],
       [0.205, 0.193, 0.128],
       [0.31, 0.203, 0.133, -0.004],
-      [0.423, 0.221, 0.131, -0.005],
-      [0.483, 0.234, 0.122],
-      [0.523, 0.216, 0.103, 0, 0.86],
-      [0.56, 0.122, 0.091, 0, 0.68],
+      [0.423, role ? 0.221 : 0.192, role ? 0.131 : 0.116, -0.005],
+      [0.483, role ? 0.234 : 0.172, role ? 0.122 : 0.102],
+      [0.523, role ? 0.216 : 0.134, 0.094, 0, 0.86],
+      [0.56, role ? 0.122 : 0.089, 0.082, 0, 0.68],
       [0.564, 0.001, 0.001],
     ],
     0.83,
@@ -235,13 +247,13 @@ export function tailor(role = 0, world = identity()) {
   if (role) {
     sew(
       body,
-      0x76371f,
+      world.mantle,
       0,
       0,
       [
-        [0.514, 0.115, 0.112],
+        [0.514, 0.138, 0.122],
         [0.554, 0.128, 0.113],
-        [0.594, 0.118, 0.106],
+        [0.594, 0.106, 0.092],
         [0.598, 0.04, 0.06],
       ],
       0.92,
@@ -256,18 +268,32 @@ export function tailor(role = 0, world = identity()) {
     ])
   }
   dyeKind = 20
-  form(body, skin, 0, 0.608, 0, 0.065, 0.09, 0.068)
+  sew(
+    body,
+    skin,
+    0,
+    0,
+    [
+      [0.53, 0.097, 0.081, 0.013, 0.71],
+      [0.57, 0.068, 0.064, 0.007, 0.95],
+      [0.612, 0.057, 0.06, 0, 0.86],
+      [0.652, 0.059, 0.059, -0.008, 0.72],
+      [0.68, 0.064, 0.065, -0.014, 0.62],
+    ],
+    1,
+    14,
+  )
   // Thin curved patches for the eyelids, inset irises and the bridge of
   // the nose. Shared vertices preserve the contour under a moving light.
-  function patch(node, cols, rows, kind, at) {
+  function patch(node, cols, rows, kind, at, invert = false) {
     const start = paint.length / 4,
       p = [],
       n = []
     for (let j = 0; j <= rows; j++)
       for (let i = 0; i <= cols; i++) {
-        const [x, y, z, c] = at(i / cols, j / rows)
+        const [x, y, z, c, detail = 0] = at(i / cols, j / rows)
         p.push(x, y, z)
-        paint.push(...inkRGB(c), kind)
+        paint.push(...inkRGB(c), kind === 22 ? 22.125 + (0.75 * i) / cols : kind + detail)
         const k = start + j * (cols + 1) + i
         if (i && j) indices.push(k - cols - 2, k - 1, k, k - cols - 2, k, k - cols - 1)
       }
@@ -281,7 +307,11 @@ export function tailor(role = 0, world = identity()) {
         n.push(v.x, v.y, v.z)
       }
     // A mirrored face patch still faces the camera (-Z in modelling space).
-    if ((kind === 20 || kind === 21) && n[Math.floor(n.length / 6) * 3 + 2] > 0)
+    if (
+      invert ||
+      kind === 22 ||
+      ((kind === 20 || kind === 21) && cols < 30 && n[Math.floor(n.length / 6) * 3 + 2] > 0)
+    )
       for (let i = 0; i < n.length; i++) n[i] = -n[i]
     parts.push({ node, p: new Float32Array(p), n: new Float32Array(n), offset: 3 * start, cols, rows })
   }
@@ -293,50 +323,8 @@ export function tailor(role = 0, world = identity()) {
     lips = []
   let fringe, tag, cargo, shelter, repair
   {
-    // Width, depth and centre are sampled again by every facial detail.
-    const rings = [
-      [0.003, 0.012, 0.013, -0.073, 0.69],
-      [0.011, 0.036, 0.039, -0.061, 0.86],
-      [0.026, 0.055, 0.057, -0.048],
-      [0.045, 0.071, 0.072, -0.039],
-      [0.064, 0.083, 0.083, -0.032],
-      [0.082, 0.094, 0.098, -0.019],
-      [0.096, 0.099, 0.105, -0.013],
-      [0.118, 0.102, 0.106, -0.011],
-      [0.143, 0.105, 0.109, -0.01, 0.98],
-      [0.171, 0.108, 0.112, -0.008, 0.88],
-      [0.214, 0.098, 0.097, -0.003, 0.78],
-      [0.25, 0.043, 0.053],
-    ]
-    for (const ring of rings) {
-      const jaw = 1 - sstepGL(0.04, 0.128, ring[0])
-      ring[1] *= 1 + (rain ? -0.067 : role ? 0.037 : 0.078) * jaw
-    }
-    const face = (x, y) => {
-      let i = 1
-      while (i < rings.length - 1 && rings[i][0] < y) i++
-      const a = rings[i - 1],
-        b = rings[i],
-        f = clamp((y - a[0]) / (b[0] - a[0]), 0, 1)
-      const w = mix(a[1], b[1], f),
-        d = mix(a[2], b[2], f)
-      return mix(a[3], b[3] || 0, f) - d * Math.pow(max(0, 1 - Math.pow(abs(x) / w, 2.44)), 1 / 2.44)
-    }
     dyeKind = 20
-    const first = paint.length / 4
-    sew(head, skin, 0, 0, rings, 2 / 2.44, 36)
-    const jaw = parts.at(-1).p
-    for (let i = 0; i < jaw.length; i += 3) {
-      const cheek = exp(-(((abs(jaw[i]) - 0.059) / 0.033) ** 2 + ((jaw[i + 1] - 0.089) / 0.019) ** 2))
-      const offset = 4 * (first + i / 3)
-      const socket = exp(-(((abs(jaw[i]) - 0.047) / 0.042) ** 2 + ((jaw[i + 1] - 0.135) / 0.026) ** 2))
-      const smudge = role
-        ? 0
-        : 0.44 * exp(-(((jaw[i] + 0.078) / 0.024) ** 2 + ((jaw[i + 1] - 0.072) / 0.024) ** 2))
-      for (let c = 0; c < 3; c++) paint[offset + c] *= 1 - 0.17 * socket - smudge
-      paint[offset + 1] *= 1 - 0.225 * cheek
-      paint[4 * (first + i / 3) + 2] *= 1 - 0.115 * cheek
-    }
+    const face = sculpt(patch, head, skin, role, rain)
     // The cheek tape and smoke smear are fitted to the curved cheek, not a billboard.
     if (!role) {
       patch(head, 12, 4, 20, (u, v) => {
@@ -358,19 +346,6 @@ export function tailor(role = 0, world = identity()) {
           return [x, y, face(x, y) - 0.0016, rain ? 0x6de7cc : 0xffbb56]
         })
     }
-    patch(head, 10, 9, 20, (u, t) => {
-      const x = (u - 0.5) * (0.045 - 0.024 * t),
-        y = 0.075 + 0.065 * t + 0.007 * (2 * u - 1) ** 2
-      const h =
-        (1 - (2 * u - 1) ** 2) ** 2 *
-        (0.019 * exp(-(((t - 0.187) / 0.141) ** 2)) * sstepGL(0, 0.103, t) + 0.006 * sin(PI * t))
-      return [
-        x,
-        y,
-        face(x, y) - h - 0.00045,
-        blend(skin, 0xd57955, (1 - (2 * u - 1) ** 2) ** 2 * sin(PI * min(1, t * 3.1)) * 0.79),
-      ]
-    })
     for (const side of [-1, 1]) {
       form(head, skin, side * 0.103, 0.094, -0.007, 0.018, 0.033, 0.019, -0.23)
       form(head, 0xc97056, side * 0.114, 0.095, -0.019, 0.006, 0.018, 0.009)
@@ -382,16 +357,24 @@ export function tailor(role = 0, world = identity()) {
       brows.push(brow)
       // Almond opening, raised outer corner, two-tone lagoon iris.
       const lid = (u, t, lift, c) => {
-        const x = 0.043 + (role ? 0.026 : 0.028) * u,
+        const x = 0.043 + (role ? 0.025 : 0.0255) * u,
           h = max(0.0001, 1 - u * u) ** 0.71
-        const y = (rain ? 0.004 : 0.0015) * u + h * mix(-0.0115, role ? 0.016 : 0.014, t)
-        return [side * x, y, face(x, 0.118 + y) - 0.0026 - 0.003 * h - lift, c]
+        const y = (rain ? 0.004 : 0.0015) * u + h * mix(-0.0108, role ? 0.0143 : 0.012, t)
+        return [side * x, y, face(x, 0.118 + y) - 0.0029 - 0.0057 * h - lift, c]
       }
-      patch(eye, 18, 2, 21, (u, t) => lid(2 * u - 1, t, 0, t === 1 ? 0xcaa79c : 0xfff1d8))
+      patch(eye, 16, 3, 21, (u, t) =>
+        lid(2 * u - 1, t, 0, t === 1 ? 0x996867 : t === 0 ? 0xe7b797 : 0xfff1dc),
+      )
+      // A fixed orbital fold with a second, travelling velvet edge.
+      patch(head, 14, 2, 20, (u, t) => {
+        const [x, y] = lid(2 * u - 1, 1, 0)
+        const h = 0.118 + y + (0.004 + t * 0.0035) * sin(PI * u)
+        return [x, h, face(x, h) - 0.0013, blend(skin, 0x632638, (t === 0.5 ? 0.58 : 0.17) * sin(PI * u))]
+      })
       for (const [w, lo, hi, z, a, b] of [
-        [0.57, 0.045, 0.991, 0.0013, 0x20343b, 0x251b2b],
-        [0.48, 0.118, 0.955, 0.0021, role ? world.eye : 0x53efd3, role && !rain ? 0x602419 : 0x0d3551],
-        [0.273, 0.318, 0.922, 0.0029, 0x14273a, 0x171427],
+        [0.49, 0.045, 0.991, 0.0013, 0x20343b, 0x251b2b],
+        [0.422, 0.118, 0.955, 0.0021, role ? world.eye : 0x4ed9c9, role && !rain ? 0x602419 : 0x0d3551],
+        [0.258, 0.318, 0.922, 0.0029, 0x14273a, 0x171427],
       ]) {
         patch(pupil, 12, 3, 21, (u, t) => {
           const q = 2 * u - 1,
@@ -408,9 +391,10 @@ export function tailor(role = 0, world = identity()) {
         const [x, y, z] = lid(2 * u - 1, 1, 0.0035)
         return [
           x + side * 0.005 * u ** 8,
-          y + 0.005 * u ** 8 + (t - 0.3) * (0.001 + 0.004 * sin(PI * u)),
+          y + 0.005 * u ** 8 + (t - 0.3) * (0.0007 + 0.0033 * sin(PI * u)),
           z,
           0x301d28,
+          0.5 + (t - 0.65) * (0.22 + 0.48 * sin(PI * u)),
         ]
       })
       // Warm lower lid, a fine lash at the corner and reflected skylight.
@@ -427,16 +411,21 @@ export function tailor(role = 0, world = identity()) {
         ])
       }
       dyeKind = 21
-      form(pupil, 0xfffce5, side * 0.037, 0.006, -0.125, 0.0038, 0.0039, 0.0014)
-      form(pupil, 0xa9ffec, side * 0.047, -0.005, -0.123, 0.0016, 0.0016, 0.0008)
+      form(pupil, 0xfffce5, side * 0.041 - 0.004, 0.004, -0.126, 0.003, 0.0031, 0.0015)
+      form(pupil, 0xa9ffec, side * 0.042 + 0.005, -0.0046, -0.125, 0.0016, 0.0016, 0.0008)
       patch(brow, 12, 1, 21, (u, t) => {
         const x = 0.019 + 0.055 * u,
           y =
             (role ? 0.144 : 0.14) +
             0.009 * sin(u * PI * 0.88) +
             0.002 * u +
-            (t - 0.5) * (0.002 + (role ? 0.006 : 0.009) * sin(PI * u) ** 0.58)
-        return [side * (x - 0.043), y - 0.146, face(x, y) - 0.0033, hair]
+            (t - 0.5) * (0.001 + (role ? 0.0058 : 0.0086) * sin(PI * u) ** 0.68)
+        return [
+          side * (x - 0.043),
+          y - 0.146,
+          face(x, y) - 0.0031,
+          tint(hair, 0.91 + 0.48 * (1 - t) + 0.22 * u),
+        ]
       })
       for (const [a, b, r] of [
         [0.042, 0.092, 0.0013],
@@ -454,14 +443,16 @@ export function tailor(role = 0, world = identity()) {
       patch(lip, 10, 4, 21, (u, v) => {
         const x = side * u * (role ? 0.029 : 0.031)
         const y =
-          (role ? 0.0044 : 0.0021) * u * u - 0.0026 * u * (1 - u) + (v - 0.5) * (0.001 + 0.008 * (1 - u * u))
-        const c = [0xee9274, 0xaa4741, 0x5d252e, 0x8d352e, 0xc86955][v * 4]
-        return [x, y, face(x, 0.053 + y) - 0.0026 - 0.001 * sin(v * PI), c]
+          (role ? 0.0044 : 0.0021) * u * u -
+          0.0026 * u * (1 - u) +
+          (v - 0.5) * (0.0008 + 0.0104 * (1 - u * u))
+        const c = [0xe88167, 0xc46250, 0x4e202e, 0x8d3534, 0xc86955][v * 4]
+        return [x, y, face(x, 0.053 + y) - 0.0027 - 0.002 * sin(v * PI), blend(c, skin, abs(v - 0.5) * 0.61)]
       })
       patch(lip, 8, 1, 20, (u, v) => {
-        const x = 0.019 * side * u,
+        const x = 0.015 * side * u,
           y = -0.004 - 0.003 * (1 - v) * (1 - u * u)
-        return [x, y, face(x, 0.053 + y) - 0.0028, v ? 0xd7765e : blend(skin, ivory, 0.32)]
+        return [x, y, face(x, 0.053 + y) - 0.0046, v ? 0xf9ba91 : blend(skin, 0xdd785d, 0.64)]
       })
     }
     dyeKind = 22
@@ -483,24 +474,83 @@ export function tailor(role = 0, world = identity()) {
     16,
   )
 
+  function lock(node, path, c, width) {
+    patch(node, width < 0.01 ? 2 : 6, width < 0.01 ? 6 : 8, 22, (u, t) => {
+      const s = 1 - t,
+        q = 2 * u - 1
+      const point = (i) =>
+        s ** 3 * path[0][i] + 3 * t * s * s * path[1][i] + 3 * t * t * s * path[2][i] + t ** 3 * path[3][i]
+      const dir = (i) =>
+        s * s * (path[1][i] - path[0][i]) +
+        2 * s * t * (path[2][i] - path[1][i]) +
+        t * t * (path[3][i] - path[2][i])
+      const w =
+        width * (0.18 + 0.85 * sin(PI * (0.2 + t * 0.8))) * (1 - t ** 8) * (0.16 + 0.84 * sstepGL(0, 0.18, t))
+      const d = Math.hypot(dir(0), dir(1)) || 1
+      return [
+        point(0) + (w * q * dir(1)) / d,
+        point(1) - (w * q * dir(0)) / d,
+        point(2) - w * (1 - q * q) * (0.55 + 0.11 * sin(7 * u + 2 * t)),
+        tint(
+          c,
+          0.57 +
+            0.34 * (1 - q * q) +
+            0.24 * sin(PI * t) +
+            0.12 * cos(12 * u + 1.2 * t) +
+            0.19 * exp(-(((t - 0.49 + q * 0.06) / 0.094) ** 2)),
+        ),
+      ]
+    })
+  }
   const hem = role ? joint(rig, 0, 0, 0) : null
   // Both actors share the facial rig. Clothing and silhouette are local to their world.
   form(head, hair, 0, 0.188, 0.002, 0.122, 0.102, 0.123)
   if (role) {
     // Echo the plant local to this coast with a scalloped, embroidered yoke.
-    patch(body, 28, 5, 3, (u, v) => {
-      const arc = (u - 0.5) * 2.96
-      const y = 0.345 + 0.157 * v + 0.021 * (1 - v) * cos(arc * (rain ? 10 : 6))
-      return [0.258 * sin(arc), y, -0.18 * cos(arc), v === 0 ? gold : v === 0.2 ? world.band : trim]
-    })
+    const cape = (a, v, pad = 0) => {
+      const flute = (rain ? 9 : 6) * a + 0.32 * sin(3 * a) + 0.4 * v
+      const gather = 0.009 * cos(flute) + 0.004 * sin(14 * a - v * 3) + 0.006 * sin(v * 14 - 4 * abs(a))
+      const y = 0.336 + 0.218 * v + 0.023 * (1 - v) * cos(flute) + 0.017 * sin(a * 2) * sin(PI * v)
+      const edge = gather + pad + 0.009 * sin(PI * v) - 0.037 * v ** 5
+      return [(0.265 + edge) * sin(a), y, -(0.189 + edge) * cos(a)]
+    }
+    patch(
+      body,
+      32,
+      8,
+      3,
+      (u, v) => {
+        const a = (u - 0.5) * 3.14
+        const color = v === 0 ? gold : v === 0.125 ? world.band : trim
+        return [...cape(a, v), tint(color, 0.86 + 0.16 * cos(6 * a + 0.42 * v) + 0.08 * sin(v * 13 - a * 4))]
+      },
+      true,
+    )
     for (let i = -2; i <= 2; i++) {
-      const x = 0.08 * i,
-        z = -0.184 + 0.036 * i * i * 0.25
+      const a = i * 0.322
       braid(body, ivory, [
-        [x, 0.378, z, 0.001],
-        [x, 0.4, z - 0.004, 0.011],
-        [x, 0.424, z, 0.001],
+        [...cape(a, 0.245, 0.004), 0.001],
+        [...cape(a, 0.337, 0.006), 0.011],
+        [...cape(a, 0.44, 0.004), 0.001],
       ])
+    }
+    sew(
+      body,
+      world.band,
+      0,
+      -0.005,
+      [
+        [0.565, 0.126, 0.118, 0, 0.78],
+        [0.577, 0.123, 0.115],
+        [0.581, 0.12, 0.112, 0, 0.84],
+      ],
+      0.94,
+      16,
+    )
+    for (const d of [-1, 1]) {
+      const edge = []
+      for (let j = 0; j <= 14; j++) edge.push([...cape((d * j) / 10, 0.156, 0.006), 0.0024])
+      braid(body, gold, edge)
     }
     // A low, tilted straw brim with concentric split-cane binding. The
     // ribbons, braids and hat are attached to the head, the skirt to the
@@ -508,28 +558,94 @@ export function tailor(role = 0, world = identity()) {
     for (const d of [-1, 1]) {
       const plait = joint(head, 0.099 * d, 0.11, 0.035)
       locks.push(plait)
-      for (let j = 0; j < 5; j++)
-        form(
-          plait,
-          j % 2 ? hair : rain ? 0x413862 : 0x76302a,
-          d * (rain ? 0.002 : 0.013) * cos(j * PI),
-          -0.032 * j,
-          0.012 * j,
-          0.038 - 0.003 * j,
-          0.042,
-          0.038,
-          0.12,
-        )
+      const auburn = rain ? 0x4b4175 : 0x9c4630
+      const glint = rain ? 0x716491 : 0xdf7739
+      // Two cords cross in depth, each ending below a wrapped tie.
+      for (const sign of [-1, 1]) {
+        patch(plait, 6, 14, 22, (u, v) => {
+          const theta = -TAU * u,
+            twist = v * 12.4 + d * 0.39
+          const r = 0.029 - 0.012 * v
+          return [
+            sign * 0.017 * cos(twist) - 0.009 * d * v + r * sin(theta),
+            0.032 - 0.194 * v,
+            0.05 * v + 0.018 * sign * sin(twist) + r * cos(theta),
+            tint(sign > 0 ? auburn : hair, 0.78 + 0.27 * sin(PI * u) + 0.13 * cos(19 * v + 6 * u)),
+          ]
+        })
+      }
       dyeKind = 3
-      form(plait, trim, 0, -0.135, 0.05, 0.031, 0.017, 0.03)
+      form(plait, trim, 0, -0.134, 0.05, 0.035, 0.017, 0.034)
+      form(plait, world.band, 0, -0.142, 0.05, 0.032, 0.008, 0.032)
       form(head, gold, d * 0.112, 0.059, -0.029, 0.011, 0.026, 0.011)
       dyeKind = 22
-      braid(head, rain ? 0x373059 : 0x8c4332, [
-        [0.02 * d, 0.23, -0.105, 0.048],
-        [0.069 * d, 0.174, -0.115, 0.036],
-        [0.093 * d, 0.11, -0.083, 0.014],
-        [0.09 * d, 0.07, -0.091, 0.001],
-      ])
+      const long = rain ? 0.021 : d === 1 ? 0.013 : 0
+      lock(
+        head,
+        [
+          [-0.019, 0.209, -0.098],
+          [0.046 * d, 0.208, -0.13],
+          [0.113 * d, 0.154, -0.097],
+          [0.082 * d, 0.099 - long, -0.087],
+        ],
+        auburn,
+        0.034,
+      )
+      lock(
+        head,
+        [
+          [0.048 * d, 0.21, -0.084],
+          [0.121 * d, 0.169, -0.085],
+          [0.089 * d, 0.125, -0.088],
+          [0.119 * d, 0.081 - long, -0.049],
+        ],
+        hair,
+        0.026,
+      )
+      lock(
+        head,
+        [
+          [0.032 * d, 0.2, -0.112],
+          [0.08 * d, 0.17, -0.126],
+          [0.08 * d, 0.129, -0.101],
+          [0.069 * d, 0.112 - long, -0.098],
+        ],
+        auburn,
+        0.009,
+      )
+      lock(
+        head,
+        [
+          [0.047 * d, 0.198, -0.131],
+          [0.114 * d, 0.162, -0.101],
+          [0.095 * d, 0.095, -0.087],
+          [0.081 * d, 0.06 - long, -0.078],
+        ],
+        glint,
+        0.003,
+      )
+      lock(
+        head,
+        [
+          [0.11 * d, 0.174, -0.055],
+          [0.143 * d, 0.12, -0.078],
+          [0.118 * d, 0.074, -0.053],
+          [0.13 * d, 0.043, -0.018],
+        ],
+        auburn,
+        0.007,
+      )
+      lock(
+        plait,
+        [
+          [0.009 * d, -0.135, 0.04],
+          [0.004, -0.152, 0.03],
+          [0.029 * d, -0.201, 0.05],
+          [0.022 * d, -0.205, 0.07],
+        ],
+        auburn,
+        0.017,
+      )
     }
     dyeKind = 3
     patch(head, 36, 9, 3, (u, t) => {
@@ -611,29 +727,43 @@ export function tailor(role = 0, world = identity()) {
       form(head, gold, 0, 0.438, 0, 0.021, 0.029, 0.021)
     }
     // Gathered hem, stripes and an indigo apron, with relief pleats.
-    patch(hem, 44, 10, 3, (u, t) => {
-      const a = u * TAU,
-        pleat = 0.013 * cos(a * 11) * (1 - t),
-        r = 0.348 - 0.143 * t + pleat
-      const shade = t === 0.1 ? 0xffde93 : t === 0.2 ? world.band : world.mantle
-      return [
-        sin(a) * r,
-        -0.454 + 0.552 * t + 0.01 * cos(a * 11) * (1 - t),
-        -cos(a) * (r * 0.82 + 0.01),
-        tint(shade, 0.9 + pleat * 12),
-      ]
-    })
-    patch(hem, 22, 8, 3, (u, t) => {
-      const a = (u - 0.5) * 1.85,
-        r = 0.375 - 0.144 * t + 0.005 * cos(9 * a)
-      const border = t === 0.125 || u === 0 || u === 1
-      return [
-        r * sin(a),
-        -0.293 + 0.383 * t + 0.056 * a * a,
-        -r * 0.855 * cos(a),
-        border ? 0xffc270 : tint(world.apron, 0.92 + 0.08 * cos(a * 9)),
-      ]
-    })
+    patch(
+      hem,
+      44,
+      10,
+      3,
+      (u, t) => {
+        const a = u * TAU,
+          pleat = 0.012 * cos(a * 11 + 0.42 * sin(a * 4) + 0.46 * t) * (1 - t),
+          r = 0.348 - 0.143 * t + pleat
+        const shade = t === 0.1 ? 0xffde93 : t === 0.2 ? world.band : world.mantle
+        return [
+          sin(a) * r,
+          -0.454 + 0.552 * t + 0.01 * cos(a * 11) * (1 - t),
+          -cos(a) * (r * 0.82 + 0.01),
+          tint(shade, 0.9 + pleat * 12),
+        ]
+      },
+      true,
+    )
+    patch(
+      hem,
+      22,
+      8,
+      3,
+      (u, t) => {
+        const a = (u - 0.5) * 1.85,
+          r = 0.375 - 0.144 * t + 0.008 * cos(11 * a + t) + 0.004 * sin(19 * t - 3 * a)
+        const border = t === 0.125 || u === 0 || u === 1
+        return [
+          r * sin(a),
+          -0.293 + 0.383 * t + 0.056 * a * a,
+          -r * 0.855 * cos(a),
+          border ? 0xffc270 : tint(world.apron, 0.91 + 0.103 * cos(a * 11 + t) + 0.053 * sin(19 * t - 3 * a)),
+        ]
+      },
+      true,
+    )
     for (let j = -3; j <= 3; j++) {
       const a = j * 0.219,
         x = 0.338 * sin(a),
@@ -692,37 +822,13 @@ export function tailor(role = 0, world = identity()) {
     // part, with a pale shock of hair swept past the left temple.
     const rust = 0x84362a,
       lit = 0xb9562b
-    function lock(node, path, c, width) {
-      patch(node, 5, 7, 22, (u, t) => {
-        const s = 1 - t,
-          q = 2 * u - 1
-        const point = (i) =>
-          s ** 3 * path[0][i] + 3 * t * s * s * path[1][i] + 3 * t * t * s * path[2][i] + t ** 3 * path[3][i]
-        const dir = (i) =>
-          s * s * (path[1][i] - path[0][i]) +
-          2 * s * t * (path[2][i] - path[1][i]) +
-          t * t * (path[3][i] - path[2][i])
-        const w =
-          width *
-          (0.18 + 0.85 * sin(PI * (0.2 + t * 0.8))) *
-          (1 - t ** 8) *
-          (0.16 + 0.84 * sstepGL(0, 0.18, t))
-        const d = Math.hypot(dir(0), dir(1)) || 1
-        return [
-          point(0) + (w * q * dir(1)) / d,
-          point(1) - (w * q * dir(0)) / d,
-          point(2) - w * (1 - q * q) * 0.66,
-          tint(c, 0.66 + 0.28 * (1 - q * q) + 0.25 * sin(PI * t) + 0.18 * cos(9 * u + 1.2 * t)),
-        ]
-      })
-    }
     // Layered crown, nape and free tips follow the ellipsoid of the skull.
     // The root is buried. Vary both the part and the length around the ears.
     for (let j = -8; j <= 8; j++) {
       const a = j * 0.234,
         c = sin(j * 8.2),
         d = cos(j * 6.87)
-      const tip = 0.061 + 0.066 * abs(sin(a)) ** 4 + 0.015 * c
+      const tip = 0.049 + 0.05 * abs(sin(a)) ** 4 + 0.015 * c
       patch(head, 4, 6, 22, (u, v) => {
         const theta = 0.18 + v * (1.52 + 0.47 * d)
         const bulge = 0.028 * sin(u * PI) * sin(v * PI)
@@ -731,7 +837,7 @@ export function tailor(role = 0, world = identity()) {
         return [
           w * sin(angle),
           0.14 + 0.171 * cos(theta) + (tip - 0.14 - 0.171 * cos(1.7 + 0.47 * d)) * v ** 3,
-          0.016 + w * cos(angle) + 0.021 * v,
+          0.025 + w * cos(angle) + 0.022 * v,
           tint(j % 3 ? 0x69242a : 0x933a27, 0.64 + 0.53 * sin(PI * u) * sin(PI * v)),
         ]
       })
@@ -746,8 +852,8 @@ export function tailor(role = 0, world = identity()) {
         [
           [0.071 * x, 0.18, 0.093 * z, 0.028],
           [0.115 * x, 0.11, 0.135 * z + 0.012, 0.034],
-          [0.108 * x, 0.053 + 0.058 * x * x, 0.118 * z + 0.01, 0.02],
-          [0.108 * x - 0.012, 0.051 + 0.06 * x * x + 0.011 * cos(i * 5), 0.126 * z + 0.017, 0.0007],
+          [0.113 * x, 0.053 + 0.046 * x * x, 0.123 * z + 0.01, 0.021],
+          [0.119 * x - 0.008, 0.026 + 0.065 * x * x + 0.019 * cos(i * 5), 0.136 * z + 0.017, 0.0007],
         ],
         0.52,
       )
@@ -854,8 +960,8 @@ export function tailor(role = 0, world = identity()) {
         [-0.093, -0.062, -0.026],
         [-0.109, -0.078, 0.058],
       ],
-      0xffcd82,
-      0.012,
+      0xf6ac51,
+      0.008,
     )
     lock(
       head,
@@ -903,6 +1009,90 @@ export function tailor(role = 0, world = identity()) {
         0.005,
       )
     }
+    for (const d of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        const x = (0.116 + i * 0.004) * d
+        lock(
+          head,
+          [
+            [0.051 * d, 0.26, -0.038 + i * 0.014],
+            [0.129 * d, 0.247, -0.088 + i * 0.032],
+            [x, 0.173, -0.08 + i * 0.032],
+            [x - 0.009 * d, 0.086 + i * 0.011, -0.046 + i * 0.025],
+          ],
+          i % 2 ? 0x763028 : 0x8e3c29,
+          0.019,
+        )
+      }
+      lock(
+        head,
+        [
+          [0.019, 0.259, -0.068],
+          [0.125 * d, 0.312, -0.08],
+          [0.163 * d, 0.203, -0.035],
+          [0.152 * d, 0.172, -0.005],
+        ],
+        rust,
+        0.006,
+      )
+      lock(
+        head,
+        [
+          [0.043 * d, 0.252, -0.102],
+          [0.105 * d, 0.251, -0.112],
+          [0.097 * d, 0.117, -0.073],
+          [0.106 * d, 0.091, -0.064],
+        ],
+        lit,
+        0.003,
+      )
+    }
+    // Loose strands share the fringe pivot. Different arcs keep the gold
+    // streak from reading like a straight attached ribbon.
+    lock(
+      fringe,
+      [
+        [0.018, 0.026, 0.005],
+        [-0.028, 0.041, -0.057],
+        [-0.095, -0.049, -0.037],
+        [-0.088, -0.102, 0.019],
+      ],
+      0xe28745,
+      0.005,
+    )
+    lock(
+      fringe,
+      [
+        [0.025, 0.033, 0.006],
+        [0.002, -0.022, -0.064],
+        [-0.069, -0.029, -0.041],
+        [-0.054, -0.101, 0.006],
+      ],
+      0xb55227,
+      0.004,
+    )
+    lock(
+      fringe,
+      [
+        [0.033, 0.026, 0.006],
+        [-0.004, 0.041, -0.039],
+        [-0.097, -0.016, -0.04],
+        [-0.128, -0.057, 0.074],
+      ],
+      0xffdf93,
+      0.003,
+    )
+    lock(
+      head,
+      [
+        [0.003, 0.267, -0.042],
+        [0.012, 0.368, -0.028],
+        [-0.09, 0.323, -0.004],
+        [-0.096, 0.275, 0.045],
+      ],
+      0xa74626,
+      0.006,
+    )
     // Only the left ear receiver survived. The casing has split.
     dyeKind = 23
     form(head, webbing, -0.114, 0.092, 0.002, 0.019, 0.032, 0.03)
@@ -916,10 +1106,19 @@ export function tailor(role = 0, world = identity()) {
   }
   dyeKind = 3
   if (role) {
-    for (let i = -3; i <= 3; i++)
-      form(head, hair, i * 0.023, 0.131, 0.097, 0.036, 0.108, 0.054, -0.22 + i * 0.09)
-    form(head, hair, -0.089, 0.145, -0.077, 0.045, 0.104, 0.043, 0.22)
-    form(head, hair, 0.089, 0.154, -0.073, 0.032, 0.079, 0.052, 0.21)
+    dyeKind = 22
+    // Sweep hair from the crown into the two ties, revealing the earrings.
+    for (const d of [-1, 1])
+      for (let j = 0; j < 4; j++) {
+        const y = 0.19 - j * 0.024
+        braid(head, j % 2 ? hair : rain ? 0x3a3356 : 0x722c28, [
+          [0, y, 0.1, 0.029],
+          [0.056 * d, y - 0.021, 0.136 - j * 0.008, 0.031],
+          [0.09 * d, y - 0.049, 0.097, 0.022],
+          [0.1 * d, 0.082, 0.061, 0.011],
+        ])
+      }
+    dyeKind = 3
   }
   if (role) for (const s of [-1, 1]) form(head, 0xffd360, s * 0.105, 0.079, 0.0, 0.012, 0.024, 0.015)
   if (role) {
@@ -1000,8 +1199,8 @@ export function tailor(role = 0, world = identity()) {
       0.86,
       16,
     )
-    form(body, 0xfec359, 0, 0.437, -0.18, 0.051, 0.058, 0.014)
-    form(body, trim, 0, 0.437, -0.195, 0.031, 0.037, 0.016)
+    form(body, 0xfec359, 0, 0.437, -0.207, 0.051, 0.058, 0.014)
+    form(body, trim, 0, 0.437, -0.222, 0.031, 0.037, 0.016)
   }
   const satchel = joint(body, 0, 0.155, 0.151)
   if (!role) {
@@ -1010,7 +1209,11 @@ export function tailor(role = 0, world = identity()) {
     const shell = (side, u, v, pad = 0) => {
       const a = 0.045 + 0.34 * v ** 3 + (0.052 + 0.14 * v ** 3) * (side > 0 ? 1 : 0)
       const arc = a + (PI - a) * u
-      const fold = 0.003 * sin(9 * arc + v * 4) + 0.004 * sin(6 * arc - 11 * v)
+      const fold =
+        0.003 * sin(9 * arc + v * 4) +
+        0.004 * sin(6 * arc - 11 * v) +
+        0.009 * cos(23 * v + 2.6 * sin(arc * 1.87) + side * 0.57) * (1 - sstepGL(0.27, 0.74, v)) +
+        0.008 * sin(arc * 11 - 4 * v) * v * sin(arc)
       const w = 0.217 + 0.021 * sin(v * PI * 0.65) - 0.008 * sin(v * PI * 2) - 0.066 * v ** 7
       const h = 0.174 - 0.018 * sin(PI * v * 1.3) - 0.054 * v ** 6
       const torn = side > 0 ? 0.056 + 0.032 * cos(27 * u) + 0.02 * cos(57 * u) : 0.009 * cos(25 * u)
@@ -1020,52 +1223,113 @@ export function tailor(role = 0, world = identity()) {
       return [x, y, z]
     }
     for (const d of [-1, 1]) {
-      patch(body, 24, 14, 3, (u, v) => {
-        const [x, y, z] = shell(d, u, v)
-        const scorch =
-          d > 0
-            ? exp(-((v / 0.29) ** 2)) * (0.42 + 0.25 * sin(19 * u + 4 * v) + 0.21 * cos(33 * u))
-            : 0.18 * (1 - v)
-        const shade = 0.89 + 0.1 * sin(5 * v + u * 17) + 0.07 * cos(17 * v - u * 14)
-        const leatherEdge = v === 0 || v === 1
-        return [x, y, z, tint(blend(leatherEdge ? lining : canvas, webbing, clamp(scorch)), shade)]
-      })
+      patch(
+        body,
+        24,
+        14,
+        3,
+        (u, v) => {
+          const [x, y, z] = shell(d, u, v)
+          const scorch =
+            d > 0
+              ? exp(-((v / 0.29) ** 2)) * (0.42 + 0.25 * sin(19 * u + 4 * v) + 0.21 * cos(33 * u))
+              : 0.18 * (1 - v)
+          const shade =
+            0.9 +
+            0.065 * sin(5 * v + u * 17) +
+            0.054 * cos(17 * v - u * 14) +
+            0.117 *
+              cos(23 * v + 2.6 * sin((PI * u + 0.05) * 1.87) + d * 0.57) *
+              (1 - sstepGL(0.25, 0.74, v)) -
+            0.1 * exp(-(((v - 0.78 + u * 0.3) / 0.086) ** 2))
+          const leatherEdge = v === 0 || v === 1
+          return [x, y, z, tint(blend(leatherEdge ? lining : canvas, webbing, clamp(scorch)), shade)]
+        },
+        d > 0,
+      )
       for (const u of [0, 0.26, 0.74]) {
         const path = []
         for (let j = 0; j <= 12; j++) path.push([...shell(d, u, j / 12, 0.002), u === 0 ? 0.009 : 0.003])
         braid(body, u === 0 ? lining : 0xb45127, path)
       }
       // Turned up collar with a darker lining, split at the throat.
-      patch(body, 14, 5, 3, (u, v) => {
-        const a = 0.43 + u * (PI - 0.43) + 0.38 * v * (1 - u)
-        const r = 0.145 + 0.027 * (1 - v) + 0.026 * v * v
-        return [
-          d * r * sin(a),
-          0.478 + v * (0.093 + 0.07 * u) + 0.028 * cos(a * 2),
-          -r * cos(a) - 0.008,
-          v === 1 ? thread : v === 0 ? lining : blend(0xb23822, 0xfa6b20, u),
-        ]
-      })
+      patch(
+        body,
+        14,
+        5,
+        3,
+        (u, v) => {
+          const a = 0.43 + u * (PI - 0.43) + 0.38 * v * (1 - u)
+          const r = 0.145 + 0.027 * (1 - v) + 0.026 * v * v
+          return [
+            d * r * sin(a),
+            0.478 + v * (0.093 + 0.07 * u) + 0.028 * cos(a * 2),
+            -r * cos(a) - 0.008,
+            v === 1 ? thread : v === 0 ? lining : blend(0xb23822, 0xfa6b20, u),
+          ]
+        },
+        d > 0,
+      )
       // Bias-cut lapel folds over a ripped zip.
-      patch(body, 6, 8, 3, (u, v) => {
-        const w = sin(PI * v) ** 0.72
-        return [
-          d * (0.028 + 0.063 * v + 0.077 * u * w),
-          0.316 + 0.219 * v - 0.012 * u * w,
-          -0.2 + 0.051 * v ** 4 + 0.021 * u * w - 0.008 * (1 - u) * w,
-          u === 0 ? 0xffce6a : u === 1 ? lining : tint(0xe55921, 0.89 + 0.23 * sin(PI * u)),
-        ]
-      })
+      patch(
+        body,
+        6,
+        8,
+        3,
+        (u, v) => {
+          const w = sin(PI * v) ** 0.72
+          return [
+            d * (0.028 + 0.063 * v + 0.086 * u * w + 0.031 * u * v ** 3),
+            0.316 + 0.241 * v - 0.01 * u * w,
+            -0.208 + 0.065 * v ** 4 + 0.021 * u * w - 0.01 * sin(PI * u) * w - 0.008 * (1 - u) * w,
+            u === 0 ? 0xffce6a : u === 1 ? lining : tint(0xe55921, 0.89 + 0.23 * sin(PI * u)),
+          ]
+        },
+        d > 0,
+      )
     }
     // Quilted yoke closes the shoulders between the collar and sleeves.
     for (const d of [-1, 1])
-      patch(body, 18, 6, 3, (u, v) => {
-        const a = (u - 0.5) * PI,
-          x = 0.074 + 0.132 * v,
-          z = 0.133 * sin(a) * (1 - 0.29 * v ** 3),
-          y = 0.472 + 0.094 * cos(a) - 0.027 * v * v
-        return [x * d, y, z, tint(v === 1 ? lining : canvas, 0.93 + 0.07 * cos(9 * a + 3 * v))]
-      })
+      patch(
+        body,
+        18,
+        6,
+        3,
+        (u, v) => {
+          const a = (u - 0.5) * PI,
+            x = 0.074 + 0.132 * v,
+            z = 0.133 * sin(a) * (1 - 0.29 * v ** 3),
+            y = 0.472 + 0.094 * cos(a) - 0.027 * v * v
+          return [x * d, y, z, tint(v === 1 ? lining : canvas, 0.93 + 0.07 * cos(9 * a + 3 * v))]
+        },
+        d < 0,
+      )
+    for (const d of [-1, 1]) {
+      patch(
+        body,
+        8,
+        6,
+        3,
+        (u, v) => {
+          const a = 0.56 + u * 0.92
+          return [
+            d * (0.152 + 0.064 * u) * sin(a),
+            0.418 + 0.14 * v - 0.031 * u,
+            -(0.182 - 0.077 * v ** 3) * cos(a) - 0.014,
+            tint(u === 0 ? lining : canvas, 0.78 + 0.17 * sin(PI * u) + 0.1 * cos(13 * v - 5 * u)),
+          ]
+        },
+        d > 0,
+      )
+      for (let j = 0; j < 8; j++) {
+        const v = j / 7,
+          x = d * (0.028 + 0.064 * v)
+        braid(body, j % 2 ? 0xd18b4d : thread, [
+          [x, 0.318 + 0.222 * v, -0.218 + 0.042 * v ** 4, 0.002],
+          [x + 0.009 * d, 0.319 + 0.222 * v, -0.212 + 0.042 * v ** 4, 0.0024],
+        ])
+      }
+    }
     // Inner binding and two lines of topstitching.
     sew(
       body,
@@ -1073,7 +1337,7 @@ export function tailor(role = 0, world = identity()) {
       0,
       0,
       [
-        [0.522, 0.124, 0.091],
+        [0.501, 0.092, 0.091],
         [0.555, 0.094, 0.086],
         [0.58, 0.084, 0.085],
         [0.581, 0.06, 0.058],
@@ -1112,21 +1376,45 @@ export function tailor(role = 0, world = identity()) {
     // A single strap crosses from the left shoulder to the salvager's hip.
     function sling(back) {
       const p = back ? 1 : -1
-      patch(body, 6, 16, 3, (u, v) => {
-        const x = 0.18 - 0.345 * v + 0.049 * (u - 0.5)
-        const z =
-          p *
-          (0.204 - 0.07 * (2 * v - 1) ** 2 - 0.036 * v ** 9 + 0.017 * sin(PI * v * 3) + 0.021 * sin(PI * v))
-        return [
-          x,
-          0.079 + 0.481 * v + 0.024 * (u - 0.5),
-          z,
-          u === 0 || u === 1 ? 0xad6841 : u === 1 / 6 ? 0xf3c978 : webbing,
-        ]
-      })
+      patch(
+        body,
+        6,
+        16,
+        3,
+        (u, v) => {
+          const x = 0.18 - 0.345 * v + 0.049 * (u - 0.5)
+          const z =
+            p *
+            (0.2 -
+              0.066 * (2 * v - 1) ** 2 -
+              0.036 * v ** 9 +
+              0.016 * sin(PI * v * 3) +
+              0.021 * sin(PI * v) -
+              (back ? 0.022 * sin(PI * v) : 0))
+          return [x, 0.079 + 0.464 * v + 0.016 * (u - 0.5), z, binding(u)]
+        },
+        !back,
+      )
     }
+    const binding = (u) => (u === 0 || u === 1 ? 0xad6841 : u === 1 / 6 ? 0xf3c978 : webbing)
     sling(false)
     sling(true)
+    patch(
+      body,
+      6,
+      8,
+      3,
+      (u, v) => {
+        const arc = (v - 0.5) * PI
+        return [
+          -0.165 + 0.049 * (u - 0.5) - 0.006 * cos(arc),
+          0.543 + 0.016 * (u - 0.5) + 0.038 * cos(arc),
+          0.098 * sin(arc),
+          binding(u),
+        ]
+      },
+      true,
+    )
     // Belt threads, a mission mark and the remains of the ripped pocket.
     patch(body, 24, 2, 3, (u, v) => {
       const a = u * 4.98 - 1.95,
@@ -1253,19 +1541,30 @@ export function tailor(role = 0, world = identity()) {
     const arm = joint(body, side * (role ? 0.21 : 0.193), 0.491, 0),
       elbow = joint(arm, 0, -0.301, 0)
     // Round both open ends at a hinge so deep bends never expose the lining.
-    sew(arm, role ? coat : lining, 0, 0, [
-      [-0.36, 0, 0],
-      [-0.347, 0.043, 0.044],
-      [-0.327, 0.056, 0.057],
-      [-0.28, 0.067, 0.069],
-      [-0.26, 0.065, 0.063, 0, 0.76],
-      [-0.225, 0.07, 0.071],
-      [-0.144, 0.073, 0.074],
-      [-0.04, 0.084, 0.092],
-      [0.024, 0.073, 0.08],
-      [0.055, 0.045, 0.058],
-      [0.062, 0.002, 0.003],
-    ])
+    sew(
+      arm,
+      role ? coat : lining,
+      0,
+      0,
+      [
+        [-0.36, 0, 0],
+        [-0.347, 0.043, 0.044],
+        [-0.327, 0.056, 0.057],
+        [-0.28, 0.067, 0.069],
+        [-0.26, 0.065, 0.063, 0, 0.76],
+        [-0.227, 0.072, 0.071],
+        [-0.201, 0.066, 0.065, 0, 0.87],
+        [-0.181, 0.073, 0.076],
+        [-0.144, 0.073, 0.074],
+        [-0.04, 0.084, 0.092],
+        [0.024, 0.073, 0.08],
+        [0.055, 0.045, 0.058],
+        [0.062, 0.002, 0.003],
+      ],
+      1,
+      10,
+      side,
+    )
     if (role) {
       const band = world.band
       for (const h of [-0.127, -0.094]) {
@@ -1344,12 +1643,16 @@ export function tailor(role = 0, world = identity()) {
         [-0.408, 0.077, 0.081],
         [-0.36, 0.081, 0.088, 0, 0.81],
         [-0.327, 0.079, 0.086],
+        [-0.289, 0.086, 0.09],
+        [-0.259, 0.087, 0.095],
         [-0.21, 0.089, 0.095],
         [-0.087, 0.099, 0.115],
         [0.006, 0.095, 0.112],
         [0.047, 0.049, 0.065],
       ],
       0.88,
+      10,
+      side,
     )
     sew(
       knee,
@@ -1426,9 +1729,17 @@ export function tailor(role = 0, world = identity()) {
       )
       // Rolled left sleeve and torn right sleeve expose a wrapped forearm.
       const bare = side > 0
-      patch(arm, 18, 9, 3, (u, v) => {
+      patch(arm, 18, 14, 3, (u, t) => {
+        const v = bare
+          ? t
+          : [0, 0.055, 0.12, 0.18, 0.27, 0.36, 0.38, 0.46, 0.473, 0.56, 0.665, 0.76, 0.855, 0.947, 1][
+              Math.round(t * 14)
+            ]
         const a = u * TAU,
-          r = (0.097 + 0.005 * cos(3 * a + v * 4)) * Math.sqrt(1 - v ** 7)
+          pull = cos(17 * v + 1.67 * cos(a + side * 0.53)) * (1 - sstepGL(0.41, 0.96, v)),
+          r =
+            (0.097 + 0.007 * pull + 0.006 * cos(3 * a + v * 4) + 0.003 * sin(7 * a + v * 4)) *
+            Math.sqrt(1 - v ** 7)
         const rip = bare ? 0.024 * sin(9 * a) + 0.013 * cos(5 * a) : 0.007 * sin(6 * a)
         const low = bare ? -0.148 : -0.255
         return [
@@ -1436,8 +1747,8 @@ export function tailor(role = 0, world = identity()) {
           low + (0.086 - low) * v + rip * (1 - v) ** 4,
           r * 1.04 * cos(a),
           tint(
-            v === 0 ? webbing : v < 0.15 ? lining : canvas,
-            0.81 + 0.14 * sin(3 * a + 4 * v) + 0.09 * sin(7 * a - 9 * v),
+            v === 0 ? webbing : v < 0.15 ? lining : !bare && v >= 0.38 && v <= 0.46 ? ivory : canvas,
+            0.86 + 0.108 * sin(3 * a + 4 * v) + 0.073 * sin(7 * a - 9 * v) + 0.155 * pull,
           ),
         ]
       })
@@ -1448,20 +1759,8 @@ export function tailor(role = 0, world = identity()) {
           [-0.222, 0.094, 0.106],
           [-0.21, 0.089, 0.095],
         ])
-        sew(
-          arm,
-          ivory,
-          0,
-          0,
-          [
-            [-0.122, 0.108, 0.11],
-            [-0.095, 0.109, 0.111],
-          ],
-          1,
-          14,
-        )
-        form(arm, 0x284352, -0.086, -0.052, 0, 0.019, 0.054, 0.05)
-        form(arm, gold, -0.099, -0.056, 0, 0.007, 0.031, 0.034)
+        form(arm, 0x284352, -0.093, -0.052, 0, 0.022, 0.054, 0.05)
+        form(arm, gold, -0.111, -0.056, 0, 0.007, 0.031, 0.034)
       } else {
         for (let j = 0; j < 3; j++) {
           const y = -0.055 - 0.019 * j
@@ -1566,9 +1865,11 @@ export function tailor(role = 0, world = identity()) {
     const material = paint[(offset / 3) * 4 + 3]
     const casts =
       (node !== body || role || p.length > 700) &&
-      (material === 3 || material === 20 || material === 23) &&
-      p.length >= 117
-    const simplify = casts && cols >= 16 && rows >= 5 && cols % 2 === 0
+      (material === 3 || material === 20 || (material === 22 && p.length >= 180) || node === repair) &&
+      p.length >= 117 &&
+      (cols || node === head || p.length > 200) &&
+      (node !== head || p.length >= 180)
+    const simplify = casts && cols >= 8 && rows >= 2 && cols % 2 === 0
     if (simplify) {
       const index = (i, j) => offset / 3 + j * (closed ? cols : cols + 1) + (closed ? i % cols : i)
       for (let j = 0; j < rows; j += 2)
@@ -1596,20 +1897,44 @@ export function tailor(role = 0, world = identity()) {
       packed[o + 6] = paint[i]
       packed[o + 7] = paint[i + 1]
       packed[o + 8] = paint[i + 2]
-      packed[o + 9] = 32 + 8 * node.slot + (k === 3 ? 0 : k - 19)
+      packed[o + 9] =
+        32 + 8 * node.slot + (k === 3 ? (pulls.has(index) ? 0.5 + 0.46 * pulls.get(index) : 0) : k - 19)
       silhouette[index] = Number(casts && !simplify)
     }
   }
+  // Compact each pass once. WebGPU writes are 4-byte aligned, but
+  // the padding is never a drawable index. Keep the flat geometry
+  // accessor for offline mesh inspection and non-indexed consumers.
   const batch = (list) => {
-    const v = new Float32Array(list.length * 10)
-    for (let i = 0; i < list.length; i++) {
-      const a = list[i] * 10
-      for (let j = 0; j < 10; j++) v[10 * i + j] = packed[a + j]
+    const lookup = new Uint16Array(packed.length / 10)
+    const count = list.length
+    const index = new Uint16Array(count + (count & 1))
+    let size = 0
+    for (let i = 0; i < count; i++) {
+      const k = list[i]
+      if (!lookup[k]) {
+        if (++size > 65535) throw Error('人物顶点超出索引范围')
+        lookup[k] = size
+      }
+      index[i] = lookup[k] - 1
     }
-    return { v }
+    const vertices = new Float32Array(size * 10)
+    for (let k = 0; k < lookup.length; k++)
+      if (lookup[k]) for (let j = 0; j < 10; j++) vertices[(lookup[k] - 1) * 10 + j] = packed[k * 10 + j]
+    return indexedBatch(vertices, index, count)
   }
-  const mesh = batch(indices),
-    shade = batch(indices.filter((i) => silhouette[i]).concat(shadowGrid))
+  const visible = []
+  const samePoint = (i, j) =>
+    packed[i] === packed[j] && packed[i + 1] === packed[j + 1] && packed[i + 2] === packed[j + 2]
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i],
+      b = indices[i + 1],
+      c = indices[i + 2]
+    if (!samePoint(a * 10, b * 10) && !samePoint(a * 10, c * 10) && !samePoint(b * 10, c * 10))
+      visible.push(a, b, c)
+  }
+  const mesh = batch(visible),
+    shade = batch(visible.filter((i) => silhouette[i]).concat(shadowGrid))
   return {
     mesh,
     shade,
@@ -1630,5 +1955,22 @@ export function tailor(role = 0, world = identity()) {
     cargo,
     shelter,
     repair,
+  }
+}
+
+function indexedBatch(vertices, index, count) {
+  let expanded
+  return {
+    vertices,
+    index,
+    count,
+    get v() {
+      if (!expanded) {
+        expanded = new Float32Array(count * 10)
+        for (let i = 0; i < count; i++)
+          for (let j = 0; j < 10; j++) expanded[i * 10 + j] = vertices[index[i] * 10 + j]
+      }
+      return expanded
+    },
   }
 }

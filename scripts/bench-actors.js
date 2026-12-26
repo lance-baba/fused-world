@@ -13,9 +13,9 @@ const resident = []
 let bytes = 0
 const draw = ensemble(
   {
-    set(name, { v }) {
+    set(name, mesh) {
       resident.push(name)
-      bytes += v.byteLength
+      bytes += mesh.index ? mesh.vertices.byteLength + mesh.index.byteLength : mesh.v.byteLength
     },
   },
   g.site,

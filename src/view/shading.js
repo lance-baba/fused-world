@@ -88,7 +88,7 @@ const shadow = `
 `
 // Reuse the grain atlas with coordinates taken before skinning. A joint
 // carries its textile with it even when the character crosses the globe.
-const weave = 'point.xy+point.z*vec2(0.72,-0.31)'
+const weave = 'fabricUV'
 export function shaders(gpu) {
   if (gpu) {
     const head = `

@@ -1,3 +1,4 @@
+import { follow } from './movement.js'
 import { walker, step, HZ } from './walk.js'
 import { firstNight, survive, dawnVisitor } from './night.js'
 import { clamp } from '../view/mesh.js'
@@ -5,7 +6,7 @@ import { clamp } from '../view/mesh.js'
 const FORMAT = 'tiny.trail/1'
 const limit = HZ * 3600
 const quant = (v) => Math.round(v * 10000) / 10000
-export const closest = .74
+export const closest = 0.74
 export const rest = () => ({ x: 0, z: 0, yaw: 0, pitch: 0.25, range: 4.65, run: false, jump: false })
 function normal(input) {
   const { x, z, yaw, pitch, range, run, jump } = input
@@ -52,6 +53,9 @@ export class Journey {
     if (!this.p.night && input.use) throw Error('旧足迹不含求生操作')
     if (!same(this.input, input)) this.track.push({ tick: this.p.tick, ...input })
     this.input = input
+    const job = this.p.night?.work,
+      angle = this.p.angle,
+      origin = this.p.n
     if (this.p.night) survive(this.p, this.site, this.map, input)
     else {
       step(this.p, this.site, this.map, input)
@@ -61,6 +65,7 @@ export class Journey {
       }
     }
     this.welcome()
+    follow(this.p, job, angle, origin)
   }
   export() {
     return {

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { trip } from './first-night.js'
 import { Journey } from '../src/landing/journey.js'
 const extended = process.argv.includes('--survivor')
-const dir = extended ? 'local/p432/real' : 'local/p43'
+const dir = extended ? 'local/p433/real' : 'local/p43'
 mkdirSync(dir, { recursive: true })
 const html = readFileSync('LastLand.html')
 const { maxTriangles, maxCalls } = JSON.parse(readFileSync('plan.json')).opening

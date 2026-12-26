@@ -51,12 +51,20 @@ function gl2(canvas) {
   gl.enable(gl.DEPTH_TEST)
   return {
     name: 'WebGL2',
-    upload(rec, data) {
+    upload(rec, data, index) {
       rec.buf ??= gl.createBuffer()
       gl.bindBuffer(gl.ARRAY_BUFFER, rec.buf)
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
+      if (index) {
+        rec.ix ??= gl.createBuffer()
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, rec.ix)
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW)
+      }
     },
-    drop: (r) => gl.deleteBuffer(r.buf),
+    drop(r) {
+      gl.deleteBuffer(r.buf)
+      if (r.ix) gl.deleteBuffer(r.ix)
+    },
     draw(info, objects, cast) {
       gl.bindBuffer(gl.UNIFORM_BUFFER, u)
       gl.bufferData(gl.UNIFORM_BUFFER, info, gl.DYNAMIC_DRAW)
@@ -71,7 +79,10 @@ function gl2(canvas) {
             gl.enableVertexAttribArray(i)
             gl.vertexAttribPointer(i, i === 3 ? 1 : 3, gl.FLOAT, false, 40, i * 12)
           }
-          gl.drawArrays(gl.TRIANGLES, 0, rec.count)
+          if (rec.indexed) {
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, rec.ix)
+            gl.drawElements(gl.TRIANGLES, rec.count, gl.UNSIGNED_SHORT, 0)
+          } else gl.drawArrays(gl.TRIANGLES, 0, rec.count)
         }
       }
       if (cast.length) pass(true, cast)
@@ -164,7 +175,7 @@ async function webgpu(canvas, onError) {
   let color, z
   return {
     name: 'WebGPU',
-    upload(rec, data) {
+    upload(rec, data, index) {
       if (!rec.buf || rec.buf.size < data.byteLength) {
         rec.buf?.destroy()
         rec.buf = device.createBuffer({
@@ -173,8 +184,21 @@ async function webgpu(canvas, onError) {
         })
       }
       device.queue.writeBuffer(rec.buf, 0, data)
+      if (index) {
+        if (!rec.ix || rec.ix.size < index.byteLength) {
+          rec.ix?.destroy()
+          rec.ix = device.createBuffer({
+            size: Math.max(4, index.byteLength),
+            usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
+          })
+        }
+        device.queue.writeBuffer(rec.ix, 0, index)
+      }
     },
-    drop: (r) => r.buf.destroy(),
+    drop(r) {
+      r.buf.destroy()
+      r.ix?.destroy()
+    },
     draw(info, objects, cast) {
       device.queue.writeBuffer(u, 0, info)
       if (!color || color.width !== canvas.width || color.height !== canvas.height) {
@@ -215,7 +239,10 @@ async function webgpu(canvas, onError) {
         r.setBindGroup(0, shadow ? ds : ss)
         for (const v of list) {
           r.setVertexBuffer(0, v.buf)
-          r.draw(v.count)
+          if (v.indexed) {
+            r.setIndexBuffer(v.ix, 'uint16')
+            r.drawIndexed(v.count)
+          } else r.draw(v.count)
         }
         r.end()
       }
@@ -242,9 +269,11 @@ export async function device(canvas, prefer, fail) {
     why,
     set(key, mesh) {
       const v = assets.get(key) || {},
-        data = mesh.v instanceof Float32Array ? mesh.v : new Float32Array(mesh.v)
-      api.upload(v, data)
-      v.count = data.length / 10
+        points = mesh.vertices ?? mesh.v,
+        data = points instanceof Float32Array ? points : new Float32Array(points)
+      api.upload(v, data, mesh.index)
+      v.indexed = !!mesh.index
+      v.count = mesh.count ?? data.length / 10
       assets.set(key, v)
     },
     drop(key) {

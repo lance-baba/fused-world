@@ -11,13 +11,29 @@ const [mode = 'proof', out = 'local/coast', backend = 'webgpu', source = 'LastLa
   process.argv.slice(2)
 const html = readFileSync(source)
 const { maxTriangles, maxCalls } = JSON.parse(readFileSync('plan.json')).opening
-const survivor = mode.startsWith('survivor-')
+const portrait = mode.startsWith('portrait-')
+const survivor = mode.startsWith('survivor-') || portrait
 const film = mode.endsWith('reel')
 mkdirSync(out, { recursive: true })
 const fade = (t) => t * t * (3 - 2 * t)
 function walk(key) {
   const g = trip(key.startsWith('rain') ? 1 : 42)
   switch (key) {
+    case 'eyes':
+      wait(g, 225, { yaw: 3.58, pitch: 0.077, range: 0.796 })
+      for (let i = 1; i <= 150; i++)
+        wait(g, 1, { yaw: 3.58 - 0.68 * fade(i / 150), pitch: 0.077, range: 0.796 })
+      break
+    case 'turn':
+      wait(g, 432, { yaw: 2.77, pitch: 0.116, range: 1.16 })
+      for (let i = 0; i < 150; i++) {
+        const s = fade(Math.max(0, (i - 62) / 87))
+        wait(g, 1, { z: i >= 103 ? -1 : 0, yaw: 2.77 + 0.39 * s, pitch: 0.116, range: 1.16 + s * 1.67 })
+      }
+      break
+    case 'profile':
+      wait(g, 311, { yaw: 2.05, pitch: 0.113, range: 1.22 })
+      break
     case 'injury':
       wait(g, film ? 177 : 81, { yaw: 3.26, pitch: 0.16, range: 1.36 })
       break
@@ -112,47 +128,70 @@ try {
   let frames = 0,
     peak = 0,
     calls = 0
-  const clips = survivor
+  const clips = portrait
     ? film
       ? [
-          ['injury', 60],
-          ['listen', 72],
+          ['eyes', 60],
+          ['turn', 60],
           ['path', 48],
           ['meeting', 72],
-          ['smile', 36],
-          ['rain-wide', 36],
-          ['rain-smile', 36],
+          ['smile', 48],
+          ['rain-smile', 48],
         ]
       : [
           'near',
-          'injury',
-          'listen',
-          'back',
-          'front',
-          'path',
-          'meeting',
           'smile',
-          'rain-wide',
           'rain-smile',
-          'camp',
-          'pod',
+          'profile',
+          'back',
+          'listen',
+          'meeting',
+          'path',
+          'injury',
+          'front',
           'first',
         ].map((key) => [key, 1])
-    : film
-      ? [
-          ['portrait', 48],
-          ['path', 60],
-          ['meeting', 78],
-          ['dusk', 30],
-        ]
-      : [
-          ['wide', 1],
-          ['front', 1],
-          ['first', 1],
-          ['meeting', 1],
-          ['path', 1],
-          ['dusk', 1],
-        ]
+    : survivor
+      ? film
+        ? [
+            ['injury', 60],
+            ['listen', 72],
+            ['path', 48],
+            ['meeting', 72],
+            ['smile', 36],
+            ['rain-wide', 36],
+            ['rain-smile', 36],
+          ]
+        : [
+            'near',
+            'injury',
+            'listen',
+            'back',
+            'front',
+            'path',
+            'meeting',
+            'smile',
+            'rain-wide',
+            'rain-smile',
+            'camp',
+            'pod',
+            'first',
+          ].map((key) => [key, 1])
+      : film
+        ? [
+            ['portrait', 48],
+            ['path', 60],
+            ['meeting', 78],
+            ['dusk', 30],
+          ]
+        : [
+            ['wide', 1],
+            ['front', 1],
+            ['first', 1],
+            ['meeting', 1],
+            ['path', 1],
+            ['dusk', 1],
+          ]
   for (const [key, count] of clips) {
     const size = film
       ? { width: 864, height: 486 }
