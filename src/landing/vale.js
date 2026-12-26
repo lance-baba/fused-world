@@ -153,7 +153,7 @@ export function valeAction(s, key) {
     if (!v.field) return 'packBarn'
     if (v.load === 'fresh') return 'deliver'
     if (v.stock >= 2 && !v.load) return 'collect'
-    if (!v.worker && !v.noRoute) return 'invite'
+    if (!v.worker && !v.noRoute && (!s.storm || s.storm.status === 'returned')) return 'invite'
   }
 }
 export function valeReason(s, type) {
@@ -337,5 +337,5 @@ export function advanceVale(p, site, map, input, emit) {
   if (v.planted !== null && v.growth < GROW) {
     v.growth++
   }
-  if (v.worker) work(p, v, emit)
+  if (v.worker && (!s.storm?.stop || v.worker.phase !== 'waiting')) work(p, v, emit)
 }

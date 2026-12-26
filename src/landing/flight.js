@@ -1,4 +1,5 @@
 import { village } from './vale-art.js'
+import { weather } from './surge-art.js'
 import { seedHouse, basketRise } from './seed-house.js'
 import { glowPoint, meadow, tuckedIn } from './camp.js'
 import { lightAt, nearbyAction, bearing, receiving } from './night.js'
@@ -11,7 +12,7 @@ import { add, distance, tangent } from './surface.js'
 import { heading } from './walk.js'
 import { ensemble } from './hero.js'
 import { ruins, motion, capsule } from './landmarks.js'
-import { horizon } from './horizon.js'
+import { horizon, bounds, inView } from './horizon.js'
 import { coast } from './coast.js'
 
 export const IMPACT = 4.1,
@@ -82,7 +83,10 @@ export function flight(dev, site, map, land, initial, metrics) {
     shoulderKey,
     shoulderSide = 1,
     working = 0
-  dev.set('ruins', ruins(site))
+  const relics = ruins(site),
+    ruinBox = bounds(relics.v)
+  let podBox
+  dev.set('ruins', relics)
   const skybox = new Mesh()
   skybox.rect(0, 0, 0, 2, 2, 2, 0, 11)
   dev.set('skybox', skybox)
@@ -91,7 +95,8 @@ export function flight(dev, site, map, land, initial, metrics) {
     prior = t
     const { n, f } = p
     const tide = p.night?.tide
-    const night = lightAt(p.night)
+    const flood = p.night?.storm
+    const night = lightAt(p.night) + weather(flood)
     const sleeping = p.night?.work?.type === 'sleep' ? p.night.work.elapsed / p.night.work.total : 0
     const rest = smooth(sleeping, 0, 0.27) * (1 - smooth(sleeping, 0.81, 1))
     const subject = p.night?.work?.target || (Math.hypot(p.vx, p.vz) < 0.32 && nearbyAction(p, map)?.target)
@@ -272,12 +277,14 @@ export function flight(dev, site, map, land, initial, metrics) {
     u.set(shadow.elements, 16)
     u.set([...eye, t, ...light, 0, 1 - night, groundView, 0.72 + 0.16 * groundView, night], 32)
     u[51] = (tide?.level || 0) * 10
-    u[55] = tide?.raft || 0
-    u.set([...up, tide ? basketRise(site, p.night) : 0], 60)
+    u[55] = flood ? flood.lift : tide?.raft || 0
+    u.set([...up, flood ? flood.dock : tide ? basketRise(site, p.night) : 0], 60)
     const height = Math.max(0, IMPACT - time) * 13
     const woodland = ground(p, eye, vp.elements)
     if (height !== oldHeight) {
-      dev.set('pod', capsule(site, height))
+      const hull = capsule(site, height)
+      if (height === 0) podBox = bounds(hull.v)
+      dev.set('pod', hull)
       oldHeight = height
     }
     const layers = time < IMPACT ? ['terrain', 'sea'] : surface(eye, tide),
@@ -291,11 +298,11 @@ export function flight(dev, site, map, land, initial, metrics) {
     }
     if (time < 2.78) layers.push('clouds', 'orbit')
     if (time >= 1.4) {
-      layers.push('ruins')
+      if (!flood || inView(vp.elements, ruinBox)) layers.push('ruins')
       cast.push('ruins')
     }
     if (time >= 1.4) {
-      layers.push('pod')
+      if (!flood || inView(vp.elements, podBox)) layers.push('pod')
       cast.push('pod')
     }
     if (p.night && time >= 2.75) {
@@ -305,7 +312,7 @@ export function flight(dev, site, map, land, initial, metrics) {
         lamp = glowPoint(site, p.night)
       }
       u.set(lamp, 44)
-      drawVillage(p, eye, layers, cast)
+      drawVillage(p, eye, layers, cast, vp.elements)
       if (tide && time >= IMPACT && (distance(n, tide.ridge.n) < 0.52 || distance(n, tide.store.n) < 0.52)) {
         if (storeRevision !== tide.revision) {
           dev.set('seedHouse', seedHouse(site, p.night))

@@ -1,5 +1,7 @@
 // Timber frames on stone feet. Only the sails, bundles and survey ropes
 // join the transient layer. The rest changes with supplies or growth.
+import { bounds, inView } from './horizon.js'
+import { raiseFloor, bindBed, drawRefuge, stormMotion } from './surge-art.js'
 import { Mesh, rng, dot, sub, unit, plus, mul } from '../view/mesh.js'
 import { distance, tangent } from './surface.js'
 import { local } from './hero.js'
@@ -234,11 +236,14 @@ function path(m, site, v) {
 // Keep shadows if a roof would force the camera inside the traveller.
 // A barn load never rebuilds the mill, the road or the lumber yard.
 export function village(dev, site) {
+  const refuge = drawRefuge(dev, site)
   const rain = site.identity.roof === 'bell',
     saved = {}
-  function draw(p, eye, layers, cast) {
+  function draw(p, eye, layers, cast, vp) {
     const v = p.night.vale
     if (!v) return
+    const f = p.night.storm
+    if (f) refuge(p, layers, cast)
     const head = mul(p.n, p.r + 1.25),
       arm = sub(eye, head)
     for (const key of ['barn', 'field', 'lodge', 'mill']) {
@@ -246,21 +251,32 @@ export function village(dev, site) {
         id = 'vale-' + key
       if (!o || distance(o.n, p.n) * site.radius > 178) continue
       const value = key === 'field' ? stage(v) : key === 'barn' ? v.stock : key === 'lodge' ? v.hauled : true
-      if (saved[key]?.o !== o || saved[key].value !== value) {
+      const state = f
+        ? key === 'field'
+          ? 1 + 2 * Number(f.raft) + Number(f.salted)
+          : key === 'barn'
+            ? 1 + f.tier + 3 * Number(f.breached) + 6 * f.wet
+            : 0
+        : 0
+      if (saved[key]?.o !== o || saved[key].value !== value || saved[key].state !== state) {
         const m = new Mesh()
         anchor(m, site, o)
         if (key === 'mill') mill(m, rain)
         if (key === 'lodge') shed(m, rain, value ? 4 : 8, true)
+        if (key === 'barn' && f) raiseFloor(m, site, o, f)
         if (key === 'barn') shed(m, rain, value)
         if (key === 'field') {
           plot(m, value)
+          if (f) bindBed(m, f)
           path(m, site, v)
         }
         dev.set(id, m)
-        saved[key] = { o, value }
+        saved[key] = { o, value, state, box: bounds(m.v) }
       }
       // Distant outposts cannot cast into the local 36-metre shadow map.
       if (distance(o.n, p.n) * site.radius < 52) cast.push(id)
+      // Keep casting nearby shadows and always include the floating bed.
+      if (f && key !== 'field' && !inView(vp, saved[key].box)) continue
       if (key !== 'field' && distance(o.n, p.n) * site.radius < 13) {
         const ground = site.sample(o.n).ground
         const delta = sub(mul(o.n, ground + 1.55), head)
@@ -269,7 +285,8 @@ export function village(dev, site) {
           const q = plus(head, mul(arm, Math.min(1, closest)))
           if (
             distance(unit(q), o.n) * site.radius < o.r + 0.19 &&
-            Math.hypot(...q) < ground + (key === 'mill' ? 7 : 3.35)
+            Math.hypot(...q) <
+              ground + (key === 'mill' ? 7 : 3.35 + (key === 'barn' && f ? f.tier * 1.25 : 0))
           )
             continue
         }
@@ -290,6 +307,7 @@ function bundle(m, y, z) {
 export function valeMotion(m, site, p, t) {
   const v = p.night.vale
   if (!v) return
+  if (p.night.storm) stormMotion(m, site, p, t)
   if (v.mill && distance(p.n, v.mill.n) * site.radius < 178) {
     anchor(m, site, v.mill)
     for (let i = 0; i < 4; i++) {

@@ -1,5 +1,15 @@
 # 一粒星球 · 最后的陆地
 
+**P4.6 · 第二场洪水**　第二次涨潮前，仓里只有两捆麦子。先钉高仓底，还是背着它们往山上跑？路边有几面小旗，跟过去看看。
+
+[下载游戏与六个试玩起点](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p46/Surge.zip) · [看 8 秒洪峰对比](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p46/flood.mp4) · [同一机位的两种结果和验收记录](docs/P4.6.md)
+
+解压后用桌面 Chrome 或 Edge 打开 **LastLand.html**。默认日葵岸点「载入足迹」，选择 **timber.json** 就能在仓边开始准备。想先看洪水，选 **ready.json**。想试水上救人，选 **rope.json**。每颗星球只有一个续玩位置，请先在暂停页导出旧进度。
+
+![加高的粮仓和浮在水面的麦田，远处有避难台](docs/views/p46-all.jpg)
+
+## 长成村庄
+
 **P4.5 · 长成村庄｜山海之间**　第一次退潮后，带上幸存的种子，在自己选的地方安家。新降落的星球表面积约为原来的十倍。你可以亲自割麦，也可以请采花人走过田间小路，帮你把麦子背回仓。
 
 [下载离线试玩包和五个起点](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p45/Vale.zip) · [看九秒收麦回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p45/harvest.mp4) · [本轮画面、玩法和验收记录](docs/P4.5.md)
@@ -8,7 +18,7 @@
 
 ![采花人带着麦穗走回粮仓](docs/views/p45-caravan.jpg)
 
-## 上一轮 · 首次潮水
+## 首次潮水
 
 **P4.4 · 看不见的危险**　同一片海岸，昨天还要走过去的地方，今天也许得换个办法。留心木桩上的白线，也看看山坡上有什么。
 

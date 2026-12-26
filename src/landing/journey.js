@@ -29,7 +29,8 @@ function normal(input) {
 const same = (a, b) =>
   a && !!a.build === !!b.build && !!a.use === !!b.use && Object.keys(b).every((k) => a[k] === b[k])
 export class Journey {
-  constructor(site, map, seed, nightAt = 0, meetingAt = nightAt, tideAt = meetingAt) {
+  constructor(site, map, seed, nightAt = 0, meetingAt = nightAt, tideAt = meetingAt, surgeAt = null) {
+    this.surgeAt = surgeAt
     this.site = site
     this.map = map
     this.seed = seed
@@ -44,6 +45,7 @@ export class Journey {
     if (tideAt === 0) settle(site, map, this.p.night)
   }
   upgrade() {
+    if (this.site.radius === LARGE && this.surgeAt === null) this.surgeAt = this.p.tick
     if (!this.p.night) {
       this.nightAt = this.p.tick
       this.p.night = firstNight(this.site, this.map)
@@ -67,7 +69,8 @@ export class Journey {
     const job = this.p.night?.work,
       angle = this.p.angle,
       origin = this.p.n
-    if (this.p.night) survive(this.p, this.site, this.map, input)
+    if (this.p.night)
+      survive(this.p, this.site, this.map, input, this.surgeAt !== null && this.p.tick >= this.surgeAt)
     else {
       step(this.p, this.site, this.map, input)
       if (this.p.tick === this.nightAt) {
@@ -89,8 +92,11 @@ export class Journey {
             : this.tideAt === null
               ? 'verge-1'
               : this.site.radius === LARGE
-                ? 'vale-1'
+                ? this.surgeAt === null
+                  ? 'vale-1'
+                  : 'surge-1'
                 : 'flood-1',
+      ...(this.surgeAt === null ? {} : { surgeAt: this.surgeAt }),
       ...(this.tideAt === null ? {} : { tideAt: this.tideAt }),
       ...(this.meetingAt === null ? {} : { meetingAt: this.meetingAt }),
       ...(this.nightAt === null ? {} : { nightAt: this.nightAt }),
@@ -102,12 +108,16 @@ export class Journey {
     }
   }
   static read(data, site, map, seed) {
-    const wide = data?.version === 'vale-1'
+    const storm = data?.version === 'surge-1'
+    const wide = storm || data?.version === 'vale-1'
     const hasFlood = wide || data?.version === 'flood-1'
     if (
       data?.format !== FORMAT ||
+      (storm
+        ? !Number.isInteger(data.surgeAt) || data.surgeAt < 0 || data.surgeAt > data.end
+        : data.surgeAt !== undefined) ||
       (wide && (data.nightAt !== 0 || data.tideAt !== 0 || data.meetingAt !== 0)) ||
-      !['shore-1', 'night-1', 'verge-1', 'flood-1', 'vale-1'].includes(data.version) ||
+      !['shore-1', 'night-1', 'verge-1', 'flood-1', 'vale-1', 'surge-1'].includes(data.version) ||
       (hasFlood
         ? !Number.isInteger(data.tideAt) || data.tideAt < data.meetingAt || data.tideAt > data.end
         : data.tideAt !== undefined) ||
@@ -134,6 +144,7 @@ export class Journey {
       data.version === 'shore-1' ? null : data.nightAt,
       data.meetingAt ?? null,
       data.tideAt ?? null,
+      data.surgeAt ?? null,
     )
     let i = 0
     while (copy.p.tick < data.end) {

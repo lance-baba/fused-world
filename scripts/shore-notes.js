@@ -15,6 +15,7 @@ export function observations(data) {
   const seconds = (e) => (e ? (e.tick / HZ).toFixed(1) + ' 秒' : '没有记录')
   const when = (type) => seconds(g.p.events.find((e) => e.type === type))
   const first = done[0]
+  const f = g.p.night?.storm
   const approaches = [
     ...new Set(done.filter((e) => ['hoist', 'ferry', 'rinse'].includes(e.type)).map((e) => tasks[e.type][0])),
   ]
@@ -26,6 +27,31 @@ export function observations(data) {
     '前五分钟完成的动作　' + done.filter((e) => e.tick <= 300 * HZ).length + ' 次',
     '摸桩　' + when('rings') + '　翻贝壳　' + when('shell') + '　听到往事　' + when('memory'),
     '实际完成的办法　' + (approaches.join('、') || '没有记录'),
+    ...(f
+      ? [
+          '大潮预警　' + when('swell') + '　开始涨水　' + when('secondRise'),
+          '加固粮仓　' + when('shoreUp') + '　再升一层　' + when('jackUp') + '　绑浮木　' + when('lash'),
+          '空手升旗　' + when('beacon') + '　带粮升旗　' + when('provision') + '　补粮　' + when('restock'),
+          '离村　' +
+            when('inland') +
+            '　受困　' +
+            when('isolated') +
+            '　解缆　' +
+            when('launch') +
+            '　到达　' +
+            when('ashore'),
+          '热粥　' + when('supper') + '　清泉　' + when('comfort') + '　回村　' + when('homeAgain'),
+          '记录结束时　仓中 ' +
+            g.p.night.vale.stock +
+            ' 捆　备粮 ' +
+            f.stock +
+            ' 捆　湿麦 ' +
+            f.wet +
+            ' 捆　损失 ' +
+            f.lost +
+            ' 捆',
+        ]
+      : []),
     '地面时长　' + seconds(g.p),
     '请另记玩家亲口说出的发现、猜想、依据、第二次尝试和离开的原因。',
   ].join('\n')

@@ -202,9 +202,11 @@ export function seedHouse(site, s) {
   const at = (n) => local(m, n, tangent(n, site.f), site.sample(n).ground)
   at(q.store.n)
   house(m, q, mark(site, q), site.identity)
+  // After the first tide, detach the old basket and skiff lift channels.
+  if (s.storm) for (let i = 9; i < m.v.length; i += 10) if (m.v[i] === 24) m.v[i] = 0
   local(m, q.ridge.n, tangent(q.ridge.n, sub(q.ridge.n, q.store.n)), site.sample(q.ridge.n).ground)
   nursery(m, q, site.identity, site)
-  if (s.visitor) {
+  if (s.visitor && !s.storm) {
     at(s.visitor.n)
     for (let i = -3; i <= 3; i++)
       m.rod([i * 0.184, -0.108, -0.78], [i * 0.184, -0.108, 0.78], 0.11, i % 2 ? wood : beam, 7, 25)

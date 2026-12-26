@@ -29,7 +29,11 @@ export function cap(source, n, limit = -20) {
 }
 export function horizon(dev, map, land, radius = 100) {
   const limit = radius > 100 ? 34 : -20
-  let pole, water, crest, previous
+  let pole,
+    water,
+    crest,
+    previous,
+    ceiling = 0
   return (eye, tide) => {
     const n = unit(eye)
     if (Math.hypot(...eye) > radius + 30) return ['terrain', 'sea']
@@ -41,8 +45,13 @@ export function horizon(dev, map, land, radius = 100) {
       previous = undefined
     }
     if (!tide?.level) return ['headland', 'tide']
+    const peak = Math.round((tide.secondPeak || tide.peak) * 10)
+    if (peak > ceiling) {
+      ceiling = peak
+      crest = waterBuilder(true)(map, peak)
+      previous = undefined
+    }
     if (previous !== pole) {
-      crest ??= waterBuilder(true)(map, Math.round(tide.peak * 10))
       dev.set('surge', cap(crest.v, n, limit))
       previous = pole
     }

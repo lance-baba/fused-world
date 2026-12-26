@@ -1,3 +1,4 @@
+import { surgeRun } from './second-flood.js'
 // A fast geometry regression for ten worlds. Count the actual colour and
 // shadow submissions together. This measures neither frame time nor VRAM.
 import assert from 'node:assert/strict'
@@ -98,6 +99,26 @@ for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
   if (seed === 42 && g.site.groves) {
     for (const key of ['preview', 'village', 'caravan', 'delivery', 'lodge', 'mill']) {
       g = valeRun(key)
+      const recorded = g.p.tick / 60 + TOUCHDOWN
+      for (let j = 0; j < 15; j++) frame(recorded + j / 60)
+      if (pan) sweep(key, recorded + 0.5, 1056, 604, g.input.pitch, g.input.range)
+    }
+  }
+  if (seed === 42 && g.site.groves) {
+    for (const key of [
+      'warning',
+      'floats',
+      'signal',
+      'meal',
+      'rope',
+      'hold',
+      'all',
+      'ready',
+      'overtop',
+      'after',
+      'retreat',
+    ]) {
+      g = surgeRun(key)
       const recorded = g.p.tick / 60 + TOUCHDOWN
       for (let j = 0; j < 15; j++) frame(recorded + j / 60)
       if (pan) sweep(key, recorded + 0.5, 1056, 604, g.input.pitch, g.input.range)

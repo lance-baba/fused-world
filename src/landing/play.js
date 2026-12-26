@@ -1,3 +1,4 @@
+import { stormNotes, defence } from './surge.js'
 import { nightHud } from './hud.js'
 import { nearbyAction } from './night.js'
 import { Journey } from './journey.js'
@@ -82,7 +83,22 @@ export function playLanding(seed, view, inspect) {
     $('#pad').hidden = !resume
     $('#skip').hidden = resume
     $('#find').textContent = ''
-    if (resume && game.p.night.done) title(game.p.night.tide?.age ? '继续探索' : '第二天　·　清晨')
+    if (resume && game.p.night.done) {
+      const storm = game.p.night.storm
+      title(
+        storm
+          ? storm.done
+            ? '潮水已退，去看看村子吧'
+            : storm.status === 'adrift'
+              ? '红旗下的木筏在等你解缆'
+              : !storm.signal
+                ? '带两捆麦去避难台升旗'
+                : '第二场洪水 · 留意水位'
+          : game.p.night.tide?.age
+            ? '继续探索'
+            : '第二天　·　清晨',
+      )
+    }
   }
   function stop() {
     save()
@@ -181,8 +197,8 @@ export function playLanding(seed, view, inspect) {
           return
         }
         const cmd = input.sample()
-        if (cmd.use) {
-          const action = nearbyAction(p, game.map)
+        if (cmd.use || cmd.build) {
+          const action = cmd.build ? defence(p) : nearbyAction(p, game.map)
           if (action?.reason) title(action.reason)
         }
         game.advance(cmd)
@@ -193,6 +209,7 @@ export function playLanding(seed, view, inspect) {
         hud.notify(event)
         audio.event(event)
         if (
+          Object.hasOwn(stormNotes, event.type) ||
           [
             'dawn',
             'raise',

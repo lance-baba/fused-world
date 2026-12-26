@@ -247,7 +247,12 @@ export function meadowMotion(m, site, p, t) {
   const s = p.night
   const night = lightAt(s)
   const job = s.work
-  if (job && ['raise', 'furrow', 'packBarn', 'pitch', 'split', 'chop', 'patch'].includes(job.type)) {
+  if (
+    job &&
+    ['shoreUp', 'jackUp', 'lash', 'raise', 'furrow', 'packBarn', 'pitch', 'split', 'chop', 'patch'].includes(
+      job.type,
+    )
+  ) {
     const q = ((job.elapsed / job.total) * 2 + 0.5) % 1
     if (q < 0.68) {
       const r = rng(71)

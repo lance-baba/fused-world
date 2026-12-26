@@ -633,3 +633,17 @@ body[data-screen='ground'] header {
     bottom: 157px;
   }
 }
+#journey #build.braces {
+  position: fixed;
+  bottom: max(242px, calc(env(safe-area-inset-bottom) + 221px));
+  right: max(18px, env(safe-area-inset-right));
+  min-height: 45px;
+  color: #ffefc9;
+  background: #16434aeb;
+  border: 1px solid #eaca86;
+}
+@media (orientation: landscape) and (max-height: 590px) {
+  #journey #build.braces {
+    bottom: 216px;
+  }
+}

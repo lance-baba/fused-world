@@ -1,3 +1,5 @@
+import { defence } from './surge.js'
+import { period, stormStop, stormLine, stormMemo } from './surge-hud.js'
 import { openVale, stage } from './vale.js'
 import { CLEAR } from './tide.js'
 import { bearing, guide, names, nearbyAction, notes, tasks, NIGHT, SUNSET } from './night.js'
@@ -83,7 +85,8 @@ function settlementNote(s) {
   )
 }
 export function nightHud(title) {
-  let destinations = [],
+  let preparing = false,
+    destinations = [],
     target = '',
     settled = false,
     automatic = ''
@@ -116,12 +119,27 @@ export function nightHud(title) {
     const job = s.work
     const v = s.vale
     settled = openVale(s)
-    const suggested = settled && suggestedStop(s)
-    hide(build, !settled || !!v.field || !!job)
+    const f = s.storm,
+      alternative = defence(p)
+    preparing = !!f && !f.done
+    const suggested = settled && ((f && stormStop(s)) || suggestedStop(s))
+    if (f?.status === 'adrift' && !f.done) target = ''
+    build.classList.toggle('braces', !!alternative)
+    hide(build, !alternative && (!settled || !!v.field || !!job))
     if (settled) {
       automatic = suggested
-      txt(build, v.plan ? '取消选址' : v.barn ? '开田' : '建仓')
+      txt(
+        build,
+        alternative
+          ? (key ? 'B　' : '') + tasks[alternative.type][0] + ' · 木 2'
+          : v.plan
+            ? '取消选址'
+            : v.barn
+              ? '开田'
+              : '建仓',
+      )
       destinations = [
+        ...(f ? ['haven'] : []),
         'lodge',
         'store',
         'ridge',
@@ -132,7 +150,7 @@ export function nightHud(title) {
         'visitor',
         'pod',
         '',
-      ].filter((k) => !k || s.nodes.some((o) => o.key === k && !s.empty[k]))
+      ].filter((k) => !k || k === 'haven' || s.nodes.some((o) => o.key === k && !s.empty[k]))
       if (!destinations.includes(target)) target = ''
     }
     const near = nearbyAction(p, map)
@@ -145,12 +163,19 @@ export function nightHud(title) {
       const hint =
         near?.reason ||
         {
+          provision: '留下两捆麦 · 通知采花人',
+          beacon: '让采花人往高处走',
+          restock: '存两捆麦煮粥',
+          comfort: '清泉 × 1',
+          desalinate: '清泉 × 1',
+          rescueGrain: '清泉 × 1',
+          launch: '帮她划向避难台',
           raise: '木料 × 2 · 转身选位置',
           furrow: '金穗 × 1 · 自带小路',
           packBarn: '收回木料 × 2',
           irrigate: '清泉 × 1',
           bake: '麦子 × 2',
-          collect: '仓里还有 ' + v?.stock + ' 捆',
+          collect: f && !f.done ? '可送避难台或去磨坊' : '仓里还有 ' + v?.stock + ' 捆',
           hoist: s.wood ? '用木料 × 1' : '用电芯 × 1',
           ferry: s.tide?.age < CLEAR && !s.tide?.lifted ? '也可到旁边修绞盘' : '背到坡上苗床',
           rinse: '用清泉 × 1',
@@ -167,7 +192,14 @@ export function nightHud(title) {
       action.classList.toggle('missing', !!near?.reason)
       track.style.transform = 'scaleX(' + (job ? job.elapsed / job.total : 0) + ')'
     }
-    const goal = settled ? s.nodes.find((o) => o.key === (target || suggested)) : guide(p, prefer)
+    const dest = target || suggested
+    const goal = settled
+      ? dest === 'haven'
+        ? f.haven
+        : dest === 'castaway'
+          ? { key: 'castaway', n: f.evac.n }
+          : s.nodes.find((o) => o.key === dest)
+      : guide(p, prefer)
     hide(aim, !goal || sleep)
     if (goal && !sleep) {
       const d = Math.round(2 * p.radius * Math.asin(Math.min(1, distance(p.n, goal.n) / 2)))
@@ -191,7 +223,7 @@ export function nightHud(title) {
           ? ['待浇水', '出苗', '抽穗', '成熟'][stage(v)] + ' · 存麦 ' + v.stock + '/6'
           : '木 ' + s.wood + ' · 金穗 ' + s.tide.grain
       hide(pack, false)
-      txt(pack, hint + (v.boost ? ' · 疾跑 ' + Math.ceil(v.boost / 60) + 's' : ''))
+      txt(pack, (f && stormLine(s)) || hint + (v.boost ? ' · 疾跑 ' + Math.ceil(v.boost / 60) + 's' : ''))
     } else if (!pack.hidden)
       txt(pack, [s.water ? '水 ✓' : '找水', s.fruit ? '果 ✓' : '采果', '木 ' + s.wood].join('　'))
   }
@@ -208,17 +240,19 @@ export function nightHud(title) {
     pause(s) {
       txt(
         $('period'),
-        s.done
-          ? s.tide?.age >= CLEAR
-            ? '第二天 · 潮退'
-            : s.tide?.level > 0
-              ? '第二天 · 岸边'
-              : '第二天 · 清晨'
-          : s.age >= NIGHT
-            ? '第一夜 · 星光'
-            : s.age >= SUNSET
-              ? '第一夜 · 黄昏'
-              : '第一夜 · 海岸',
+        s.storm
+          ? '第二场洪水 · ' + period(s.storm)
+          : s.done
+            ? s.tide?.age >= CLEAR
+              ? '第二天 · 潮退'
+              : s.tide?.level > 0
+                ? '第二天 · 岸边'
+                : '第二天 · 清晨'
+            : s.age >= NIGHT
+              ? '第一夜 · 星光'
+              : s.age >= SUNSET
+                ? '第一夜 · 黄昏'
+                : '第一夜 · 海岸',
       )
       txt(
         $('bag'),
@@ -234,7 +268,8 @@ export function nightHud(title) {
       )
       txt(
         $('memo'),
-        (openVale(s) && settlementNote(s)) ||
+        (s.storm && stormMemo(s)) ||
+          (openVale(s) && settlementNote(s)) ||
           (s.done && journal(s.tide)) ||
           (s.flower
             ? '采花人认得你了。她送的花别在背囊上。'
@@ -247,7 +282,9 @@ export function nightHud(title) {
     },
     notify(event) {
       const { type, location } = event
-      if (type === 'dawn')
+      if (type === 'swell') target = ''
+      if (type === 'collect' && preparing) title('背好了两捆麦。去避难台存粮，或去磨坊烤饼。')
+      else if (type === 'dawn')
         title(location === 'camp' ? '第二天　·　炉边留了份烤果酱' : '第二天　·　舱里的暖气撑到了天亮')
       else if (type === 'begin' && event.action === 'sleep') title(notes.sleep)
       else if (type === 'chop') title('收进木料 × ' + event.amount)

@@ -71,7 +71,20 @@ export function step(p, site, map, control) {
     p.colliders = nearbyObstacles(site, map, next)
     if (p.night) p.colliders.push(...p.night.nodes.slice(1))
   }
+  // Ease the swimmer to the gunwale as the raft lifts. Resolve buildings
+  // afterwards so a moving boat can never force the player into the barn.
+  const flood = p.night?.storm,
+    evac = flood?.evac
+  if (evac?.lift && flood.status !== 'safe') {
+    const d = distance(next, evac.n) * site.radius
+    const reach = 1.69 * Math.min(1, evac.lift * 1.8)
+    if (d < reach) {
+      const away = d > 0.001 ? tangent(evac.n, sub(next, evac.n)) : cross(evac.f, evac.n)
+      next = unit(add(evac.n, away, Math.min(d + 0.045, reach) / site.radius))
+    }
+  }
   for (const c of p.colliders) {
+    if (c.key === 'visitor' && p.night?.storm?.evac) continue
     if (p.night && (p.night.cut[c.id] || (p.night.empty[c.key] && c.key !== 'bush'))) continue
     const d = distance(next, c.n)
     if (d >= c.r / site.radius || (c.rock && p.r > site.sample(c.n).ground + 1.15)) continue

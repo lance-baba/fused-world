@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import { trip, complete } from './first-night.js'
 import { distance } from '../src/landing/surface.js'
+import { escapeRoute, depth } from '../src/landing/surge.js'
+let high = 0
 const distances = { ridge: [], lodge: [], mill: [] }
 for (let seed = 1; seed <= 100; seed++) {
   const g = trip(seed, true),
@@ -16,7 +18,16 @@ for (let seed = 1; seed <= 100; seed++) {
   }
   complete(g, 'camp')
   assert(s.done && s.visitor, 'seed ' + seed)
+  const peak = s.tide.peak + 1.3,
+    path = escapeRoute(g.site, g.map, s, s.visitor.n, peak)
+  assert(path.length > 1, 'no refuge on ' + seed)
+  if (!depth(g.site, path.at(-1), peak)) high++
+  for (let j = 1; j < path.length; j++) {
+    assert(distance(path[j - 1], path[j]) * g.site.radius < 1.27)
+    assert(Math.abs(g.site.sample(path[j]).ground - g.site.sample(path[j - 1]).ground) <= 0.51)
+  }
 }
 for (const [key, d] of Object.entries(distances)) {
   console.log(key, d.length, 'worlds', Math.min(...d).toFixed(1), '-', Math.max(...d).toFixed(1), 'm')
 }
+console.log('100 resident escape routes,', high, 'on high ground,', 100 - high, 'floating')

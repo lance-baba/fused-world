@@ -175,7 +175,19 @@ function walk(a, p, site, t, u, m) {
     k = job ? job.elapsed / job.total : (release?.phase ?? 0)
   const weight = release ? ease(release.until - p.tick, 0, 15) : 1
   const give = act === 'share' || act === 'preserve'
-  const axe = ['raise', 'packBarn', 'furrow', 'split', 'chop', 'pitch', 'patch', 'craft'].includes(act)
+  const axe = [
+    'shoreUp',
+    'jackUp',
+    'lash',
+    'raise',
+    'packBarn',
+    'furrow',
+    'split',
+    'chop',
+    'pitch',
+    'patch',
+    'craft',
+  ].includes(act)
   const reach = weight * envelope(k, 0, 0.205, 0.773, 1)
   // Both impacts meet the simulation's strike events at 1/4 and 3/4.
   const strike = axe ? envelope(k % 0.5, 0.112, 0.25, 0.267, 0.487) : 0
@@ -184,6 +196,12 @@ function walk(a, p, site, t, u, m) {
     'furrow',
     'irrigate',
     'haul',
+    'desalinate',
+    'comfort',
+    'rescueGrain',
+    'launch',
+    'provision',
+    'restock',
     'gather',
     'water',
     'fire',
@@ -219,7 +237,7 @@ function walk(a, p, site, t, u, m) {
     (give ? weight * envelope(k, 0.18, 0.4, 0.82, 1) : 0) + envelope(after, -0.01, 0.25, 0.55, 1.1) * idle
   const pleased = give ? weight * ease(k, 0.51, 0.83) : 1 - ease(after, 1.5, 4.6)
   const exert = clamp(0.74 * dazed + 0.65 * run + 0.47 * reach * (give ? 0 : 1) + 0.87 * land + 0.22 * flying)
-  const visitor = s?.vale?.worker || s?.visitor
+  const visitor = s?.storm?.evac || s?.vale?.worker || s?.visitor
   const met = visitor ? 1 - ease(distance(p.n, visitor.n) * site.radius, 3, 4.7) : 0
   const restTime = (age + 2.37 * sin(age * 0.14)) % 24
   // Shift weight, scan the skyline, then check the dead receiver. No
@@ -424,7 +442,7 @@ function jar(m, [x, y, z], c) {
 }
 function gardener(a, p, site, t, u, actor, m, wave) {
   const s = p.night,
-    worker = s.vale?.worker,
+    worker = s.storm?.evac || s.vale?.worker,
     n = worker?.n || s.visitor.n,
     d = distance(p.n, n) * site.radius
   const job = s.work?.target.key === 'visitor' ? s.work : null
@@ -454,7 +472,7 @@ function gardener(a, p, site, t, u, actor, m, wave) {
     trail = weight * envelope(k, 0.176, 0.381, 0.721, 0.923)
   const offset = step * (lead + trail) * 0.5
   const stance = unit(add(n, f, offset / site.radius)),
-    floor = site.sample(stance).ground + (s.tide?.raft || 0)
+    floor = site.sample(stance).ground + (worker?.lift || s.tide?.raft || 0)
   a.rig.position.y = 0.918 - 0.04 * receive - 0.017 * dip
   a.body.rotation.set(-dip - 0.159 * receive, 0.047 * shift, 0.023 * shift)
   a.head.rotation.x = 0.091 * interest - 0.158 * nod - 0.11 * (1 - interest) + 0.017 * sin(t * 1.75)
@@ -491,7 +509,7 @@ function gardener(a, p, site, t, u, actor, m, wave) {
     const ground =
       site.sample(
         unit(add(add(stance, f, forward / site.radius), cross(f, stance), side * (0.1 / site.radius))),
-      ).ground + (s.tide?.raft || 0)
+      ).ground + (worker?.lift || s.tide?.raft || 0)
     leg(limb, a.rig.position.y - 0.115 - (ground - floor) / 0.938 - lift, forward, 0)
     foot.rotation.y = -0.12 * side
     arm.rotation.set(
@@ -507,7 +525,12 @@ function gardener(a, p, site, t, u, actor, m, wave) {
       side === 1 ? wave * wave * (1.16 + 0.377 * sin(t * 9.55 - 0.42)) : 0,
     )
     if (worker) {
-      arm.rotation.x = worker.phase === 'back' ? 0.67 : 0.14 - side * 0.31 * sin(pace) + 0.61 * cut
+      arm.rotation.x =
+        worker.lift && s.storm.status === 'moving'
+          ? 0.65 + side * 0.2 * sin(t * 4.4)
+          : worker.phase === 'back'
+            ? 0.67
+            : 0.14 - side * 0.31 * sin(pace) + 0.61 * cut
       elbow.rotation.x = worker.phase === 'back' ? 1.15 : 0.37 + 0.19 * cut
     }
   }
@@ -646,10 +669,15 @@ export function ensemble(dev, site) {
       layers.push('wanderer')
       cast.push('wandererShade')
     }
-    const guest = p.night?.vale?.worker || p.night?.visitor
+    const guest = p.night?.storm?.evac || p.night?.vale?.worker || p.night?.visitor
     if (guest && Math.hypot(...add(p.n, guest.n, -1)) * site.radius < 31.5) {
-      const greeting = p.night.vale?.worker ? null : p.motion?.wave
-      const wave = greeting != null ? envelope((p.tick - greeting) / 60, 0.14, 0.58, 1.66, 2.18) : 0
+      const greeting = p.night.storm?.evac || p.night.vale?.worker ? null : p.motion?.wave
+      const wave =
+        p.night.storm?.status === 'adrift'
+          ? 0.8 + 0.17 * sin(t * 3)
+          : greeting != null
+            ? envelope((p.tick - greeting) / 60, 0.14, 0.58, 1.66, 2.18)
+            : 0
       gardener(resident, p, site, t, u, actor, props, wave)
       layers.push('gardener')
       cast.push('gardenerShade')

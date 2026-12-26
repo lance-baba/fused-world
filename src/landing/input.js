@@ -64,7 +64,11 @@ export function controls(canvas, active) {
   }
   document.querySelector('#use').onclick = interact
   function build() {
-    if (active() && !document.querySelector('#build').hidden) live.build = true
+    const button = document.querySelector('#build')
+    if (active() && !button.hidden) {
+      if (button.classList.contains('braces')) neutral()
+      live.build = true
+    }
   }
   document.querySelector('#build').onclick = build
   jump.onpointerdown = (e) => {

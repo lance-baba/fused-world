@@ -1,3 +1,15 @@
+import {
+  stormTasks,
+  stormNotes,
+  advanceStorm,
+  defence,
+  relief,
+  stormBlock,
+  stormAllowed,
+  stormReason,
+  finishStorm,
+  floodAction,
+} from './surge.js'
 import { valeTasks, valeNotes, valeAction, valeReason, advanceVale, finishVale, openVale } from './vale.js'
 import { CLEAR, advanceTide, tideAction, tideTasks, tideNotes, finishTide } from './tide.js'
 // Simulation only. The journal records button edges, never a grant of items or a destination.
@@ -14,6 +26,8 @@ export const names = {
   barn: '粮仓',
   lodge: '林场',
   mill: '风磨坊',
+  haven: '避难台',
+  castaway: '采花人',
   ridge: '坡上苗床',
   store: '木桩屋',
   winch: '绞盘',
@@ -27,6 +41,7 @@ export const names = {
   visitor: '采花人',
 }
 export const tasks = {
+  ...stormTasks,
   ...valeTasks,
   ...tideTasks,
   salvage: ['拆取物资', 62],
@@ -44,6 +59,7 @@ export const tasks = {
   preserve: ['送她烤果酱', 99],
 }
 export const notes = {
+  ...stormNotes,
   ...valeNotes,
   ...tideNotes,
   salvage: '找到金属片、隔热帆和电芯',
@@ -214,6 +230,9 @@ export function dawnVisitor(p, site, map) {
 }
 function actionFor(s, key) {
   if (s.empty[key]) return
+  const storm = floodAction(s, key)
+  if (storm) return storm
+  if (stormBlock(s, key)) return
   if (key === 'spring') return !s.water ? 'water' : null
   if (key === 'bush') return 'berry'
   if (key === 'branch') return 'gather'
@@ -227,6 +246,7 @@ function actionFor(s, key) {
   if (s.choice === key) return s.lit ? 'sleep' : 'fire'
 }
 function missing(s, type) {
+  if (stormTasks[type]) return stormReason(s, type)
   if (valeTasks[type]) return valeReason(s, type)
   if (type === 'ferry' && s.vale?.load) return '先送完背上的麦子'
   if (type === 'hoist' && !s.wood && !s.cell) return '缺木料，可从旁边背种子'
@@ -247,7 +267,10 @@ export function receiving(p) {
 // All interaction queries, including the HUD, resolve against the same local set.
 export function nearbyAction(p, map) {
   const s = p.night
-  if (!s || s.work || p.swim || !p.grounded || receiving(p)) return null
+  if (!s || s.work || receiving(p)) return null
+  const help = relief(p)
+  if (help && (p.grounded || p.swim)) return help
+  if (p.swim || !p.grounded) return null
   if (s.vale?.plan) {
     const type = s.vale.barn ? 'furrow' : 'raise'
     return { type, target: s.vale.ghost, reason: missing(s, type) }
@@ -296,6 +319,12 @@ function finish(p, site, map, job) {
     { target, type } = job
   const location = target.key
   let amount
+  if (stormTasks[type]) {
+    finishStorm(p, job)
+    s.work = null
+    emit(p, type, { location })
+    return
+  }
   if (valeTasks[type]) {
     const event = finishVale(p, site, map, job)
     s.work = null
@@ -380,12 +409,15 @@ function finish(p, site, map, job) {
     ...(target.id != null ? { tree: target.id } : {}),
   })
 }
-export function survive(p, site, map, input) {
+export function survive(p, site, map, input, second = false) {
   const s = p.night
   if (s.done && s.tide) advanceTide(p, site, emit)
-  if (openVale(s)) advanceVale(p, site, map, input, emit)
-  if (!s.work && input.use) {
-    const near = nearbyAction(p, map)
+  if (openVale(s)) {
+    if (second) advanceStorm(p, site, map, emit)
+    advanceVale(p, site, map, input, emit)
+  }
+  if (!s.work && (input.use || (input.build && s.storm))) {
+    const near = input.build && s.storm ? defence(p) : nearbyAction(p, map)
     if (near && !near.reason) {
       const { type, target } = near
       s.work = { type, target, elapsed: 0, total: tasks[type][1] }
@@ -396,9 +428,12 @@ export function survive(p, site, map, input) {
   if (
     s.work &&
     s.work.type !== 'sleep' &&
-    ((s.tide &&
-      ((tideTasks[s.work.type] && tideAction(s, s.work.target.key) !== s.work.type) ||
-        (s.tide.level > 0 && site.sample(p.n, s.tide.level).water - p.r > 0.8))) ||
+    (!stormAllowed(s, s.work) ||
+      (s.tide &&
+        ((tideTasks[s.work.type] && tideAction(s, s.work.target.key) !== s.work.type) ||
+          (!stormTasks[s.work.type] &&
+            s.tide.level > 0 &&
+            site.sample(p.n, s.tide.level).water - p.r > 0.8))) ||
       input.jump ||
       (!input.use && Math.hypot(input.x, input.z) > 0.25))
   ) {
@@ -413,7 +448,19 @@ export function survive(p, site, map, input) {
     p.tick++
     job.elapsed++
     if (
-      ['chop', 'split', 'patch', 'pitch', 'craft', 'raise', 'furrow', 'packBarn'].includes(job.type) &&
+      [
+        'shoreUp',
+        'jackUp',
+        'lash',
+        'chop',
+        'split',
+        'patch',
+        'pitch',
+        'craft',
+        'raise',
+        'furrow',
+        'packBarn',
+      ].includes(job.type) &&
       (job.elapsed === Math.round(job.total * 0.25) || job.elapsed === Math.round(job.total * 0.75))
     )
       emit(p, 'strike', { action: job.type })
