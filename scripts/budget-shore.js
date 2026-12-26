@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { CREST, CLEAR } from '../src/landing/tide.js'
 import { flight, TOUCHDOWN } from '../src/landing/flight.js'
+import { valeRun } from './first-vale.js'
 import { trip, complete, approach, wait } from './first-night.js'
 import { terrainBuilder, waterBuilder, atmosphere } from '../src/land/art.js'
 import { cross } from '../src/view/mesh.js'
@@ -11,8 +12,8 @@ const limits = JSON.parse(readFileSync('plan.json')).opening
 globalThis.document = { querySelector: () => ({ style: {} }) }
 const sky = atmosphere()
 for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
-  const g = trip(seed),
-    land = terrainBuilder()(g.map),
+  let g = trip(seed, process.argv.includes('--wide'))
+  const land = terrainBuilder()(g.map),
     metrics = {}
   const assets = new Map()
   let peak = 0,
@@ -94,5 +95,13 @@ for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
   if (pan) sweep('crest', 122, 1056, 604, 0.68, 7)
   wait(g, CLEAR - tide.age)
   frame(163)
+  if (seed === 42 && g.site.groves) {
+    for (const key of ['preview', 'village', 'caravan', 'delivery', 'lodge', 'mill']) {
+      g = valeRun(key)
+      const recorded = g.p.tick / 60 + TOUCHDOWN
+      for (let j = 0; j < 15; j++) frame(recorded + j / 60)
+      if (pan) sweep(key, recorded + 0.5, 1056, 604, g.input.pitch, g.input.range)
+    }
+  }
   console.log({ seed, first, peak, calls })
 }

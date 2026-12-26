@@ -1,3 +1,4 @@
+import { valeRun } from '../scripts/first-vale.js'
 // Recreate the coast comparison images and motion reel from ordinary
 // controls. No save access, model overrides, filters or synthetic frames.
 import { chromium } from 'playwright-core'
@@ -19,8 +20,9 @@ const speed = mode === 'tide-reel' ? 6 : 1
 mkdirSync(out, { recursive: true })
 const fade = (t) => t * t * (3 - 2 * t)
 function walk(key) {
+  if (mode.startsWith('vale') && !['first', 'wide', 'camp'].includes(key)) return valeRun(key).export()
   if (mode === 'tide' || mode === 'tide-reel') return tideRun(key).export()
-  const g = trip(key.startsWith('rain') ? 1 : 42)
+  const g = trip(key.startsWith('rain') ? 1 : 42, mode === 'vale')
   switch (key) {
     case 'eyes':
       wait(g, 225, { yaw: 3.58, pitch: 0.077, range: 0.796 })
@@ -200,7 +202,15 @@ try {
     ? selected
     : ['before', 'crest', 'crop', 'dawn', 'carry', 'pulley', 'rain', 'swim']
   const shots =
-    mode === 'tide-reel' ? [['crest', 168]] : mode === 'tide' ? tideShots.map((k) => [k, 1]) : clips
+    mode === 'vale-reel'
+      ? [['harvest', 216]]
+      : mode === 'vale' || mode === 'archive'
+        ? selected.map((k) => [k, 1])
+        : mode === 'tide-reel'
+          ? [['crest', 168]]
+          : mode === 'tide'
+            ? tideShots.map((k) => [k, 1])
+            : clips
   for (const [key, count] of shots) {
     const size = film
       ? { width: 864, height: 486 }

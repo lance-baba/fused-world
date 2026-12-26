@@ -1,3 +1,5 @@
+import { settle } from './vale.js'
+import { LARGE, landfall } from './surface.js'
 import { firstTide } from './tide.js'
 import { follow } from './movement.js'
 import { walker, step, HZ } from './walk.js'
@@ -20,10 +22,12 @@ function normal(input) {
     range: quant(clamp(range, closest, 8)),
     run: !!run,
     jump: !!jump,
+    ...(input.build ? { build: true } : {}),
     ...(input.use ? { use: true } : {}),
   }
 }
-const same = (a, b) => a && !!a.use === !!b.use && Object.keys(b).every((k) => a[k] === b[k])
+const same = (a, b) =>
+  a && !!a.build === !!b.build && !!a.use === !!b.use && Object.keys(b).every((k) => a[k] === b[k])
 export class Journey {
   constructor(site, map, seed, nightAt = 0, meetingAt = nightAt, tideAt = meetingAt) {
     this.site = site
@@ -37,6 +41,7 @@ export class Journey {
     this.tideAt = tideAt
     if (nightAt === 0) this.p.night = firstNight(site, map)
     if (tideAt === 0) firstTide(this.p, site, map, seed)
+    if (tideAt === 0) settle(site, map, this.p.night)
   }
   upgrade() {
     if (!this.p.night) {
@@ -55,6 +60,7 @@ export class Journey {
   advance(raw) {
     if (this.p.tick >= limit) throw Error('请先导出这一小时的足迹')
     const input = normal(raw)
+    if (input.build && !this.p.night?.vale) throw Error('这份足迹不支持建村')
     if (!this.p.night && input.use) throw Error('旧足迹不含求生操作')
     if (!same(this.input, input)) this.track.push({ tick: this.p.tick, ...input })
     this.input = input
@@ -82,7 +88,9 @@ export class Journey {
             ? 'night-1'
             : this.tideAt === null
               ? 'verge-1'
-              : 'flood-1',
+              : this.site.radius === LARGE
+                ? 'vale-1'
+                : 'flood-1',
       ...(this.tideAt === null ? {} : { tideAt: this.tideAt }),
       ...(this.meetingAt === null ? {} : { meetingAt: this.meetingAt }),
       ...(this.nightAt === null ? {} : { nightAt: this.nightAt }),
@@ -94,13 +102,16 @@ export class Journey {
     }
   }
   static read(data, site, map, seed) {
+    const wide = data?.version === 'vale-1'
+    const hasFlood = wide || data?.version === 'flood-1'
     if (
       data?.format !== FORMAT ||
-      !['shore-1', 'night-1', 'verge-1', 'flood-1'].includes(data.version) ||
-      (data.version === 'flood-1'
+      (wide && (data.nightAt !== 0 || data.tideAt !== 0 || data.meetingAt !== 0)) ||
+      !['shore-1', 'night-1', 'verge-1', 'flood-1', 'vale-1'].includes(data.version) ||
+      (hasFlood
         ? !Number.isInteger(data.tideAt) || data.tideAt < data.meetingAt || data.tideAt > data.end
         : data.tideAt !== undefined) ||
-      (data.version === 'verge-1' || data.version === 'flood-1'
+      (data.version === 'verge-1' || hasFlood
         ? !Number.isInteger(data.meetingAt) || data.meetingAt < data.nightAt || data.meetingAt > data.end
         : data.meetingAt !== undefined) ||
       (data.version !== 'shore-1' &&
@@ -115,6 +126,7 @@ export class Journey {
       !Array.isArray(data.events)
     )
       throw Error('足迹版本、星球或时间不符')
+    if ((site.radius === LARGE) !== wide) site = landfall(map, wide ? LARGE : 100)
     const copy = new Journey(
       site,
       map,

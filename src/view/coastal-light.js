@@ -1,6 +1,16 @@
 // Shader fragments shared by the WebGPU and WebGL2 paths. Material numbers
 // below 8 also exist in the orbital view. 32+ encodes joint and surface.
 export const poseVertex = `
+ // Reuse the orbital buffers. Only their angular anchors are shared.
+ // Local landmarks, grass, people and the moving tide are already in metres.
+ float radius=max(100.0,u.actor.w);
+ if(radius>100.0 && kind<11.0 && dot(point,point)<40000.0){
+   if(kind==3.0 || kind==6.0 || dot(point,point)>17424.0){
+     pos=point*(radius*0.01);
+   }else{
+     pos=point+normalize(point)*(radius-100.0);
+   }
+ }
  vec2 fabricUV=point.xy+point.z*vec2(0.72,-0.31);
  if(kind>=32.0){
    float slot=floor((kind-32.0)*0.125);
@@ -27,9 +37,9 @@ export const poseVertex = `
    if(c.y>sea && c.x<=sea){height=c.x-2.0;}
    float depth=clamp((sea-c.x)*0.02,0.0,1.0);
    dye=vec3(0.19,0.86,0.8)-depth*vec3(0.14,0.59,0.26);
-   pos=n*(100.05+0.1*height);
+   pos=n*(radius+0.05+0.1*height);
    surface=1.0;
-   if(c.z>sea){pos=n*80.0;}
+   if(c.z>sea){pos=n*(radius-20.0);}
  }
  if(kind==24.0 || kind==25.0){
    float lift=u.pole.w;
@@ -57,7 +67,7 @@ export const coastalLight = `
  if(closeView>0.0){
    float dist=length(u.eye.xyz-p);
    vec2 world=vec2(dot(p,u.coastX.xyz),dot(p,u.coastZ.xyz));
-   float alt=length(p)-100.0;
+   float alt=length(p)-max(100.0,u.actor.w);
    vec2 plane=world+vec2(0.34,0.71)*alt;
    float mip=clamp(log2(max(1.0,dist*0.22)),0.0,6.0);
    float faceSun=max(0.0,dot(N,L));

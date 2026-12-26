@@ -4,14 +4,14 @@
 // drift of the cached centre and all three vertices at the rim.
 import { dot, unit } from '../view/mesh.js'
 import { waterBuilder } from '../land/art.js'
-export function cap(source, n) {
+export function cap(source, n, limit = -20) {
   const out = new Float32Array(source.length)
   let write = 0,
     start = 0
   for (let i = 0; i < source.length; i += 30) {
     let visible = false
     for (let j = i; j < i + 30; j += 10) {
-      if (source[j] * n[0] + source[j + 1] * n[1] + source[j + 2] * n[2] > -20) {
+      if (source[j] * n[0] + source[j + 1] * n[1] + source[j + 2] * n[2] > limit) {
         visible = true
         break
       }
@@ -27,22 +27,23 @@ export function cap(source, n) {
   out.set(source.subarray(start), write)
   return { v: out.subarray(0, write + source.length - start) }
 }
-export function horizon(dev, map, land) {
+export function horizon(dev, map, land, radius = 100) {
+  const limit = radius > 100 ? 34 : -20
   let pole, water, crest, previous
   return (eye, tide) => {
     const n = unit(eye)
-    if (Math.hypot(...eye) > 130) return ['terrain', 'sea']
+    if (Math.hypot(...eye) > radius + 30) return ['terrain', 'sea']
     if (!pole || dot(pole, n) < 0.993) {
       pole = n
       water ??= waterBuilder()(map, 0)
-      dev.set('headland', cap(land.ground.v, n))
-      dev.set('tide', cap(water.v, n))
+      dev.set('headland', cap(land.ground.v, n, limit))
+      dev.set('tide', cap(water.v, n, limit))
       previous = undefined
     }
     if (!tide?.level) return ['headland', 'tide']
     if (previous !== pole) {
       crest ??= waterBuilder(true)(map, Math.round(tide.peak * 10))
-      dev.set('surge', cap(crest.v, n))
+      dev.set('surge', cap(crest.v, n, limit))
       previous = pole
     }
     return ['headland', 'surge']

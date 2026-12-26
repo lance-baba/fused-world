@@ -1,3 +1,4 @@
+import { valeTasks, valeNotes, valeAction, valeReason, advanceVale, finishVale, openVale } from './vale.js'
 import { CLEAR, advanceTide, tideAction, tideTasks, tideNotes, finishTide } from './tide.js'
 // Simulation only. The journal records button edges, never a grant of items or a destination.
 import { clamp, cross, dot, sub } from '../view/mesh.js'
@@ -7,8 +8,12 @@ import { HZ, walker, step } from './walk.js'
 export const SUNSET = 65 * HZ,
   NIGHT = 112 * HZ,
   SLEEP = 8 * HZ
-const metres = (a, b) => distance(a, b) * 100
+const metres = (r, a, b) => distance(a, b) * r
 export const names = {
+  field: '麦田',
+  barn: '粮仓',
+  lodge: '林场',
+  mill: '风磨坊',
   ridge: '坡上苗床',
   store: '木桩屋',
   winch: '绞盘',
@@ -22,6 +27,7 @@ export const names = {
   visitor: '采花人',
 }
 export const tasks = {
+  ...valeTasks,
   ...tideTasks,
   salvage: ['拆取物资', 62],
   craft: ['组装手斧', 77],
@@ -38,6 +44,7 @@ export const tasks = {
   preserve: ['送她烤果酱', 99],
 }
 export const notes = {
+  ...valeNotes,
   ...tideNotes,
   salvage: '找到金属片、隔热帆和电芯',
   craft: '手斧装好了。一张帆，修舱还是搭棚？',
@@ -71,9 +78,9 @@ export function firstNight(site, map) {
         const ground = site.sample(n).ground
         if (
           Math.abs(a) > 3.55 ||
-          ground < 100.38 ||
+          ground < site.radius + 0.38 ||
           Math.abs(a) < r + 0.4 ||
-          nodes.some((o) => metres(o.n, n) < o.r + r + 1.02)
+          nodes.some((o) => metres(site.radius, o.n, n) < o.r + r + 1.02)
         )
           continue
         const slope = Math.max(
@@ -85,7 +92,10 @@ export function firstNight(site, map) {
           ].map(([dx, dz]) => Math.abs(site.sample(site.at(a + dx, b + dz)).ground - ground)),
         )
         const score = i * i + j * j + 30 * slope * slope
-        if (score >= cost || nearbyObstacles(site, map, n).some((o) => metres(o.n, n) < o.r + r + 0.32))
+        if (
+          score >= cost ||
+          nearbyObstacles(site, map, n).some((o) => metres(site.radius, o.n, n) < o.r + r + 0.32)
+        )
           continue
         best = n
         cost = score
@@ -100,9 +110,9 @@ export function firstNight(site, map) {
           if (
             score >= cost ||
             Math.abs(a) < r + 0.4 ||
-            site.sample(n).ground < 100.38 ||
-            nodes.some((o) => metres(o.n, n) < o.r + r + 0.8) ||
-            nearbyObstacles(site, map, n).some((o) => metres(o.n, n) < o.r + r + 0.3)
+            site.sample(n).ground < site.radius + 0.38 ||
+            nodes.some((o) => metres(site.radius, o.n, n) < o.r + r + 0.8) ||
+            nearbyObstacles(site, map, n).some((o) => metres(site.radius, o.n, n) < o.r + r + 0.3)
           )
             continue
           cost = score
@@ -119,6 +129,7 @@ export function firstNight(site, map) {
   place('branch', 1.55, 5.92, 0.27)
   return {
     nodes,
+    radius: site.radius,
     age: 0,
     warmth: 100,
     rescues: 0,
@@ -174,13 +185,21 @@ export function dawnVisitor(p, site, map) {
           y = z + j * 0.43,
           n = site.at(x, y)
         const ground = site.sample(n).ground
-        if (ground < 100.38 || metres(n, p.n) < 1.48 || s.nodes.some((o) => metres(n, o.n) < 1.42 + o.r))
+        if (
+          ground < site.radius + 0.38 ||
+          metres(site.radius, n, p.n) < 1.48 ||
+          s.nodes.some((o) => metres(site.radius, n, o.n) < 1.42 + o.r)
+        )
           continue
         const slope = Math.abs(
           site.sample(site.at(x + 0.28, y)).ground - site.sample(site.at(x - 0.28, y)).ground,
         )
         const cost = Math.abs(x - 0.76) + Math.abs(y - z) + slope * 9
-        if (cost >= score || nearbyObstacles(site, map, n).some((o) => metres(n, o.n) < o.r + 0.85)) continue
+        if (
+          cost >= score ||
+          nearbyObstacles(site, map, n).some((o) => metres(site.radius, n, o.n) < o.r + 0.85)
+        )
+          continue
         best = n
         score = cost
       }
@@ -201,12 +220,15 @@ function actionFor(s, key) {
   if (key === 'log') return 'split'
   if (key === 'tree') return s.axe ? 'chop' : null
   if (key === 'visitor' && !s.flower) return s.jam ? 'preserve' : s.fruit ? 'share' : null
-  if (s.done || key === 'store' || key === 'winch' || key === 'ridge') return tideAction(s, key)
+  if (s.done || key === 'store' || key === 'winch' || key === 'ridge')
+    return valeAction(s, key) || tideAction(s, key)
   if (key === 'pod' && !s.axe) return s.plate ? 'craft' : 'salvage'
   if (!s.choice) return key === 'pod' ? 'patch' : 'pitch'
   if (s.choice === key) return s.lit ? 'sleep' : 'fire'
 }
 function missing(s, type) {
+  if (valeTasks[type]) return valeReason(s, type)
+  if (type === 'ferry' && s.vale?.load) return '先送完背上的麦子'
   if (type === 'hoist' && !s.wood && !s.cell) return '缺木料，可从旁边背种子'
   if (type === 'rinse' && !s.water) return '去石泉装一壶清水'
 
@@ -226,10 +248,14 @@ export function receiving(p) {
 export function nearbyAction(p, map) {
   const s = p.night
   if (!s || s.work || p.swim || !p.grounded || receiving(p)) return null
+  if (s.vale?.plan) {
+    const type = s.vale.barn ? 'furrow' : 'raise'
+    return { type, target: s.vale.ghost, reason: missing(s, type) }
+  }
   let candidate = null,
     best = Infinity
   function consider(o) {
-    const d = metres(p.n, o.n) - o.r
+    const d = metres(p.radius, p.n, o.n) - o.r
     if (d > 1.23 || d >= best) return
     const type = actionFor(s, o.key)
     if (!type) return
@@ -239,7 +265,7 @@ export function nearbyAction(p, map) {
   for (const o of s.nodes) consider(o)
   if (s.axe)
     for (const c of p.colliders || []) {
-      if (c.id != null && map.timber[c.id] && !s.cut[c.id]) consider({ ...c, key: 'tree' })
+      if (c.id != null && (c.wood ?? map.timber[c.id]) && !s.cut[c.id]) consider({ ...c, key: 'tree' })
     }
   return candidate
 }
@@ -265,11 +291,17 @@ export function guide(p, preferred) {
 function emit(p, type, detail = {}) {
   p.events.push({ tick: p.tick, type, ...detail })
 }
-function finish(p, map, job) {
+function finish(p, site, map, job) {
   const s = p.night,
     { target, type } = job
   const location = target.key
   let amount
+  if (valeTasks[type]) {
+    const event = finishVale(p, site, map, job)
+    s.work = null
+    emit(p, event, { location })
+    return
+  }
   if (tideTasks[type]) finishTide(s, type)
   switch (type) {
     case 'preserve':
@@ -301,7 +333,7 @@ function finish(p, map, job) {
       s.empty[location] = true
       break
     case 'chop':
-      amount = map.timber[target.id]
+      amount = target.wood ?? map.timber[target.id]
       s.cut[target.id] = amount
       s.wood += amount
       break
@@ -351,6 +383,7 @@ function finish(p, map, job) {
 export function survive(p, site, map, input) {
   const s = p.night
   if (s.done && s.tide) advanceTide(p, site, emit)
+  if (openVale(s)) advanceVale(p, site, map, input, emit)
   if (!s.work && input.use) {
     const near = nearbyAction(p, map)
     if (near && !near.reason) {
@@ -380,18 +413,18 @@ export function survive(p, site, map, input) {
     p.tick++
     job.elapsed++
     if (
-      ['chop', 'split', 'patch', 'pitch', 'craft'].includes(job.type) &&
+      ['chop', 'split', 'patch', 'pitch', 'craft', 'raise', 'furrow', 'packBarn'].includes(job.type) &&
       (job.elapsed === Math.round(job.total * 0.25) || job.elapsed === Math.round(job.total * 0.75))
     )
       emit(p, 'strike', { action: job.type })
-    if (job.elapsed === job.total) finish(p, map, job)
+    if (job.elapsed === job.total) finish(p, site, map, job)
   } else step(p, site, map, input)
   if (s.done || job?.type === 'sleep') return
   s.age++
   if (s.age === SUNSET) emit(p, 'sunset')
   if (s.age === NIGHT) emit(p, 'night')
   const heat = warmSpot(s)
-  const warm = heat && metres(p.n, heat.n) < 4
+  const warm = heat && metres(site.radius, p.n, heat.n) < 4
   const loss = p.swim ? 2.5 : s.age >= NIGHT ? 1.12 : 0
   const was = s.warmth
   s.warmth = clamp(was + (warm ? 12 : loss ? -loss : 2.5) / HZ, 0, 100)

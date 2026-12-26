@@ -1,3 +1,4 @@
+import { village } from './vale-art.js'
 import { seedHouse, basketRise } from './seed-house.js'
 import { glowPoint, meadow, tuckedIn } from './camp.js'
 import { lightAt, nearbyAction, bearing, receiving } from './night.js'
@@ -36,7 +37,7 @@ function safeRange(site, target, boom, requested, props = [], level = 0) {
     for (const o of props) {
       if (
         ['camp', 'spring', 'store', 'winch', 'ridge'].includes(o.key) &&
-        distance(o.n, n) * 100 < o.r + 0.21 &&
+        distance(o.n, n) * site.radius < o.r + 0.21 &&
         r <
           site.sample(o.n).ground +
             (o.key === 'camp' ? 2.26 : o.key === 'spring' ? 1.68 : o.key === 'ridge' ? 2.08 : 6.9)
@@ -44,25 +45,27 @@ function safeRange(site, target, boom, requested, props = [], level = 0) {
         return Math.max(0.55, l - 0.19)
     }
     for (const o of site.obstacles)
-      if (distance(o.n, n) * 100 < o.r + 0.24 && r < site.sample(o.n).ground + 5)
+      if (distance(o.n, n) * site.radius < o.r + 0.24 && r < site.sample(o.n).ground + 5)
         return Math.max(0.6, l - 0.19)
   }
   return requested
 }
 
 export function flight(dev, site, map, land, initial, metrics) {
+  const factor = site.radius / 100
   const actors = ensemble(dev, site)
   const start = rotation(initial.n, initial.east)
   const u = new Float32Array(960)
   u.set([...cross(site.f, site.n), 0, ...site.f, 0], 48)
   const ground = coast(dev, site, map, land),
-    surface = horizon(dev, map, land)
+    surface = horizon(dev, map, land, site.radius)
   const sky = document.querySelector('#air'),
     glow = document.querySelector('#glow')
   let boomLength = 0,
     oldHeight = -1,
     smoothedR,
     prior = 0
+  const drawVillage = village(dev, site)
   let storeRevision = -1,
     revision = -1,
     lamp,
@@ -118,7 +121,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     const other = p.night?.visitor
     const across = other ? bearing(p, other.n) : 0
     const delta = across - control.yaw
-    const gap = other ? distance(p.n, other.n) * 100 : 100
+    const gap = other ? distance(p.n, other.n) * site.radius : 100
     // Find the clear side once, then hold it during the hand-off. The view
     // releases immediately on walking away or deliberately looking past her.
     const nearPair = other && gap < 2.42 && (subject?.key === 'visitor' || receiving(p)) && speed < 0.36
@@ -234,7 +237,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     const range = turn > 0.45 && !rest ? safeRange(site, focus, arm, dist, p.night?.nodes, tide?.level) : dist
     // Immediate obstruction response, damped extension after clearing it.
     boomLength = boomLength ? Math.min(range, mix(boomLength, range, 1 - Math.exp(-dt * 5.9))) : range
-    const distanceToGround = Math.exp(mix(Math.log(395), Math.log(boomLength), dive))
+    const distanceToGround = Math.exp(mix(Math.log(395 * factor), Math.log(boomLength), dive))
     const eye = add(focus, arm, distanceToGround)
     const from =
       (h * 100) /
@@ -248,7 +251,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     const near = mix(1, 0.065, smooth(time, 1.8, 3.9))
     const b = half * near,
       a = (b * w) / h
-    const vp = camera(new Matrix4().makePerspective(-a, a, b, -b, near, 900), eye, focus, cameraUp)
+    const vp = camera(new Matrix4().makePerspective(-a, a, b, -b, near, 900 * factor), eye, focus, cameraUp)
     const lighting = level < 1 ? front : f
     const light = unit(
       plus(
@@ -256,11 +259,12 @@ export function flight(dev, site, map, land, initial, metrics) {
         plus(mul(cross(lighting, up), mix(-0.64, -0.81, level)), mul(lighting, mix(0.61, 0.3, level))),
       ),
     )
-    const side = mix(122, 18, smooth(time, 1.95, 5.15))
-    const shadowCenter = mul(up, 100 * level)
+    const side = mix(122 * factor, 18, smooth(time, 1.95, 5.15))
+    const shadowCenter = mul(up, site.radius * level)
+    const sunScale = mix(factor, 1, level)
     const shadow = camera(
-      new Matrix4().makeOrthographic(-side, side, side, -side, 1, 420),
-      add(shadowCenter, light, 205),
+      new Matrix4().makeOrthographic(-side, side, side, -side, 1, 420 * sunScale),
+      add(shadowCenter, light, 205 * sunScale),
       shadowCenter,
       lighting,
     )
@@ -301,6 +305,7 @@ export function flight(dev, site, map, land, initial, metrics) {
         lamp = glowPoint(site, p.night)
       }
       u.set(lamp, 44)
+      drawVillage(p, eye, layers, cast)
       if (tide && time >= IMPACT && (distance(n, tide.ridge.n) < 0.52 || distance(n, tide.store.n) < 0.52)) {
         if (storeRevision !== tide.revision) {
           dev.set('seedHouse', seedHouse(site, p.night))
@@ -362,6 +367,8 @@ export function flight(dev, site, map, land, initial, metrics) {
       layers.push('hero')
       cast.push('hero')
     }
+    // actor.w is unused by the old orbital and ground materials.
+    if (factor > 1) u[59] = site.radius
     if (time > 3.35) layers.push('skybox')
     Object.assign(metrics, dev.draw(u, layers, cast), {
       range: distanceToGround,

@@ -227,10 +227,11 @@ function crown(m, r, x, y, z, w, h, shade, lod, pine) {
     m.tri(b, a, low, blend(shade, 0x0b332b, 0.39), 10.33, m.up)
   }
 }
-export function woodland(map, i, lod, world) {
+export function woodland(map, i, lod, world, anchor) {
+  const wood = anchor?.wood ?? map.timber[i]
   const r = rng(hash(i, 112)),
-    m = new Mesh().local(above(i, map.height[i]), r() * TAU)
-  if (!map.timber[i]) {
+    m = new Mesh().local(anchor?.point ?? above(i, map.height[i]), r() * TAU)
+  if (!wood) {
     crag(m, r, 0, 0, 1.08, 1.37, 0.99)
     if (lod) {
       crag(m, r, 0.7, 0.25, 0.57, 0.86, 0.79)
@@ -240,7 +241,7 @@ export function woodland(map, i, lod, world) {
     return new Float32Array(m.v)
   }
   const rain = world?.petal === 'pendant'
-  const pine = map.height[i] > 30 || r() > 0.57
+  const pine = (anchor?.height ?? map.height[i]) > 30 || r() > 0.57
   const amber = !pine && r() < 0.16
   const c = rain
     ? pine
@@ -253,7 +254,7 @@ export function woodland(map, i, lod, world) {
       : amber
         ? blend(0xbb4912, 0xe9a42e, r())
         : blend(0x236337, 0x88ab37, r())
-  const h = (pine ? 5.74 : 4.18) * (0.6 + 0.1 * map.timber[i] + 0.55 * r())
+  const h = (pine ? 5.74 : 4.18) * (0.6 + 0.1 * wood + 0.55 * r())
   m.cone(0, -0.58, 0, 0.218, h * 0.91, 0x624331, 4 + lod * 2, 0.071, 9)
   if (lod) {
     const bark = rng(hash(i, 792))

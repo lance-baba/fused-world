@@ -1,6 +1,6 @@
 import { create } from '../land/world.js'
 import { Journey } from './journey.js'
-import { landfall } from './surface.js'
+import { landfall, LARGE } from './surface.js'
 import { soundscape } from './sound.js'
 import { TOUCHDOWN, IMPACT } from './flight.js'
 import { HZ } from './walk.js'
@@ -12,7 +12,7 @@ export function trailFilm(view) {
   return {
     load(data) {
       const map = create(data.seed, 'survival'),
-        site = landfall(map)
+        site = landfall(map, data.version === 'vale-1' ? LARGE : 100)
       take = Journey.read(data, site, map, data.seed).export()
       view.set({ surface: map, probe: map.probe, sea: 0, reset: true })
       run = new Journey(
@@ -62,7 +62,7 @@ export function trailFilm(view) {
         fx.update(
           soundRun.p,
           t >= IMPACT ? 0 : Math.sin((t / IMPACT) * Math.PI),
-          Math.min(1, Math.max(0, 1 - (soundRun.p.r - 100) * 0.22)),
+          Math.min(1, Math.max(0, 1 - (soundRun.p.r - soundRun.site.radius) * 0.22)),
         )
         if (k === Math.floor(seconds * HZ) - 12) fx.on(false)
       }

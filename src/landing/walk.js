@@ -9,6 +9,7 @@ export function walker(site) {
     f = tangent(n, site.f)
   return {
     tick: 0,
+    radius: site.radius,
     n,
     f,
     r: site.sample(n).ground,
@@ -45,7 +46,7 @@ export function step(p, site, map, control) {
   }
   p.jumpQueue = Math.max(0, p.jumpQueue - 1)
   p.grace = Math.max(0, p.grace - 1)
-  const speed = p.swim ? 2.25 : run ? 6.35 : 3.48
+  const speed = p.swim ? 2.25 : run ? (p.night?.vale?.boost ? 8.15 : 6.35) : 3.48
   const gain = speed / Math.max(1, Math.hypot(x, z))
   const tx = (x * Math.cos(yaw) + z * Math.sin(yaw)) * gain
   const tz = (z * Math.cos(yaw) - x * Math.sin(yaw)) * gain
@@ -58,7 +59,12 @@ export function step(p, site, map, control) {
     p.angle += clamp(Math.atan2(Math.sin(diff), Math.cos(diff)) * 0.32, -0.27, 0.27)
   }
   const right = cross(p.f, p.n)
-  let next = unit(add(add(p.n, right, (p.vx * dt) / p.r), p.f, (p.vz * dt) / p.r))
+  // Re-normalising a stationary unit vector can alternate between two
+  // neighbouring floats. Preserve exact rest without changing legacy trails.
+  let next =
+    site.groves && !p.vx && !p.vz
+      ? p.n
+      : unit(add(add(p.n, right, (p.vx * dt) / p.r), p.f, (p.vz * dt) / p.r))
   const k = face(next).k
   if (k !== p.zone) {
     p.zone = k
@@ -68,9 +74,9 @@ export function step(p, site, map, control) {
   for (const c of p.colliders) {
     if (p.night && (p.night.cut[c.id] || (p.night.empty[c.key] && c.key !== 'bush'))) continue
     const d = distance(next, c.n)
-    if (d >= c.r / 100 || (c.rock && p.r > site.sample(c.n).ground + 1.15)) continue
+    if (d >= c.r / site.radius || (c.rock && p.r > site.sample(c.n).ground + 1.15)) continue
     const away = tangent(c.n, sub(next, c.n))
-    next = unit(add(c.n, away, c.r / 100))
+    next = unit(add(c.n, away, c.r / site.radius))
     const inward = Math.min(0, dot(away, right) * p.vx + dot(away, p.f) * p.vz)
     p.vx -= inward * dot(away, right)
     p.vz -= inward * dot(away, p.f)
@@ -108,7 +114,7 @@ export function step(p, site, map, control) {
   if (p.grounded || p.swim) p.stride += travelled * (run ? 1.85 : 2.52)
   for (let i = 0; i < site.features.length; i++) {
     const area = site.features[i]
-    if (!(p.found & (1 << i)) && distance(next, area.n) * 100 < area.r + 0.65) {
+    if (!(p.found & (1 << i)) && distance(next, area.n) * site.radius < area.r + 0.65) {
       p.found |= 1 << i
       event('discover', i)
     }

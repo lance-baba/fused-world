@@ -11,7 +11,7 @@ const beam = 0x603723,
   rope = 0xe9bf77,
   salt = 0xf6ead0,
   gold = 0xffbd3b
-const mark = (site, q) => 100 + q.peak - site.sample(q.store.n).ground
+const mark = (site, q) => site.radius + q.peak - site.sample(q.store.n).ground
 export function basketRise(site, s) {
   const q = s.tide,
     job = s.work

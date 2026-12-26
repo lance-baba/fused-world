@@ -1,3 +1,4 @@
+import { openVale, stage } from './vale.js'
 import { CLEAR } from './tide.js'
 import { bearing, guide, names, nearbyAction, notes, tasks, NIGHT, SUNSET } from './night.js'
 import { distance } from './surface.js'
@@ -45,7 +46,48 @@ function journal(q) {
   if (q.lost) lines.push('盐水泡坏了 ' + q.lost + ' 袋种子。')
   return lines.join(' ')
 }
+function suggestedStop(s) {
+  const v = s.vale
+  if (v.load) return v.load === 'fresh' ? 'barn' : 'mill'
+  if (s.tide.carrying) return 'ridge'
+  if (!v.barn && s.wood < 2 && !v.hauled && v.lodge) return 'lodge'
+  if (s.tide.wet) return s.water ? 'store' : 'spring'
+  if (!v.field) {
+    if (!s.tide.grain) return s.tide.beds.length ? 'ridge' : 'store'
+    return v.barn ? 'barn' : ''
+  }
+  if (v.stock >= 2) return 'barn'
+  if (v.planted === null && !s.water) return 'spring'
+  return 'field'
+}
+function settlementNote(s) {
+  const v = s.vale
+  if (v.noRoute) return '采花人走不到田边了。亲手收麦送回仓里，再到风磨坊烤饼。'
+  if (v.load)
+    return v.load === 'fresh' ? '把刚割的麦子背回粮仓。' : '把仓里的麦子送到风磨坊，热饼能让你跑得更快。'
+  if (!v.field)
+    return (
+      (v.barn
+        ? '在粮仓旁 6 到 24 米开田，留出一条小路。开田前可以在仓边收回木料换地方。'
+        : '去林场扛木料，或用手斧砍树。点建仓（B），转动镜头选平地，金色木桩表示可以建。') +
+      (!s.tide.grain ? '把木桩屋的种子送到坡上，摘一束金穗来开田。' + journal(s.tide) : '')
+    )
+  return (
+    '存麦 ' +
+    v.stock +
+    '/6 捆，已烤 ' +
+    v.baked +
+    ' 张饼。' +
+    (v.worker ? '采花人帮忙收麦送仓。' : '可以亲手收麦，也可以送采花人一份食物，再到粮仓请她来帮忙。') +
+    '每茬用一壶清泉，收两捆麦子。到粮仓取麦，送去风磨坊烤饼。'
+  )
+}
 export function nightHud(title) {
+  let destinations = [],
+    target = '',
+    settled = false,
+    automatic = ''
+  const build = $('build')
   let prefer = 'pod'
   const aim = $('guide'),
     direction = $('needle'),
@@ -58,6 +100,12 @@ export function nightHud(title) {
     options = $('choose'),
     cold = $('cold')
   function toggle() {
+    if (settled) {
+      const index = (destinations.indexOf(target) + 1) % destinations.length
+      target = destinations[index]
+      if (target === automatic && index === 0) target = destinations[1]
+      return
+    }
     prefer = prefer === 'camp' ? 'pod' : 'camp'
     title(prefer === 'camp' ? '泉边搭棚　·　木料 3 份，可留电芯' : '修补舱门　·　木料 1 份，消耗电芯')
   }
@@ -66,6 +114,27 @@ export function nightHud(title) {
   function draw(p, map, yaw) {
     const s = p.night
     const job = s.work
+    const v = s.vale
+    settled = openVale(s)
+    const suggested = settled && suggestedStop(s)
+    hide(build, !settled || !!v.field || !!job)
+    if (settled) {
+      automatic = suggested
+      txt(build, v.plan ? '取消选址' : v.barn ? '开田' : '建仓')
+      destinations = [
+        'lodge',
+        'store',
+        'ridge',
+        'spring',
+        'barn',
+        'field',
+        'mill',
+        'visitor',
+        'pod',
+        '',
+      ].filter((k) => !k || s.nodes.some((o) => o.key === k && !s.empty[k]))
+      if (!destinations.includes(target)) target = ''
+    }
     const near = nearbyAction(p, map)
     const sleep = job?.type === 'sleep'
     $('pad').classList.toggle('asleep', sleep)
@@ -76,6 +145,12 @@ export function nightHud(title) {
       const hint =
         near?.reason ||
         {
+          raise: '木料 × 2 · 转身选位置',
+          furrow: '金穗 × 1 · 自带小路',
+          packBarn: '收回木料 × 2',
+          irrigate: '清泉 × 1',
+          bake: '麦子 × 2',
+          collect: '仓里还有 ' + v?.stock + ' 捆',
           hoist: s.wood ? '用木料 × 1' : '用电芯 × 1',
           ferry: s.tide?.age < CLEAR && !s.tide?.lifted ? '也可到旁边修绞盘' : '背到坡上苗床',
           rinse: '用清泉 × 1',
@@ -92,26 +167,40 @@ export function nightHud(title) {
       action.classList.toggle('missing', !!near?.reason)
       track.style.transform = 'scaleX(' + (job ? job.elapsed / job.total : 0) + ')'
     }
-    const goal = guide(p, prefer)
+    const goal = settled ? s.nodes.find((o) => o.key === (target || suggested)) : guide(p, prefer)
     hide(aim, !goal || sleep)
     if (goal && !sleep) {
-      const d = Math.round(distance(p.n, goal.n) * 100)
+      const d = Math.round(2 * p.radius * Math.asin(Math.min(1, distance(p.n, goal.n) / 2)))
       const a = bearing(p, goal.n) - yaw
       direction.style.transform = 'rotate(' + a + 'rad)'
       txt(cue, names[goal.key] + (d > 2 ? '  ' + d + ' m' : ''))
     }
-    hide(options, !s.axe || !!s.choice)
-    txt(options, prefer === 'pod' ? '指引 · 修舱 ⇄' : '指引 · 搭棚 ⇄')
+    hide(options, !settled && (!s.axe || !!s.choice))
+    txt(
+      options,
+      settled ? (target ? '换路标 ⇄' : '自动指引 ⇄') : prefer === 'pod' ? '指引 · 修舱 ⇄' : '指引 · 搭棚 ⇄',
+    )
     const chilly = s.warmth < 62 && !s.done
     hide(cold, !chilly)
     if (chilly) txt(cold, '保暖 ' + Math.ceil(s.warmth) + '%')
     hide(pack, sleep || s.done || (!s.axe && !s.water && !s.wood && !s.fruit && !s.plate))
-    if (!pack.hidden)
+    if (settled) {
+      const hint = v.load
+        ? '背着麦子 × 2'
+        : v.field
+          ? ['待浇水', '出苗', '抽穗', '成熟'][stage(v)] + ' · 存麦 ' + v.stock + '/6'
+          : '木 ' + s.wood + ' · 金穗 ' + s.tide.grain
+      hide(pack, false)
+      txt(pack, hint + (v.boost ? ' · 疾跑 ' + Math.ceil(v.boost / 60) + 's' : ''))
+    } else if (!pack.hidden)
       txt(pack, [s.water ? '水 ✓' : '找水', s.fruit ? '果 ✓' : '采果', '木 ' + s.wood].join('　'))
   }
   return {
     draw,
     reset(s) {
+      settled = false
+      target = ''
+      build.hidden = true
       prefer = s.choice || 'pod'
       for (const el of [aim, action, options, pack, cold]) el.hidden = true
       $('pad').classList.remove('asleep')
@@ -136,7 +225,8 @@ export function nightHud(title) {
         [
           bag(s),
           s.tide?.carrying ? '种子 × 1' : '',
-          s.tide?.grain ? '金穗 × ' + s.tide.grain : '',
+          s.vale?.load ? '麦子 × 2' : '',
+          s.tide?.grain > (s.vale?.spent || 0) ? '金穗 × ' + (s.tide.grain - (s.vale?.spent || 0)) : '',
           s.flower === 'gold' ? '金盏花' : s.flower === 'blue' ? '蓝星花' : '',
         ]
           .filter(Boolean)
@@ -144,7 +234,8 @@ export function nightHud(title) {
       )
       txt(
         $('memo'),
-        (s.done && journal(s.tide)) ||
+        (openVale(s) && settlementNote(s)) ||
+          (s.done && journal(s.tide)) ||
           (s.flower
             ? '采花人认得你了。她送的花别在背囊上。'
             : s.done

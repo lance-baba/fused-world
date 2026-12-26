@@ -9,7 +9,7 @@ export const RISE = 40 * HZ,
   CREST = 74 * HZ,
   EBB = 84 * HZ,
   CLEAR = 116 * HZ
-const metres = (a, b) => distance(a, b) * 100
+const metres = (r, a, b) => distance(a, b) * r
 export const tideTasks = {
   rings: ['摸摸桩上的白痕', 59],
   shell: ['翻看坡上的贝壳', 54],
@@ -49,7 +49,12 @@ function place(site, map, p, high, peak) {
         if (d >= cost) continue
         const n = site.at(x, z),
           ground = site.sample(n).ground
-        if (high ? ground < 100 + peak + 0.32 : ground < 100.41 || ground > 100 + peak - 0.92) continue
+        if (
+          high
+            ? ground < site.radius + peak + 0.32
+            : ground < site.radius + 0.41 || ground > site.radius + peak - 0.92
+        )
+          continue
         if (!high && site.sample(n, peak).water - ground < 0.86) continue
         const points = high
           ? [{ key: 'ridge', n, r: 1.02 }]
@@ -60,10 +65,10 @@ function place(site, map, p, high, peak) {
         if (
           points.some(
             (o) =>
-              site.sample(o.n).ground < 100.34 ||
-              metres(o.n, p.n) < o.r + 0.4 ||
-              nodes.some((v) => metres(v.n, o.n) < v.r + o.r + 0.84) ||
-              nearbyObstacles(site, map, o.n).some((v) => metres(v.n, o.n) < v.r + o.r + 0.44),
+              site.sample(o.n).ground < site.radius + 0.34 ||
+              metres(site.radius, o.n, p.n) < o.r + 0.4 ||
+              nodes.some((v) => metres(site.radius, v.n, o.n) < v.r + o.r + 0.84) ||
+              nearbyObstacles(site, map, o.n).some((v) => metres(site.radius, v.n, o.n) < v.r + o.r + 0.44),
           )
         )
           continue
@@ -75,7 +80,7 @@ function place(site, map, p, high, peak) {
             [0, -0.6],
           ].map(([i, j]) => Math.abs(site.sample(site.at(x + i, z + j)).ground - ground)),
         )
-        const score = d + 18 * slope * slope + (high ? 0 : 3 * (ground - 101.45) ** 2)
+        const score = d + 18 * slope * slope + (high ? 0 : 3 * (ground - (site.radius + 1.45)) ** 2)
         if (score < cost) {
           cost = score
           best = points
@@ -200,7 +205,7 @@ export function advanceTide(p, site, emit) {
     age >= 4 * HZ &&
     p.tick - s.giftTick >= 4 * HZ &&
     s.visitor &&
-    metres(p.n, s.visitor.n) < 4.2 &&
+    metres(site.radius, p.n, s.visitor.n) < 4.2 &&
     !s.work
   ) {
     q.memory = true

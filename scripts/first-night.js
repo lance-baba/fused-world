@@ -2,14 +2,14 @@
 // This is a test fixture, not an autonomous player's observation interface.
 import { create } from '../src/land/world.js'
 import { Journey, rest } from '../src/landing/journey.js'
-import { landfall, distance } from '../src/landing/surface.js'
+import { landfall, distance, LARGE } from '../src/landing/surface.js'
 import { bearing, nearbyAction } from '../src/landing/night.js'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-export function trip(seed = 42) {
+export function trip(seed = 42, wide = false) {
   const map = create(seed, 'survival')
-  return new Journey(landfall(map), map, seed)
+  return new Journey(landfall(map, wide ? LARGE : 100), map, seed)
 }
 export function wait(g, n, extra = {}) {
   for (let i = 0; i < n; i++) g.advance({ ...rest(), ...extra })
@@ -19,7 +19,7 @@ export function approach(g, key) {
     node = p.night.nodes.find((o) => o.key === key)
   for (let t = 0; t < 420; t++) {
     const a = bearing(p, node.n)
-    const d = distance(p.n, node.n) * 100 - node.r
+    const d = distance(p.n, node.n) * g.site.radius - node.r
     if (d < 0.95 && nearbyAction(p, g.map)?.target.key === key) {
       wait(g, 12, { yaw: a })
       if (nearbyAction(p, g.map)?.target.key === key) return
@@ -28,7 +28,7 @@ export function approach(g, key) {
     let steer = 0
     for (const o of p.night.nodes) {
       if (o === node || (p.night.empty[o.key] && o.key !== 'bush')) continue
-      const m = distance(p.n, o.n) * 100
+      const m = distance(p.n, o.n) * g.site.radius
       const angle = bearing(p, o.n) - a
       const forward = m * Math.cos(angle),
         across = m * Math.sin(angle)

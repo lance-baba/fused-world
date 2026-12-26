@@ -1,3 +1,4 @@
+import { valeMotion } from './vale-art.js'
 import { spray, understory } from './woodland.js'
 // The entire meadow is a cached batch, rebuilt only on a completed action.
 // Keep spray, embers and the few moving points on a separate small mesh.
@@ -206,12 +207,12 @@ export function meadow(site, s) {
   if (s.visitor) {
     const start = s.nodes.find((o) => o.key === s.choice).n,
       goal = s.visitor.n
-    const steps = Math.ceil((distance(start, goal) * 100) / 0.36)
+    const steps = Math.ceil((distance(start, goal) * site.radius) / 0.36)
     for (let i = 4; i < steps - 1; i++) {
       const t = i / steps,
         n = unit(plus(mul(start, 1 - t), mul(goal, t)))
       const floor = site.sample(n).ground
-      if (floor < 100.15) continue
+      if (floor < site.radius + 0.15) continue
       local(m, n, tangent(n, goal), floor + 0.012)
       const x = i % 2 ? 0.082 : -0.082
       m.ball(x, 0, 0, 0.054, 0.022, 0.093, 0x835e39, 6)
@@ -221,7 +222,7 @@ export function meadow(site, s) {
       const r = rng(141),
         right = unit(cross(site.f, start))
       for (let j = 0; j < 4; j++) {
-        const n = unit(plus(mul(start, 100), mul(right, 1.6 + 0.15 * j)))
+        const n = unit(plus(mul(start, site.radius), mul(right, 1.6 + 0.15 * j)))
         local(m, n, tangent(n, site.f), site.sample(n).ground)
         understory(m, r, 0.33, j % 2 ? (s.flower === 'gold' ? 2 : 6) : 1)
       }
@@ -242,10 +243,11 @@ export function glowPoint(site, s) {
   return [...(s.choice === 'camp' ? m.f(0.62, 0.77, 1.07) : m.f(0.49, 1.43, 1.95)), 1]
 }
 export function meadowMotion(m, site, p, t) {
+  valeMotion(m, site, p, t)
   const s = p.night
   const night = lightAt(s)
   const job = s.work
-  if (job && ['pitch', 'split', 'chop', 'patch'].includes(job.type)) {
+  if (job && ['raise', 'furrow', 'packBarn', 'pitch', 'split', 'chop', 'patch'].includes(job.type)) {
     const q = ((job.elapsed / job.total) * 2 + 0.5) % 1
     if (q < 0.68) {
       const r = rng(71)
@@ -269,7 +271,16 @@ export function meadowMotion(m, site, p, t) {
     }
   }
   for (const o of s.nodes) {
-    if (o === s.tide?.ridge || o === s.tide?.store || o === s.tide?.winch || distance(o.n, p.n) > 0.26)
+    if (
+      o === s.vale?.mill ||
+      o === s.vale?.lodge ||
+      o === s.vale?.field ||
+      o === s.vale?.barn ||
+      o === s.tide?.ridge ||
+      o === s.tide?.store ||
+      o === s.tide?.winch ||
+      distance(o.n, p.n) > 0.26
+    )
       continue
     place(m, site, o)
     if (o.key === 'spring') {

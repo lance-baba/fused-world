@@ -27,8 +27,8 @@ export function follow(p, before, angle, origin) {
     }
   }
   // Start waving on the actual approach, even on a skipped render frame.
-  if (p.night?.flower && p.night.visitor) {
-    const gap = distance(p.n, p.night.visitor.n) * 100
+  if (p.night?.flower && p.night.visitor && !p.night.vale?.worker) {
+    const gap = distance(p.n, p.night.visitor.n) * p.radius
     if (gap > 5.8) m.wave = null
     else if (gap < 4.6 && m.wave === null) m.wave = p.tick
   }

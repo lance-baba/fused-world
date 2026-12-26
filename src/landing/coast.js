@@ -1,6 +1,7 @@
+import { corners as cellCorners, panel, trianglePoint } from './grove.js'
 import { woodland, blades, understory, blooms } from './woodland.js'
 import { stump } from './camp.js'
-import { Mesh, mul, dot, cross, sub, clamp, rng, mix, TAU } from '../view/mesh.js'
+import { Mesh, unit, mul, dot, cross, sub, clamp, rng, mix, TAU } from '../view/mesh.js'
 import { bounds, inView } from './horizon.js'
 import { grid, hash, SIDE } from '../land/globe.js'
 import { normals, above } from '../land/art.js'
@@ -10,7 +11,9 @@ function patch(map, site, k) {
   const m = new Mesh(),
     r = rng(hash(4096, k)),
     q = grid.quads
-  const corners = [0, 1, 2, 3].map((i) => above(q[k + i], map.height[q[k + i]]))
+  const corners = site.groves
+    ? panel(cellCorners(map, site, Math.floor(k / 9)), k % 9)
+    : [0, 1, 2, 3].map((i) => above(q[k + i], map.height[q[k + i]]))
   const right = cross(site.f, site.n),
     flowers = rng(hash(629, k))
   for (let j = 0; j < 116; j++) {
@@ -19,9 +22,9 @@ function patch(map, site, k) {
       e = Math.min(a, b)
     const corner = corners[a > b ? 1 : 3]
     const p = add(add(mul(corners[0], 1 - Math.max(a, b)), corner, Math.abs(a - b)), corners[2], e)
-    const h = Math.hypot(...p) - 100
+    const h = Math.hypot(...p) - site.radius
     if (h < 0.06 || h > 9) continue
-    const d = sub(p, mul(site.n, 102)),
+    const d = sub(p, mul(site.n, site.radius + 2)),
       x = dot(d, right),
       z = dot(d, site.f)
     const trail =
@@ -69,10 +72,13 @@ export function coast(dev, site, map, land) {
   // new take reuses the slots of the previous walk on the same device.
   const slots = Array.from({ length: 72 }, (_, i) => 'grass' + (71 - i))
   // Three by three neighbouring quads on a cube face share an upload.
+  const wide = !!site.groves
   const tile = (k) =>
-    Math.floor(k / (4 * SIDE * SIDE)) * 256 +
-    Math.floor(((k / 4 / SIDE) % SIDE) / 3) * 16 +
-    Math.floor(((k / 4) % SIDE) / 3)
+    wide
+      ? Math.floor(k / 36)
+      : Math.floor(k / (4 * SIDE * SIDE)) * 256 +
+        Math.floor(((k / 4 / SIDE) % SIDE) / 3) * 16 +
+        Math.floor(((k / 4) % SIDE) / 3)
   const forest = normals
     .map((n, i) => ({ n, i }))
     .filter(({ i }) => land.grove(i) && map.spill[i] > 0 && !site.clear.has(i))
@@ -88,21 +94,55 @@ export function coast(dev, site, map, land) {
     // Work in distance order, with a bounded detailed tier even in the
     // densest grove. Cache independently of camera occlusion and felling.
     const keepTrees = new Set()
-    groups = forest.filter(({ n }) => dot(center, n) > 0.822)
+    const previous = new Map(groups.map((c) => [c.i, c]))
+    groups = forest.filter(({ n }) => dot(center, n) > (wide ? 0.981 : 0.822))
+    if (wide) {
+      for (let k = 0; k < grid.quads.length; k += 4) {
+        if (dot(center, normals[grid.quads[k]]) < 0.968) continue
+        for (const o of site.groves.cell(k)) {
+          if (dot(center, o.n) > 0.981)
+            groups.push(previous.get(o.id) ?? { i: o.id, n: o.n, wood: o.wood, ground: o.ground })
+        }
+      }
+    }
     groups.sort((a, b) => dot(center, b.n) - dot(center, a.n))
+    if (wide && groups.length > 168) groups.length = 168
     for (let j = 0; j < groups.length; j++) {
       const c = groups[j],
         d = dot(c.n, center)
-      const lod = j < 18 && d > 0.986 ? 2 : j < 76 && d > 0.957 ? 1 : 0
+      const lod = wide
+        ? j < 14 && d > 0.9986
+          ? 2
+          : j < 56 && d > 0.9957
+            ? 1
+            : 0
+        : j < 18 && d > 0.986
+          ? 2
+          : j < 76 && d > 0.957
+            ? 1
+            : 0
       if (c.lod !== lod) {
         c.lod = lod
-        c.mesh = woodland(map, c.i, lod, site.identity)
+        if (wide) {
+          c.wood ??= map.timber[c.i]
+          c.ground ??= site.radius + map.height[c.i] / 10
+          const point = mul(c.n, c.ground)
+          c.mesh = woodland(map, c.i, lod, site.identity, {
+            point,
+            wood: c.wood,
+            height: (c.ground - site.radius) * 10,
+          })
+          const proxy = new Mesh().local(point)
+          proxy.cone(0, -0.28, 0, 1.27, c.wood ? 3.45 + c.wood * 0.66 : 1.76, 0xffffff, 5)
+          c.shadow = new Float32Array(proxy.v)
+        } else c.mesh = woodland(map, c.i, lod, site.identity)
         c.box = bounds(c.mesh)
       }
       keepTrees.add(c)
     }
     for (const c of forest)
       if (c.mesh && !keepTrees.has(c)) {
+        c.shadow = null
         c.mesh = null
         c.lod = null
       }
@@ -110,12 +150,19 @@ export function coast(dev, site, map, land) {
     const floor = [],
       source = land.ground.v
     for (let k = 0; k < grid.quads.length; k += 4)
-      if (dot(center, normals[grid.quads[k]]) > 0.914) floor.push(...source.subarray(k * 15, k * 15 + 60))
+      if (dot(center, normals[grid.quads[k]]) > (wide ? 0.986 : 0.914))
+        floor.push(...source.subarray(k * 15, k * 15 + 60))
     dev.set('nearGround', { v: floor })
     const keys = []
     for (let k = 0; k < grid.quads.length; k += 4) {
       const score = dot(center, normals[grid.quads[k]])
-      if (score > 0.981) keys.push({ k, score })
+      if (wide && score > 0.988) {
+        const c = cellCorners(map, site, k)
+        for (let i = 0; i < 9; i++) {
+          const middle = unit(trianglePoint(c, ((i % 3) + 0.5) / 3, (Math.floor(i / 3) + 0.5) / 3))
+          keys.push({ k: k * 9 + i, score: dot(center, middle) })
+        }
+      } else if (!wide && score > 0.981) keys.push({ k, score })
     }
     keys.sort((a, b) => b.score - a.score)
     desired = keys.slice(0, 72).map((a) => a.k)
@@ -127,7 +174,7 @@ export function coast(dev, site, map, land) {
       }
   }
   function frame(p, eye, vp) {
-    if (!center || distance(center, p.n) > 0.045) refresh(p)
+    if (!center || distance(center, p.n) > (wide ? 0.014 : 0.045)) refresh(p)
     let count = 0
     for (const k of desired)
       if (!blocks.has(k)) {
@@ -172,14 +219,14 @@ export function coast(dev, site, map, land) {
       line = sub(eye, head),
       ll = dot(line, line)
     const hidden = []
-    for (const { n, i, box } of groups) {
-      if (dot(n, p.n) < 0.993 || p.night?.cut[i]) continue
-      const trunk = mul(n, 101.7 + map.height[i] / 10)
+    for (const { n, i, box, ground, wood } of groups) {
+      if (dot(n, p.n) < (wide ? 0.9992 : 0.993) || p.night?.cut[i]) continue
+      const trunk = mul(n, wide ? ground + 1.7 : 101.7 + map.height[i] / 10)
       const q = clamp(dot(sub(trunk, head), line) / ll)
       // On a high bank the lens can sit inside a tall crown even with
       // the trunk far below it. Use the wind-expanded mesh bounds there.
       const inside =
-        map.timber[i] &&
+        (wood ?? map.timber[i]) &&
         p.night?.tide &&
         eye[0] >= box[0] &&
         eye[0] <= box[3] &&
@@ -187,15 +234,22 @@ export function coast(dev, site, map, land) {
         eye[1] <= box[4] &&
         eye[2] >= box[2] &&
         eye[2] <= box[5]
-      if (inside || distance(add(head, line, q), trunk) < 1.93) hidden.push(i)
+      // A raised lens can be surrounded by two crowns just outside
+      // the centre ray. Keep enough space to see a building footprint.
+      const crown =
+        wide &&
+        wood &&
+        dot(line, sub(trunk, head)) > 0 &&
+        (distance(eye, mul(n, ground + 3.1)) < 3.24 || distance(add(head, line, q), trunk) < 2.26)
+      if (inside || crown || distance(add(head, line, q), trunk) < 1.93) hidden.push(i)
     }
     const key = (p.night?.cutRevision ?? 0) + ':' + hidden.join()
     if (key !== signature) {
       signature = key
       const visible = groups.filter((c) => !hidden.includes(c.i))
-      const shade = visible
-        .filter((c) => dot(center, c.n) > 0.944 && !p.night?.cut[c.i])
-        .map((c) => land.grove(c.i).cast)
+      const shade = (wide ? groups : visible)
+        .filter((c) => dot(center, c.n) > (wide ? 0.993 : 0.944) && !p.night?.cut[c.i])
+        .map((c) => c.shadow ?? land.grove(c.i).cast)
       const batch = (name, cells) => {
         const v = new Float32Array(cells.reduce((n, t) => n + t.length, 0))
         let i = 0

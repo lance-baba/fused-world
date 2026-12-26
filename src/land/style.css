@@ -380,7 +380,7 @@ body[data-screen='ground'] header {
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(#2682be,#94cdea 58%,#ffedcf);
+  background: linear-gradient(#2682be, #94cdea 58%, #ffedcf);
 }
 #lab,
 #pauseTrail,
@@ -566,6 +566,11 @@ body[data-screen='ground'] header {
 }
 #cold {
   background: #603630ef;
+}
+#journey #build {
+  background: #80502be6;
+  padding: 0 14px;
+  font-size: 13px;
 }
 #journey #choose {
   background: #0f27459c;

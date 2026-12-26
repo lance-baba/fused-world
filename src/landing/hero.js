@@ -175,11 +175,25 @@ function walk(a, p, site, t, u, m) {
     k = job ? job.elapsed / job.total : (release?.phase ?? 0)
   const weight = release ? ease(release.until - p.tick, 0, 15) : 1
   const give = act === 'share' || act === 'preserve'
-  const axe = ['split', 'chop', 'pitch', 'patch', 'craft'].includes(act)
+  const axe = ['raise', 'packBarn', 'furrow', 'split', 'chop', 'pitch', 'patch', 'craft'].includes(act)
   const reach = weight * envelope(k, 0, 0.205, 0.773, 1)
   // Both impacts meet the simulation's strike events at 1/4 and 3/4.
   const strike = axe ? envelope(k % 0.5, 0.112, 0.25, 0.267, 0.487) : 0
-  const low = ['gather', 'water', 'fire', 'split', 'sow', 'ferry', 'rinse', 'shell', 'reap'].includes(act)
+  const low = [
+    'bundle',
+    'furrow',
+    'irrigate',
+    'haul',
+    'gather',
+    'water',
+    'fire',
+    'split',
+    'sow',
+    'ferry',
+    'rinse',
+    'shell',
+    'reap',
+  ].includes(act)
   const bend =
     reach *
     (give ? 0.135 : axe ? (low ? 0.28 : 0.09) + 0.33 * strike : low ? 0.86 : act === 'berry' ? 0.39 : 0.22)
@@ -205,8 +219,8 @@ function walk(a, p, site, t, u, m) {
     (give ? weight * envelope(k, 0.18, 0.4, 0.82, 1) : 0) + envelope(after, -0.01, 0.25, 0.55, 1.1) * idle
   const pleased = give ? weight * ease(k, 0.51, 0.83) : 1 - ease(after, 1.5, 4.6)
   const exert = clamp(0.74 * dazed + 0.65 * run + 0.47 * reach * (give ? 0 : 1) + 0.87 * land + 0.22 * flying)
-  const visitor = s?.visitor
-  const met = visitor ? 1 - ease(distance(p.n, visitor.n) * 100, 3, 4.7) : 0
+  const visitor = s?.vale?.worker || s?.visitor
+  const met = visitor ? 1 - ease(distance(p.n, visitor.n) * site.radius, 3, 4.7) : 0
   const restTime = (age + 2.37 * sin(age * 0.14)) % 24
   // Shift weight, scan the skyline, then check the dead receiver. No
   // scripted pause in the controls. Walking or meeting someone frees the hand.
@@ -410,8 +424,9 @@ function jar(m, [x, y, z], c) {
 }
 function gardener(a, p, site, t, u, actor, m, wave) {
   const s = p.night,
-    n = s.visitor.n,
-    d = distance(p.n, n) * 100
+    worker = s.vale?.worker,
+    n = worker?.n || s.visitor.n,
+    d = distance(p.n, n) * site.radius
   const job = s.work?.target.key === 'visitor' ? s.work : null
   const release = p.motion?.release
   const leaving = release?.type === 'share' || release?.type === 'preserve'
@@ -423,16 +438,22 @@ function gardener(a, p, site, t, u, actor, m, wave) {
     toPlayer = tangent(n, p.n)
   // Look up from gathering as the traveller comes within earshot.
   const angle = Math.atan2(dot(toPlayer, cross(home, n)), dot(toPlayer, home))
-  const f = heading(n, home, angle * interest)
-  const dip = (0.224 + 0.084 * sin(t * 1.9)) * (1 - interest) + 0.023 * sin(t * 2.03)
+  const f = worker ? tangent(n, worker.f) : heading(n, home, angle * interest)
+  const pace = worker?.walk ? worker.travel * 5.44 : 0
+  const cut = worker?.phase === 'cut' ? sin((PI * worker.delay) / 78) ** 2 : 0
+  const dip = worker?.walk
+    ? 0.088
+    : worker?.phase === 'cut'
+      ? 0.81 * cut
+      : (0.224 + 0.084 * sin(t * 1.9)) * (1 - interest) + 0.023 * sin(t * 2.03)
   const nod = weight * envelope(k, 0.1, 0.38, 0.61, 0.86)
   const shift = sin(t * 1.26 + 1.36)
-  const tipHat = (1 - wave) * (1 - receive) * envelope(d, 2.74, 3.36, 4.44, 5.49)
+  const tipHat = worker ? 0 : (1 - wave) * (1 - receive) * envelope(d, 2.74, 3.36, 4.44, 5.49)
   const step = clamp(d - 1.187, 0, 0.842)
   const lead = weight * envelope(k, 0, 0.275, 0.82, 1),
     trail = weight * envelope(k, 0.176, 0.381, 0.721, 0.923)
   const offset = step * (lead + trail) * 0.5
-  const stance = unit(add(n, f, offset / 100)),
+  const stance = unit(add(n, f, offset / site.radius)),
     floor = site.sample(stance).ground + (s.tide?.raft || 0)
   a.rig.position.y = 0.918 - 0.04 * receive - 0.017 * dip
   a.body.rotation.set(-dip - 0.159 * receive, 0.047 * shift, 0.023 * shift)
@@ -463,11 +484,14 @@ function gardener(a, p, site, t, u, actor, m, wave) {
   for (const limb of a.limbs) {
     const { arm, side, elbow, foot } = limb
     const moving = side === 1 ? lead : trail
-    const forward = (moving * step - offset) / 0.938 + 0.06 * side
-    const lift = sin(PI * moving) * clamp(step * 4) * 0.103
+    const forward = worker?.walk ? side * 0.272 * sin(pace) : (moving * step - offset) / 0.938 + 0.06 * side
+    const lift = worker?.walk
+      ? 0.098 * Math.max(0, side * cos(pace))
+      : sin(PI * moving) * clamp(step * 4) * 0.103
     const ground =
-      site.sample(unit(add(add(stance, f, forward / 100), cross(f, stance), side * 0.001))).ground +
-      (s.tide?.raft || 0)
+      site.sample(
+        unit(add(add(stance, f, forward / site.radius), cross(f, stance), side * (0.1 / site.radius))),
+      ).ground + (s.tide?.raft || 0)
     leg(limb, a.rig.position.y - 0.115 - (ground - floor) / 0.938 - lift, forward, 0)
     foot.rotation.y = -0.12 * side
     arm.rotation.set(
@@ -482,6 +506,10 @@ function gardener(a, p, site, t, u, actor, m, wave) {
       0,
       side === 1 ? wave * wave * (1.16 + 0.377 * sin(t * 9.55 - 0.42)) : 0,
     )
+    if (worker) {
+      arm.rotation.x = worker.phase === 'back' ? 0.67 : 0.14 - side * 0.31 * sin(pace) + 0.61 * cut
+      elbow.rotation.x = worker.phase === 'back' ? 1.15 : 0.37 + 0.19 * cut
+    }
   }
   pose(a, stance, tangent(stance, f), floor, 0.938, u)
   if (tipHat > 0) {
@@ -501,6 +529,7 @@ function gardener(a, p, site, t, u, actor, m, wave) {
       weight,
       leaving ? release : null,
       p.angle,
+      site.radius,
     )
 }
 // Solve the two forearms to a shared point in world space. The food and
@@ -537,7 +566,7 @@ function offer(actor, limb, target, amount, u) {
   }
   return hand(limb)
 }
-function exchange(actor, guest, job, k, n, f, u, m, weight, release, angle) {
+function exchange(actor, guest, job, k, n, f, u, m, weight, release, angle, radius) {
   local(m, n, f, 0)
   // Work in the tangent frame at the traveller's feet for upright props.
   const basis = board
@@ -551,8 +580,8 @@ function exchange(actor, guest, job, k, n, f, u, m, weight, release, angle) {
   if (release) {
     undo = angle - release.angle
     up = new Vector3(...n)
-    oldOrigin = new Vector3(...release.n).multiplyScalar(100)
-    origin = new Vector3(...n).multiplyScalar(100)
+    oldOrigin = new Vector3(...release.n).multiplyScalar(radius)
+    origin = new Vector3(...n).multiplyScalar(radius)
   }
   const saved = (point) => point.sub(origin).applyAxisAngle(up, undo).add(oldOrigin)
   const current = (point) => point.sub(oldOrigin).applyAxisAngle(up, -undo).add(origin)
@@ -617,8 +646,9 @@ export function ensemble(dev, site) {
       layers.push('wanderer')
       cast.push('wandererShade')
     }
-    if (p.night?.visitor && Math.hypot(...add(p.n, p.night.visitor.n, -1)) < 0.315) {
-      const greeting = p.motion?.wave
+    const guest = p.night?.vale?.worker || p.night?.visitor
+    if (guest && Math.hypot(...add(p.n, guest.n, -1)) * site.radius < 31.5) {
+      const greeting = p.night.vale?.worker ? null : p.motion?.wave
       const wave = greeting != null ? envelope((p.tick - greeting) / 60, 0.14, 0.58, 1.66, 2.18) : 0
       gardener(resident, p, site, t, u, actor, props, wave)
       layers.push('gardener')

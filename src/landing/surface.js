@@ -1,3 +1,4 @@
+import { understorySites } from './grove.js'
 import { identity } from './identity.js'
 // Invert the six chart projections. Use the same diagonal as art.js and
 // intersect a radial ray with the *plane* of each visible triangle.
@@ -20,8 +21,11 @@ export function face(n) {
   return { k: 4 * ((index * SIDE + i) * SIDE + j), u: u - i, w: w - j, v, index }
 }
 const inv = normals.map((p) => 1 / Math.max(Math.abs(p[0]), Math.abs(p[1]), Math.abs(p[2])))
-export function surface(map) {
-  const coeff = Float64Array.from(inv, (s, i) => s / (100 + map.height[i] * 0.1))
+// Scale the walkable sphere in metres. Topology IDs and height in
+// decimetres stay shared with the survey and the archived small planet.
+export const LARGE = 100 * Math.sqrt(10)
+export function surface(map, R = 100) {
+  const coeff = Float64Array.from(inv, (s, i) => s / (R + map.height[i] * 0.1))
   return (n, level = 0) => {
     const { k, u, w, v } = face(n)
     const q = grid.quads,
@@ -35,14 +39,14 @@ export function surface(map) {
     const id = s > t && s > r ? a : t > r ? b : c
     const water =
       map.spill[a] <= 0 || map.spill[b] <= 0 || map.spill[c] <= 0
-        ? 100.05 / (v * (inv[a] * s + inv[b] * t + inv[c] * r))
+        ? (R + 0.05) / (v * (inv[a] * s + inv[b] * t + inv[c] * r))
         : 0
     if (level > 0) {
       // Match the displaced water mesh, including the dry side of a sill.
       const h = level * 10
       if (Math.min(map.spill[a], map.spill[b], map.spill[c]) > h) return { ground, water: 0, id }
       const radius = (i) =>
-        100.05 + (map.spill[i] > h && map.height[i] <= h ? map.height[i] / 10 - 0.2 : level)
+        R + 0.05 + (map.spill[i] > h && map.height[i] <= h ? map.height[i] / 10 - 0.2 : level)
       return {
         ground,
         water: 1 / (v * ((inv[a] * s) / radius(a) + (inv[b] * t) / radius(b) + (inv[c] * r) / radius(c))),
@@ -52,13 +56,13 @@ export function surface(map) {
     return { ground, water, id }
   }
 }
-export function offset(origin, f, x, z) {
-  return unit(add(add(origin, cross(f, origin), x / 100), f, z / 100))
+export function offset(origin, f, x, z, R = 100) {
+  return unit(add(add(origin, cross(f, origin), x / R), f, z / R))
 }
 // Select a sheltered headland with a flat arrival corridor and an ocean
 // view. Do not reshape the world to fit a scene, or inspect future tides.
-export function landfall(map) {
-  const sample = surface(map)
+export function landfall(map, R = 100) {
+  const sample = surface(map, R)
   let site = null,
     best = -Infinity
   const positions = [
@@ -83,15 +87,17 @@ export function landfall(map) {
   for (let i = 0; i < normals.length; i++) {
     if (map.height[i] < 14 || map.height[i] > 35 || map.timber[i]) continue
     const n = normals[i]
+    const nearHigh =
+      R !== LARGE || nearby(i).some((j) => map.height[j] >= 51 || nearby(j).some((k) => map.height[k] >= 51))
     const a = unit(cross(n, Math.abs(n[1]) > 0.94 ? [1, 0, 0] : [0, 1, 0])),
       b = cross(a, n)
     for (let j = 0; j < 12; j++) {
       const yaw = (j * Math.PI) / 6
       const f = plus(mul(a, Math.cos(yaw)), mul(b, Math.sin(yaw)))
-      let score = 0
+      let score = nearHigh ? 0 : -100
       for (const [x, z] of positions) {
-        const cell = sample(offset(n, f, x, z)),
-          h = cell.ground - 100
+        const cell = sample(offset(n, f, x, z, R)),
+          h = cell.ground - R
         if ((x >= 10 || (z >= 20 && x >= 2)) && (h > -0.3 || !cell.water)) score -= 15
         const target = x < 0 && z >= 22 ? 5 : z >= 16 ? -0.7 : z === 14 ? 0.5 : 2
         score -= Math.abs(h - target) * (z <= 9 ? 2 : 1)
@@ -106,7 +112,7 @@ export function landfall(map) {
   }
   if (!site) throw Error('未找到落点')
   const { n, f } = site
-  const at = (x, z) => offset(n, f, x, z)
+  const at = (x, z) => offset(n, f, x, z, R)
   const wreck = at(-2.45, 4.15),
     arch = at(3.4, 16),
     tower = at(-2.22, 21.3)
@@ -123,15 +129,17 @@ export function landfall(map) {
   for (let i = 0; i < normals.length; i++) {
     const p = normals[i],
       d = sub(p, n),
-      x = dot(d, cross(f, n)) * 100,
-      z = dot(d, f) * 100
+      x = dot(d, cross(f, n)) * R,
+      z = dot(d, f) * R
     if (
-      (Math.abs(x) < 3.7 && z > -6 && z < 14 && distance(n, p) < 0.16) ||
-      features.some((k) => distance(k.n, p) * 100 < k.r + 1)
+      (Math.abs(x) < 3.7 && z > -6 && z < 14 && distance(n, p) * R < 16) ||
+      features.some((k) => distance(k.n, p) * R < k.r + 1)
     )
       clear.add(i)
   }
-  return { n, f, at, features, obstacles, clear, sample, identity: identity(map.seed) }
+  const result = { radius: R, n, f, at, features, obstacles, clear, sample, identity: identity(map.seed) }
+  if (R === LARGE) result.groves = understorySites(result, map)
+  return result
 }
 
 export function nearbyObstacles(site, map, n) {
@@ -146,5 +154,6 @@ export function nearbyObstacles(site, map, n) {
   for (const i of ids)
     if (!site.clear.has(i) && map.spill[i] > 0 && (map.timber[i] || map.ore[i]))
       list.push({ id: i, n: normals[i], r: map.timber[i] ? 0.39 : 1.08, rock: !!map.ore[i] })
+  site.groves?.around(k, list)
   return list
 }

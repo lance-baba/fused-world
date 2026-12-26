@@ -96,7 +96,7 @@ export function ruins(site) {
     r = rng(162)
   const rain = site.identity.roof === 'bell'
   const [, arch, tower] = site.features.map((a) => a.n)
-  local(m, arch, tangent(arch, site.f), Math.max(100, site.sample(arch).ground))
+  local(m, arch, tangent(arch, site.f), Math.max(site.radius, site.sample(arch).ground))
   // Eroded, staggered arch stones with split seams and lichen.
   for (let i = 0; i <= 14; i++) {
     const a = (Math.PI * i) / 14
@@ -381,7 +381,7 @@ export function motion(site, p, t, age) {
     }
   // Gulls orbit the coast, not the player. The elbow leads the tip of
   // each wing on the short downstroke, followed by a longer glide.
-  local(m, site.n, site.f, 101.7)
+  local(m, site.n, site.f, site.radius + 1.7)
   for (let i = 0; i < 8; i++) {
     const a = t * 0.19 + i * 0.65,
       x = 14 * Math.cos(a) + i * 1.33,

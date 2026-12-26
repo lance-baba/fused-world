@@ -1,7 +1,7 @@
 import { nightHud } from './hud.js'
 import { nearbyAction } from './night.js'
 import { Journey } from './journey.js'
-import { landfall } from './surface.js'
+import { landfall, LARGE } from './surface.js'
 import { controls } from './input.js'
 import { soundscape } from './sound.js'
 import { TOUCHDOWN, IMPACT } from './flight.js'
@@ -65,7 +65,7 @@ export function playLanding(seed, view, inspect) {
     game.upgrade()
     hud.reset(game.p.night)
     shown = game.p.events.length
-    Object.assign(input.live, game.input, { x: 0, z: 0, run: false, jump: false, use: false })
+    Object.assign(input.live, game.input, { x: 0, z: 0, run: false, jump: false, use: false, build: false })
     previousDraw = -1
     lastMotion = 0
     previousLook = ''
@@ -77,7 +77,7 @@ export function playLanding(seed, view, inspect) {
     flying = true
     paused = false
     audio.on(true)
-    draw = view.launch(scene.site)
+    draw = view.launch(game.site)
     document.body.dataset.screen = 'ground'
     $('#pad').hidden = !resume
     $('#skip').hidden = resume
@@ -195,6 +195,17 @@ export function playLanding(seed, view, inspect) {
         if (
           [
             'dawn',
+            'raise',
+            'packBarn',
+            'furrow',
+            'bundle',
+            'deliver',
+            'invite',
+            'irrigate',
+            'millReady',
+            'bake',
+            'collect',
+            'haul',
             'preserve',
             'share',
             'shell',
@@ -226,7 +237,7 @@ export function playLanding(seed, view, inspect) {
     audio.update(
       p,
       time >= IMPACT ? 0 : Math.sin((time / IMPACT) * Math.PI),
-      Math.min(1, Math.max(0, 1 - (p.r - 100) * 0.22)),
+      Math.min(1, Math.max(0, 1 - (p.r - game.site.radius) * 0.22)),
     )
     const look = [input.live.yaw, input.live.pitch, input.live.range, innerWidth, innerHeight].join()
     if (time < TOUCHDOWN || p.night.work || p.swim || !p.grounded || p.vx || p.vz || look !== previousLook)
@@ -264,7 +275,7 @@ export function playLanding(seed, view, inspect) {
     prepare(surface) {
       // The worker sends only the public surface arrays, not its seed.
       const map = surface ? { ...surface, seed } : create(seed, 'survival')
-      scene = { site: landfall(map), map }
+      scene = { site: landfall(map, LARGE), map }
       if (!surface) view.set({ surface: map, sea: 0, probe: map.probe, reset: true })
       if (!ready) {
         try {

@@ -1,5 +1,15 @@
 # 一粒星球 · 最后的陆地
 
+**P4.5 · 长成村庄｜山海之间**　第一次退潮后，带上幸存的种子，在自己选的地方安家。新降落的星球表面积约为原来的十倍。你可以亲自割麦，也可以请采花人走过田间小路，帮你把麦子背回仓。
+
+[下载离线试玩包和五个起点](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p45/Vale.zip) · [看九秒收麦回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p45/harvest.mp4) · [本轮画面、玩法和验收记录](docs/P4.5.md)
+
+解压后用桌面 Chrome 或 Edge 打开 **LastLand.html**。选「降落星球」从头玩，或在默认日葵岸点「载入足迹」打开 **survey.json** 直接选址。想先看看帮手怎么工作，选 **village.json**。每颗星球共用一个续玩位置，开始新局或导入前，记得先在暂停页导出旧进度。旧版足迹按原地图尺寸继续。
+
+![采花人带着麦穗走回粮仓](docs/views/p45-caravan.jpg)
+
+## 上一轮 · 首次潮水
+
 **P4.4 · 看不见的危险**　同一片海岸，昨天还要走过去的地方，今天也许得换个办法。留心木桩上的白线，也看看山坡上有什么。
 
 [第一次玩，下载无攻略包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p44/FirstLook.zip) · [清晨试玩包，含五份进度](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p44/Morning.zip) · [7 秒游戏回放，含剧透](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p44/coast.mp4) · [本轮玩法与验收](docs/P4.4.md)
