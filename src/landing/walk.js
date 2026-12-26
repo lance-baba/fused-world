@@ -1,0 +1,115 @@
+import { add, distance, tangent, nearbyObstacles, face } from './surface.js'
+import { unit, cross, mul, plus, dot, sub, clamp } from '../view/mesh.js'
+
+export const HZ = 60
+export const heading = (n, f, a) => plus(mul(f, Math.cos(a)), mul(cross(f, n), Math.sin(a)))
+
+export function walker(site) {
+  const n = unit(site.n),
+    f = tangent(n, site.f)
+  return {
+    tick: 0,
+    n,
+    f,
+    r: site.sample(n).ground,
+    v: 0,
+    vx: 0,
+    vz: 0,
+    angle: 0,
+    grounded: true,
+    stride: 0,
+    travel: 0,
+    jumpQueue: 0,
+    grace: 0,
+    swim: false,
+    impact: 0,
+    zone: -1,
+    found: 0,
+    events: [],
+  }
+}
+
+// Input samples are already quantised by the common recording boundary.
+export function step(p, site, map, control) {
+  const { x, z, run, jump, yaw } = control
+  const dt = 1 / HZ
+  const event = (type, which = -1) => p.events.push({ tick: p.tick + 1, type, which })
+  if (jump) p.jumpQueue = 9
+  if (p.grounded) p.grace = 6
+  if (p.jumpQueue > 0 && p.grace > 0 && !p.swim) {
+    p.v = 6.15
+    p.grace = 0
+    p.jumpQueue = 0
+    p.grounded = false
+    event('jump')
+  }
+  p.jumpQueue = Math.max(0, p.jumpQueue - 1)
+  p.grace = Math.max(0, p.grace - 1)
+  const speed = p.swim ? 2.25 : run ? 6.35 : 3.48
+  const gain = speed / Math.max(1, Math.hypot(x, z))
+  const tx = (x * Math.cos(yaw) + z * Math.sin(yaw)) * gain
+  const tz = (z * Math.cos(yaw) - x * Math.sin(yaw)) * gain
+  const acc = (p.swim ? 14 : p.grounded ? (x || z ? 29 : 38) : 11) * dt
+  const amount = Math.min(1, acc / (Math.hypot(tx - p.vx, tz - p.vz) || 1))
+  p.vx += (tx - p.vx) * amount
+  p.vz += (tz - p.vz) * amount
+  if (x || z) {
+    const diff = Math.atan2(tx, tz) - p.angle
+    p.angle += clamp(Math.atan2(Math.sin(diff), Math.cos(diff)) * 0.32, -0.27, 0.27)
+  }
+  const right = cross(p.f, p.n)
+  let next = unit(add(add(p.n, right, (p.vx * dt) / p.r), p.f, (p.vz * dt) / p.r))
+  const k = face(next).k
+  if (k !== p.zone) {
+    p.zone = k
+    p.colliders = nearbyObstacles(site, map, next)
+  }
+  for (const c of p.colliders) {
+    const d = distance(next, c.n)
+    if (d >= c.r / 100 || (c.rock && p.r > site.sample(c.n).ground + 1.15)) continue
+    const away = tangent(c.n, sub(next, c.n))
+    next = unit(add(c.n, away, c.r / 100))
+    const inward = Math.min(0, dot(away, right) * p.vx + dot(away, p.f) * p.vz)
+    p.vx -= inward * dot(away, right)
+    p.vz -= inward * dot(away, p.f)
+  }
+  const { ground, water } = site.sample(next)
+  const travelled = distance(next, p.n) * p.r
+  // Tangent transport rather than polar coordinates. The right vector
+  // never flips at a chart boundary or at either pole.
+  p.f = tangent(next, p.f)
+  p.n = next
+  p.travel += travelled
+  p.impact = Math.max(0, p.impact - dt * 4.2)
+  if (p.grounded && ground >= p.r - 0.25) p.r = ground
+  else {
+    p.v = Math.max(-24, p.v - dt * (p.v > 0 ? 15.6 : 20.2))
+    p.r += p.v * dt
+  }
+  const inWater = water - ground > 0.8 && p.r <= water - 0.74
+  if (inWater && !p.swim) event('splash')
+  p.swim = inWater
+  if (p.swim) {
+    p.r = water - 0.76
+    p.v = 0
+    p.grace = 0
+    p.grounded = false
+  } else if (p.r <= ground) {
+    if (!p.grounded && p.v < -2) {
+      p.impact = clamp(-p.v / 7)
+      event('land')
+    }
+    p.r = ground
+    p.v = 0
+    p.grounded = true
+  } else p.grounded = false
+  if (p.grounded || p.swim) p.stride += travelled * (run ? 1.85 : 2.52)
+  for (let i = 0; i < site.features.length; i++) {
+    const area = site.features[i]
+    if (!(p.found & (1 << i)) && distance(next, area.n) * 100 < area.r + 0.65) {
+      p.found |= 1 << i
+      event('discover', i)
+    }
+  }
+  p.tick++
+}

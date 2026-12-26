@@ -1,3 +1,4 @@
+import { flight } from '../landing/flight.js'
 import { Matrix4 } from 'three/src/math/Matrix4.js'
 import { Vector3 } from 'three/src/math/Vector3.js'
 import { device } from '../view/device.js'
@@ -103,8 +104,7 @@ export async function renderer(canvas, backend, fail) {
     }
     return best < (Math.min(w, h) * zoom * 0.05) ** 2 ? chosen : -1
   }
-  function draw(t) {
-    if (!map) return
+  function resize() {
     if (w !== innerWidth || h !== innerHeight) {
       w = innerWidth
       h = innerHeight
@@ -113,6 +113,18 @@ export async function renderer(canvas, backend, fail) {
       canvas.height = Math.round(h * ratio)
       stars(document.querySelector('#stars'), w, h)
     }
+  }
+  function launch(site) {
+    const n = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)]
+    const render = flight(dev, site, map, land, { n, east: unit(cross([0, 1, 0], n)), zoom }, metrics)
+    return (p, input, time, t) => {
+      resize()
+      render(p, input, time, t, w, h)
+    }
+  }
+  function draw(t) {
+    if (!map) return
+    resize()
     const n = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)]
     eye = mul(n, 395)
     const radius = Math.min(w * 0.363, h * (w > h ? 0.308 : 0.288)) * zoom
@@ -135,5 +147,5 @@ export async function renderer(canvas, backend, fail) {
     document.querySelector('#glow').style.width = radius * 3.5 + 'px'
     return project(focus)
   }
-  return { set, home, rotate, scale, draw, pick, metrics, project }
+  return { launch, set, home, rotate, scale, draw, pick, metrics, project }
 }

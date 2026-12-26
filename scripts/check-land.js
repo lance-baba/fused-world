@@ -36,6 +36,7 @@ try {
     const snapshot = () => page.evaluate(() => window.land)
     await page.goto('http://127.0.0.1/land?inspect&backend=' + backend)
     await wait('window.land?.metrics.calls')
+    await tap('#lab')
     const first = await snapshot()
     assert.equal(first.metrics.backend.toLowerCase(), backend)
     assert(first.metrics.triangles <= limits.maxTriangles && first.metrics.calls <= limits.maxCalls)

@@ -1,3 +1,5 @@
+import { trailFilm } from '../landing/film.js'
+import { playLanding } from '../landing/play.js'
 import { reel } from './reel.js'
 import { renderer } from './view.js'
 import { RATE, DAY } from './world.js'
@@ -6,7 +8,8 @@ const canvas = $('#globe'),
   panel = $('#panel')
 const params = new URLSearchParams(location.search)
 const seed = Number(params.get('seed') || 42)
-let view,
+let landing,
+  view,
   frame,
   pending = false,
   running = false,
@@ -102,6 +105,10 @@ worker.onmessage = ({ data }) => {
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
   } else {
     view.set(data)
+    if (!landing) {
+      landing = playLanding(seed, view, params.has('inspect'))
+      landing.prepare(data.surface)
+    }
     if (recenter && frame?.probe !== data.probe) {
       view.home()
       recenter = false
@@ -130,6 +137,17 @@ worker.onmessage = ({ data }) => {
 }
 for (const mode of ['survival', 'sandbox']) $('#' + mode).onclick = () => open(mode)
 for (const name of ['raise', 'lower']) $('#' + name).onclick = () => tool(name)
+$('#lab').onclick = () => {
+  if (!landing || landing.active()) return
+  document.body.dataset.screen = 'lab'
+  play(false)
+  request({ type: 'open', mode: frame.mode, seed })
+}
+$('#overview').onclick = () => {
+  play(false)
+  if (pending) return
+  landing.prepare()
+}
 $('#play').onclick = () => {
   $('#edges').hidden = true
   play(!running)
@@ -196,7 +214,7 @@ function span() {
   return Math.max(1, Math.hypot(p.x - q.x, p.y - q.y))
 }
 canvas.onpointerdown = (e) => {
-  if (!frame) return
+  if (!frame || landing?.active()) return
   canvas.setPointerCapture(e.pointerId)
   dragged = points.size > 0
   points.set(e.pointerId, { x: e.clientX, y: e.clientY })
@@ -219,19 +237,30 @@ canvas.onpointermove = (e) => {
 }
 canvas.onpointercancel = (e) => points.delete(e.pointerId)
 canvas.onpointerup = (e) => {
-  if (!points.delete(e.pointerId) || dragged || frame.mode !== 'sandbox') return
+  if (
+    !points.delete(e.pointerId) ||
+    dragged ||
+    document.body.dataset.screen !== 'lab' ||
+    frame.mode !== 'sandbox'
+  )
+    return
   const id = view.pick(e.clientX, e.clientY)
   if (id >= 0) command({ type: brush, id })
 }
 canvas.onwheel = (e) => {
   e.preventDefault()
-  view?.scale(Math.exp(-e.deltaY * 0.0015))
+  if (!landing?.active()) view?.scale(Math.exp(-e.deltaY * 0.0015))
 }
 let last = 0,
   paint = 0
 function animate(t) {
   const dt = Math.min(t - last, 200)
   last = t
+  if (landing?.active()) {
+    landing.tick(t)
+    requestAnimationFrame(animate)
+    return
+  }
   if (running && !document.hidden) {
     debt += dt * 0.001 * RATE * speed
     if (debt >= 1 && !pending) {
@@ -262,9 +291,11 @@ document.addEventListener('visibilitychange', () => {
 renderer(canvas, params.get('backend'), fail)
   .then((r) => {
     if (params.has('studio')) {
+      document.body.dataset.screen = 'studio'
       worker.terminate()
       for (const node of document.querySelectorAll('header,nav,aside,#message')) node.hidden = true
       window.landStudio = reel(r)
+      window.trailStudio = trailFilm(r)
       return
     }
     view = r

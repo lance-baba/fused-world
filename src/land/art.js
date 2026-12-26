@@ -105,7 +105,7 @@ export function terrainBuilder() {
       }
       return { trees: foliage(lo), cast: silhouettes(lo) }
     }
-    return { ground, vegetation, dirty }
+    return { ground, vegetation, dirty, grove: (i) => cache[i] }
   }
 }
 // Reuse one staging buffer. Do not stretch a water triangle through a

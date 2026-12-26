@@ -9,9 +9,10 @@
       /*css*/
     </style>
   </head>
-  <body>
+  <body data-screen="orbit">
     <canvas id="stars"></canvas>
     <div id="glow"></div>
+    <div id="air"><div id="haze"></div></div>
     <canvas id="globe" aria-label="拖动旋转星球，双指或滚轮缩放"></canvas>
     <header>
       <div class="brand">
@@ -21,14 +22,46 @@
           <path d="M11 22 Q20 17 22 22 T33 30 M21 11 Q21 17 27 17 T36 23 M42 1V11M37 6H47" />
         </svg>
         <div>
-          <small>一粒星球　/　P4.0</small>
+          <small>一粒星球　/　P4.1</small>
           <h1>最后的陆地</h1>
         </div>
       </div>
       <button id="book" aria-label="试验手记与存档">手记 <span>☰</span></button>
     </header>
+    <section id="welcome">
+      <small id="brief">拖动旋转　·　双指缩放</small>
+      <div>
+        <button id="continue" hidden>继续探索</button
+        ><button class="gold" id="drop" disabled>降落星球</button>
+      </div>
+      <button id="readTrail">载入足迹</button
+      ><input id="trailFile" hidden type="file" accept=".json,application/json" />
+    </section>
+    <button id="lab">星球实验室</button>
+    <section id="journey">
+      <button id="pauseTrail" aria-label="暂停与手记">Ⅱ</button>
+      <button id="skip">跳过</button>
+      <div id="find" role="status"></div>
+      <div id="pad" hidden>
+        <div id="stick" aria-label="移动摇杆"><i></i></div>
+        <button id="dash">疾跑</button>
+        <button id="leap">跳跃</button>
+      </div>
+    </section>
+    <dialog id="trailBook">
+      <small>一粒星球　/　足迹</small>
+      <h2>海岸初见</h2>
+      <p id="visited"></p>
+      <p>左手推摇杆，右手环视，双指缩放。把摇杆推远或按住疾跑加速，跳跃可越过低矮障碍。入深水会自动浮游。</p>
+      <p>键盘 WASD 移动，Shift 疾跑，空格跳跃。暂停和离开时尝试在本机保存，请导出足迹留底。</p>
+      <div class="bar">
+        <button id="resume" class="gold">继续探索</button><button id="sound">声音 · 开</button>
+      </div>
+      <div class="bar"><button id="exportTrail">导出足迹</button><button id="mapExit">返回轨道</button></div>
+    </dialog>
     <nav>
-      <button id="survival" aria-pressed="true">求生勘测</button><button id="sandbox">上帝造陆</button>
+      <button id="overview">轨道</button> <button id="survival" aria-pressed="true">求生勘测</button
+      ><button id="sandbox">上帝造陆</button>
     </nav>
     <aside>
       <button id="plus" aria-label="拉近">＋</button><button id="home" aria-label="回到探针">◎</button

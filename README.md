@@ -1,12 +1,20 @@
 # 一粒星球 · 最后的陆地
 
-**P4.0 世界底座**　先在同一颗小星球上试两次。第一次，取木、立潮标，按 ▶ 看水漫过海岸。第二次切到「上帝造陆」，亲手抬升窄口，看看同一轮涨潮有什么不同。
+**P4.1 · 坠落**　点「降落星球」，跟着返回舱穿过云层，落在海岸。左手推摇杆，右手拖动画面。沿着草丛里的碎片找到坠落舱，再去海边看看石门，听一听风鸣塔。暂停时可以导出自己的探索足迹。
 
-[下载 P4.0 单文件](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/LastLand.html) · [P4–P5 计划书](docs/P4-plan.md) · [玩法、架构和实测](docs/P4.0.md) · [完整项目 ZIP](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip)
+[下载 P4.1 单文件](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/LastLand.html) · [12 秒竖屏回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p41/landing.mp4) · [操作与验收](docs/P4.1.md) · [P4–P5 计划书](docs/P4-plan.md) · [完整项目 ZIP](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip)
+
+<img width="32%" src="docs/views/p41-ground.png" alt="海岸落点与手机触控"> <img width="32%" src="examples/p41/arch.jpg" alt="越过草坡看见石门">
+
+在桌面 Chrome 或 Edge 中打开 **LastLand.html**，也可以在项目目录运行 npm start 后访问 http://127.0.0.1:4173/land 。用 WASD 走路，按 Shift 疾跑，空格跳跃，拖动鼠标环视。短片由游戏按[示例足迹](examples/p41/walk.json)离线重拍。
+
+## 星球实验室 · P4.0
+
+在轨道上点「星球实验室」，试两种方法应对同一轮涨潮。第一次，取木、立潮标，按 ▶ 看水漫过海岸。第二次切到「上帝造陆」，亲手抬升窄口，观察变化。
 
 <img width="32%" alt="初始海岸" src="docs/views/p40-orbit.png"> <img width="32%" alt="潮标被淹" src="docs/views/p40-flood.png">
 
-解压后在桌面 Chrome / Edge 打开 **LastLand.html**，或运行 npm start 后访问 http://127.0.0.1:4173/land 。本轮为球面、海拔、水位、资源与自动记录的技术试验。刷新前在「手记」导出。落地角色与村民在后续阶段。原版第一片河湾仍由 **TinyPlanet.html** 或根路径打开。
+实验室的记录刷新前请在「手记」导出，详见 [P4.0 操作说明](docs/P4.0.md)。本轮地面探索保持初始水位，角色足迹独立保存。原版第一片河湾仍由 **TinyPlanet.html** 或根路径打开。
 
 ## 第一片河湾与试播档案
 

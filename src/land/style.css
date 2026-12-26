@@ -368,3 +368,207 @@ nav {
     top: 64px;
   }
 }
+
+body:not([data-screen='lab']) :is(nav, aside, footer, #pin, #message, #book),
+body:not([data-screen='orbit']) :is(#welcome, #lab),
+body:not([data-screen='ground']) #journey,
+body[data-screen='ground'] header {
+  display: none;
+}
+#air {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    #1d7ab3 calc(var(--sky-y) - 50vh),
+    #63c6ea calc(var(--sky-y) - 25vh),
+    #ffeac5 calc(var(--sky-y) + 6vh),
+    #a3cddd calc(var(--sky-y) + 20vh)
+  );
+}
+#haze {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse 64px 16px at 280px 88px, #fff7da9c, transparent),
+    radial-gradient(ellipse 62px 15px at 320px 93px, #fff7daac, transparent),
+    radial-gradient(ellipse 150px 10px at 250px 95px, #fff8d8b3, transparent),
+    radial-gradient(ellipse 180px 7px at 550px 146px, #fff9ed9c, transparent),
+    radial-gradient(ellipse 80px 9px at 475px 140px, #fff9edf2, transparent);
+  background-size: 680px 700px;
+  background-position: var(--sky-x) calc(var(--sky-y) - 165px);
+  background-repeat: repeat-x;
+}
+#lab,
+#pauseTrail,
+#skip {
+  position: fixed;
+  top: max(23px, env(safe-area-inset-top));
+  right: var(--edge);
+}
+#welcome {
+  position: fixed;
+  bottom: max(4vh, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+#welcome small {
+  display: block;
+  letter-spacing: 2px;
+  margin-bottom: 11px;
+  color: #c5dee7;
+}
+#drop,
+#continue {
+  min-width: 145px;
+  height: 53px;
+  letter-spacing: 3px;
+  margin: 0 4px;
+  font-weight: 600;
+}
+#readTrail {
+  display: block;
+  border: 0;
+  background: none;
+  margin: auto;
+  font-size: 12px;
+  color: #aec8d9;
+}
+#journey,
+#pad {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  touch-action: none;
+}
+#journey button,
+#stick {
+  touch-action: none;
+  pointer-events: auto;
+  background: #0d273f6b;
+  border: 1.5px solid #fffeec91;
+  text-shadow: 0 1px 5px #14253b;
+  padding: 0;
+  backdrop-filter: blur(3px);
+}
+#find {
+  position: fixed;
+  top: max(78px, calc(env(safe-area-inset-top) + 58px));
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 22px;
+  background: linear-gradient(90deg, transparent, #10304ead 15%, #10304ead 85%, transparent);
+  width: max-content;
+  max-width: 94vw;
+  text-align: center;
+  letter-spacing: 1px;
+  font-size: 14px;
+  padding: 8px 26px;
+}
+#find:empty {
+  display: none;
+}
+#pauseTrail {
+  border-radius: 50%;
+  font-size: 19px;
+}
+#skip {
+  left: var(--edge);
+  right: auto;
+  width: 72px;
+}
+#stick,
+#leap,
+#dash {
+  position: fixed;
+  bottom: max(38px, calc(env(safe-area-inset-bottom) + 15px));
+  border-radius: 50%;
+}
+#stick {
+  width: 122px;
+  height: 122px;
+  left: max(23px, env(safe-area-inset-left));
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 9px #ffffff1a;
+}
+#stick i {
+  display: block;
+  width: 51px;
+  height: 51px;
+  background: #fffcedba;
+  box-shadow: 0 4px 16px #132a3c52;
+  border: 1px solid white;
+  border-radius: 50%;
+}
+#leap {
+  width: 76px;
+  height: 76px;
+  right: max(22px, env(safe-area-inset-right));
+  font-size: 17px;
+}
+#dash {
+  width: 58px;
+  height: 58px;
+  right: max(90px, calc(env(safe-area-inset-right) + 68px));
+  margin-bottom: 68px;
+}
+#journey .on,
+#journey button:active {
+  background: #ce7622ad;
+}
+#trailBook .bar {
+  margin-top: 12px;
+}
+#trailBook button {
+  flex: 1;
+  font-size: 14px;
+  padding: 0 6px;
+}
+@media (max-height: 590px) and (orientation: landscape) {
+  #welcome {
+    left: auto;
+    right: 4vw;
+  }
+  #welcome button {
+    min-width: 118px;
+  }
+  #welcome div {
+    display: grid;
+    gap: 6px;
+  }
+  #find {
+    top: 12px;
+  }
+  #stick,
+  #dash,
+  #leap {
+    bottom: 20px;
+  }
+  #stick {
+    width: 108px;
+    height: 108px;
+  }
+}
+#haze {
+  background-image:
+    radial-gradient(
+      ellipse 76px 75px at 626px 136px,
+      #ffecc9b5 0%,
+      #ffefce6b 89%,
+      #ffecbf9c 98%,
+      transparent 100%
+    ),
+    radial-gradient(ellipse 120px 120px at 626px 136px, #ffecd94f 46%, transparent 100%),
+    radial-gradient(ellipse 51px 32px at 440px 224px, #f9f7e3b8 10%, #fff8daaf 88%, transparent 93%),
+    radial-gradient(ellipse 72px 28px at 506px 236px, #fff9e6c2 83%, transparent 88%),
+    radial-gradient(ellipse 120px 16px at 422px 245px, #fff7d8a1 88%, transparent 95%),
+    radial-gradient(ellipse 66px 20px at 120px 201px, #fff7d8ac 80%, transparent 88%),
+    radial-gradient(ellipse 46px 37px at 64px 190px, #fff7d8b0 87%, transparent 90%),
+    radial-gradient(ellipse 160px 12px at 138px 219px, #fffaeda8 50%, transparent 98%),
+    radial-gradient(ellipse 140px 11px at 811px 164px, #fffaed6c 58%, transparent 97%);
+  background-size: 1080px 610px;
+  background-position: calc(50% + var(--sky-x)) calc(var(--sky-y) - 318px);
+}
