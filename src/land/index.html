@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <title>一粒星球 · 最后的陆地</title>
+    <style>
+      /*css*/
+    </style>
+  </head>
+  <body>
+    <canvas id="stars"></canvas>
+    <div id="glow"></div>
+    <canvas id="globe" aria-label="拖动旋转星球，双指或滚轮缩放"></canvas>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 52 52" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.7">
+          <circle cx="26" cy="26" r="16" />
+          <ellipse cx="26" cy="26" rx="27" ry="6" transform="rotate(-34 26 26)" />
+          <path d="M11 22 Q20 17 22 22 T33 30 M21 11 Q21 17 27 17 T36 23 M42 1V11M37 6H47" />
+        </svg>
+        <div>
+          <small>一粒星球　/　P4.0</small>
+          <h1>最后的陆地</h1>
+        </div>
+      </div>
+      <button id="book" aria-label="试验手记与存档">手记 <span>☰</span></button>
+    </header>
+    <nav>
+      <button id="survival" aria-pressed="true">求生勘测</button><button id="sandbox">上帝造陆</button>
+    </nav>
+    <aside>
+      <button id="plus" aria-label="拉近">＋</button><button id="home" aria-label="回到探针">◎</button
+      ><button id="minus" aria-label="拉远">−</button>
+    </aside>
+    <div id="pin" hidden></div>
+    <div id="message" role="status">星球生成中…</div>
+    <footer hidden>
+      <div id="tools">
+        <div class="readings"><span id="clock"></span><span id="sea"></span><span id="wood"></span></div>
+        <div class="bar">
+          <button id="play" aria-label="时间开关">▶</button><button id="speed">1×</button>
+          <div id="hand"><button id="hop">移动</button><button id="act" class="gold">取木</button></div>
+          <div id="god" hidden>
+            <button id="raise" aria-pressed="true">抬升</button><button id="lower">开挖</button>
+          </div>
+        </div>
+        <div id="edges" hidden></div>
+      </div>
+    </footer>
+    <dialog id="panel">
+      <button id="close" aria-label="关闭">×</button>
+      <small id="metric"></small>
+      <h2>潮汐试验手记</h2>
+      <p>拖动星球，双指或滚轮缩放。点 ◎ 回到金色探针。两种模式各自计时，切换后保留现场。</p>
+      <p>
+        <b>求生勘测</b>　先取一份木料，再立潮标。加速观察海水何时没过它。探针能飞到相邻位置，数字表示海拔。
+      </p>
+      <p><b>上帝造陆</b>　选择抬升或开挖，点按星球改变地形。试着在涨潮前截断海湾。最深处的水源固定。</p>
+      <p>这是技术试验。刷新会重置两组进度，请先导出。载入将替换文件所属模式的现场。</p>
+      <div class="bar">
+        <button id="save" class="gold">导出记录</button><button id="load">载入记录</button>
+      </div>
+      <input hidden type="file" accept="application/json,.json" id="file" />
+    </dialog>
+    <script>
+      /*game*/
+    </script>
+  </body>
+</html>

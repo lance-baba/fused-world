@@ -29,3 +29,18 @@ const size = Buffer.byteLength(html)
 if (size > JSON.parse(read('plan.json')).opening.maxHtmlBytes) throw Error('HTML budget exceeded')
 fs.writeFileSync('TinyPlanet.html', html)
 console.log(size, 'bytes')
+
+// Keep the river archive and its launch path independent of the new rules.
+const clock = await bundle('src/land/clock.js')
+const land = await bundle('src/land/app.js', { CLOCK: JSON.stringify(clock) })
+const lab =
+  read('src/land/index.html')
+    .replace('/*css*/', () => read('src/land/style.css'))
+    .replace('/*game*/', () => land.replace(/<\/script/gi, '<\\/script')) +
+  '\n<!-- Three.js math library\n' +
+  read('node_modules/three/LICENSE') +
+  '-->\n'
+if (Buffer.byteLength(lab) > JSON.parse(read('plan.json')).opening.maxHtmlBytes)
+  throw Error('P4 HTML budget exceeded')
+fs.writeFileSync('LastLand.html', lab)
+console.log('LastLand', Buffer.byteLength(lab), 'bytes')

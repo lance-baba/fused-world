@@ -1,0 +1,370 @@
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+[hidden] {
+  display: none !important;
+}
+:root {
+  color-scheme: dark;
+  --gold: #ffdfa0;
+  --edge: clamp(18px, 4vw, 58px);
+  --line: 1px solid #b7eaff35;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 48%, #124464, #0b203b 49%, #070e20 86%);
+  font:
+    15px/1.5 system-ui,
+    'PingFang SC',
+    sans-serif;
+  color: #fff8e8;
+  user-select: none;
+}
+canvas,
+#glow,
+#pin,
+header,
+nav,
+aside,
+footer,
+#message {
+  position: fixed;
+}
+canvas {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#glow,
+#pin,
+nav,
+footer,
+#message {
+  left: 50%;
+  transform: translateX(-50%);
+}
+#glow {
+  top: 50%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(#acf8ff 32%, #46c8ec8c 39%, #2673bc38 51%, transparent 67%);
+}
+header,
+.brand,
+nav,
+.bar,
+.bar div,
+.readings {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  top: max(24px, env(safe-area-inset-top));
+  left: var(--edge);
+  right: var(--edge);
+  justify-content: space-between;
+  pointer-events: none;
+}
+h1,
+h2 {
+  font:
+    700 25px/1.34 'Songti SC',
+    'Noto Serif CJK SC',
+    serif;
+  margin: 2px 0;
+  letter-spacing: 3px;
+}
+svg,
+b {
+  color: var(--gold);
+}
+small {
+  color: #a5cdda;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+button {
+  color: inherit;
+  border: var(--line);
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 24px;
+  background: #10253dd9;
+  padding: 0 16px;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+button:hover {
+  border-color: #ffda93;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+button:active {
+  transform: scale(0.96);
+}
+nav,
+#tools,
+dialog {
+  background: #091d32ee;
+  border: var(--line);
+  border-radius: 28px;
+  box-shadow: 0 12px 36px #03091455;
+}
+nav {
+  padding: 4px;
+  gap: 0;
+  top: max(24px, env(safe-area-inset-top));
+}
+nav button {
+  border: none;
+  background: none;
+  color: #9fc4d3;
+  letter-spacing: 1px;
+  padding: 0 20px;
+}
+button[aria-pressed='true'],
+.gold {
+  background: linear-gradient(130deg, #fff2c8, #f4c780);
+  color: #293343;
+  border-color: #ffe3aa;
+}
+#book span {
+  font-size: 12px;
+  color: var(--gold);
+  margin-left: 5px;
+}
+aside {
+  top: 50%;
+  transform: translateY(-50%);
+  right: var(--edge);
+  display: grid;
+  gap: 7px;
+}
+aside button,
+#play,
+#close {
+  padding: 0;
+  font-size: 20px;
+}
+#pin {
+  border: 2px solid #fff8cf;
+  box-shadow:
+    0 0 16px #ffdb55,
+    inset 0 0 4px #fda624;
+  width: 19px;
+  height: 19px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+#pin:after {
+  content: '';
+  display: block;
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  width: 5px;
+  height: 5px;
+  background: #fff5bd;
+  border-radius: 50%;
+}
+#message {
+  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 121px);
+  width: max-content;
+  max-width: 94%;
+  text-align: center;
+  text-shadow:
+    0 1px 4px #031322,
+    0 0 14px #031322;
+  color: #ffe2ac;
+  font-size: 14px;
+  pointer-events: none;
+}
+footer {
+  width: min(430px, 94vw);
+  bottom: max(24px, env(safe-area-inset-bottom));
+}
+#tools {
+  padding: 13px 16px 16px;
+}
+.readings {
+  font-variant-numeric: tabular-nums;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 0 5px 10px;
+  color: #cfeaf0;
+}
+#sea {
+  color: #7de5e4;
+}
+.bar,
+.bar div {
+  gap: 8px;
+}
+.bar div {
+  margin-left: auto;
+}
+#play {
+  font-size: 15px;
+}
+#speed {
+  width: 56px;
+  padding: 0;
+}
+#act {
+  min-width: 90px;
+}
+#edges {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  display: flex;
+  gap: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px;
+  border: var(--line);
+  background: #091d32;
+  border-radius: 20px;
+}
+#edges button {
+  font-size: 13px;
+  white-space: nowrap;
+  border-radius: 14px;
+  padding: 5px 9px;
+}
+dialog {
+  width: min(410px, 92vw);
+  color: #fff8e8;
+  padding: 28px;
+  max-height: 85dvh;
+}
+dialog p {
+  color: #bcd4df;
+  font-size: 14px;
+  line-height: 1.7;
+}
+dialog h2 {
+  font-size: 21px;
+  margin: 9px 0 20px;
+}
+dialog::backdrop {
+  background: #030a1ba1;
+}
+#close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  nav {
+    top: calc(max(20px, env(safe-area-inset-top)) + 75px);
+  }
+  aside {
+    top: auto;
+    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 154px);
+    display: flex;
+    right: 12px;
+  }
+  aside button {
+    background: #071528a1;
+  }
+  h1 {
+    font-size: 21px;
+  }
+  #tools {
+    padding: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .bar button {
+    padding: 0 10px;
+  }
+  #act {
+    min-width: 74px;
+  }
+  #message {
+    font-size: 13px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  header,
+  nav {
+    top: 10px;
+  }
+  nav {
+    left: auto;
+    right: calc(var(--edge) + 104px);
+    transform: none;
+  }
+  h1 {
+    font-size: 18px;
+  }
+  svg {
+    width: 34px;
+  }
+  .brand small {
+    display: none;
+  }
+  footer {
+    bottom: 8px;
+    width: 324px;
+    left: var(--edge);
+    transform: none;
+  }
+  #tools {
+    padding: 8px 10px;
+    border-radius: 20px;
+  }
+  #message {
+    bottom: 112px;
+    left: var(--edge);
+    transform: none;
+    background: #081321ad;
+    border-radius: 16px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}
+body {
+  height: 100dvh;
+}
+nav {
+  white-space: nowrap;
+  width: max-content;
+}
+#message {
+  background: #071c3385;
+  border-radius: 16px;
+  padding: 3px 13px;
+}
+@media (min-width: 761px) and (min-height: 561px) {
+  footer {
+    left: var(--edge);
+    transform: none;
+    width: min(352px, 43vw);
+  }
+  #message {
+    left: var(--edge);
+    transform: none;
+  }
+}
+@media (max-width: 760px) and (min-height: 561px) {
+  nav {
+    top: calc(max(20px, env(safe-area-inset-top)) + 75px);
+  }
+}
+@media (max-height: 560px) and (max-width: 610px) {
+  nav {
+    right: 10px;
+    top: 64px;
+  }
+}

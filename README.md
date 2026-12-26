@@ -1,4 +1,14 @@
-# 一粒星球 · 第一片河湾
+# 一粒星球 · 最后的陆地
+
+**P4.0 世界底座**　先在同一颗小星球上试两次。第一次，取木、立潮标，按 ▶ 看水漫过海岸。第二次切到「上帝造陆」，亲手抬升窄口，看看同一轮涨潮有什么不同。
+
+[下载 P4.0 单文件](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/LastLand.html) · [P4–P5 计划书](docs/P4-plan.md) · [玩法、架构和实测](docs/P4.0.md) · [完整项目 ZIP](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip)
+
+<img width="32%" alt="初始海岸" src="docs/views/p40-orbit.png"> <img width="32%" alt="潮标被淹" src="docs/views/p40-flood.png">
+
+解压后在桌面 Chrome / Edge 打开 **LastLand.html**，或运行 npm start 后访问 http://127.0.0.1:4173/land 。本轮为球面、海拔、水位、资源与自动记录的技术试验。刷新前在「手记」导出。落地角色与村民在后续阶段。原版第一片河湾仍由 **TinyPlanet.html** 或根路径打开。
+
+## 第一片河湾与试播档案
 
 **P3.7 · 0.3.7 · 同一场雨**　同一份游戏回放，四条 30 秒中文解说短片。先猜她会不会等，再看同一场雨里的两种选择。
 

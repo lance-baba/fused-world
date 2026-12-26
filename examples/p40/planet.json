@@ -1,0 +1,511 @@
+{
+  "format": "tiny.land/1",
+  "version": "tide-1",
+  "rate": 10,
+  "seed": 42,
+  "mode": "survival",
+  "end": 900,
+  "actions": [
+    {
+      "tick": 0,
+      "source": "pilot",
+      "cmd": {
+        "type": "take"
+      }
+    },
+    {
+      "tick": 10,
+      "source": "pilot",
+      "cmd": {
+        "type": "mark"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "0.0",
+      "tick": 0,
+      "type": "take",
+      "cell": 4,
+      "wood": 1
+    },
+    {
+      "id": "10.0",
+      "tick": 10,
+      "type": "mark",
+      "cell": 4,
+      "height": 9
+    },
+    {
+      "id": "130.0",
+      "tick": 130,
+      "type": "water",
+      "cell": null,
+      "sea": 1,
+      "dryDelta": -89
+    },
+    {
+      "id": "140.0",
+      "tick": 140,
+      "type": "water",
+      "cell": null,
+      "sea": 2,
+      "dryDelta": -96
+    },
+    {
+      "id": "150.0",
+      "tick": 150,
+      "type": "water",
+      "cell": null,
+      "sea": 3,
+      "dryDelta": -88
+    },
+    {
+      "id": "160.0",
+      "tick": 160,
+      "type": "water",
+      "cell": null,
+      "sea": 4,
+      "dryDelta": -93
+    },
+    {
+      "id": "170.0",
+      "tick": 170,
+      "type": "water",
+      "cell": null,
+      "sea": 5,
+      "dryDelta": -103
+    },
+    {
+      "id": "180.0",
+      "tick": 180,
+      "type": "water",
+      "cell": null,
+      "sea": 6,
+      "dryDelta": -94
+    },
+    {
+      "id": "190.0",
+      "tick": 190,
+      "type": "water",
+      "cell": null,
+      "sea": 7,
+      "dryDelta": -137
+    },
+    {
+      "id": "200.0",
+      "tick": 200,
+      "type": "water",
+      "cell": null,
+      "sea": 8,
+      "dryDelta": -83
+    },
+    {
+      "id": "210.0",
+      "tick": 210,
+      "type": "water",
+      "cell": null,
+      "sea": 9,
+      "dryDelta": -99
+    },
+    {
+      "id": "210.1",
+      "tick": 210,
+      "type": "covered",
+      "cell": 4,
+      "sea": 9,
+      "cause": "10.0"
+    },
+    {
+      "id": "220.0",
+      "tick": 220,
+      "type": "water",
+      "cell": null,
+      "sea": 10,
+      "dryDelta": -79
+    },
+    {
+      "id": "230.0",
+      "tick": 230,
+      "type": "water",
+      "cell": null,
+      "sea": 11,
+      "dryDelta": -81
+    },
+    {
+      "id": "240.0",
+      "tick": 240,
+      "type": "water",
+      "cell": null,
+      "sea": 12,
+      "dryDelta": -277
+    },
+    {
+      "id": "250.0",
+      "tick": 250,
+      "type": "water",
+      "cell": null,
+      "sea": 13,
+      "dryDelta": -89
+    },
+    {
+      "id": "260.0",
+      "tick": 260,
+      "type": "water",
+      "cell": null,
+      "sea": 14,
+      "dryDelta": -76
+    },
+    {
+      "id": "270.0",
+      "tick": 270,
+      "type": "water",
+      "cell": null,
+      "sea": 16,
+      "dryDelta": -156
+    },
+    {
+      "id": "280.0",
+      "tick": 280,
+      "type": "water",
+      "cell": null,
+      "sea": 17,
+      "dryDelta": -104
+    },
+    {
+      "id": "290.0",
+      "tick": 290,
+      "type": "water",
+      "cell": null,
+      "sea": 18,
+      "dryDelta": -87
+    },
+    {
+      "id": "300.0",
+      "tick": 300,
+      "type": "water",
+      "cell": null,
+      "sea": 19,
+      "dryDelta": -85
+    },
+    {
+      "id": "310.0",
+      "tick": 310,
+      "type": "water",
+      "cell": null,
+      "sea": 20,
+      "dryDelta": -79
+    },
+    {
+      "id": "320.0",
+      "tick": 320,
+      "type": "water",
+      "cell": null,
+      "sea": 21,
+      "dryDelta": -88
+    },
+    {
+      "id": "330.0",
+      "tick": 330,
+      "type": "water",
+      "cell": null,
+      "sea": 22,
+      "dryDelta": -75
+    },
+    {
+      "id": "340.0",
+      "tick": 340,
+      "type": "water",
+      "cell": null,
+      "sea": 23,
+      "dryDelta": -68
+    },
+    {
+      "id": "350.0",
+      "tick": 350,
+      "type": "water",
+      "cell": null,
+      "sea": 24,
+      "dryDelta": -80
+    },
+    {
+      "id": "360.0",
+      "tick": 360,
+      "type": "water",
+      "cell": null,
+      "sea": 25,
+      "dryDelta": -71
+    },
+    {
+      "id": "370.0",
+      "tick": 370,
+      "type": "water",
+      "cell": null,
+      "sea": 26,
+      "dryDelta": -62
+    },
+    {
+      "id": "380.0",
+      "tick": 380,
+      "type": "water",
+      "cell": null,
+      "sea": 27,
+      "dryDelta": -81
+    },
+    {
+      "id": "390.0",
+      "tick": 390,
+      "type": "water",
+      "cell": null,
+      "sea": 28,
+      "dryDelta": -61
+    },
+    {
+      "id": "400.0",
+      "tick": 400,
+      "type": "water",
+      "cell": null,
+      "sea": 29,
+      "dryDelta": -69
+    },
+    {
+      "id": "410.0",
+      "tick": 410,
+      "type": "water",
+      "cell": null,
+      "sea": 30,
+      "dryDelta": -60
+    },
+    {
+      "id": "420.0",
+      "tick": 420,
+      "type": "water",
+      "cell": null,
+      "sea": 32,
+      "dryDelta": -100
+    },
+    {
+      "id": "430.0",
+      "tick": 430,
+      "type": "water",
+      "cell": null,
+      "sea": 31,
+      "dryDelta": 48
+    },
+    {
+      "id": "440.0",
+      "tick": 440,
+      "type": "water",
+      "cell": null,
+      "sea": 30,
+      "dryDelta": 52
+    },
+    {
+      "id": "450.0",
+      "tick": 450,
+      "type": "water",
+      "cell": null,
+      "sea": 29,
+      "dryDelta": 60
+    },
+    {
+      "id": "460.0",
+      "tick": 460,
+      "type": "water",
+      "cell": null,
+      "sea": 28,
+      "dryDelta": 69
+    },
+    {
+      "id": "470.0",
+      "tick": 470,
+      "type": "water",
+      "cell": null,
+      "sea": 27,
+      "dryDelta": 61
+    },
+    {
+      "id": "480.0",
+      "tick": 480,
+      "type": "water",
+      "cell": null,
+      "sea": 26,
+      "dryDelta": 81
+    },
+    {
+      "id": "490.0",
+      "tick": 490,
+      "type": "water",
+      "cell": null,
+      "sea": 25,
+      "dryDelta": 62
+    },
+    {
+      "id": "510.0",
+      "tick": 510,
+      "type": "water",
+      "cell": null,
+      "sea": 24,
+      "dryDelta": 71
+    },
+    {
+      "id": "520.0",
+      "tick": 520,
+      "type": "water",
+      "cell": null,
+      "sea": 23,
+      "dryDelta": 80
+    },
+    {
+      "id": "530.0",
+      "tick": 530,
+      "type": "water",
+      "cell": null,
+      "sea": 22,
+      "dryDelta": 68
+    },
+    {
+      "id": "540.0",
+      "tick": 540,
+      "type": "water",
+      "cell": null,
+      "sea": 21,
+      "dryDelta": 75
+    },
+    {
+      "id": "550.0",
+      "tick": 550,
+      "type": "water",
+      "cell": null,
+      "sea": 20,
+      "dryDelta": 88
+    },
+    {
+      "id": "560.0",
+      "tick": 560,
+      "type": "water",
+      "cell": null,
+      "sea": 19,
+      "dryDelta": 79
+    },
+    {
+      "id": "580.0",
+      "tick": 580,
+      "type": "water",
+      "cell": null,
+      "sea": 18,
+      "dryDelta": 85
+    },
+    {
+      "id": "590.0",
+      "tick": 590,
+      "type": "water",
+      "cell": null,
+      "sea": 17,
+      "dryDelta": 87
+    },
+    {
+      "id": "600.0",
+      "tick": 600,
+      "type": "water",
+      "cell": null,
+      "sea": 16,
+      "dryDelta": 104
+    },
+    {
+      "id": "610.0",
+      "tick": 610,
+      "type": "water",
+      "cell": null,
+      "sea": 15,
+      "dryDelta": 75
+    },
+    {
+      "id": "620.0",
+      "tick": 620,
+      "type": "water",
+      "cell": null,
+      "sea": 14,
+      "dryDelta": 81
+    },
+    {
+      "id": "630.0",
+      "tick": 630,
+      "type": "water",
+      "cell": null,
+      "sea": 13,
+      "dryDelta": 76
+    },
+    {
+      "id": "640.0",
+      "tick": 640,
+      "type": "water",
+      "cell": null,
+      "sea": 12,
+      "dryDelta": 89
+    },
+    {
+      "id": "660.0",
+      "tick": 660,
+      "type": "water",
+      "cell": null,
+      "sea": 11,
+      "dryDelta": 277
+    },
+    {
+      "id": "670.0",
+      "tick": 670,
+      "type": "water",
+      "cell": null,
+      "sea": 10,
+      "dryDelta": 81
+    },
+    {
+      "id": "680.0",
+      "tick": 680,
+      "type": "water",
+      "cell": null,
+      "sea": 9,
+      "dryDelta": 79
+    },
+    {
+      "id": "690.0",
+      "tick": 690,
+      "type": "water",
+      "cell": null,
+      "sea": 8,
+      "dryDelta": 99
+    },
+    {
+      "id": "690.1",
+      "tick": 690,
+      "type": "exposed",
+      "cell": 4,
+      "sea": 8,
+      "cause": "10.0"
+    },
+    {
+      "id": "700.0",
+      "tick": 700,
+      "type": "water",
+      "cell": null,
+      "sea": 7,
+      "dryDelta": 83
+    },
+    {
+      "id": "710.0",
+      "tick": 710,
+      "type": "water",
+      "cell": null,
+      "sea": 6,
+      "dryDelta": 137
+    },
+    {
+      "id": "900.0",
+      "tick": 900,
+      "type": "cycle",
+      "cell": null,
+      "day": 2
+    }
+  ]
+}

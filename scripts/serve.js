@@ -5,6 +5,10 @@ const blind = readFileSync(new URL('../Blind.html', import.meta.url))
 const port = Number(process.env.PORT || 4173)
 const server = createServer((req, res) => {
   const path = req.url.split('?')[0]
+  if (path === '/land' || path === '/LastLand.html') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+    return res.end(readFileSync(new URL('../LastLand.html', import.meta.url)))
+  }
   const media = path.match(/^\/examples\/p36\/(rain|cabin|flowers)\.(mp4|jpg)$/)
   const pilot = /^\/examples\/p37\/[abcd]\.mp4$/.test(path)
   if (media || pilot) {

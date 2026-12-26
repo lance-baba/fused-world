@@ -1,0 +1,34 @@
+[
+  {
+    "event": "10.0",
+    "type": "mark",
+    "cell": 4,
+    "from": 0,
+    "to": 40,
+    "evidence": [
+      "10.0"
+    ]
+  },
+  {
+    "event": "210.1",
+    "type": "covered",
+    "cell": 4,
+    "from": 190,
+    "to": 240,
+    "evidence": [
+      "10.0",
+      "210.1"
+    ]
+  },
+  {
+    "event": "690.1",
+    "type": "exposed",
+    "cell": 4,
+    "from": 670,
+    "to": 720,
+    "evidence": [
+      "10.0",
+      "690.1"
+    ]
+  }
+]
