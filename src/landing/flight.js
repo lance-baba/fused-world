@@ -108,7 +108,8 @@ export function flight(dev, site, map, land, initial, metrics) {
     const k = job ? job.elapsed / job.total : 0
     const action = smooth(k, 0, 0.32) * (1 - smooth(k, 0.72, 1))
     working = mix(working, action, damping)
-    const shoulderGoal = subject?.key === 'visitor' ? 0 : angle * shoulderSide * (1 - rest)
+    const shoulderGoal =
+      subject?.key === 'visitor' ? 0 : angle * shoulderSide * (1 - rest) * smooth(control.range, 1.35, 2.32)
     const other = p.night?.visitor
     const across = other ? bearing(p, other.n) : 0
     const delta = across - control.yaw
@@ -149,11 +150,16 @@ export function flight(dev, site, map, land, initial, metrics) {
       pairSide = 0
     }
     shoulder = mix(shoulder, shoulderGoal, 1 - Math.exp(-dt * 5.2))
+    // A deliberate pinch-in can follow her expression. Pull back to both
+    // palms for the hand-off. Orbit input always releases the framing.
+    const detail = 1 - smooth(control.range, 0.74, 2.4)
+    const portrait = detail * framing * (1 - working)
     const bedYaw = subject?.key === 'camp' ? -0.4 : 0.12
     const yaw =
       control.yaw +
       Math.atan2(Math.sin(bedYaw - control.yaw), Math.cos(bedYaw - control.yaw)) * rest +
-      framing * pairTurn
+      framing * pairTurn -
+      pairSide * 0.57 * portrait
     const aim = heading(n, f, yaw),
       right = unit(cross(aim, n))
     const level = smooth(time, 0, 2.8),
@@ -166,14 +172,19 @@ export function flight(dev, site, map, land, initial, metrics) {
     const front = cross(up, leftRight)
     const pitch = mix(
       Math.PI / 2,
-      mix(mix(control.pitch + 0.148 * Math.abs(shoulder) - 0.036 * pace, 0.24, rest), 0.137, framing),
+      mix(
+        mix(control.pitch + 0.148 * Math.abs(shoulder) - 0.036 * pace, 0.24, rest),
+        0.137 - 0.107 * portrait,
+        framing,
+      ),
       turn,
     )
     const boom = add(mul(up, Math.sin(pitch)), front, -Math.cos(pitch))
     const cameraUp = add(mul(up, Math.cos(pitch)), front, Math.sin(pitch))
     const impact = Math.max(0, time - IMPACT)
     const rumble = impact < 0.55 ? 0.13 * Math.sin(impact * 44) * Math.exp(-impact * 7) : 0
-    const ideal = p.r + 1.46 + rumble - (p.swim ? 0.23 : 0) - 0.055 * pace - 0.074 * p.impact
+    const close = detail * (1 - framing) * (1 - rest)
+    const ideal = p.r + 1.46 + 0.144 * close + rumble - (p.swim ? 0.23 : 0) - 0.055 * pace - 0.074 * p.impact
     smoothedR =
       smoothedR === undefined ? ideal : mix(smoothedR, ideal, 1 - Math.exp(-dt * (p.grounded ? 13 : 7.2)))
     let focus = mul(up, smoothedR * smooth(time, 0, 2.7))
@@ -199,10 +210,15 @@ export function flight(dev, site, map, land, initial, metrics) {
     if (pair > 0) {
       const guest = mul(other.n, site.sample(other.n).ground + 1.2)
       focus = plus(mul(add(focus, up, -0.26 * framing), 1 - 0.5 * framing), mul(guest, 0.5 * framing))
+      if (portrait > 0) focus = plus(mul(focus, 1 - portrait), mul(add(guest, other.n, 0.28), portrait))
     }
     const twoShot = w > h ? 2.67 - 0.28 * working : 3.39 - 0.19 * working
     const dist =
-      mix(mix(control.range, twoShot, framing), subject?.key === 'camp' ? 4.9 : 5.2, rest) +
+      mix(
+        mix(control.range, mix(twoShot, w > h ? 0.935 : 1.12, portrait), framing),
+        subject?.key === 'camp' ? 4.9 : 5.2,
+        rest,
+      ) +
       0.32 * pace -
       0.19 * working * Math.abs(shoulder)
     const arm = add(boom, right, -shoulder * 0.21)

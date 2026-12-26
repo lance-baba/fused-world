@@ -5,6 +5,7 @@ import { clamp } from '../view/mesh.js'
 const FORMAT = 'tiny.trail/1'
 const limit = HZ * 3600
 const quant = (v) => Math.round(v * 10000) / 10000
+export const closest = .74
 export const rest = () => ({ x: 0, z: 0, yaw: 0, pitch: 0.25, range: 4.65, run: false, jump: false })
 function normal(input) {
   const { x, z, yaw, pitch, range, run, jump } = input
@@ -14,7 +15,7 @@ function normal(input) {
     z: quant(clamp(z, -1, 1)),
     yaw: quant(clamp(yaw, -6.2832, 6.2832)),
     pitch: quant(clamp(pitch, -0.18, 1.24)),
-    range: quant(clamp(range, 2.4, 8)),
+    range: quant(clamp(range, closest, 8)),
     run: !!run,
     jump: !!jump,
     ...(input.use ? { use: true } : {}),

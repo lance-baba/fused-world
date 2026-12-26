@@ -86,21 +86,25 @@ const shadow = `
  vec2 uv=lp.xy*0.5+vec2(0.5);
  float dep=lp.z*0.5+0.5-${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'mix(0.0011,0.00019,u.info.y)' : '0.0011'};
 `
+// Reuse the grain atlas with coordinates taken before skinning. A joint
+// carries its textile with it even when the character crosses the globe.
+const weave = 'point.xy+point.z*vec2(0.72,-0.31)'
 export function shaders(gpu) {
   if (gpu) {
     const head = `
  struct U {vp:mat4x4f,sunVP:mat4x4f,eye:vec4f,light:vec4f,info:vec4f${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',lamp:vec4f,coastX:vec4f,coastZ:vec4f,actor:vec4f,pole:vec4f,bones:array<mat4x4f,56>' : ''}}
  @group(0) @binding(0) var<uniform> u:U;
- struct Out {@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) normal:vec3f,@location(2) paint:vec3f,@location(3) @interpolate(flat) k:f32}
+ struct Out {@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) normal:vec3f,@location(2) paint:vec3f,@location(3) @interpolate(flat) k:f32${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',@location(4) weave:vec2f' : ''}}
  @vertex fn vs(@location(0) point:vec3f,@location(1) n:vec3f,@location(2) c:vec3f,@location(3) kind:f32)->Out{
  ${wgsl(vertexBody)}
  `
     return {
       depth:
-        head + `var q=u.sunVP*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,shadeNormal,c,surface);}`,
+        head +
+        `var q=u.sunVP*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,shadeNormal,c,surface${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',' + wgsl(weave) : ''});}`,
       scene:
         head +
-        `var q=u.vp*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,shadeNormal,c,surface);}
+        `var q=u.vp*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,shadeNormal,c,surface${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',' + wgsl(weave) : ''});}
  @group(0) @binding(1) var shadowMap:texture_depth_2d;
  @group(0) @binding(2) var cmp:sampler_comparison;
 ${
@@ -111,7 +115,7 @@ ${
     : ''
 }
  @fragment fn fs(in:Out)->@location(0) vec4f{
- let p=in.p;let k=in.k;let normal=in.normal;let paint=in.paint;
+ let p=in.p;let k=in.k;let normal=in.normal;let paint=in.paint;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'let weave=in.weave;' : ''}
  ${wgsl(
    body.replace(
      '@shadow',
@@ -133,14 +137,14 @@ ${
   const vert =
     gl +
     `layout(location=0) in vec3 point;layout(location=1) in vec3 n;layout(location=2) in vec3 c;layout(location=3) in float kind;
- out vec3 p;out vec3 normal;out vec3 paint;flat out float k;
- void main(){${vertexBody}p=pos;normal=shadeNormal;paint=c;k=surface;`
+ out vec3 p;out vec3 normal;out vec3 paint;flat out float k;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'out vec2 weave;' : ''}
+ void main(){${vertexBody}p=pos;normal=shadeNormal;paint=c;k=surface;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'weave=' + weave + ';' : ''}`
   return {
     depth: [vert + 'gl_Position=u.sunVP*vec4(pos,1.0);}', gl + 'void main(){}'],
     scene: [
       vert + 'gl_Position=u.vp*vec4(pos,1.0);}',
       gl +
-        `in vec3 p;in vec3 normal;in vec3 paint;flat in float k;
+        `in vec3 p;in vec3 normal;in vec3 paint;flat in float k;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'in vec2 weave;' : ''}
 ${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'uniform highp sampler2D grainMap;vec4 grainAt(vec2 uv,float lod){return textureLod(grainMap,uv,lod);}' : ''}
  uniform highp sampler2DShadow shadowMap;out vec4 outputColor;
  void main(){

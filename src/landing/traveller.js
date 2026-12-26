@@ -1,6 +1,7 @@
 // Ported from Windvale 1.0 (7748a17), windvale/traveller.js, makeTraveller.
 // Keep the original garment patterns and facial curves in metres. No scene
 // graph or second renderer. The two actors share the land pass and palette.
+import { identity } from './identity.js'
 import { Matrix4 } from 'three/src/math/Matrix4.js'
 import { Vector3 as V } from 'three/src/math/Vector3.js'
 import { Euler } from 'three/src/math/Euler.js'
@@ -35,7 +36,7 @@ function sphere(cols, rows) {
 }
 const ball = sphere(9, 6),
   small = sphere(5, 4)
-export function tailor(role = 0) {
+export function tailor(role = 0, world = identity()) {
   const joints = [],
     parts = [],
     indices = [],
@@ -121,15 +122,24 @@ export function tailor(role = 0) {
         const len = Math.hypot(nx, ny, nz) || 1
         n.push(nx / len, ny / len, nz / len)
       }
-    parts.push({ node, p: new Float32Array(p), n: new Float32Array(n), offset: offset * 3 })
+    parts.push({
+      node,
+      p: new Float32Array(p),
+      n: new Float32Array(n),
+      offset: offset * 3,
+      cols: count,
+      rows: sections.length - 1,
+      closed: true,
+    })
   }
-  const skin = role ? 0xe19c70 : 0xf3b489,
-    hair = role ? 0x58262c : 0x212839,
-    coat = role ? 0xffde9b : 0x273848,
-    trim = role ? 0x1c685d : 0xe85724,
-    denim = role ? 0x4d5344 : 0x293443,
-    leather = role ? 0x623c33 : 0x22303a,
-    sole = role ? 0x292522 : 0x101b29
+  const rain = role && world.hat === 'peak'
+  const skin = role ? world.skin : 0xeea579,
+    hair = role ? world.hair : 0x422031,
+    coat = role ? world.tunic : 0x203447,
+    trim = role ? world.mantle : 0xe24621,
+    denim = role ? 0x4d5344 : 0x334052,
+    leather = role ? 0x623c33 : 0x60372d,
+    sole = role ? 0x292522 : 0x181929
   const body = joint(rig, 0, 0, 0),
     head = joint(body, 0, 0.612, 0)
   // Hand-cut panels anchored to the joint. The cross section follows the
@@ -170,12 +180,12 @@ export function tailor(role = 0) {
     }
     parts.push({ node, p, n, offset: 3 * start })
   }
-  const ceramic = 0xe9eeee,
-    seam = 0x111e2d,
-    alloy = 0x7a98ac,
-    signal = 0x63f5ff
-  // Bevelled, sealed inserts on the suit. Lighting distinguishes moulded
-  // composite, dark undersuit and powered indicators within a single batch.
+  const canvas = 0xec842c,
+    lining = 0x822d21,
+    webbing = 0x402633,
+    seam = 0x142134,
+    alloy = 0x91867c,
+    thread = 0xffcc77
   function panel(node, c, x, y, z, w, h, d, kind = 23) {
     const before = dyeKind
     dyeKind = kind
@@ -270,11 +280,18 @@ export function tailor(role = 0) {
           .normalize()
         n.push(v.x, v.y, v.z)
       }
-    parts.push({ node, p: new Float32Array(p), n: new Float32Array(n), offset: 3 * start })
+    // A mirrored face patch still faces the camera (-Z in modelling space).
+    if ((kind === 20 || kind === 21) && n[Math.floor(n.length / 6) * 3 + 2] > 0)
+      for (let i = 0; i < n.length; i++) n[i] = -n[i]
+    parts.push({ node, p: new Float32Array(p), n: new Float32Array(n), offset: 3 * start, cols, rows })
   }
   const limbs = [],
     eyes = [],
-    locks = []
+    locks = [],
+    pupils = [],
+    brows = [],
+    lips = []
+  let fringe, tag, cargo, shelter, repair
   {
     // Width, depth and centre are sampled again by every facial detail.
     const rings = [
@@ -291,6 +308,10 @@ export function tailor(role = 0) {
       [0.214, 0.098, 0.097, -0.003, 0.78],
       [0.25, 0.043, 0.053],
     ]
+    for (const ring of rings) {
+      const jaw = 1 - sstepGL(0.04, 0.128, ring[0])
+      ring[1] *= 1 + (rain ? -0.067 : role ? 0.037 : 0.078) * jaw
+    }
     const face = (x, y) => {
       let i = 1
       while (i < rings.length - 1 && rings[i][0] < y) i++
@@ -307,8 +328,35 @@ export function tailor(role = 0) {
     const jaw = parts.at(-1).p
     for (let i = 0; i < jaw.length; i += 3) {
       const cheek = exp(-(((abs(jaw[i]) - 0.059) / 0.033) ** 2 + ((jaw[i + 1] - 0.089) / 0.019) ** 2))
-      paint[4 * (first + i / 3) + 1] *= 1 - 0.225 * cheek
+      const offset = 4 * (first + i / 3)
+      const socket = exp(-(((abs(jaw[i]) - 0.047) / 0.042) ** 2 + ((jaw[i + 1] - 0.135) / 0.026) ** 2))
+      const smudge = role
+        ? 0
+        : 0.44 * exp(-(((jaw[i] + 0.078) / 0.024) ** 2 + ((jaw[i + 1] - 0.072) / 0.024) ** 2))
+      for (let c = 0; c < 3; c++) paint[offset + c] *= 1 - 0.17 * socket - smudge
+      paint[offset + 1] *= 1 - 0.225 * cheek
       paint[4 * (first + i / 3) + 2] *= 1 - 0.115 * cheek
+    }
+    // The cheek tape and smoke smear are fitted to the curved cheek, not a billboard.
+    if (!role) {
+      patch(head, 12, 4, 20, (u, v) => {
+        const x = 0.044 + 0.036 * u,
+          y = 0.08 + 0.015 * u + 0.012 * (v - 0.5)
+        return [x, y, face(x, y) - 0.002, u > 0.26 && u < 0.74 ? 0xe39a70 : 0xffce9e]
+      })
+      for (let j = 0; j < 3; j++)
+        patch(head, 9, 1, 20, (u, v) => {
+          const x = -(0.04 + 0.039 * u + 0.005 * j),
+            y = 0.071 + 0.013 * u + 0.003 * v * sin(PI * u) - 0.005 * j
+          return [x, y, face(x, y) - 0.0018, blend(0x714037, skin, abs(2 * u - 1))]
+        })
+    } else {
+      for (const d of [-1, 1])
+        patch(head, 6, 2, 20, (u, v) => {
+          const x = d * (0.057 + 0.016 * u),
+            y = 0.08 + 0.009 * (v - 0.5) * sin(PI * u)
+          return [x, y, face(x, y) - 0.0016, rain ? 0x6de7cc : 0xffbb56]
+        })
     }
     patch(head, 10, 9, 20, (u, t) => {
       const x = (u - 0.5) * (0.045 - 0.024 * t),
@@ -327,21 +375,25 @@ export function tailor(role = 0) {
       form(head, skin, side * 0.103, 0.094, -0.007, 0.018, 0.033, 0.019, -0.23)
       form(head, 0xc97056, side * 0.114, 0.095, -0.019, 0.006, 0.018, 0.009)
       const eye = joint(head, 0, 0.118, 0)
+      const pupil = joint(eye, 0, 0, 0),
+        brow = joint(head, side * 0.043, 0.146, 0)
       eyes.push(eye)
+      pupils.push(pupil)
+      brows.push(brow)
       // Almond opening, raised outer corner, two-tone lagoon iris.
       const lid = (u, t, lift, c) => {
-        const x = 0.043 + 0.026 * u,
+        const x = 0.043 + (role ? 0.026 : 0.028) * u,
           h = max(0.0001, 1 - u * u) ** 0.71
-        const y = 0.002 * u + h * mix(-0.0117, 0.015, t)
+        const y = (rain ? 0.004 : 0.0015) * u + h * mix(-0.0115, role ? 0.016 : 0.014, t)
         return [side * x, y, face(x, 0.118 + y) - 0.0026 - 0.003 * h - lift, c]
       }
       patch(eye, 18, 2, 21, (u, t) => lid(2 * u - 1, t, 0, t === 1 ? 0xcaa79c : 0xfff1d8))
       for (const [w, lo, hi, z, a, b] of [
         [0.57, 0.045, 0.991, 0.0013, 0x20343b, 0x251b2b],
-        [0.48, 0.118, 0.955, 0.0021, role ? 0xf6ad43 : 0x48c5a6, role ? 0x602419 : 0x143849],
+        [0.48, 0.118, 0.955, 0.0021, role ? world.eye : 0x53efd3, role && !rain ? 0x602419 : 0x0d3551],
         [0.273, 0.318, 0.922, 0.0029, 0x14273a, 0x171427],
       ]) {
-        patch(eye, 12, 3, 21, (u, t) => {
+        patch(pupil, 12, 3, 21, (u, t) => {
           const q = 2 * u - 1,
             r = Math.sqrt(max(0.0001, 1 - q * q))
           return lid(
@@ -375,13 +427,16 @@ export function tailor(role = 0) {
         ])
       }
       dyeKind = 21
-      form(eye, 0xfffce5, side * 0.037, 0.006, -0.125, 0.0038, 0.0039, 0.0014)
-      form(eye, 0xa9ffec, side * 0.047, -0.005, -0.123, 0.0016, 0.0016, 0.0008)
-      patch(head, 12, 1, 21, (u, t) => {
+      form(pupil, 0xfffce5, side * 0.037, 0.006, -0.125, 0.0038, 0.0039, 0.0014)
+      form(pupil, 0xa9ffec, side * 0.047, -0.005, -0.123, 0.0016, 0.0016, 0.0008)
+      patch(brow, 12, 1, 21, (u, t) => {
         const x = 0.019 + 0.055 * u,
           y =
-            0.142 + 0.009 * sin(u * PI * 0.88) + 0.002 * u + (t - 0.5) * (0.002 + 0.006 * sin(PI * u) ** 0.58)
-        return [side * x, y, face(x, y) - 0.0024, 0x38202a]
+            (role ? 0.144 : 0.14) +
+            0.009 * sin(u * PI * 0.88) +
+            0.002 * u +
+            (t - 0.5) * (0.002 + (role ? 0.006 : 0.009) * sin(PI * u) ** 0.58)
+        return [side * (x - 0.043), y - 0.146, face(x, y) - 0.0033, hair]
       })
       for (const [a, b, r] of [
         [0.042, 0.092, 0.0013],
@@ -391,16 +446,24 @@ export function tailor(role = 0) {
       ])
         form(head, 0xb26049, side * a, b, face(a, b) - 0.001, r, r * 0.8, 0.0009)
     }
-    patch(head, 16, 2, 21, (u, t) => {
-      const x = (u - 0.5) * 0.057,
-        y = 0.053 + (role ? 0.009 : 0.005) * (2 * u - 1) ** 2 + (t - 0.6) * (0.001 + 0.003 * sin(PI * u))
-      return [x, y, face(x, y) - 0.0019, [0xb75245, 0x783738, 0x983f39][2 * t]]
-    })
-    patch(head, 10, 1, 20, (u, t) => {
-      const x = 0.035 * (u - 0.5),
-        y = 0.049 - (1 - t) * 0.004 * sin(u * PI)
-      return [x, y, face(x, y) - 0.0016, t ? 0xdf8164 : 0xffb392]
-    })
+    // Each half pivots around the same lip centre. The silhouette changes
+    // from a taut line to a half smile without separating the corners.
+    for (const side of [-1, 1]) {
+      const lip = joint(head, 0, 0.053, 0)
+      lips.push(lip)
+      patch(lip, 10, 4, 21, (u, v) => {
+        const x = side * u * (role ? 0.029 : 0.031)
+        const y =
+          (role ? 0.0044 : 0.0021) * u * u - 0.0026 * u * (1 - u) + (v - 0.5) * (0.001 + 0.008 * (1 - u * u))
+        const c = [0xee9274, 0xaa4741, 0x5d252e, 0x8d352e, 0xc86955][v * 4]
+        return [x, y, face(x, 0.053 + y) - 0.0026 - 0.001 * sin(v * PI), c]
+      })
+      patch(lip, 8, 1, 20, (u, v) => {
+        const x = 0.019 * side * u,
+          y = -0.004 - 0.003 * (1 - v) * (1 - u * u)
+        return [x, y, face(x, 0.053 + y) - 0.0028, v ? 0xd7765e : blend(skin, ivory, 0.32)]
+      })
+    }
     dyeKind = 22
   }
   sew(
@@ -422,8 +485,23 @@ export function tailor(role = 0) {
 
   const hem = role ? joint(rig, 0, 0, 0) : null
   // Both actors share the facial rig. Clothing and silhouette are local to their world.
-  form(head, hair, 0, 0.188, 0.002, 0.123, 0.102, 0.132)
+  form(head, hair, 0, 0.188, 0.002, 0.122, 0.102, 0.123)
   if (role) {
+    // Echo the plant local to this coast with a scalloped, embroidered yoke.
+    patch(body, 28, 5, 3, (u, v) => {
+      const arc = (u - 0.5) * 2.96
+      const y = 0.345 + 0.157 * v + 0.021 * (1 - v) * cos(arc * (rain ? 10 : 6))
+      return [0.258 * sin(arc), y, -0.18 * cos(arc), v === 0 ? gold : v === 0.2 ? world.band : trim]
+    })
+    for (let i = -2; i <= 2; i++) {
+      const x = 0.08 * i,
+        z = -0.184 + 0.036 * i * i * 0.25
+      braid(body, ivory, [
+        [x, 0.378, z, 0.001],
+        [x, 0.4, z - 0.004, 0.011],
+        [x, 0.424, z, 0.001],
+      ])
+    }
     // A low, tilted straw brim with concentric split-cane binding. The
     // ribbons, braids and hat are attached to the head, the skirt to the
     // pelvis so it does not swing through the legs when she bends forward.
@@ -433,8 +511,8 @@ export function tailor(role = 0) {
       for (let j = 0; j < 5; j++)
         form(
           plait,
-          j % 2 ? hair : 0x76302a,
-          d * 0.013 * cos(j * PI),
+          j % 2 ? hair : rain ? 0x413862 : 0x76302a,
+          d * (rain ? 0.002 : 0.013) * cos(j * PI),
           -0.032 * j,
           0.012 * j,
           0.038 - 0.003 * j,
@@ -446,7 +524,7 @@ export function tailor(role = 0) {
       form(plait, trim, 0, -0.135, 0.05, 0.031, 0.017, 0.03)
       form(head, gold, d * 0.112, 0.059, -0.029, 0.011, 0.026, 0.011)
       dyeKind = 22
-      braid(head, 0x8c4332, [
+      braid(head, rain ? 0x373059 : 0x8c4332, [
         [0.02 * d, 0.23, -0.105, 0.048],
         [0.069 * d, 0.174, -0.115, 0.036],
         [0.093 * d, 0.11, -0.083, 0.014],
@@ -456,26 +534,35 @@ export function tailor(role = 0) {
     dyeKind = 3
     patch(head, 36, 9, 3, (u, t) => {
       const a = TAU * u,
-        r = 0.105 + 0.171 * t
-      const h = 0.2 + 0.033 * t * t * sin(a * 3 + 0.81) + 0.039 * t * cos(a) - 0.035 * t
+        r = 0.105 + (rain ? 0.143 : 0.171) * t
+      const h =
+        0.2 +
+        (rain ? 0.084 * (1 - t) : 0) +
+        0.033 * t * t * sin(a * 3 + 0.81) +
+        0.039 * t * cos(a) -
+        0.035 * t
       return [
         r * sin(a),
         h,
         -r * cos(a),
-        t === 1 ? 0x975330 : t === 8 / 9 ? 0xffe394 : blend(0xd99a4e, 0xf8d787, 0.5 + 0.43 * cos(t * PI * 9)),
+        t === 1
+          ? 0x975330
+          : t === 8 / 9
+            ? 0xffe394
+            : blend(world.reed, rain ? 0x6099b2 : 0xf8d787, 0.5 + 0.43 * cos(t * PI * 9)),
       ]
     })
     sew(
       head,
-      0xe9b85f,
+      world.reed,
       0,
       0,
       [
         [0.19, 0.172, 0.164],
         [0.224, 0.157, 0.157],
-        [0.297, 0.14, 0.146],
-        [0.32, 0.113, 0.113],
-        [0.329, 0.01, 0.01],
+        [rain ? 0.332 : 0.297, rain ? 0.103 : 0.14, rain ? 0.11 : 0.146],
+        [rain ? 0.403 : 0.32, rain ? 0.04 : 0.113, rain ? 0.042 : 0.113],
+        [rain ? 0.448 : 0.329, 0.01, 0.01],
       ],
       1,
       22,
@@ -495,7 +582,7 @@ export function tailor(role = 0) {
     )
     sew(
       head,
-      0xe86838,
+      world.band,
       0,
       0,
       [
@@ -510,12 +597,25 @@ export function tailor(role = 0) {
       form(head, ivory, 0.142, 0.239 + 0.042 * sin(a), -0.076 + 0.043 * cos(a), 0.012, 0.022, 0.031, a)
     }
     form(head, gold, 0.156, 0.242, -0.079, 0.02, 0.025, 0.025)
+    if (rain) {
+      for (const d of [-1, 1])
+        for (let i = 0; i < 3; i++) {
+          const x = d * (0.148 + 0.029 * i)
+          const h = 0.119 - 0.021 * i
+          braid(head, thread, [
+            [x, 0.19, -0.096, 0.002],
+            [x, h, -0.096, 0.002],
+          ])
+          form(head, world.band, x, h, -0.096, 0.012, 0.026, 0.013)
+        }
+      form(head, gold, 0, 0.438, 0, 0.021, 0.029, 0.021)
+    }
     // Gathered hem, stripes and an indigo apron, with relief pleats.
     patch(hem, 44, 10, 3, (u, t) => {
       const a = u * TAU,
         pleat = 0.013 * cos(a * 11) * (1 - t),
         r = 0.348 - 0.143 * t + pleat
-      const shade = t === 0.1 ? 0xffde93 : t === 0.2 ? 0xd96738 : 0x23766a
+      const shade = t === 0.1 ? 0xffde93 : t === 0.2 ? world.band : world.mantle
       return [
         sin(a) * r,
         -0.454 + 0.552 * t + 0.01 * cos(a * 11) * (1 - t),
@@ -531,7 +631,7 @@ export function tailor(role = 0) {
         r * sin(a),
         -0.293 + 0.383 * t + 0.056 * a * a,
         -r * 0.855 * cos(a),
-        border ? 0xffc270 : tint(0xffedc5, 0.92 + 0.08 * cos(a * 9)),
+        border ? 0xffc270 : tint(world.apron, 0.92 + 0.08 * cos(a * 9)),
       ]
     })
     for (let j = -3; j <= 3; j++) {
@@ -588,51 +688,231 @@ export function tailor(role = 0) {
       })
     }
   } else {
-    // Close-cut nape, swept locks and a silver streak above the brow.
-    // Each lock tapers from the crown and catches light along its part.
-    for (let j = -6; j <= 6; j++) {
-      const s = j / 6,
-        a = abs(s)
+    // Soft, scalloped locks. A fan of curved ribbons breaks up the centre
+    // part, with a pale shock of hair swept past the left temple.
+    const rust = 0x84362a,
+      lit = 0xb9562b
+    function lock(node, path, c, width) {
+      patch(node, 5, 7, 22, (u, t) => {
+        const s = 1 - t,
+          q = 2 * u - 1
+        const point = (i) =>
+          s ** 3 * path[0][i] + 3 * t * s * s * path[1][i] + 3 * t * t * s * path[2][i] + t ** 3 * path[3][i]
+        const dir = (i) =>
+          s * s * (path[1][i] - path[0][i]) +
+          2 * s * t * (path[2][i] - path[1][i]) +
+          t * t * (path[3][i] - path[2][i])
+        const w =
+          width *
+          (0.18 + 0.85 * sin(PI * (0.2 + t * 0.8))) *
+          (1 - t ** 8) *
+          (0.16 + 0.84 * sstepGL(0, 0.18, t))
+        const d = Math.hypot(dir(0), dir(1)) || 1
+        return [
+          point(0) + (w * q * dir(1)) / d,
+          point(1) - (w * q * dir(0)) / d,
+          point(2) - w * (1 - q * q) * 0.66,
+          tint(c, 0.66 + 0.28 * (1 - q * q) + 0.25 * sin(PI * t) + 0.18 * cos(9 * u + 1.2 * t)),
+        ]
+      })
+    }
+    // Layered crown, nape and free tips follow the ellipsoid of the skull.
+    // The root is buried. Vary both the part and the length around the ears.
+    for (let j = -8; j <= 8; j++) {
+      const a = j * 0.234,
+        c = sin(j * 8.2),
+        d = cos(j * 6.87)
+      const tip = 0.061 + 0.066 * abs(sin(a)) ** 4 + 0.015 * c
+      patch(head, 4, 6, 22, (u, v) => {
+        const theta = 0.18 + v * (1.52 + 0.47 * d)
+        const bulge = 0.028 * sin(u * PI) * sin(v * PI)
+        const w = (0.122 + 0.007 * c) * sin(theta) + bulge - 0.022 * v ** 4
+        const angle = a + 0.43 * (1 - v) ** 2 + 0.127 * sin(v * PI + d) + (u - 0.5) * 0.53 * (1 - v ** 4)
+        return [
+          w * sin(angle),
+          0.14 + 0.171 * cos(theta) + (tip - 0.14 - 0.171 * cos(1.7 + 0.47 * d)) * v ** 3,
+          0.016 + w * cos(angle) + 0.021 * v,
+          tint(j % 3 ? 0x69242a : 0x933a27, 0.64 + 0.53 * sin(PI * u) * sin(PI * v)),
+        ]
+      })
+    }
+    for (let i = -5; i <= 5; i++) {
+      const a = i * 0.308,
+        x = sin(a),
+        z = cos(a)
       braid(
         head,
-        j === -2 ? 0x79939c : j % 3 === 0 ? 0x354151 : hair,
+        i % 3 ? 0x61232b : 0x78302c,
         [
-          [0.037 * s + 0.04, 0.25, -0.002, 0.029],
-          [0.077 * s + 0.018, 0.291 - 0.055 * a, -0.053, 0.042],
-          [0.108 * s - 0.022, 0.254 - 0.051 * a, -0.107 + 0.058 * a * a, 0.032],
-          [0.097 * s - 0.04, 0.209 - 0.047 * a, -0.137 + 0.078 * a * a, 0.024],
-          [0.092 * s - 0.048, 0.168 - 0.046 * a + 0.022 * sin(j * 2.1), -0.14 + 0.095 * a * a, 0.001],
+          [0.071 * x, 0.18, 0.093 * z, 0.028],
+          [0.115 * x, 0.11, 0.135 * z + 0.012, 0.034],
+          [0.108 * x, 0.053 + 0.058 * x * x, 0.118 * z + 0.01, 0.02],
+          [0.108 * x - 0.012, 0.051 + 0.06 * x * x + 0.011 * cos(i * 5), 0.126 * z + 0.017, 0.0007],
         ],
-        0.89,
+        0.52,
       )
     }
-    for (let j = -6; j <= 6; j++) {
-      const a = (j * PI) / 10
-      braid(
+    for (let i = -3; i <= 3; i++) {
+      const d = i / 3
+      lock(
         head,
-        j % 3 ? hair : 0x354053,
         [
-          [0.073 * sin(a), 0.238, 0.039 * cos(a), 0.043],
-          [0.111 * sin(a), 0.215, 0.131 * cos(a) + 0.009, 0.032],
-          [0.109 * sin(a), 0.153, 0.134 * cos(a) + 0.014, 0.026],
-          [0.082 * sin(a), 0.054 + 0.055 * abs(sin(a)) + 0.013 * sin(j * 3.4), 0.113 * cos(a) + 0.019, 0.001],
+          [0.012, 0.244, -0.009],
+          [0.032 + d * 0.066, 0.36 - 0.051 * abs(d), -0.014],
+          [0.127 * d, 0.27, -0.097],
+          [0.124 * d - 0.035, 0.18 - 0.025 * d, -0.084 + 0.03 * abs(d)],
         ],
-        0.93,
+        i % 2 ? rust : 0x6b2828,
+        0.042,
       )
     }
-    dyeKind = 23
     for (const d of [-1, 1]) {
-      form(head, seam, d * 0.111, 0.106, -0.012, 0.028, 0.057, 0.045)
-      form(head, ceramic, d * 0.125, 0.111, -0.012, 0.02, 0.051, 0.044)
-      form(head, trim, d * 0.14, 0.11, -0.012, 0.011, 0.034, 0.03)
-      panel(head, signal, d * 0.151, 0.111, -0.017, 0.003, 0.016, 0.005, 24)
+      lock(
+        head,
+        [
+          [d * 0.067, 0.245, -0.06],
+          [d * 0.111, 0.25, -0.088],
+          [d * 0.1, 0.132, -0.061],
+          [d * 0.096, 0.078, -0.058],
+        ],
+        0x602336,
+        0.029,
+      )
+      lock(
+        head,
+        [
+          [0.026, 0.24, -0.078],
+          [0.074 * d, 0.317, -0.079],
+          [d * 0.151, 0.181, -0.074],
+          [d * 0.148, 0.125, -0.023],
+        ],
+        rust,
+        0.038,
+      )
     }
-    braid(head, alloy, [
-      [0.133, 0.089, -0.041, 0.005],
-      [0.121, 0.063, -0.078, 0.005],
-      [0.059, 0.057, -0.123, 0.005],
+    lock(
+      head,
+      [
+        [0.02, 0.264, -0.056],
+        [0.098, 0.303, -0.062],
+        [0.083, 0.2, -0.132],
+        [0.135, 0.156, -0.056],
+      ],
+      lit,
+      0.036,
+    )
+    lock(
+      head,
+      [
+        [0.018, 0.266, -0.067],
+        [0.014, 0.2, -0.133],
+        [0.092, 0.191, -0.124],
+        [0.08, 0.121, -0.089],
+      ],
+      0x85392c,
+      0.023,
+    )
+    lock(
+      head,
+      [
+        [0.043, 0.266, -0.068],
+        [-0.057, 0.302, -0.131],
+        [-0.082, 0.177, -0.131],
+        [-0.129, 0.174, -0.076],
+      ],
+      0xa04a30,
+      0.043,
+    )
+    lock(
+      head,
+      [
+        [0.036, 0.266, -0.082],
+        [-0.053, 0.253, -0.16],
+        [-0.046, 0.2, -0.143],
+        [-0.094, 0.138, -0.084],
+      ],
+      0x71302c,
+      0.037,
+    )
+    fringe = joint(head, 0, 0.234, -0.137)
+    lock(
+      fringe,
+      [
+        [0.021, 0.027, 0.013],
+        [0.015, -0.042, -0.042],
+        [-0.05, -0.009, -0.031],
+        [-0.043, -0.102, -0.016],
+      ],
+      rust,
+      0.02,
+    )
+    lock(
+      fringe,
+      [
+        [0.032, 0.038, 0.031],
+        [-0.033, 0.044, -0.051],
+        [-0.093, -0.062, -0.026],
+        [-0.109, -0.078, 0.058],
+      ],
+      0xffcd82,
+      0.012,
+    )
+    lock(
+      head,
+      [
+        [0.034, 0.223, -0.057],
+        [0.081, 0.289, -0.104],
+        [0.041, 0.32, -0.015],
+        [0.004, 0.341, 0.031],
+      ],
+      lit,
+      0.016,
+    )
+    lock(
+      head,
+      [
+        [-0.002, 0.223, -0.059],
+        [-0.084, 0.33, -0.05],
+        [-0.15, 0.24, -0.038],
+        [-0.149, 0.21, 0.022],
+      ],
+      0x73302b,
+      0.026,
+    )
+    for (let i = 0; i < 3; i++) {
+      lock(
+        head,
+        [
+          [0.042, 0.263, -0.092],
+          [0.075, 0.237, -0.131 - i * 0.006],
+          [0.085, 0.209 - i * 0.013, -0.143],
+          [0.12, 0.147 + i * 0.008, -0.053],
+        ],
+        i ? 0x963923 : 0xffac4c,
+        0.0045,
+      )
+      lock(
+        head,
+        [
+          [-0.008, 0.244, -0.132],
+          [-0.059, 0.24, -0.178 + i * 0.009],
+          [-0.115, 0.222 - i * 0.01, -0.112],
+          [-0.116, 0.142 - i * 0.009, -0.062],
+        ],
+        i ? 0x803024 : 0xbf5133,
+        0.005,
+      )
+    }
+    // Only the left ear receiver survived. The casing has split.
+    dyeKind = 23
+    form(head, webbing, -0.114, 0.092, 0.002, 0.019, 0.032, 0.03)
+    form(head, alloy, -0.128, 0.097, 0.003, 0.009, 0.026, 0.027)
+    form(head, canvas, -0.136, 0.091, 0.003, 0.005, 0.013, 0.016)
+    braid(head, seam, [
+      [-0.143, 0.108, -0.01, 0.002],
+      [-0.144, 0.093, -0.001, 0.003],
+      [-0.14, 0.085, 0.013, 0.001],
     ])
-    form(head, seam, 0.058, 0.057, -0.124, 0.015, 0.009, 0.009)
   }
   dyeKind = 3
   if (role) {
@@ -720,168 +1000,260 @@ export function tailor(role = 0) {
       0.86,
       16,
     )
-    form(body, 0xfec359, 0, 0.437, 0.166, 0.051, 0.058, 0.014)
-    form(body, 0x1d6767, 0, 0.437, 0.173, 0.031, 0.037, 0.016)
+    form(body, 0xfec359, 0, 0.437, -0.18, 0.051, 0.058, 0.014)
+    form(body, trim, 0, 0.437, -0.195, 0.031, 0.037, 0.016)
   }
   const satchel = joint(body, 0, 0.155, 0.151)
   if (!role) {
-    // The curved chest plate and hatch seal repeat the capsule's warm
-    // rescue livery. Use dark articulation gaps at the shoulder and ribs.
-    dyeKind = 23
-    sew(
-      body,
-      ceramic,
-      0,
-      0,
-      [
-        [0.274, 0.193, 0.134],
-        [0.318, 0.211, 0.144],
-        [0.424, 0.235, 0.158],
-        [0.502, 0.237, 0.141],
-        [0.546, 0.201, 0.124],
-        [0.568, 0.142, 0.097],
-      ],
-      0.81,
-      18,
-    )
-    for (const [y, w, c, h] of [
-      [0.536, 0.158, seam, 0.052],
-      [0.569, 0.154, ceramic, 0.029],
-      [0.587, 0.147, trim, 0.018],
-      [0.601, 0.142, alloy, 0.012],
-    ]) {
-      sew(
-        body,
-        c,
-        0,
-        0,
-        [
-          [y, w, 0.13],
-          [y + h * 0.7, w + 0.003, 0.133],
-          [y + h, w * 0.91, 0.114],
-          [y + h, 0.068, 0.073],
-        ],
-        1,
-        20,
-      )
+    // An open, scorched rescue jacket over a dark stretch-knit base.
+    // The original pressure shell and paired cylinders were lost on impact.
+    const shell = (side, u, v, pad = 0) => {
+      const a = 0.045 + 0.34 * v ** 3 + (0.052 + 0.14 * v ** 3) * (side > 0 ? 1 : 0)
+      const arc = a + (PI - a) * u
+      const fold = 0.003 * sin(9 * arc + v * 4) + 0.004 * sin(6 * arc - 11 * v)
+      const w = 0.217 + 0.021 * sin(v * PI * 0.65) - 0.008 * sin(v * PI * 2) - 0.066 * v ** 7
+      const h = 0.174 - 0.018 * sin(PI * v * 1.3) - 0.054 * v ** 6
+      const torn = side > 0 ? 0.056 + 0.032 * cos(27 * u) + 0.02 * cos(57 * u) : 0.009 * cos(25 * u)
+      const y = 0.114 + 0.423 * v + (1 - v) ** 5 * (torn + 0.016 * sin(arc * 4)) - 0.013 * sin(arc * 3) * v
+      const x = side * (w + pad + fold) * sin(arc)
+      const z = -(h + 0.019 * sin(PI * v) + pad + fold) * cos(arc)
+      return [x, y, z]
     }
-    sew(
-      body,
-      seam,
-      0,
-      0,
-      [
-        [0.05, 0.201, 0.142],
-        [0.069, 0.211, 0.15],
-        [0.128, 0.202, 0.149],
-        [0.145, 0.19, 0.132],
-      ],
-      0.76,
-      16,
-    )
-    panel(body, alloy, 0, 0.097, -0.155, 0.057, 0.034, 0.009)
-    panel(body, seam, 0, 0.097, -0.167, 0.035, 0.024, 0.006)
-    panel(body, trim, 0, 0.097, -0.174, 0.021, 0.009, 0.003)
-    for (let i = 0; i < 3; i++)
-      sew(
-        body,
-        0x394d5b,
-        0,
-        0,
-        [
-          [0.157 + i * 0.036, 0.192, 0.131],
-          [0.181 + i * 0.036, 0.2, 0.14],
-        ],
-        0.81,
-        14,
-      )
     for (const d of [-1, 1]) {
-      patch(body, 9, 6, 23, (u, t) => {
-        const a = 0.16 + 1.34 * u
-        return [d * 0.256 * sin(a), 0.352 + 0.079 * u + 0.073 * t, -0.174 * cos(a), t === 1 ? seam : trim]
+      patch(body, 24, 14, 3, (u, v) => {
+        const [x, y, z] = shell(d, u, v)
+        const scorch =
+          d > 0
+            ? exp(-((v / 0.29) ** 2)) * (0.42 + 0.25 * sin(19 * u + 4 * v) + 0.21 * cos(33 * u))
+            : 0.18 * (1 - v)
+        const shade = 0.89 + 0.1 * sin(5 * v + u * 17) + 0.07 * cos(17 * v - u * 14)
+        const leatherEdge = v === 0 || v === 1
+        return [x, y, z, tint(blend(leatherEdge ? lining : canvas, webbing, clamp(scorch)), shade)]
       })
-      panel(body, seam, 0.199 * d, 0.102, 0.017, 0.039, 0.066, 0.096)
-      panel(body, alloy, 0.212 * d, 0.107, 0.01, 0.033, 0.049, 0.076)
-      braid(
-        body,
-        alloy,
-        [
-          [d * 0.156, 0.129, 0.108, 0.018],
-          [d * 0.203, 0.241, 0.059, 0.018],
-          [d * 0.172, 0.41, 0.072, 0.017],
-          [d * 0.118, 0.475, 0.14, 0.019],
-        ],
-        1,
-      )
-      panel(body, 0x526173, 0.104 * d, 0.279, -0.128, 0.042, 0.011, 0.007)
-    }
-    // Chest telemetry and the icon of a tiny planet crossing its orbit.
-    panel(body, seam, 0, 0.395, -0.159, 0.066, 0.082, 0.015)
-    form(body, 0x3c616b, 0, 0.411, -0.18, 0.043, 0.044, 0.008)
-    dyeKind = 24
-    patch(body, 28, 1, 24, (u, t) => [
-      0.033 * cos(TAU * u) * (1 - 0.19 * t),
-      0.411 + 0.033 * sin(TAU * u) * (1 - 0.19 * t),
-      -0.19,
-      signal,
-    ])
-    braid(body, ivory, [
-      [-0.044, 0.394, -0.193, 0.002],
-      [0.043, 0.43, -0.193, 0.003],
-    ])
-    panel(body, signal, 0, 0.341, -0.179, 0.031, 0.005, 0.003, 24)
-    dyeKind = 23
-    // A rigid life-support frame with pressure reservoirs, intake vents,
-    // fabric release tabs and a vertical charge gauge between the tanks.
-    panel(satchel, seam, 0, 0.16, 0.014, 0.184, 0.226, 0.058)
-    panel(satchel, ceramic, 0, 0.178, 0.056, 0.143, 0.205, 0.082)
-    panel(satchel, alloy, 0, 0.174, 0.118, 0.114, 0.178, 0.034)
-    panel(satchel, seam, 0, 0.191, 0.142, 0.086, 0.152, 0.02)
-    for (const d of [-1, 1]) {
-      const x = d * 0.144
-      for (const [y, h, w, c] of [
-        [-0.017, 0.33, 0.045, seam],
-        [0.056, 0.208, 0.05, ceramic],
-        [0.22, 0.068, 0.052, trim],
-        [0.034, 0.038, 0.053, alloy],
-        [0.315, 0.039, 0.039, alloy],
-      ]) {
-        sew(satchel, c, x, 0.084, [
-          [y, 0.013, 0.013],
-          [y + 0.006, w, w],
-          [y + h - 0.006, w, w],
-          [y + h, w * 0.73, w * 0.73],
-          [y + h, 0.01, 0.01],
-        ])
+      for (const u of [0, 0.26, 0.74]) {
+        const path = []
+        for (let j = 0; j <= 12; j++) path.push([...shell(d, u, j / 12, 0.002), u === 0 ? 0.009 : 0.003])
+        braid(body, u === 0 ? lining : 0xb45127, path)
       }
-      panel(satchel, ceramic, 0.081 * d, 0.228, 0.151, 0.027, 0.116, 0.02)
-      panel(satchel, trim, 0.084 * d, 0.139, 0.171, 0.024, 0.038, 0.004)
-      for (let i = 0; i < 4; i++) panel(satchel, seam, 0.08 * d, 0.23 + i * 0.022, 0.172, 0.017, 0.005, 0.003)
+      // Turned up collar with a darker lining, split at the throat.
+      patch(body, 14, 5, 3, (u, v) => {
+        const a = 0.43 + u * (PI - 0.43) + 0.38 * v * (1 - u)
+        const r = 0.145 + 0.027 * (1 - v) + 0.026 * v * v
+        return [
+          d * r * sin(a),
+          0.478 + v * (0.093 + 0.07 * u) + 0.028 * cos(a * 2),
+          -r * cos(a) - 0.008,
+          v === 1 ? thread : v === 0 ? lining : blend(0xb23822, 0xfa6b20, u),
+        ]
+      })
+      // Bias-cut lapel folds over a ripped zip.
+      patch(body, 6, 8, 3, (u, v) => {
+        const w = sin(PI * v) ** 0.72
+        return [
+          d * (0.028 + 0.063 * v + 0.077 * u * w),
+          0.316 + 0.219 * v - 0.012 * u * w,
+          -0.2 + 0.051 * v ** 4 + 0.021 * u * w - 0.008 * (1 - u) * w,
+          u === 0 ? 0xffce6a : u === 1 ? lining : tint(0xe55921, 0.89 + 0.23 * sin(PI * u)),
+        ]
+      })
     }
-    panel(satchel, trim, 0, 0.013, 0.152, 0.089, 0.029, 0.011)
-    for (let i = 0; i < 7; i++)
-      panel(satchel, i === 6 ? 0x357381 : signal, 0, 0.141 + i * 0.024, 0.166, 0.016, 0.008, 0.003, 24)
-    panel(satchel, signal, 0, 0.317, 0.168, 0.034, 0.011, 0.006, 24)
-    braid(
-      satchel,
-      seam,
+    // Quilted yoke closes the shoulders between the collar and sleeves.
+    for (const d of [-1, 1])
+      patch(body, 18, 6, 3, (u, v) => {
+        const a = (u - 0.5) * PI,
+          x = 0.074 + 0.132 * v,
+          z = 0.133 * sin(a) * (1 - 0.29 * v ** 3),
+          y = 0.472 + 0.094 * cos(a) - 0.027 * v * v
+        return [x * d, y, z, tint(v === 1 ? lining : canvas, 0.93 + 0.07 * cos(9 * a + 3 * v))]
+      })
+    // Inner binding and two lines of topstitching.
+    sew(
+      body,
+      0x1f3541,
+      0,
+      0,
       [
-        [0.136, 0.34, 0.08, 0.007],
-        [0.136, 0.499, 0.08, 0.004],
+        [0.522, 0.124, 0.091],
+        [0.555, 0.094, 0.086],
+        [0.58, 0.084, 0.085],
+        [0.581, 0.06, 0.058],
       ],
       1,
+      16,
     )
-    panel(satchel, trim, 0.136, 0.489, 0.08, 0.007, 0.024, 0.008)
-    panel(satchel, signal, 0.136, 0.516, 0.08, 0.006, 0.005, 0.006, 24)
+    for (const y of [0.562, 0.573])
+      sew(
+        body,
+        0x50717a,
+        0,
+        0,
+        [
+          [y, 0.094, 0.089],
+          [y + 0.003, 0.092, 0.089],
+        ],
+        1,
+        16,
+      )
+    for (const d of [-1, 1]) {
+      for (let j = 0; j < 7; j++) {
+        const v = 0.05 + j * 0.049,
+          a = shell(d, 0.19, v, 0.004),
+          b = shell(d, 0.19, v + 0.028, 0.004)
+        braid(body, thread, [
+          [...a, 0.0017],
+          [...b, 0.0017],
+        ])
+      }
+      patch(body, 8, 3, 3, (u, v) => {
+        const a = shell(d, 0.084 + 0.155 * u, 0.032 + 0.19 * v + 0.041 * u, 0.005)
+        return [...a, v === 1 ? lining : 0xa74321]
+      })
+    }
+    // A single strap crosses from the left shoulder to the salvager's hip.
+    function sling(back) {
+      const p = back ? 1 : -1
+      patch(body, 6, 16, 3, (u, v) => {
+        const x = 0.18 - 0.345 * v + 0.049 * (u - 0.5)
+        const z =
+          p *
+          (0.204 - 0.07 * (2 * v - 1) ** 2 - 0.036 * v ** 9 + 0.017 * sin(PI * v * 3) + 0.021 * sin(PI * v))
+        return [
+          x,
+          0.079 + 0.481 * v + 0.024 * (u - 0.5),
+          z,
+          u === 0 || u === 1 ? 0xad6841 : u === 1 / 6 ? 0xf3c978 : webbing,
+        ]
+      })
+    }
+    sling(false)
+    sling(true)
+    // Belt threads, a mission mark and the remains of the ripped pocket.
+    patch(body, 24, 2, 3, (u, v) => {
+      const a = u * 4.98 - 1.95,
+        x = 0.078 + 0.043 * cos(a) * (1 - 0.23 * v),
+        h = 0.377 + 0.054 * sin(a) * (1 - 0.23 * v)
+      return [x, h, 0.188 - x * x * 1.13, v === 0 ? lining : thread]
+    })
+    braid(body, thread, [
+      [0.016, 0.352, 0.191, 0.003],
+      [0.075, 0.374, 0.184, 0.003],
+      [0.148, 0.404, 0.163, 0.002],
+    ])
+    for (let i = 0; i < 3; i++)
+      braid(body, webbing, [
+        [0.121, 0.242 - 0.019 * i, 0.15, 0.002],
+        [0.066, 0.22 - 0.02 * i, 0.184, 0.008],
+        [0.027, 0.214 - 0.023 * i, 0.182, 0.001],
+      ])
+    for (const d of [-1, 1]) {
+      const x = 0.137 * d
+      braid(body, lining, [
+        [x, 0.399, 0.13, 0.001],
+        [x, 0.27, 0.126, 0.004],
+        [x, 0.177, 0.13, 0.003],
+      ])
+    }
+
+    sew(
+      body,
+      leather,
+      0,
+      0,
+      [
+        [0.033, 0.192, 0.142],
+        [0.043, 0.212, 0.147],
+        [0.102, 0.211, 0.149],
+        [0.118, 0.202, 0.145],
+      ],
+      0.78,
+      16,
+    )
+    panel(body, alloy, -0.033, 0.081, -0.151, 0.041, 0.024, 0.009)
+    panel(body, seam, -0.033, 0.081, -0.16, 0.023, 0.013, 0.003)
+    panel(body, leather, 0.151, 0.06, -0.091, 0.065, 0.062, 0.052, 3)
+    panel(body, 0x9b5632, 0.151, 0.089, -0.108, 0.067, 0.039, 0.045, 3)
+    form(body, gold, 0.15, 0.071, -0.155, 0.009, 0.01, 0.005)
+    // Cracked dark glass in a notched brass bezel, with the rescue orbit motif.
+    dyeKind = 23
+    form(body, webbing, -0.035, 0.347, -0.207, 0.064, 0.061, 0.015)
+    form(body, gold, -0.035, 0.347, -0.218, 0.056, 0.055, 0.009)
+    form(body, 0x154454, -0.035, 0.347, -0.224, 0.044, 0.045, 0.009)
+    patch(body, 20, 1, 23, (u, v) => [
+      -0.035 + 0.03 * cos(TAU * u) * (1 - 0.22 * v),
+      0.347 + 0.03 * sin(TAU * u) * (1 - 0.22 * v),
+      -0.234,
+      0x87c8bd,
+    ])
+    braid(body, ivory, [
+      [-0.082, 0.331, -0.236, 0.002],
+      [0.009, 0.365, -0.236, 0.003],
+    ])
+    braid(body, seam, [
+      [-0.047, 0.393, -0.237, 0.003],
+      [-0.024, 0.365, -0.237, 0.004],
+      [-0.033, 0.353, -0.237, 0.003],
+      [-0.008, 0.319, -0.237, 0.002],
+    ])
+    // A torn safety tab is deliberately long enough to read in a chase camera.
+    tag = joint(body, -0.18, 0.139, 0.089)
+    patch(tag, 6, 12, 3, (u, v) => {
+      const y = -v * (0.35 + 0.044 * cos(11 * u) + 0.028 * u)
+      return [
+        -(u - 0.5) * 0.106 - 0.074 * v + 0.024 * sin(v * 6),
+        y,
+        0.076 * sin(v * 3) + 0.151 * v + 0.012 * sin(u * 7) + 0.039 * sin(6 * v) * v,
+        v > 0.91 ? 0x611f26 : v > 0.62 && v < 0.75 ? ivory : u === 1 ? canvas : trim,
+      ]
+    })
+    // Stitched salvage bag, suspended under the cross belt. Extras are
+    // hidden by a zero-scale joint until their associated action commits.
+    cargo = joint(satchel, 0, 0, 0)
+    dyeKind = 3
+    sew(
+      cargo,
+      0x245361,
+      0,
+      0.062,
+      [
+        [-0.03, 0.115, 0.05],
+        [-0.01, 0.153, 0.074],
+        [0.028, 0.159, 0.083],
+        [0.173, 0.15, 0.09],
+        [0.23, 0.134, 0.072],
+        [0.25, 0.085, 0.044],
+        [0.257, 0.003, 0.001],
+      ],
+      0.62,
+      12,
+    )
+    panel(cargo, 0xbc8044, 0, 0.183, 0.123, 0.156, 0.062, 0.041, 3)
+    for (const d of [-1, 1]) {
+      panel(cargo, leather, d * 0.084, 0.118, 0.157, 0.017, 0.094, 0.009, 3)
+      panel(cargo, gold, d * 0.084, 0.105, 0.17, 0.02, 0.016, 0.006)
+      panel(cargo, webbing, d * 0.084, 0.106, 0.179, 0.012, 0.009, 0.002)
+    }
+    // The camp route ties a bright rolled bundle on top. Repairing the
+    // capsule salvages a ribbed, reinforced lid with a different silhouette.
+    shelter = joint(cargo, 0, 0.264, 0.093)
+    repair = joint(cargo, 0, 0.268, 0.099)
+    patch(shelter, 12, 8, 3, (u, v) => {
+      const a = TAU * u,
+        r = v === 0 || v === 1 ? 0.016 : 0.064 + 0.007 * sin(13 * v)
+      return [(0.5 - v) * 0.39, r * sin(a), r * cos(a), v === 0.25 || v === 0.75 ? leather : 0x86b5a9]
+    })
+    panel(repair, 0xcfc9ae, 0, 0, 0, 0.161, 0.054, 0.073)
+    for (const x of [-0.104, 0.104]) panel(repair, 0x9b3921, x, 0, 0, 0.024, 0.058, 0.079)
+    panel(repair, seam, 0, 0, 0.074, 0.045, 0.033, 0.009)
+    panel(repair, 0xe6a046, 0, 0, 0.085, 0.029, 0.014, 0.004)
     dyeKind = 3
   }
   for (const side of [-1, 1]) {
     const x = side * 0.106
-    form(body, 0x254567, side * 0.137, 0.187, -0.104, 0.01, 0.068, 0.008, 0.14)
-    const arm = joint(body, side * 0.21, 0.491, 0),
+    if (role) form(body, 0x254567, side * 0.137, 0.187, -0.104, 0.01, 0.068, 0.008, 0.14)
+    const arm = joint(body, side * (role ? 0.21 : 0.193), 0.491, 0),
       elbow = joint(arm, 0, -0.301, 0)
     // Round both open ends at a hinge so deep bends never expose the lining.
-    sew(arm, coat, 0, 0, [
+    sew(arm, role ? coat : lining, 0, 0, [
       [-0.36, 0, 0],
       [-0.347, 0.043, 0.044],
       [-0.327, 0.056, 0.057],
@@ -895,7 +1267,7 @@ export function tailor(role = 0) {
       [0.062, 0.002, 0.003],
     ])
     if (role) {
-      const band = 0xb95029
+      const band = world.band
       for (const h of [-0.127, -0.094]) {
         sew(arm, band, 0, 0, [
           [h, 0.084, 0.093],
@@ -906,7 +1278,9 @@ export function tailor(role = 0) {
       form(arm, gold, side * 0.09, -0.039, 0, 0.009, 0.037, 0.037)
       form(arm, 0xe85738, side * 0.097, -0.039, 0, 0.006, 0.023, 0.023)
     }
-    sew(elbow, coat, 0, 0, [
+    const bareArm = !role && side === 1
+    dyeKind = bareArm ? 20 : 3
+    sew(elbow, bareArm ? skin : coat, 0, 0, [
       [-0.218, 0.05, 0.059],
       [-0.19, 0.056, 0.061],
       [-0.162, 0.054, 0.061, 0, 0.75],
@@ -916,13 +1290,45 @@ export function tailor(role = 0) {
       [0.04, 0.047, 0.05],
       [0.057, 0, 0],
     ])
-    sew(elbow, role ? 0x843f23 : seam, 0, 0, [
+    sew(elbow, bareArm ? skin : role ? 0x843f23 : leather, 0, 0, [
       [-0.242, 0.048, 0.05],
       [-0.206, 0.054, 0.062],
       [-0.197, 0.058, 0.063],
     ])
-    if (role) form(elbow, skin, 0, -0.285, 0, 0.036, 0.084, 0.048)
-    form(elbow, role ? skin : seam, -side * 0.027, -0.28, -0.04, 0.016, 0.036, 0.018)
+    // A rounded palm, separate thumb and grouped curved fingertips.
+    const glove = role || bareArm ? skin : leather
+    dyeKind = glove === skin ? 20 : 3
+    sew(
+      elbow,
+      glove,
+      0,
+      0,
+      [
+        [-0.324, 0.021, 0.034],
+        [-0.296, 0.034, 0.049],
+        [-0.264, 0.033, 0.046],
+        [-0.234, 0.031, 0.037],
+        [-0.22, 0.026, 0.033],
+      ],
+      0.86,
+      8,
+    )
+    for (let k = 0; k < 4; k++) {
+      const z = -0.032 + 0.021 * k
+      form(
+        elbow,
+        glove,
+        -0.009 * side,
+        -0.325 + 0.006 * abs(k - 1),
+        z,
+        0.021,
+        0.043 - 0.003 * abs(k - 1),
+        0.014,
+        -0.04,
+      )
+    }
+    form(elbow, role || bareArm ? skin : leather, -side * 0.029, -0.276, -0.045, 0.018, 0.043, 0.017)
+    dyeKind = 3
     const hip = joint(rig, x, -0.021, 0),
       knee = joint(hip, 0, -0.418, 0),
       foot = joint(knee, 0, -0.406, 0)
@@ -1002,93 +1408,180 @@ export function tailor(role = 0) {
       0.68,
     )
     if (!role) {
-      dyeKind = 23
+      // The cup of the sleeve turns inside its reinforced elbow seam.
       sew(
         arm,
-        ceramic,
+        bareArm ? lining : coat,
         0,
         0,
         [
-          [-0.154, 0.077, 0.082],
-          [-0.128, 0.087, 0.091],
-          [-0.037, 0.097, 0.105],
-          [0.032, 0.086, 0.088],
-          [0.067, 0.058, 0.065],
-          [0.075, 0.002, 0.003],
+          [-0.368, 0.001, 0.001],
+          [-0.352, 0.048, 0.055],
+          [-0.325, 0.066, 0.069],
+          [-0.303, 0.07, 0.072],
+          [-0.273, 0.071, 0.075],
         ],
-        0.87,
-        12,
+        1,
+        10,
       )
-      sew(arm, trim, 0, 0, [
-        [-0.16, 0.088, 0.097],
-        [-0.117, 0.097, 0.107],
-      ])
-      panel(arm, seam, side * 0.093, -0.049, 0, 0.009, 0.032, 0.042)
-      panel(arm, signal, side * 0.104, -0.049, 0, 0.003, 0.006, 0.028, 24)
-      sew(
-        elbow,
-        ceramic,
-        0,
-        0,
-        [
-          [-0.193, 0.056, 0.066],
-          [-0.148, 0.068, 0.073],
-          [-0.082, 0.071, 0.079],
-          [-0.054, 0.066, 0.071],
-        ],
-        0.83,
-      )
-      sew(elbow, trim, 0, 0, [
-        [-0.209, 0.059, 0.061],
-        [-0.175, 0.062, 0.068],
-      ])
-      if (side < 0) {
-        panel(elbow, seam, -0.056, -0.121, 0, 0.018, 0.052, 0.044)
-        panel(elbow, signal, -0.075, -0.122, 0, 0.002, 0.03, 0.025, 24)
+      // Rolled left sleeve and torn right sleeve expose a wrapped forearm.
+      const bare = side > 0
+      patch(arm, 18, 9, 3, (u, v) => {
+        const a = u * TAU,
+          r = (0.097 + 0.005 * cos(3 * a + v * 4)) * Math.sqrt(1 - v ** 7)
+        const rip = bare ? 0.024 * sin(9 * a) + 0.013 * cos(5 * a) : 0.007 * sin(6 * a)
+        const low = bare ? -0.148 : -0.255
+        return [
+          r * sin(a),
+          low + (0.086 - low) * v + rip * (1 - v) ** 4,
+          r * 1.04 * cos(a),
+          tint(
+            v === 0 ? webbing : v < 0.15 ? lining : canvas,
+            0.81 + 0.14 * sin(3 * a + 4 * v) + 0.09 * sin(7 * a - 9 * v),
+          ),
+        ]
+      })
+      if (!bare) {
+        sew(arm, lining, 0, 0, [
+          [-0.27, 0.074, 0.082],
+          [-0.243, 0.095, 0.095],
+          [-0.222, 0.094, 0.106],
+          [-0.21, 0.089, 0.095],
+        ])
+        sew(
+          arm,
+          ivory,
+          0,
+          0,
+          [
+            [-0.122, 0.108, 0.11],
+            [-0.095, 0.109, 0.111],
+          ],
+          1,
+          14,
+        )
+        form(arm, 0x284352, -0.086, -0.052, 0, 0.019, 0.054, 0.05)
+        form(arm, gold, -0.099, -0.056, 0, 0.007, 0.031, 0.034)
+      } else {
+        for (let j = 0; j < 3; j++) {
+          const y = -0.055 - 0.019 * j
+          braid(arm, webbing, [
+            [0.01, y, -0.104, 0.001],
+            [0.046, y - 0.021, -0.092, 0.007],
+            [0.078, y - 0.03, -0.064, 0.001],
+          ])
+        }
       }
-      form(elbow, seam, 0, -0.288, 0, 0.043, 0.084, 0.054)
-      panel(elbow, alloy, 0.034 * side, -0.279, 0, 0.008, 0.036, 0.038)
-      panel(hip, alloy, side * 0.079, -0.202, 0.008, 0.036, 0.093, 0.067)
-      panel(hip, ceramic, side * 0.103, -0.201, 0.008, 0.019, 0.076, 0.063)
-      panel(hip, trim, side * 0.122, -0.203, 0.008, 0.004, 0.055, 0.012)
-      sew(hip, seam, 0, 0, [
-        [-0.335, 0.083, 0.094],
-        [-0.292, 0.089, 0.096],
-      ])
-      panel(knee, seam, 0, -0.017, -0.054, 0.077, 0.086, 0.047)
-      panel(knee, ceramic, 0, -0.02, -0.085, 0.066, 0.063, 0.027)
-      sew(
-        knee,
-        ceramic,
-        0,
-        0,
-        [
-          [-0.341, 0.072, 0.081],
-          [-0.267, 0.076, 0.086],
-          [-0.148, 0.084, 0.088],
-          [-0.116, 0.08, 0.087],
-        ],
-        0.84,
-      )
-      sew(knee, trim, 0, 0, [
-        [-0.32, 0.087, 0.096],
-        [-0.286, 0.091, 0.101],
-      ])
-      panel(knee, alloy, 0, -0.217, 0.082, 0.031, 0.079, 0.01)
-      panel(foot, ceramic, 0, -0.024, -0.126, 0.074, 0.032, 0.062)
-      panel(foot, alloy, 0, -0.02, 0.052, 0.076, 0.043, 0.037)
-      panel(foot, trim, 0, -0.017, 0.09, 0.044, 0.011, 0.003)
+      if (bare) {
+        dyeKind = 3
+        for (let i = 0; i < 5; i++)
+          patch(elbow, 12, 2, 3, (u, v) => {
+            const r = 0.061 + 0.003 * v + 0.002 * sin(2 * i) + 0.004 * i
+            return [
+              r * sin(u * TAU),
+              -0.224 + 0.036 * i + 0.048 * v + 0.014 * cos(u * TAU + i * 0.72),
+              r * 1.08 * cos(u * TAU),
+              v === 0 ? 0xbe8251 : i % 2 ? 0xe5c293 : 0xffda9f,
+            ]
+          })
+      } else {
+        sew(elbow, leather, 0, 0, [
+          [-0.222, 0.058, 0.067],
+          [-0.204, 0.067, 0.07],
+          [-0.138, 0.064, 0.07],
+        ])
+        panel(elbow, alloy, -0.065, -0.17, 0, 0.011, 0.042, 0.039)
+        panel(elbow, seam, -0.076, -0.17, 0, 0.006, 0.029, 0.026)
+      }
+      dyeKind = bare ? 20 : 3
+
       dyeKind = 3
+      if (!bare) panel(hip, 0x4c5967, side * 0.079, -0.216, 0.013, 0.029, 0.079, 0.067, 3)
+      sew(hip, webbing, 0, 0, [
+        [-0.337, 0.083, 0.092],
+        [-0.301, 0.086, 0.097],
+      ])
+      if (bare) {
+        panel(knee, 0x442d2b, 0, -0.016, -0.06, 0.071, 0.069, 0.038, 3)
+        panel(knee, 0x94614a, 0, -0.015, -0.077, 0.054, 0.055, 0.025, 3)
+        for (let i = -2; i < 3; i++)
+          braid(knee, thread, [
+            [0.051, 0.018 * i, -0.099, 0.0016],
+            [0.04, 0.018 * i + 0.005, -0.105, 0.002],
+          ])
+      } else {
+        for (const y of [-0.015, 0.01])
+          braid(knee, 0x1c222c, [
+            [-0.064, y, -0.053, 0.001],
+            [-0.023, y - 0.012, -0.087, 0.008],
+            [0.053, y - 0.004, -0.072, 0.001],
+          ])
+      }
+      sew(knee, leather, 0, 0, [
+        [-0.319, 0.073, 0.079],
+        [-0.279, 0.08, 0.083],
+        [-0.247, 0.08, 0.086],
+        [-0.231, 0.077, 0.081],
+      ])
+      sew(knee, 0xb37039, 0, 0, [
+        [-0.266, 0.081, 0.089],
+        [-0.25, 0.082, 0.09],
+      ])
+      for (const y of [-0.365, -0.337, -0.309])
+        braid(knee, 0xdf9550, [
+          [-0.044, y + 0.008, -0.058, 0.005],
+          [0.007, y, -0.08, 0.006],
+          [0.049, y - 0.006, -0.053, 0.004],
+        ])
+      panel(foot, 0x3b2730, 0, -0.03, -0.139, 0.073, 0.029, 0.05, 3)
+      panel(foot, trim, 0, -0.006, 0.087, 0.026, 0.018, 0.004, 3)
     }
     hip.rotation.order = 'YXZ'
     limbs.push({ side, arm, elbow, hip, knee, foot })
   }
 
+  // Size the jacket and all attached details together. Keep the skeleton
+  // in metres so terrain contact and the palm targets stay unchanged.
+  if (!role)
+    for (const { node, p } of parts) {
+      const sleeve = limbs.some((l) => node === l.arm || node === l.elbow)
+      const boot = limbs.some((l) => node === l.hip || node === l.knee || node === l.foot)
+      if (node !== body && !sleeve && !boot) continue
+      for (let i = 0; i < p.length; i += 3) {
+        const y = p[i + 1]
+        p[i] *= sleeve ? 0.855 : boot ? 0.91 : 0.89 + 0.056 * sin(7 * y - 2)
+        p[i + 2] *= sleeve ? 0.84 : boot ? 0.92 : 0.86
+      }
+    }
   if (joints.length > 28) throw Error('人物骨架超出预算')
   // The shadow silhouette omits face embellishments, seams and jewelry.
   const packed = new Float32Array((10 * paint.length) / 4)
   const silhouette = new Uint8Array(paint.length / 4)
-  for (const { node, p, n, offset } of parts) {
+  // The map covers 36 m. Preserve garment outlines but let the depth
+  // pass span pairs of neighbouring samples on densely cut panels.
+  const shadowGrid = []
+  for (const { node, p, n, offset, cols, rows, closed } of parts) {
+    // Keep broad panels in the depth pass. Small overlapping details,
+    // topstitching and hidden inner layers have no separate silhouette.
+    const material = paint[(offset / 3) * 4 + 3]
+    const casts =
+      (node !== body || role || p.length > 700) &&
+      (material === 3 || material === 20 || material === 23) &&
+      p.length >= 117
+    const simplify = casts && cols >= 16 && rows >= 5 && cols % 2 === 0
+    if (simplify) {
+      const index = (i, j) => offset / 3 + j * (closed ? cols : cols + 1) + (closed ? i % cols : i)
+      for (let j = 0; j < rows; j += 2)
+        for (let i = 0; i < cols; i += 2) {
+          const next = min(j + 2, rows)
+          const a = index(i, j),
+            b = index(i + 2, j),
+            c = index(i + 2, next),
+            d = index(i, next)
+          if (closed) shadowGrid.push(a, b, d, b, c, d)
+          else shadowGrid.push(a, d, c, a, c, b)
+        }
+    }
     for (let j = 0; j < p.length; j += 3) {
       const index = (offset + j) / 3,
         i = index * 4,
@@ -1104,7 +1597,7 @@ export function tailor(role = 0) {
       packed[o + 7] = paint[i + 1]
       packed[o + 8] = paint[i + 2]
       packed[o + 9] = 32 + 8 * node.slot + (k === 3 ? 0 : k - 19)
-      silhouette[index] = Number((k === 3 || k === 20 || (k === 23 && p.length >= 108)) && p.length >= 80)
+      silhouette[index] = Number(casts && !simplify)
     }
   }
   const batch = (list) => {
@@ -1116,6 +1609,26 @@ export function tailor(role = 0) {
     return { v }
   }
   const mesh = batch(indices),
-    shade = batch(indices.filter((i) => silhouette[i]))
-  return { mesh, shade, joints, rig, body, head, eyes, limbs, locks, satchel, hem }
+    shade = batch(indices.filter((i) => silhouette[i]).concat(shadowGrid))
+  return {
+    mesh,
+    shade,
+    joints,
+    rig,
+    body,
+    head,
+    eyes,
+    pupils,
+    brows,
+    lips,
+    limbs,
+    locks,
+    satchel,
+    hem,
+    fringe,
+    tag,
+    cargo,
+    shelter,
+    repair,
+  }
 }

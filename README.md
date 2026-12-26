@@ -1,18 +1,20 @@
 # 一粒星球 · 最后的陆地
 
-**P4.3.1 · 风起海岸**　你从冒烟的坠落舱爬出来。肩上还带着供氧罐，远处的风鸣塔正展开一面橙色的旗。过完第一夜，你会碰到一位戴草帽的采花人。
+**P4.3.2 · 坠落之后**　他摸了摸绑着布条的右臂，抬头望向海岸，又按了按左耳的接收器。背上空空的。得先回舱里找找有什么能用。
 
-[看 9 秒动作回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p431/coast.mp4) · [下载离线试玩包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p431/Coast.zip) · [单文件游戏](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/LastLand.html) · [新旧实景对比和验收](docs/P4.3.1.md) · [后续计划](docs/P4-plan.md)
+[看 15 秒动作回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p432/survivor.mp4) · [下载离线试玩包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p432/Survivor.zip) · [单文件游戏](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/LastLand.html) · [人物、星球和性能对比](docs/P4.3.2.md) · [后续计划](docs/P4-plan.md)
 
-![勘探员和坠落舱，远处是风鸣塔和带行星环的天空](docs/views/p431-wide.png)
+![刚从坠落舱出来的幸存者试着接通耳机](docs/views/p432-listen.png)
 
-在桌面 Chrome 或 Edge 打开解压后的 **LastLand.html**。点「降落星球」，拖动画面看人物正面。沿着小路走、冲刺或跳跃，留意肩膀、膝盖和脚底的动作。
+用桌面 Chrome 或 Edge 打开解压后的 **LastLand.html**。落地后把镜头转到正面，用滚轮拉近就能看清表情。手机双指张开拉近。想直接出发，随时移动就能打断检查动作。靠近坠落舱，拆取物资之后才能背上包。
 
-想直接见采花人，在默认星球点「载入足迹」，选包内的 **meet-camp.json** 或 **meet-pod.json**。等她抬头，点金色按钮或按 E。送出食物后留意左肩的花。每颗星球只有一个续玩位置，载入前请先导出自己的进度。
+想直接见采花人，在默认星球点「载入足迹」，选择 **meet-camp.json** 或 **meet-pod.json**。点金色按钮或按 E。也可以打开包内的 **Rain.html**，进入另一颗星球后载入 **rain-camp.json**。每颗星球各有一个续玩位置，导入前请先导出自己的进度。
 
-<img width="31%" src="docs/views/p431-touch.png" alt="手机竖屏操作界面"> <img width="65%" src="docs/views/p431-meeting.png" alt="采花人递出蓝星花">
+| 日葵岸 | 雨铃岸 |
+|---|---|
+| ![宽檐帽与金色野花](docs/views/p432-smile.png) | ![蓝顶帽与垂铃花](docs/views/p432-rain-smile.png) |
 
-[上一版 P4.3 · 陌生的邻居](docs/P4.3.md) · [P4.3 存档版](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p43/FirstContact.zip)
+[上一版 P4.3.1 · 风起海岸](docs/P4.3.1.md) · [P4.3.1 存档版](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p431/Coast.zip) · [P4.3 · 陌生的邻居](docs/P4.3.md)
 
 ## 第一次过夜
 

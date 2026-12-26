@@ -103,10 +103,21 @@ export const coastalLight = `
    if(k>=12.0&&k<=17.0){
      lightColor=base*(ambient+vec3(0.109,0.093,0.091)+key*(0.146+0.814*faceSun));
      lightColor+=vec3(1.0,0.8,0.48)*edge*(0.05+0.25*faceSun)*shadow;
+     if(k==12.0 && dist<5.5){
+       float detail=1.0-smoothstep(2.1,5.5,dist);
+       vec4 cloth=grainAt(weave*2.34,clamp(log2(max(1.0,dist*1.35)),0.0,3.0));
+       float wool=0.76+0.26*cloth.b+0.14*cloth.r+0.08*cloth.a;
+       lightColor*=mix(1.0,wool,detail);
+       lightColor+=base*vec3(.175,.127,.105)*edge;
+     }
      if(k==14.0){lightColor=max(lightColor,base*0.84);}
-     if(k==13.0){lightColor+=vec3(0.09,0.037,0.024)*(1.0-faceSun);}
+     if(k==13.0){
+       float wrap=clamp(0.31+0.69*dot(N,L),0.0,1.0);
+       lightColor=base*(ambient+vec3(0.219,0.132,0.102)+key*(0.12+0.672*wrap));
+       lightColor+=vec3(0.149,0.064,0.036)*edge;
+     }
      if(k==16.0){lightColor+=vec3(.11,.154,.185)*pow(max(0.0,dot(N,normalize(V+L))),28.0)+vec3(.064,.12,.143)*edge;}
-     if(k==15.0){lightColor+=vec3(0.164,0.197,0.26)*pow(max(0.0,dot(N,normalize(V+L))),14.0);}
+     if(k==15.0){lightColor+=vec3(0.173,0.115,0.094)*pow(max(0.0,dot(N,normalize(V+L))),14.0);}
    }
    if(k==17.0){lightColor=base*1.32;}
    if(k==1.0||k==2.0){

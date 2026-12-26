@@ -48,7 +48,8 @@ function patch(map, site, k) {
           m,
           flowers,
           0.176 + flowers() * 0.19,
-          [0xff6846, 0xffcb3e, 0xfff6df, 0x89a2ff, 0xffedcc][((hue % 5) + 5) % 5],
+          site.identity.flowers[((hue % 5) + 5) % 5],
+          site.identity.petal,
         )
       }
     }
@@ -95,7 +96,7 @@ export function coast(dev, site, map, land) {
       const lod = j < 18 && d > 0.986 ? 2 : j < 76 && d > 0.957 ? 1 : 0
       if (c.lod !== lod) {
         c.lod = lod
-        c.mesh = woodland(map, c.i, lod)
+        c.mesh = woodland(map, c.i, lod, site.identity)
         c.box = bounds(c.mesh)
       }
       keepTrees.add(c)

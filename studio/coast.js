@@ -1,4 +1,4 @@
-// Recreate the P4.3.1 comparison images and motion reel from ordinary
+// Recreate the coast comparison images and motion reel from ordinary
 // controls. No save access, model overrides, filters or synthetic frames.
 import { chromium } from 'playwright-core'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -11,16 +11,46 @@ const [mode = 'proof', out = 'local/coast', backend = 'webgpu', source = 'LastLa
   process.argv.slice(2)
 const html = readFileSync(source)
 const { maxTriangles, maxCalls } = JSON.parse(readFileSync('plan.json')).opening
-const film = mode === 'reel'
+const survivor = mode.startsWith('survivor-')
+const film = mode.endsWith('reel')
 mkdirSync(out, { recursive: true })
 const fade = (t) => t * t * (3 - 2 * t)
 function walk(key) {
-  const g = trip()
+  const g = trip(key.startsWith('rain') ? 1 : 42)
   switch (key) {
+    case 'injury':
+      wait(g, film ? 177 : 81, { yaw: 3.26, pitch: 0.16, range: 1.36 })
+      break
+    case 'listen':
+      wait(g, film ? 600 : 489, { yaw: 2.57, pitch: 0.114, range: 0.99 })
+      break
+    case 'near':
+      wait(g, 291, { yaw: 3.28, pitch: 0.087, range: 0.756 })
+      break
+    case 'back':
+      wait(g, 311, { yaw: 0, pitch: 0.146, range: 1.92 })
+      break
+    case 'rain-wide':
+      wait(g, film ? 180 : 60)
+      break
+    case 'pod':
+    case 'camp':
+      complete(g, key)
+      wait(g, 105, { yaw: g.p.angle, pitch: 0.16, range: 1.57 })
+      break
+    case 'smile':
+    case 'rain-smile':
     case 'meeting': {
       complete(g, 'camp')
       approach(g, 'visitor')
       const yaw = bearing(g.p, g.p.night.visitor.n)
+      if (key !== 'meeting') {
+        const lens = { yaw, range: 0.74 }
+        wait(g, 118, lens)
+        wait(g, 1, { ...lens, use: true })
+        wait(g, film ? 241 : 175, lens)
+        break
+      }
       wait(g, 90, { yaw })
       wait(g, 1, { yaw, use: true })
       wait(g, 164, { yaw })
@@ -82,21 +112,47 @@ try {
   let frames = 0,
     peak = 0,
     calls = 0
-  const clips = film
-    ? [
-        ['portrait', 48],
-        ['path', 60],
-        ['meeting', 78],
-        ['dusk', 30],
-      ]
-    : [
-        ['wide', 1],
-        ['front', 1],
-        ['first', 1],
-        ['meeting', 1],
-        ['path', 1],
-        ['dusk', 1],
-      ]
+  const clips = survivor
+    ? film
+      ? [
+          ['injury', 60],
+          ['listen', 72],
+          ['path', 48],
+          ['meeting', 72],
+          ['smile', 36],
+          ['rain-wide', 36],
+          ['rain-smile', 36],
+        ]
+      : [
+          'near',
+          'injury',
+          'listen',
+          'back',
+          'front',
+          'path',
+          'meeting',
+          'smile',
+          'rain-wide',
+          'rain-smile',
+          'camp',
+          'pod',
+          'first',
+        ].map((key) => [key, 1])
+    : film
+      ? [
+          ['portrait', 48],
+          ['path', 60],
+          ['meeting', 78],
+          ['dusk', 30],
+        ]
+      : [
+          ['wide', 1],
+          ['front', 1],
+          ['first', 1],
+          ['meeting', 1],
+          ['path', 1],
+          ['dusk', 1],
+        ]
   for (const [key, count] of clips) {
     const size = film
       ? { width: 864, height: 486 }

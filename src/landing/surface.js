@@ -1,3 +1,4 @@
+import { identity } from './identity.js'
 // Invert the six chart projections. Use the same diagonal as art.js and
 // intersect a radial ray with the *plane* of each visible triangle.
 import { grid, SIDE, nearby } from '../land/globe.js'
@@ -118,7 +119,7 @@ export function landfall(map) {
     )
       clear.add(i)
   }
-  return { n, f, at, features, obstacles, clear, sample }
+  return { n, f, at, features, obstacles, clear, sample, identity: identity(map.seed) }
 }
 
 export function nearbyObstacles(site, map, n) {

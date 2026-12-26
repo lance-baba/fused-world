@@ -227,7 +227,7 @@ function crown(m, r, x, y, z, w, h, shade, lod, pine) {
     m.tri(b, a, low, blend(shade, 0x0b332b, 0.39), 10.33, m.up)
   }
 }
-export function woodland(map, i, lod) {
+export function woodland(map, i, lod, world) {
   const r = rng(hash(i, 112)),
     m = new Mesh().local(above(i, map.height[i]), r() * TAU)
   if (!map.timber[i]) {
@@ -239,13 +239,20 @@ export function woodland(map, i, lod) {
     }
     return new Float32Array(m.v)
   }
+  const rain = world?.petal === 'pendant'
   const pine = map.height[i] > 30 || r() > 0.57
   const amber = !pine && r() < 0.16
-  const c = pine
-    ? blend(0x124639, 0x427953, r())
-    : amber
-      ? blend(0xbb4912, 0xe9a42e, r())
-      : blend(0x236337, 0x88ab37, r())
+  const c = rain
+    ? pine
+      ? blend(0x163d51, 0x4f9377, r())
+      : amber
+        ? blend(0x843868, 0xc96185, r())
+        : blend(0x1d7467, 0x88cba4, r())
+    : pine
+      ? blend(0x124639, 0x427953, r())
+      : amber
+        ? blend(0xbb4912, 0xe9a42e, r())
+        : blend(0x236337, 0x88ab37, r())
   const h = (pine ? 5.74 : 4.18) * (0.6 + 0.1 * map.timber[i] + 0.55 * r())
   m.cone(0, -0.58, 0, 0.218, h * 0.91, 0x624331, 4 + lod * 2, 0.071, 9)
   if (lod) {
@@ -301,12 +308,12 @@ export function woodland(map, i, lod) {
       crown(
         m,
         r,
-        0.041 * j,
+        (rain ? 0.13 : 0.041) * j,
         h * (0.326 + 0.59 * t),
         0.036,
-        h * (0.231 - 0.145 * t),
+        h * (rain ? 0.177 - 0.123 * t : 0.231 - 0.145 * t),
         h * (0.428 - 0.232 * t),
-        blend(c, 0x86ad50, 0.33 * t),
+        blend(c, rain ? 0x76dcce : 0x86ad50, 0.33 * t),
         lod,
         true,
       )
@@ -320,7 +327,18 @@ export function woodland(map, i, lod) {
         z = d * sin(a),
         y = h * (j ? 0.57 + r() * 0.22 : 0.84)
       if (lod && j) m.rod([0, y * 0.58, 0], [x, y, z], 0.072, 0x604434, 4, 9)
-      crown(m, r, x, y, z, h * (lod ? 0.217 : 0.34), h * 0.202, blend(c, 0xead44e, r() * 0.25), lod, false)
+      crown(
+        m,
+        r,
+        x,
+        y,
+        z,
+        h * (lod ? 0.217 : 0.34),
+        h * (rain ? 0.128 : 0.202),
+        blend(c, rain ? 0xa7dbff : 0xead44e, r() * 0.25),
+        lod,
+        false,
+      )
     }
   }
   return new Float32Array(m.v)
@@ -328,13 +346,14 @@ export function woodland(map, i, lod) {
 
 // Near the trail, sea poppies and blue flax grow in little colonies. The
 // vertex flex of the corolla matches its stem, even on the edge of a gust.
-export function blooms(m, r, h, c) {
+export function blooms(m, r, h, c, petal) {
+  const bell = petal === 'pendant'
   const g = foliage(m)
   for (let i = 0; i < 3; i++) {
     const a = i * 2.399 + r() * 0.5,
       x = 0.18 * cos(a),
       z = 0.18 * sin(a)
-    const top = h * (0.65 + 0.45 * r()),
+    const top = h * (0.65 + 0.45 * r()) * (bell ? 1.54 : 1),
       dx = x * 1.38,
       dz = z * 1.38
     const k = g.point(x - 0.009, -0.061, z, 0x2d6240)
@@ -348,9 +367,21 @@ export function blooms(m, r, h, c) {
         s = 0.064 + 0.025 * r()
       const u = cos(v) * s,
         w = sin(v) * s
-      const tip = g.point(dx + u, top + 0.041, dz + w, tint(c, 1.14), 0.8)
-      const l = g.point(dx + u * 0.67 - w * 0.42, top + 0.022, dz + w * 0.67 + u * 0.42, c, 0.8)
-      const b = g.point(dx + u * 0.67 + w * 0.42, top + 0.029, dz + w * 0.67 - u * 0.42, tint(c, 0.87), 0.8)
+      const tip = g.point(dx + u, top + (bell ? -0.102 : 0.041), dz + w, tint(c, 1.14), 0.8)
+      const l = g.point(
+        dx + u * 0.67 - w * 0.42,
+        top + (bell ? -0.049 : 0.022),
+        dz + w * 0.67 + u * 0.42,
+        c,
+        0.8,
+      )
+      const b = g.point(
+        dx + u * 0.67 + w * 0.42,
+        top + (bell ? -0.04 : 0.029),
+        dz + w * 0.67 - u * 0.42,
+        tint(c, 0.87),
+        0.8,
+      )
       g.tri(heart, l, tip)
       g.tri(heart, tip, b)
     }

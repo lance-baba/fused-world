@@ -1,4 +1,4 @@
-import { rest } from './journey.js'
+import { closest, rest } from './journey.js'
 import { clamp } from '../view/mesh.js'
 export function controls(canvas, active) {
   const stick = document.querySelector('#stick'),
@@ -130,7 +130,7 @@ export function controls(canvas, active) {
     if (look.size > 1) {
       const before = gap()
       look.set(e.pointerId, { x, y })
-      live.range = clamp((live.range * before) / gap(), 2.4, 8)
+      live.range = clamp((live.range * before) / gap(), closest, 8)
     } else {
       const ratio = 2.95 / Math.min(innerWidth, innerHeight)
       live.yaw = (live.yaw - (x - p.x) * ratio) % (2 * Math.PI)
@@ -141,7 +141,7 @@ export function controls(canvas, active) {
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'])
     canvas.addEventListener(name, (e) => look.delete(e.pointerId))
   canvas.addEventListener('wheel', (e) => {
-    if (active()) live.range = clamp(live.range * Math.exp(e.deltaY * 0.001), 2.4, 8)
+    if (active()) live.range = clamp(live.range * Math.exp(e.deltaY * 0.001), closest, 8)
   })
   return {
     live,

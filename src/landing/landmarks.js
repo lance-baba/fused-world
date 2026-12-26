@@ -94,6 +94,7 @@ function pod(m) {
 export function ruins(site) {
   const m = new Mesh(),
     r = rng(162)
+  const rain = site.identity.roof === 'bell'
   const [, arch, tower] = site.features.map((a) => a.n)
   local(m, arch, tangent(arch, site.f), Math.max(100, site.sample(arch).ground))
   // Eroded, staggered arch stones with split seams and lichen.
@@ -200,7 +201,16 @@ export function ruins(site) {
 
   local(m, tower, tangent(tower, site.f), site.sample(tower).ground)
   for (let i = 0; i < 7; i++)
-    m.cone(0, i - 1, 0, 1.65 - i * 0.116, 1, i % 2 ? 0xbe9167 : 0xe7bd85, 8, 1.48 - i * 0.116)
+    m.cone(
+      0,
+      i - 1,
+      0,
+      1.65 - i * 0.116,
+      1,
+      i % 2 ? (rain ? 0x696083 : 0xbe9167) : site.identity.stone,
+      8,
+      1.48 - i * 0.116,
+    )
   for (let y of [1, 4, 6]) {
     m.cone(0, y - 0.12, 0, 1.69 - y * 0.08, 0.25, dark, 8, 1.6 - y * 0.08)
     m.cone(0, y + 0.12, 0, 1.58 - y * 0.08, 0.075, amber, 8, 1.6 - y * 0.08)
@@ -234,10 +244,27 @@ export function ruins(site) {
     const a = (i * TAU) / 6
     m.cone(0.83 * Math.cos(a), 6, 0.83 * Math.sin(a), 0.086, 2, dark, 6, 0.092)
   }
-  m.cone(0, 7.9, 0, 1.62, 1.26, 0x21706e, 8, 0.12)
-  for (let i = 0; i < 8; i++) {
-    const a = (i * TAU) / 8
-    m.rod([1.69 * Math.sin(a), 7.89, 1.69 * Math.cos(a)], [0, 9.28, 0], 0.047, 0xc09651, 5)
+  if (rain) {
+    // Shingled bell profile echoed in the reed hat and the pendulous flowers.
+    for (let j = 0; j < 4; j++) {
+      const r = 2.03 - 0.414 * j,
+        y = 7.89 + 0.54 * j
+      m.cone(0, y, 0, r, 0.13, 0x66d6cb, 12, r - 0.07)
+      m.cone(0, y + 0.13, 0, r - 0.07, 0.71, j % 2 ? 0x355777 : 0x413b6e, 12, r - 0.592)
+    }
+    for (let j = 0; j < 6; j++) {
+      const a = (j * TAU) / 6,
+        x = 1.95 * Math.cos(a),
+        z = 1.95 * Math.sin(a)
+      m.rod([x, 7.91, z], [x, 7.14, z], 0.024, amber, 4)
+      m.cone(x, 6.86, z, 0.116, 0.45, 0x8afff2, 5, 0.034, 7)
+    }
+  } else {
+    m.cone(0, 7.9, 0, 1.62, 1.26, 0x21706e, 8, 0.12)
+    for (let i = 0; i < 8; i++) {
+      const a = (i * TAU) / 8
+      m.rod([1.69 * Math.sin(a), 7.89, 1.69 * Math.cos(a)], [0, 9.28, 0], 0.047, 0xc09651, 5)
+    }
   }
   m.rod([0, 8, 0], [0, 10, 0], 0.062, amber, 6)
   m.ball(0, 10.12, 0, 0.114, 0.16, 0.114, amber, 7)
@@ -247,21 +274,29 @@ export function ruins(site) {
       v = y / 6
     const tip = f ** 4 * Math.sin(v * Math.PI) * 0.54
     return m.f(
-      0.033 + 2.94 * f - tip,
-      9.99 - v * (0.975 - 0.21 * f) - 0.136 * f + 0.074 * Math.sin(f * 7),
+      0.033 + (rain ? 3.23 : 2.94) * f - tip,
+      (rain ? 10.93 : 9.99) - v * (0.975 - 0.21 * f) - 0.136 * f + 0.074 * Math.sin(f * 7),
       0.08 + 0.21 * Math.sin(f * 8),
     )
   }
   for (let x = 0; x < 14; x++)
     for (let y = 0; y < 6; y++) {
       const border = x === 1 || y === 0 || y === 5
-      const c = border ? 0xffad43 : Math.abs(x - 5.5) + Math.abs(y - 2.5) < 2.2 ? white : 0xef3e22
+      const c = border
+        ? 0xffad43
+        : Math.abs(x - 5.5) + Math.abs(y - 2.5) < 2.2
+          ? white
+          : rain
+            ? 0x5153ad
+            : 0xef3e22
       m.quad(flag(x, y), flag(x + 1, y), flag(x + 1, y + 1), flag(x, y + 1), c, 22, m.up)
     }
-  for (let j = 0; j < 3; j++) {
-    const h = 8.09 + 0.332 * j
-    m.cone(0, h, 0, 1.477 - 0.398 * j, 0.093, 0x1d515a, 16, 1.326 - 0.399 * j)
-  }
+  if (rain) m.rod([0, 9.8, 0], [0, 10.98, 0], 0.052, amber, 6)
+  else
+    for (let j = 0; j < 3; j++) {
+      const h = 8.09 + 0.332 * j
+      m.cone(0, h, 0, 1.477 - 0.398 * j, 0.093, 0x1d515a, 16, 1.326 - 0.399 * j)
+    }
   for (let i = 0; i < 8; i++) {
     const a = (TAU * i) / 8,
       x = Math.cos(a),

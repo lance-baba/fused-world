@@ -243,7 +243,8 @@ export function playLanding(seed, view, inspect) {
     active: () => flying,
     cover,
     prepare(surface) {
-      const map = surface || create(seed, 'survival')
+      // The worker sends only the public surface arrays, not its seed.
+      const map = surface ? { ...surface, seed } : create(seed, 'survival')
       scene = { site: landfall(map), map }
       if (!surface) view.set({ surface: map, sea: 0, probe: map.probe, reset: true })
       if (!ready) {

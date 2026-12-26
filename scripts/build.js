@@ -15,20 +15,25 @@ async function bundle(entry, define = {}) {
     })
   ).outputFiles[0].text
 }
-const worker = await bundle('src/core/clock.js')
-const mind = await bundle('src/player/worker.js')
-const game = await bundle('src/client/app.js', { WORKER: JSON.stringify(worker), MIND: JSON.stringify(mind) })
-const html =
-  read('src/client/index.html')
-    .replace('/*css*/', () => read('src/client/style.css'))
-    .replace('/*game*/', () => game.replace(/<\/script/gi, '<\\/script')) +
-  '\n<!-- Three.js math library\n' +
-  read('node_modules/three/LICENSE') +
-  '-->\n'
-const size = Buffer.byteLength(html)
-if (size > JSON.parse(read('plan.json')).opening.maxHtmlBytes) throw Error('HTML budget exceeded')
-fs.writeFileSync('TinyPlanet.html', html)
-console.log(size, 'bytes')
+if (!process.argv.includes('--land-only')) {
+  const worker = await bundle('src/core/clock.js')
+  const mind = await bundle('src/player/worker.js')
+  const game = await bundle('src/client/app.js', {
+    WORKER: JSON.stringify(worker),
+    MIND: JSON.stringify(mind),
+  })
+  const html =
+    read('src/client/index.html')
+      .replace('/*css*/', () => read('src/client/style.css'))
+      .replace('/*game*/', () => game.replace(/<\/script/gi, '<\\/script')) +
+    '\n<!-- Three.js math library\n' +
+    read('node_modules/three/LICENSE') +
+    '-->\n'
+  const size = Buffer.byteLength(html)
+  if (size > JSON.parse(read('plan.json')).opening.maxHtmlBytes) throw Error('HTML budget exceeded')
+  fs.writeFileSync('TinyPlanet.html', html)
+  console.log(size, 'bytes')
+}
 
 // Keep the river archive and its launch path independent of the new rules.
 const clock = await bundle('src/land/clock.js')
