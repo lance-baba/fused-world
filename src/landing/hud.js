@@ -1,3 +1,4 @@
+import { windStop, windLine, windMemo, windSwitch, windTasks } from './wind.js'
 import { familyStop, familyMemo } from './households.js'
 import { defence } from './surge.js'
 import { period, stormStop, stormLine, stormMemo } from './surge-hud.js'
@@ -87,6 +88,7 @@ function settlementNote(s) {
 }
 export function nightHud(title) {
   let preparing = false,
+    powered = false,
     destinations = [],
     target = '',
     settled = false,
@@ -121,9 +123,16 @@ export function nightHud(title) {
     const v = s.vale
     settled = openVale(s)
     const f = s.storm,
-      alternative = defence(p)
+      alternative = defence(p) || windSwitch(p)
     preparing = !!f && !f.done
-    const suggested = settled && (familyStop(s) || (f && stormStop(s)) || suggestedStop(s))
+    powered = !!s.wind?.rotor
+    const suggested =
+      settled &&
+      (familyStop(s) ||
+        (f && (f.status === 'adrift' || (f.status === 'safe' && !f.meals)) && stormStop(s)) ||
+        windStop(s) ||
+        (f && stormStop(s)) ||
+        suggestedStop(s))
     if (f?.status === 'adrift' && !f.done) target = ''
     build.classList.toggle('braces', !!alternative)
     hide(build, !alternative && (!settled || !!v.field || !!job))
@@ -132,7 +141,7 @@ export function nightHud(title) {
       txt(
         build,
         alternative
-          ? (key ? 'B　' : '') + tasks[alternative.type][0] + ' · 木 2'
+          ? (key ? 'B　' : '') + tasks[alternative.type][0] + ' · ' + (alternative.label || '木 2')
           : v.plan
             ? '取消选址'
             : v.barn
@@ -246,6 +255,7 @@ export function nightHud(title) {
       txt(
         pack,
         residents ||
+          (s.wind && f.status !== 'adrift' && !(f.status === 'safe' && !f.meals) && windLine(s)) ||
           (f && stormLine(s)) ||
           hint +
             (v.boost
@@ -271,7 +281,9 @@ export function nightHud(title) {
       txt(
         $('period'),
         s.storm
-          ? '第二场洪水 · ' + period(s.storm)
+          ? s.wind
+            ? '文明的火种 · 风帆井'
+            : '第二场洪水 · ' + period(s.storm)
           : s.done
             ? s.tide?.age >= CLEAR
               ? '第二天 · 潮退'
@@ -298,7 +310,7 @@ export function nightHud(title) {
       )
       txt(
         $('memo'),
-        (s.storm && stormMemo(s) + familyMemo(s)) ||
+        (s.storm && (s.wind ? windMemo(s) + ' ' + stormMemo(s) : stormMemo(s) + familyMemo(s))) ||
           (openVale(s) && settlementNote(s)) ||
           (s.done && journal(s.tide)) ||
           (s.flower
@@ -312,9 +324,13 @@ export function nightHud(title) {
     },
     notify(event) {
       const { type, location } = event
-      if (['swell', 'joinery', 'weaving', 'tow', 'leadHome', 'packTools', 'packCloth'].includes(type))
+      if (
+        windTasks[type] ||
+        ['swell', 'joinery', 'weaving', 'tow', 'leadHome', 'packTools', 'packCloth'].includes(type)
+      )
         target = ''
-      if (type === 'collect' && preparing) title('背好了两捆麦。去避难台存粮，或去磨坊烤饼。')
+      if (type === 'collect' && !preparing && powered) title('带去麦田磨干粮，或去风磨坊烤饼。')
+      else if (type === 'collect' && preparing) title('背好了两捆麦。去避难台存粮，或去磨坊烤饼。')
       else if (type === 'dawn')
         title(location === 'camp' ? '第二天　·　炉边留了份烤果酱' : '第二天　·　舱里的暖气撑到了天亮')
       else if (type === 'begin' && event.action === 'sleep') title(notes.sleep)

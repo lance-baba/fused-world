@@ -148,7 +148,8 @@ export function familyMotion(m, site, p, t) {
       }
     }
     if (a.phase === 'settled') {
-      const shift = Math.sin(t * 2.45 + a.i)
+      const working = s.wind?.[a.i ? 'sail' : 'axle'] > 0
+      const shift = Math.sin(t * (working ? 6 : 2.45) + a.i)
       if (a.i) m.rod([-0.283, 1.07, -0.384], [0.231, 1.07 + 0.086 * shift, -0.344], 0.081, berry, 7)
       else {
         m.rod([0.14, 0.944, -0.344], [0.14, 1.221 + 0.082 * shift, -0.31], 0.032, plank, 5)

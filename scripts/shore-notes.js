@@ -15,7 +15,8 @@ export function observations(data) {
   const seconds = (e) => (e ? (e.tick / HZ).toFixed(1) + ' 秒' : '没有记录')
   const when = (type) => seconds(g.p.events.find((e) => e.type === type))
   const first = done[0]
-  const f = g.p.night?.storm
+  const f = g.p.night?.storm,
+    w = g.p.night?.wind
   const approaches = [
     ...new Set(done.filter((e) => ['hoist', 'ferry', 'rinse'].includes(e.type)).map((e) => tasks[e.type][0])),
   ]
@@ -62,6 +63,29 @@ export function observations(data) {
         when(a.i ? 'weaverSafe' : 'carpenterSafe')
       )
     }),
+    ...(w
+      ? [
+          '手摇井　' +
+            when('fitPump') +
+            '　风帆井　' +
+            when(w.pump && g.p.events.some((e) => e.type === 'fitPump') ? 'rig' : 'fitWind') +
+            '　第一袋干粮　' +
+            when('groundMeal'),
+          '井水补入 ' +
+            w.replenished +
+            '，提取 ' +
+            w.pumped +
+            '，剩余 ' +
+            w.water +
+            '。干粮磨好 ' +
+            w.ground +
+            '，取走 ' +
+            w.taken +
+            '，剩余 ' +
+            w.bags +
+            '。',
+        ]
+      : []),
     '地面时长　' + seconds(g.p),
     '请另记玩家亲口说出的发现、猜想、依据、第二次尝试和离开的原因。',
   ].join('\n')

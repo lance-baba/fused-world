@@ -96,7 +96,9 @@ export function stormMemo(s) {
     barn +
     (f.cropLost ? '这一茬麦子被水冲走了。' : '') +
     (f.salted
-      ? '去石泉装水洗盐，再浇灌播种。'
+      ? s.wind?.pump
+        ? '井水可洗盐，再提水播种。'
+        : '去石泉装水洗盐，再浇灌播种。'
       : f.brined
         ? '田里的盐已洗掉。'
         : f.raft

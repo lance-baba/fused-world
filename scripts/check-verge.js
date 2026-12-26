@@ -9,22 +9,26 @@ import { tideRun } from './first-tide.js'
 import { trip } from './first-night.js'
 import { Journey } from '../src/landing/journey.js'
 import { moveRun } from './first-homes.js'
+import { windRun } from './first-wind.js'
+const wind = process.argv.includes('--wind')
 const homes = process.argv.includes('--homes')
 const surge = process.argv.includes('--surge')
 const extended = process.argv.includes('--survivor')
 const vale = process.argv.includes('--vale')
 const tide = process.argv.includes('--tide')
-const dir = homes
-  ? 'local/p461/live'
-  : surge
-    ? 'local/p46/live'
-    : vale
-      ? 'local/p45/live'
-      : tide
-        ? 'local/p44/live'
-        : extended
-          ? 'local/p433/real'
-          : 'local/p43'
+const dir = wind
+  ? 'local/p47/live'
+  : homes
+    ? 'local/p461/live'
+    : surge
+      ? 'local/p46/live'
+      : vale
+        ? 'local/p45/live'
+        : tide
+          ? 'local/p44/live'
+          : extended
+            ? 'local/p433/real'
+            : 'local/p43'
 mkdirSync(dir, { recursive: true })
 const html = readFileSync('LastLand.html')
 const { maxTriangles, maxCalls } = JSON.parse(readFileSync('plan.json')).opening
@@ -64,6 +68,54 @@ try {
     await goto()
     await wait('window.land?.metrics.calls')
     assert.equal((await page.evaluate(() => land.metrics.backend)).toLowerCase(), backend)
+    if (wind) {
+      const key = phone ? 'install' : 'grind'
+      const data = windRun(key).export()
+      await page
+        .locator('#trailFile')
+        .setInputFiles({
+          name: key + '.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from(JSON.stringify(data)),
+        })
+      await wait('window.trail?.tick>' + (data.end + 36))
+      const use = page.locator('#use'),
+        build = page.locator('#build')
+      assert.match(await use.textContent(), phone ? /架起风帆井/ : /送麦入碾/)
+      await page.screenshot({ path: dir + '/' + key + '.png' })
+      if (phone) await use.tap()
+      else await page.keyboard.press('e')
+      await wait(phone ? 'trail.night.wind.rotor' : 'trail.night.wind.grinding>0')
+      assert.equal(await page.locator('dialog[open]').count(), 0)
+      assert.match(await build.textContent(), /收帆/)
+      if (phone) await build.tap()
+      else await page.keyboard.press('b')
+      await wait('trail.night.wind.folded')
+      const saved = await page.evaluate(() => trail.export())
+      const reference = trip(seed, true)
+      const s = Journey.read(saved, reference.site, reference.map, seed).p.night
+      assert(s.wind.rotor && s.wind.folded && !s.vale.load)
+      if (!phone) assert(s.wind.grinding > 0)
+      const m = await page.evaluate(() => trail.metrics)
+      assert(m.triangles <= maxTriangles && m.calls <= maxCalls)
+      await page.reload()
+      await page.locator('#continue').tap()
+      await wait('window.trail?.night?.wind?.folded')
+      assert.equal(await page.evaluate(() => trail.night.wind.grinding), s.wind.grinding)
+      assert.match(await build.textContent(), /迎风展帆/)
+      if (phone) await build.tap()
+      else await page.keyboard.press('b')
+      await wait('!trail.night.wind.folded')
+      await page.locator('#pauseTrail').tap()
+      assert.match(await page.locator('#memo').textContent(), /井存两份水/)
+      const tick = await page.evaluate(() => trail.tick)
+      await page.waitForTimeout(300)
+      assert.equal(await page.evaluate(() => trail.tick), tick)
+      assert.deepEqual(errors, [])
+      console.log(backend, key, 'use, furl, save, resume, pause OK', m.triangles, m.calls)
+      await page.close()
+      continue
+    }
     if (surge || homes) {
       const key = homes ? (phone ? 'pack' : 'cloth') : phone ? 'timber' : 'rope'
       const take = (homes ? moveRun(key) : surgeRun(key)).export()

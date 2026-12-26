@@ -177,6 +177,9 @@ function walk(a, p, site, t, u, m) {
   const weight = release ? ease(release.until - p.tick, 0, 15) : 1
   const give = act === 'share' || act === 'preserve'
   const axe = [
+    'fitPump',
+    'fitWind',
+    'helpAxle',
     'joinery',
     'weaving',
     'shoreUp',
@@ -394,7 +397,7 @@ function walk(a, p, site, t, u, m) {
       arm.rotation.y *= 1 - immersion
       elbow.rotation.x += immersion * (0.45 - elbow.rotation.x)
     }
-    if (act === 'hoist') {
+    if (act === 'hoist' || act === 'crank' || act === 'helpSail') {
       arm.rotation.x += reach * (1.11 + side * 0.48 * sin(4 * PI * k))
       elbow.rotation.x += reach * (0.48 + side * 0.31 * cos(4 * PI * k))
       arm.rotation.y += side * reach * 0.22
@@ -542,7 +545,10 @@ function gardener(a, p, site, t, u, actor, m, wave, neighbour = null) {
     }
   }
   if (neighbour) {
-    const busy = neighbour.phase === 'packing' || s.work?.target.key === neighbour.key
+    const busy =
+      s.wind?.[neighbour.i ? 'sail' : 'axle'] > 0 ||
+      neighbour.phase === 'packing' ||
+      s.work?.target.key === neighbour.key
     const sewing = neighbour.phase === 'settled'
     const beat = 0.5 + 0.5 * sin(t * (busy ? 5 : 2.75))
     a.body.rotation.x = neighbour.walk

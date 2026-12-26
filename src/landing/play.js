@@ -1,3 +1,4 @@
+import { windNotes, windSwitch } from './wind.js'
 import { familyNotes } from './households.js'
 import { stormNotes, defence } from './surge.js'
 import { nightHud } from './hud.js'
@@ -64,7 +65,7 @@ export function playLanding(seed, view, inspect) {
       return
     }
     game = next
-    game.upgrade(true)
+    game.upgrade(true, true)
     hud.reset(game.p.night)
     shown = game.p.events.length
     Object.assign(input.live, game.input, { x: 0, z: 0, run: false, jump: false, use: false, build: false })
@@ -85,19 +86,33 @@ export function playLanding(seed, view, inspect) {
     $('#skip').hidden = resume
     $('#find').textContent = ''
     if (resume && game.p.night.done) {
-      const storm = game.p.night.storm
+      const { storm, wind } = game.p.night
       title(
-        storm
-          ? storm.done
-            ? '潮水已退，去看看村子吧'
-            : storm.status === 'adrift'
-              ? '红旗下的木筏在等你解缆'
-              : !storm.signal
-                ? '带两捆麦去避难台升旗'
-                : '第二场洪水 · 留意水位'
-          : game.p.night.tide?.age
-            ? '继续探索'
-            : '第二天　·　清晨',
+        wind
+          ? wind.folded
+            ? '去田边展帆，继续上次的活'
+            : wind.grinding
+              ? '石碾还在磨麦'
+              : wind.bags
+                ? '田边有磨好的干粮'
+                : wind.rotor
+                  ? '风帆井 · 仓满停浇'
+                  : wind.pump
+                    ? '摇柄提水，也可以加装风帆'
+                    : wind.axle === -2
+                      ? '带轮轴去田边架井'
+                      : '木匠车轮轴，织娘缝风帆'
+          : storm
+            ? storm.done
+              ? '潮水已退，去看看村子吧'
+              : storm.status === 'adrift'
+                ? '红旗下的木筏在等你解缆'
+                : !storm.signal
+                  ? '带两捆麦去避难台升旗'
+                  : '第二场洪水 · 留意水位'
+            : game.p.night.tide?.age
+              ? '继续探索'
+              : '第二天　·　清晨',
       )
     }
   }
@@ -199,7 +214,7 @@ export function playLanding(seed, view, inspect) {
         }
         const cmd = input.sample()
         if (cmd.use || cmd.build) {
-          const action = cmd.build ? defence(p) : nearbyAction(p, game.map)
+          const action = cmd.build ? defence(p) || windSwitch(p) : nearbyAction(p, game.map)
           if (action?.reason) title(action.reason)
         }
         game.advance(cmd)
@@ -212,6 +227,7 @@ export function playLanding(seed, view, inspect) {
         if (
           Object.hasOwn(stormNotes, event.type) ||
           Object.hasOwn(familyNotes, event.type) ||
+          Object.hasOwn(windNotes, event.type) ||
           [
             'dawn',
             'raise',

@@ -156,6 +156,7 @@ export function valeAction(s, key) {
     if (!v.worker && !v.noRoute && (!s.storm || s.storm.status === 'returned')) return 'invite'
   }
 }
+export const roomForCrop = (v) => v.stock + (v.worker?.phase === 'back' || v.load === 'fresh' ? 2 : 0) < 6
 export function valeReason(s, type) {
   const v = s.vale
   if (type === 'raise' || type === 'furrow') {
@@ -167,8 +168,7 @@ export function valeReason(s, type) {
   if (type === 'bundle' && v.stock >= 6) return '粮仓满了，先运麦去磨坊'
   if (type === 'bundle' && v.load) return '先把麦子送到风磨坊'
   if (type === 'irrigate' && !s.water) return '去石泉装一壶水'
-  if (type === 'irrigate' && v.stock + (v.worker?.phase === 'back' || v.load === 'fresh' ? 2 : 0) >= 6)
-    return '仓满了，先运麦去磨坊'
+  if (type === 'irrigate' && !roomForCrop(v)) return '仓满了，先运麦去磨坊'
   if (type === 'invite' && (!s.visitor || metres(s.visitor.n, v.door) > 100)) return '离营地太远，亲自收麦吧'
   if (type === 'invite' && !s.flower) return '先给采花人送点吃的'
   if (['collect', 'bundle', 'raise', 'furrow'].includes(type) && s.tide.carrying) return '先把种子送到苗床'
@@ -211,7 +211,7 @@ function arrival(s, site, map, goal) {
     for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) push(node.x + x, node.z + z, node)
   }
 }
-function sow(v, age) {
+export function sow(v, age) {
   v.growth = 0
   v.planted = age
 }

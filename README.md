@@ -1,5 +1,15 @@
 # 一粒星球 · 最后的陆地
 
+**P4.7 · 文明的火种**　第一次把风借来干活。请木匠做轮轴，找织娘拼风帆，回田边架井。风会把井水送进麦垄，采花人会替你把麦子背回家。想带点干粮出门？把两捆麦倒进石碾，下一茬就得晚点浇。
+
+[下载游戏和七个起点](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p47/Spark.zip) · [看 7 秒游戏回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p47/spark.mp4) · [玩法、镜头和验收](docs/P4.7.md)
+
+每颗星球只有一个续玩位置，载入前记得在暂停页导出旧进度。解压后用桌面 Chrome 或 Edge 打开 **LastLand.html**，在日葵岸点「载入足迹」。选 **install.json**，按 E 或点「架起风帆井」，就能看到白色盐壳被洗去。想自己做整套工具选 **timber.json**，想试试石碾选 **grind.json**。
+
+![采花人沿着石板路来到风帆井边收麦](docs/views/p47-harvest.jpg)
+
+## 两家灯火
+
 **P4.6.1 · 两家灯火**　木匠收拾好工具就能走，织娘还得卷起最后一匹布。先去帮谁？到山上再见到他们时，看一眼他们手里带着什么，就知道新家还缺什么了。
 
 [下载游戏与六个试玩起点](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p461/Hearths.zip) · [看 5.5 秒救人和安家回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p461/hearths.mp4) · [玩法与验收](docs/P4.6.1.md)

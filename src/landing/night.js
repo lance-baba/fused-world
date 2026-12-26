@@ -1,4 +1,14 @@
 import {
+  windTasks,
+  windNotes,
+  advanceWind,
+  fieldJob,
+  fieldHint,
+  workshop,
+  windSwitch,
+  finishWind,
+} from './wind.js'
+import {
   stormTasks,
   stormNotes,
   advanceStorm,
@@ -51,6 +61,7 @@ export const names = {
   visitor: '采花人',
 }
 export const tasks = {
+  ...windTasks,
   ...familyTasks,
   ...stormTasks,
   ...valeTasks,
@@ -70,6 +81,7 @@ export const tasks = {
   preserve: ['送她烤果酱', 99],
 }
 export const notes = {
+  ...windNotes,
   ...familyNotes,
   ...stormNotes,
   ...valeNotes,
@@ -242,6 +254,10 @@ export function dawnVisitor(p, site, map) {
 }
 function actionFor(s, key) {
   if (s.empty[key]) return
+  if (key === 'field') {
+    const next = fieldJob(s)
+    if (next) return next
+  }
   const storm = floodAction(s, key)
   if (storm) return storm
   if (stormBlock(s, key)) return
@@ -259,6 +275,8 @@ function actionFor(s, key) {
 }
 function missing(s, type) {
   if (stormTasks[type]) return stormReason(s, type)
+  if (type === 'irrigate' && s.wind?.rotor && !s.wind.folded && !s.water && !s.wind.water)
+    return '井水回满后自动浇田'
   if (valeTasks[type]) return valeReason(s, type)
   if (type === 'ferry' && s.vale?.load) return '先送完背上的麦子'
   if (type === 'hoist' && !s.wood && !s.cell) return '缺木料，可从旁边背种子'
@@ -283,6 +301,8 @@ export function nearbyAction(p, map) {
   const help = relief(p) || familyAction(p)
   if (help && (p.grounded || p.swim)) return help
   if (p.swim || !p.grounded) return null
+  const task = workshop(p)
+  if (task) return task
   if (s.vale?.plan) {
     const type = s.vale.barn ? 'furrow' : 'raise'
     return { type, target: s.vale.ghost, reason: missing(s, type) }
@@ -295,7 +315,12 @@ export function nearbyAction(p, map) {
     const type = actionFor(s, o.key)
     if (!type) return
     best = d
-    candidate = { type, target: o, reason: missing(s, type) }
+    candidate = {
+      type,
+      target: o,
+      reason: missing(s, type),
+      ...(windTasks[type] ? { hint: fieldHint(s, type) } : {}),
+    }
   }
   for (const o of s.nodes) consider(o)
   if (s.axe)
@@ -331,6 +356,12 @@ function finish(p, site, map, job) {
     { target, type } = job
   const location = target.key
   let amount
+  if (windTasks[type]) {
+    finishWind(p, type, emit)
+    s.work = null
+    emit(p, type, { location })
+    return
+  }
   if (familyTasks[type]) {
     finishFamily(s, job)
     s.work = null
@@ -427,16 +458,17 @@ function finish(p, site, map, job) {
     ...(target.id != null ? { tree: target.id } : {}),
   })
 }
-export function survive(p, site, map, input, second = false, district = false) {
+export function survive(p, site, map, input, second = false, district = false, wind = false) {
   const s = p.night
   if (s.done && s.tide) advanceTide(p, site, emit)
   if (openVale(s)) {
     if (second) advanceStorm(p, site, map, emit)
     if (district) advanceFamilies(p, site, map, emit)
     advanceVale(p, site, map, input, emit)
+    if (wind) advanceWind(p, emit)
   }
   if (!s.work && (input.use || (input.build && s.storm))) {
-    const near = input.build && s.storm ? defence(p) : nearbyAction(p, map)
+    const near = input.build && s.storm ? defence(p) || windSwitch(p) : nearbyAction(p, map)
     if (near && !near.reason) {
       const { type, target } = near
       s.work = { type, target, elapsed: 0, total: tasks[type][1] }
@@ -447,7 +479,8 @@ export function survive(p, site, map, input, second = false, district = false) {
   if (
     s.work &&
     s.work.type !== 'sleep' &&
-    ((familyTasks[s.work.type] ? !familyAllowed(s, s.work) : !stormAllowed(s, s.work)) ||
+    ((!windTasks[s.work.type] &&
+      (familyTasks[s.work.type] ? !familyAllowed(s, s.work) : !stormAllowed(s, s.work))) ||
       (s.tide &&
         ((tideTasks[s.work.type] && tideAction(s, s.work.target.key) !== s.work.type) ||
           (!familyTasks[s.work.type] &&
@@ -469,6 +502,9 @@ export function survive(p, site, map, input, second = false, district = false) {
     job.elapsed++
     if (
       [
+        'fitPump',
+        'fitWind',
+        'helpAxle',
         'joinery',
         'weaving',
         'shoreUp',

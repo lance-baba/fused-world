@@ -38,7 +38,9 @@ export class Journey {
     tideAt = meetingAt,
     surgeAt = null,
     districtAt = null,
+    windAt = null,
   ) {
+    this.windAt = windAt
     this.districtAt = districtAt
     this.surgeAt = surgeAt
     this.site = site
@@ -54,7 +56,9 @@ export class Journey {
     if (tideAt === 0) firstTide(this.p, site, map, seed)
     if (tideAt === 0) settle(site, map, this.p.night)
   }
-  upgrade(households = false) {
+  upgrade(households = false, wind = false) {
+    if (wind && this.site.radius === LARGE && this.windAt === null) this.windAt = this.p.tick
+    if (wind) households = true
     if (households && this.site.radius === LARGE && this.districtAt === null) this.districtAt = this.p.tick
     if (this.site.radius === LARGE && this.surgeAt === null) this.surgeAt = this.p.tick
     if (!this.p.night) {
@@ -88,6 +92,7 @@ export class Journey {
         input,
         this.surgeAt !== null && this.p.tick >= this.surgeAt,
         this.districtAt !== null && this.p.tick >= this.districtAt,
+        this.windAt !== null && this.p.tick >= this.windAt,
       )
     else {
       step(this.p, this.site, this.map, input)
@@ -114,8 +119,11 @@ export class Journey {
                   ? 'vale-1'
                   : this.districtAt === null
                     ? 'surge-1'
-                    : 'hearth-1'
+                    : this.windAt === null
+                      ? 'hearth-1'
+                      : 'wind-1'
                 : 'flood-1',
+      ...(this.windAt === null ? {} : { windAt: this.windAt }),
       ...(this.districtAt === null ? {} : { districtAt: this.districtAt }),
       ...(this.surgeAt === null ? {} : { surgeAt: this.surgeAt }),
       ...(this.tideAt === null ? {} : { tideAt: this.tideAt }),
@@ -129,12 +137,16 @@ export class Journey {
     }
   }
   static read(data, site, map, seed) {
-    const district = data?.version === 'hearth-1'
+    const wind = data?.version === 'wind-1'
+    const district = wind || data?.version === 'hearth-1'
     const storm = district || data?.version === 'surge-1'
     const wide = storm || data?.version === 'vale-1'
     const hasFlood = wide || data?.version === 'flood-1'
     if (
       data?.format !== FORMAT ||
+      (wind
+        ? !Number.isInteger(data.windAt) || data.windAt < data.districtAt || data.windAt > data.end
+        : data.windAt !== undefined) ||
       (district
         ? !Number.isInteger(data.districtAt) || data.districtAt < data.surgeAt || data.districtAt > data.end
         : data.districtAt !== undefined) ||
@@ -142,7 +154,9 @@ export class Journey {
         ? !Number.isInteger(data.surgeAt) || data.surgeAt < 0 || data.surgeAt > data.end
         : data.surgeAt !== undefined) ||
       (wide && (data.nightAt !== 0 || data.tideAt !== 0 || data.meetingAt !== 0)) ||
-      !['shore-1', 'night-1', 'verge-1', 'flood-1', 'vale-1', 'surge-1', 'hearth-1'].includes(data.version) ||
+      !['shore-1', 'night-1', 'verge-1', 'flood-1', 'vale-1', 'surge-1', 'hearth-1', 'wind-1'].includes(
+        data.version,
+      ) ||
       (hasFlood
         ? !Number.isInteger(data.tideAt) || data.tideAt < data.meetingAt || data.tideAt > data.end
         : data.tideAt !== undefined) ||
@@ -171,6 +185,7 @@ export class Journey {
       data.tideAt ?? null,
       data.surgeAt ?? null,
       data.districtAt ?? null,
+      data.windAt ?? null,
     )
     let i = 0
     while (copy.p.tick < data.end) {

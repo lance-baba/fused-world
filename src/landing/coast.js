@@ -209,7 +209,9 @@ export function coast(dev, site, map, land) {
           j += v.length
         }
         dev.set(key, { v: buffer })
-        tiles.set(id, { key, box: bounds(buffer) })
+        // A single tile can span several patches on either side of the camera.
+        // Keep the batch, but require at least one patch inside the frustum.
+        tiles.set(id, { key, box: bounds(buffer), pieces: wide && batch.length > 1 ? batch : null })
       }
       active = [...tiles.values()]
       dirty.clear()
@@ -283,7 +285,15 @@ export function coast(dev, site, map, land) {
       })
     }
     const layers = wood.filter((b) => b.trees.some((c) => inView(vp, c.box))).map((c) => c.key)
-    return layers.concat(active.filter((c) => inView(vp, c.box)).map((c) => c.key))
+    for (const tile of active) {
+      if (!inView(vp, tile.box)) continue
+      if (p.night?.wind && tile.pieces) {
+        tile.patches ??= tile.pieces.map(bounds)
+        if (!tile.patches.some((box) => inView(vp, box))) continue
+      }
+      layers.push(tile.key)
+    }
+    return layers
   }
   return frame
 }

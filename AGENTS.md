@@ -2,7 +2,8 @@
 
 - 和用户交流先用简单的话说明结果。当前路线见 [P4–P5 计划书](docs/P4-plan.md)，工程约定和测试见 [P4.0 技术契约](docs/P4.0.md)。P0 的估算与旧版河湾设计留作历史。
 - P4 主线为文明求生，另有共用世界规则的创造沙盒。[P4.3 陌生的邻居](docs/P4.3.md)已接通两条过夜路线。居民互动先保留在场动作和可见回礼，暂缓复杂关系网。后续以 [P4.3.3 回眸](docs/P4.3.3.md) 的近景、表情、动作中断和绘制预算为基线。保留固定步长复算和同机位对照，人物改动运行 test/portrait.test.js。装备必须来自已完成的求生动作。新星球要同步设计居民长相与服饰、建筑轮廓和当地植物，保留同输入画面对比、竖屏触控和性能预算。P4.4 做首次无引导试玩，再决定工业和远航的细节。每轮在版本文档记录实际证据、未达项和路线变动。
-- [P4.6.1 两家灯火](docs/P4.6.1.md)加入木匠和织娘分户撤离、救援、分粮和安家。保留 surge-1 历史复算，真人接手大星球后才记录 hearth-1 和 districtAt。涉及居民、背带、粮食或屋基时加跑 test/homes.test.js、npm run check:homes、node scripts/check-vale-sites.js 和 node scripts/budget-shore.js --wide --pan。
+- [P4.7 文明的火种](docs/P4.7.md)先交付机械生产。接手大星球时用 wind-1 和 windAt，新旧足迹在接手前保持原有规则。改动作坊、生产和食物时运行 test/wind.test.js、npm run check:wind 和 node scripts/budget-shore.js --wide --pan。保护手摇路线、单轴分工、在途粮食、井水收支、收帆续作和满仓停机。游戏与制作端分别复算。电力、冶炼、气象预测和工业区仍待验证。
+- [P4.6.1 两家灯火](docs/P4.6.1.md)加入木匠和织娘分户撤离、救援、分粮和安家。保留 surge-1 历史复算，接手旧版时保留 districtAt。涉及居民、背带、粮食或屋基时加跑 test/homes.test.js、npm run check:homes、node scripts/check-vale-sites.js 和 node scripts/budget-shore.js --wide --pan。
 - [P4.6 第二场洪水](docs/P4.6.md)在第一批麦入仓后接上第二次涨退。保留 vale-1 逐步复算，玩家接手才记录 surgeAt。改动水位、库存、角色转移、救援和复耕时，另跑 test/surge.test.js 和 npm run check:surge。对照同一片岸的两种洪峰结果，保留湿麦和余粮的守恒检查。
 - [P4.5 长成村庄](docs/P4.5.md)是首次聚落试玩。新降落的 vale-1 使用十倍参考球面积，旧足迹保留原尺寸。空间计算用 site.radius 和 p.radius，保持角色和近景的米制尺度。更改地形、碰撞、潮汐、建造或仓运时，复测 test/vale.test.js、node scripts/check-vale-sites.js、node scripts/budget-shore.js --wide --pan 和 npm run check:vale。保留 P4.4 真人无攻略试玩检查点。
 - 保留 TinyPlanet.html 的旧河湾、历史录制和本机制作能力。P4 入口 LastLand.html 由 npm run build -- --land-only 单独生成。修改源文件后重建和测试，模拟规则、智能玩家观察、只读制作分开维护。

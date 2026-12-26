@@ -49,12 +49,14 @@ export function step(p, site, map, control) {
   const speed = p.swim
     ? 2.25
     : run
-      ? p.night?.vale?.boost
+      ? p.night?.vale?.boost || p.night?.wind?.road
         ? 8.15
         : p.night?.district?.sling && p.night.vale.load
           ? 7.45
           : 6.35
       : 3.48
+  if (run && (x || z) && p.grounded && !p.swim && p.night?.wind?.road && !p.night.vale.boost)
+    p.night.wind.road--
   const gain = speed / Math.max(1, Math.hypot(x, z))
   const tx = (x * Math.cos(yaw) + z * Math.sin(yaw)) * gain
   const tz = (z * Math.cos(yaw) - x * Math.sin(yaw)) * gain

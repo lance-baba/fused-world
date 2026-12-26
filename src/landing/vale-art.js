@@ -1,3 +1,4 @@
+import { pumpFrame, windMotion } from './wind-art.js'
 // Timber frames on stone feet. Only the sails, bundles and survey ropes
 // join the transient layer. The rest changes with supplies or growth.
 import { bounds, inView } from './horizon.js'
@@ -253,7 +254,7 @@ export function village(dev, site) {
       const value = key === 'field' ? stage(v) : key === 'barn' ? v.stock : key === 'lodge' ? v.hauled : true
       const state = f
         ? key === 'field'
-          ? 1 + 2 * Number(f.raft) + Number(f.salted)
+          ? 1 + 2 * Number(f.raft) + Number(f.salted) + (p.night.wind?.rotor ? 8 : p.night.wind?.pump ? 4 : 0)
           : key === 'barn'
             ? 1 + f.tier + 3 * Number(f.breached) + 6 * f.wet
             : 0
@@ -268,6 +269,7 @@ export function village(dev, site) {
         if (key === 'field') {
           plot(m, value)
           if (f) bindBed(m, f)
+          pumpFrame(m, p.night.wind, rain)
           path(m, site, v)
         }
         dev.set(id, m)
@@ -308,6 +310,7 @@ export function valeMotion(m, site, p, t) {
   const v = p.night.vale
   if (!v) return
   if (p.night.storm) stormMotion(m, site, p, t)
+  if (p.night.wind) windMotion(m, site, p)
   if (v.mill && distance(p.n, v.mill.n) * site.radius < 178) {
     anchor(m, site, v.mill)
     for (let i = 0; i < 4; i++) {
