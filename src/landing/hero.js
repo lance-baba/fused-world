@@ -1,3 +1,4 @@
+import { smithStrikes } from './forge.js'
 import { inView } from './horizon.js'
 import { Matrix4 } from 'three/src/math/Matrix4.js'
 import { Quaternion } from 'three/src/math/Quaternion.js'
@@ -18,10 +19,28 @@ export function local(m, n, f, r, roll = 0) {
   return m
 }
 const ice = 0xffdfad
-function hatchet(m, base, reach, raise) {
+function hatchet(m, base, reach, raise, tool) {
   const [x, y, z] = base
   const head = [x, y + raise, z - reach]
   m.rod([x, y - raise * 0.47, z + reach * 0.47], head, 0.031, 0x873e1f, 6)
+  if (tool === 'hammer') {
+    m.rect(...head, 0.109, 0.119, 0.217, 0x374763)
+    m.rect(x, head[1], head[2] - 0.089, 0.122, 0.131, 0.056, 0xb2d2e1)
+    return
+  }
+  if (tool === 'pick') {
+    const end = [x, head[1] + 0.085, head[2] - 0.162]
+    m.rod([x, head[1] - 0.137, head[2] + 0.135], head, 0.043, 0x52657d, 5)
+    m.rod(head, end, 0.048, 0x83a7bc, 5)
+    m.rod(end, [x, head[1] + 0.139, head[2] - 0.214], 0.022, 0xe6faff, 5)
+    m.rect(...head, 0.089, 0.106, 0.086, 0xe1a74e)
+    return
+  }
+  if (tool === 'steel') {
+    m.ball(...head, 0.059, 0.093, 0.143, 0x374763, 6)
+    m.rect(x, head[1], head[2] - 0.124, 0.079, 0.204, 0.073, 0xbdeaff)
+    return
+  }
   m.ball(...head, 0.041, 0.074, 0.131, 0x7291a1, 6)
   m.rect(x, head[1], head[2] - 0.115, 0.062, 0.171, 0.056, ice)
 }
@@ -177,6 +196,7 @@ function walk(a, p, site, t, u, m) {
   const weight = release ? ease(release.until - p.tick, 0, 15) : 1
   const give = act === 'share' || act === 'preserve'
   const axe = [
+    ...smithStrikes,
     'fitPump',
     'fitWind',
     'helpAxle',
@@ -397,7 +417,7 @@ function walk(a, p, site, t, u, m) {
       arm.rotation.y *= 1 - immersion
       elbow.rotation.x += immersion * (0.45 - elbow.rotation.x)
     }
-    if (act === 'hoist' || act === 'crank' || act === 'helpSail') {
+    if (act === 'stoke' || act === 'hoist' || act === 'crank' || act === 'helpSail') {
       arm.rotation.x += reach * (1.11 + side * 0.48 * sin(4 * PI * k))
       elbow.rotation.x += reach * (0.48 + side * 0.31 * cos(4 * PI * k))
       arm.rotation.y += side * reach * 0.22
@@ -423,7 +443,20 @@ function walk(a, p, site, t, u, m) {
       .applyMatrix4(a.limbs[1].elbow.world)
       .applyMatrix4(board.invert())
       .toArray()
-    if (axe) hatchet(m, q, 0.05 + 0.302 * strike, 0.35 - 0.5 * strike)
+    if (axe)
+      hatchet(
+        m,
+        q,
+        0.05 + 0.302 * strike,
+        0.35 - 0.5 * strike,
+        act === 'dig'
+          ? 'pick'
+          : ['edgeAxe', 'makePick', 'cog', 'mountCog', 'stackKiln'].includes(act)
+            ? 'hammer'
+            : p.night?.smith?.edge
+              ? 'steel'
+              : null,
+      )
     else if (act === 'water' || act === 'sleep' || act === 'rinse') jar(m, q, 0x52afb5)
     else if (act === 'berry' && k > 0.45) m.ball(...q, 0.063, 0.073, 0.064, 0xda3427, 8)
   }
@@ -441,7 +474,31 @@ function walk(a, p, site, t, u, m) {
     const spot = pin(a).applyMatrix4(board.copy(a.rig.world).invert())
     blossom(m, spot.x + 0.036, spot.y + 0.108, spot.z, p.night.flower === 'blue')
   }
-  if (p.night?.axe && !axe) hatchet(frame, [x + 0.207, y + 0.112, z - 0.065], 0.01, 0.177)
+  if (p.night?.axe && !axe)
+    hatchet(frame, [x + 0.207, y + 0.112, z - 0.065], 0.01, 0.177, p.night?.smith?.edge ? 'steel' : null)
+  const smith = p.night?.smith
+  if (smith) {
+    if (smith.pick && act !== 'dig') hatchet(frame, [x - 0.203, y + 0.099, z + 0.053], 0.01, 0.242, 'pick')
+    if (smith.cog && !smith.installed) {
+      for (let i = 0; i < 10; i++) {
+        const pt = (t) => [x + 0.17 * cos(t), y + 0.084 + 0.17 * sin(t), z + 0.133]
+        const a = (i * PI) / 5
+        m.rod(pt(a), pt(a + PI / 5), 0.029, 0x8ca9bf, 4)
+        if (i % 2 === 0) m.rod([x, y + 0.084, z + 0.133], pt(a), 0.019, 0x446182, 4)
+      }
+    } else
+      for (let i = 0; i < smith.ore; i++)
+        m.ball(
+          x - 0.12 + 0.077 * i,
+          y + 0.218 + (i % 2) * 0.023,
+          z + 0.061,
+          0.053,
+          0.064,
+          0.073,
+          i % 2 ? 0xda602d : 0x384767,
+          5,
+        )
+  }
   for (let i = 0; i < Math.min(3, p.night?.wood || 0); i++)
     m.rod([x - 0.224, y - 0.067 + i * 0.053, z], [x + 0.169, y - 0.067 + i * 0.053, z], 0.029, 0x9c6033, 7)
 }

@@ -96,11 +96,13 @@ function fan(m, w, rain, job) {
   m.ball(cx, hub, cz + 0.371, 0.145, 0.145, 0.093, amber, 7)
   m.ball(cx, hub, cz + 0.444, 0.072, 0.072, 0.045, cedar, 6)
 }
-function wheel(m, x, y, z, r, a) {
+function wheel(m, x, y, z, r, a, iron = false) {
   for (let j = 0; j < 8; j++) {
     const pt = (t) => [x + r * Math.cos(t), y + r * Math.sin(t), z]
     const t = a + (j * tau) / 8
-    m.rod(pt(t), pt(t + tau / 8), r * 0.131, cut, 4)
+    m.rod(pt(t), pt(t + tau / 8), r * 0.131, iron ? 0xaccede : cut, 4)
+    if (iron)
+      m.rod(pt(t), [x + (r + 0.066) * Math.cos(t), y + (r + 0.066) * Math.sin(t), z], 0.037, 0x38577a, 4)
     if (j % 2 === 0) m.rod([x, y, z], pt(t), r * 0.111, oak, 4)
   }
   m.ball(x, y, z, 0.061, 0.062, 0.06, amber, 5)
@@ -156,7 +158,7 @@ export function windMotion(m, site, p) {
   const a = w.crankAngle
   for (let k = 0; k < w.water; k++)
     m.rect(cx + 0.224, 0.822 + 0.189 * k, cz + 0.236, 0.094, 0.129, 0.021, blue, 7)
-  wheel(m, cx, 1.228, cz + 0.235, 0.271, a)
+  wheel(m, cx, 1.228, cz + 0.235, 0.271, a, s.smith?.installed)
   const pin = [cx + 0.27 * Math.cos(a), 1.228 + 0.27 * Math.sin(a), cz + 0.258]
   m.rod(pin, [pin[0], pin[1], pin[2] + 0.154], 0.043, cedar)
   m.rod(pin, [cx, 0.831 + 0.15 * Math.sin(a), cz + 0.273], 0.033, amber)
@@ -181,7 +183,7 @@ export function windMotion(m, site, p) {
   if (!w.rotor) return
   m.cone(0.951, 0.879, 1.24, 0.268, 0.13, stone, 10, 0.25)
   m.ball(0.951, 1.009, 1.24, 0.26, 0.041, 0.252, stone, 8)
-  const t = w.grinding ? w.shaft * 0.031 : 0
+  const t = w.grinding ? (w.shaft + (w.extraTurns || 0)) * 0.031 : 0
   m.rod(
     [0.951 + 0.175 * Math.cos(t), 1, 1.24 + 0.175 * Math.sin(t)],
     [0.951 + 0.175 * Math.cos(t), 1.191, 1.24 + 0.175 * Math.sin(t)],
@@ -193,7 +195,7 @@ export function windMotion(m, site, p) {
     m.ball(0.951, 1.304, 1.24, 0.21, 0.072, 0.21, amber, 6)
     if (!w.folded)
       for (let j = 0; j < 6; j++) {
-        const r = (w.shaft / 56 + j / 6) % 1
+        const r = ((w.shaft + (w.extraTurns || 0)) / 56 + j / 6) % 1
         m.ball(0.714 - r * 0.13, 0.917 - 0.29 * r * r, 1.372, 0.023, 0.028, 0.025, linen, 4)
       }
   }

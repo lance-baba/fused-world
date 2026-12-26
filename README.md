@@ -1,5 +1,15 @@
 # 一粒星球 · 最后的陆地
 
+**P4.7.1 · 地下的财富**　敲开锈色岩石，烧出村里第一块铁。用它打镐能挖出硬矿心，先换斧刃能更快砍树。等两件工具都做好了，再把铁轮背回村子，让风帆井提水和磨麦更快。
+
+[下载游戏和九个试玩起点](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p471/Forge.zip) · [看 5 秒回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p471/forge.mp4) · [玩法及验收](docs/P4.7.1.md)
+
+在暂停页导出想保留的进度，每颗星球只有一个本机续玩位置。解压后用桌面 Chrome 或 Edge 打开 **LastLand.html**。在日葵岸点「载入足迹」，选 **vein.json** 从锈石旁开始，或选 **choice.json** 直接决定第一块铁怎么用。
+
+![趁着橙火拉风箱](docs/views/p471-flame.jpg)
+
+## 文明的火种
+
 **P4.7 · 文明的火种**　第一次把风借来干活。请木匠做轮轴，找织娘拼风帆，回田边架井。风会把井水送进麦垄，采花人会替你把麦子背回家。想带点干粮出门？把两捆麦倒进石碾，下一茬就得晚点浇。
 
 [下载游戏和七个起点](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p47/Spark.zip) · [看 7 秒游戏回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p47/spark.mp4) · [玩法、镜头和验收](docs/P4.7.md)

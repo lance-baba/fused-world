@@ -1,3 +1,4 @@
+import { smithStrikes, advanceSmith, finishSmith, smithJob, smithNotes, smithTasks } from './forge.js'
 import {
   windTasks,
   windNotes,
@@ -40,6 +41,8 @@ export const SUNSET = 65 * HZ,
   SLEEP = 8 * HZ
 const metres = (r, a, b) => distance(a, b) * r
 export const names = {
+  vein: '锈色山岩',
+  forge: '石炉',
   saw: '木匠',
   loom: '织娘',
   field: '麦田',
@@ -61,6 +64,7 @@ export const names = {
   visitor: '采花人',
 }
 export const tasks = {
+  ...smithTasks,
   ...windTasks,
   ...familyTasks,
   ...stormTasks,
@@ -81,6 +85,7 @@ export const tasks = {
   preserve: ['送她烤果酱', 99],
 }
 export const notes = {
+  ...smithNotes,
   ...windNotes,
   ...familyNotes,
   ...stormNotes,
@@ -301,7 +306,7 @@ export function nearbyAction(p, map) {
   const help = relief(p) || familyAction(p)
   if (help && (p.grounded || p.swim)) return help
   if (p.swim || !p.grounded) return null
-  const task = workshop(p)
+  const task = workshop(p) || smithJob(p, map)
   if (task) return task
   if (s.vale?.plan) {
     const type = s.vale.barn ? 'furrow' : 'raise'
@@ -356,6 +361,11 @@ function finish(p, site, map, job) {
     { target, type } = job
   const location = target.key
   let amount
+  if (smithTasks[type]) {
+    finishSmith(p, site, map, job, emit)
+    s.work = null
+    return
+  }
   if (windTasks[type]) {
     finishWind(p, type, emit)
     s.work = null
@@ -458,20 +468,22 @@ function finish(p, site, map, job) {
     ...(target.id != null ? { tree: target.id } : {}),
   })
 }
-export function survive(p, site, map, input, second = false, district = false, wind = false) {
+export function survive(p, site, map, input, second = false, district = false, wind = false, iron = false) {
   const s = p.night
   if (s.done && s.tide) advanceTide(p, site, emit)
   if (openVale(s)) {
     if (second) advanceStorm(p, site, map, emit)
     if (district) advanceFamilies(p, site, map, emit)
     advanceVale(p, site, map, input, emit)
+    if (iron) advanceSmith(p, site, map, emit)
     if (wind) advanceWind(p, emit)
   }
   if (!s.work && (input.use || (input.build && s.storm))) {
-    const near = input.build && s.storm ? defence(p) || windSwitch(p) : nearbyAction(p, map)
+    const near =
+      input.build && s.storm ? defence(p) || windSwitch(p) || smithJob(p, map, true) : nearbyAction(p, map)
     if (near && !near.reason) {
       const { type, target } = near
-      s.work = { type, target, elapsed: 0, total: tasks[type][1] }
+      s.work = { type, target, elapsed: 0, total: type === 'chop' && s.smith?.edge ? 54 : tasks[type][1] }
       p.vx = p.vz = p.jumpQueue = 0
       emit(p, 'begin', { action: type, location: target.key })
     }
@@ -502,6 +514,7 @@ export function survive(p, site, map, input, second = false, district = false, w
     job.elapsed++
     if (
       [
+        ...smithStrikes,
         'fitPump',
         'fitWind',
         'helpAxle',

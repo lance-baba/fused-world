@@ -16,7 +16,8 @@ export function observations(data) {
   const when = (type) => seconds(g.p.events.find((e) => e.type === type))
   const first = done[0]
   const f = g.p.night?.storm,
-    w = g.p.night?.wind
+    w = g.p.night?.wind,
+    smith = g.p.night?.smith
   const approaches = [
     ...new Set(done.filter((e) => ['hoist', 'ferry', 'rinse'].includes(e.type)).map((e) => tasks[e.type][0])),
   ]
@@ -83,6 +84,23 @@ export function observations(data) {
             w.taken +
             '，剩余 ' +
             w.bags +
+            '。',
+        ]
+      : []),
+    ...(smith
+      ? [
+          '第一处锈壳　' + when('prospect') + '　点火　' + when('fireOre') + '　出铁　' + when('bloom'),
+          '锻镐　' + when('makePick') + '　换斧刃　' + when('edgeAxe') + '　田边换轮　' + when('mountCog'),
+          '已采铁矿 ' +
+            Object.values(smith.taken).reduce((a, b) => a + b, 0) +
+            '，背筐 ' +
+            smith.ore +
+            '，开炉 ' +
+            smith.loads +
+            ' 次，烧木料 ' +
+            smith.fuel +
+            '，存铁 ' +
+            smith.stock +
             '。',
         ]
       : []),

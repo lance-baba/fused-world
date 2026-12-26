@@ -1,3 +1,4 @@
+import { smithJob, smithNotes } from './forge.js'
 import { windNotes, windSwitch } from './wind.js'
 import { familyNotes } from './households.js'
 import { stormNotes, defence } from './surge.js'
@@ -11,6 +12,17 @@ import { TOUCHDOWN, IMPACT } from './flight.js'
 import { HZ } from './walk.js'
 import { create } from '../land/world.js'
 const $ = (s) => document.querySelector(s)
+function smithWelcome(m, action) {
+  if (m.hot) return m.pick && m.edge ? '炉里的铁可以取出来了' : '砧上有一块铁等你锻打'
+  if (m.remaining) return '炉火还在烧，橙火时拉风箱'
+  if (m.cog && !m.installed) return '带铁轮回田边'
+  if (action === 'dig') return '试试用铁镐挖矿心'
+  if (action === 'chip') return '锈壳已开，沿着矿纹敲'
+  if (m.installed) return '村里的铁轮已装好'
+  if (m.ore >= 2) return !m.built ? '到石圈旁垒炉' : m.saved ? '余炭够再炼一炉' : '两块矿配一份木料就能点火'
+  if (action === 'provisions') return '带上干粮，去山坡找锈色山岩'
+  return '敲开锈色岩石，收集铁矿'
+}
 export function playLanding(seed, view, inspect) {
   const trailKey = 'tiny.trail.v1.' + seed
   const audio = soundscape()
@@ -65,7 +77,7 @@ export function playLanding(seed, view, inspect) {
       return
     }
     game = next
-    game.upgrade(true, true)
+    game.upgrade(true, true, true)
     hud.reset(game.p.night)
     shown = game.p.events.length
     Object.assign(input.live, game.input, { x: 0, z: 0, run: false, jump: false, use: false, build: false })
@@ -86,33 +98,35 @@ export function playLanding(seed, view, inspect) {
     $('#skip').hidden = resume
     $('#find').textContent = ''
     if (resume && game.p.night.done) {
-      const { storm, wind } = game.p.night
+      const { storm, wind, smith } = game.p.night
       title(
-        wind
-          ? wind.folded
-            ? '去田边展帆，继续上次的活'
-            : wind.grinding
-              ? '石碾还在磨麦'
-              : wind.bags
-                ? '田边有磨好的干粮'
-                : wind.rotor
-                  ? '风帆井 · 仓满停浇'
-                  : wind.pump
-                    ? '摇柄提水，也可以加装风帆'
-                    : wind.axle === -2
-                      ? '带轮轴去田边架井'
-                      : '木匠车轮轴，织娘缝风帆'
-          : storm
-            ? storm.done
-              ? '潮水已退，去看看村子吧'
-              : storm.status === 'adrift'
-                ? '红旗下的木筏在等你解缆'
-                : !storm.signal
-                  ? '带两捆麦去避难台升旗'
-                  : '第二场洪水 · 留意水位'
-            : game.p.night.tide?.age
-              ? '继续探索'
-              : '第二天　·　清晨',
+        smith
+          ? smithWelcome(smith, nearbyAction(game.p, game.map)?.type)
+          : wind
+            ? wind.folded
+              ? '去田边展帆，继续上次的活'
+              : wind.grinding
+                ? '石碾还在磨麦'
+                : wind.bags
+                  ? '田边有磨好的干粮'
+                  : wind.rotor
+                    ? '风帆井 · 仓满停浇'
+                    : wind.pump
+                      ? '摇柄提水，也可以加装风帆'
+                      : wind.axle === -2
+                        ? '带轮轴去田边架井'
+                        : '木匠车轮轴，织娘缝风帆'
+            : storm
+              ? storm.done
+                ? '潮水已退，去看看村子吧'
+                : storm.status === 'adrift'
+                  ? '红旗下的木筏在等你解缆'
+                  : !storm.signal
+                    ? '带两捆麦去避难台升旗'
+                    : '第二场洪水 · 留意水位'
+              : game.p.night.tide?.age
+                ? '继续探索'
+                : '第二天　·　清晨',
       )
     }
   }
@@ -214,7 +228,9 @@ export function playLanding(seed, view, inspect) {
         }
         const cmd = input.sample()
         if (cmd.use || cmd.build) {
-          const action = cmd.build ? defence(p) || windSwitch(p) : nearbyAction(p, game.map)
+          const action = cmd.build
+            ? defence(p) || windSwitch(p) || smithJob(p, game.map, true)
+            : nearbyAction(p, game.map)
           if (action?.reason) title(action.reason)
         }
         game.advance(cmd)
@@ -222,11 +238,12 @@ export function playLanding(seed, view, inspect) {
       }
       while (shown < p.events.length) {
         const event = p.events[shown++]
-        hud.notify(event)
+        if (event.type !== 'millReady' || !p.night.smith || p.night.smith.installed) hud.notify(event)
         audio.event(event)
         if (
           Object.hasOwn(stormNotes, event.type) ||
           Object.hasOwn(familyNotes, event.type) ||
+          Object.hasOwn(smithNotes, event.type) ||
           Object.hasOwn(windNotes, event.type) ||
           [
             'dawn',

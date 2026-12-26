@@ -1,3 +1,5 @@
+import { walk as approachWheel, face } from '../scripts/second-flood.js'
+import { ironRun } from '../scripts/first-iron.js'
 import { windRun } from '../scripts/first-wind.js'
 import { moveRun } from '../scripts/first-homes.js'
 import { surgeRun } from '../scripts/second-flood.js'
@@ -29,6 +31,14 @@ function walk(key) {
     wait(g, 1, { ...g.input, yaw: (88 * Math.PI) / 60 })
     return g.export()
   }
+  if (mode === 'iron' && key === 'rim') {
+    const g = ironRun('wheel')
+    approachWheel(g, g.site.at(-1.04, -9.48))
+    face(g, g.p.night.vale.field.n, 3.48, 0.22)
+    wait(g, 354, g.input)
+    return g.export()
+  }
+  if (mode.startsWith('iron')) return ironRun(key).export()
   if (mode.startsWith('wind')) return windRun(key).export()
   if (mode.startsWith('homes')) return moveRun(key).export()
   if (mode.startsWith('surge')) return surgeRun(key).export()
@@ -214,34 +224,46 @@ try {
     ? selected
     : ['before', 'crest', 'crop', 'dawn', 'carry', 'pulley', 'rain', 'swim']
   const shots =
-    mode === 'wind-reel'
+    mode === 'iron-reel'
       ? [
-          ['launch', 44],
-          ['water', 36],
-          ['harvest', 48],
-          ['stone', 40],
+          ['hard', 32],
+          ['blast', 26],
+          ['pick', 32],
+          ['empty', 30],
         ]
-      : mode === 'homes-reel'
+      : mode === 'wind-reel'
         ? [
-            ['release', 43],
-            ['light', 48],
-            ['home', 41],
+            ['launch', 44],
+            ['water', 36],
+            ['harvest', 48],
+            ['stone', 40],
           ]
-        : mode === 'surge-reel'
+        : mode === 'homes-reel'
           ? [
-              ['overtop', 72],
-              ['all', 72],
-              ['meal', 48],
+              ['release', 43],
+              ['light', 48],
+              ['home', 41],
             ]
-          : mode === 'vale-reel'
-            ? [['harvest', 216]]
-            : mode === 'wind' || mode === 'homes' || mode === 'surge' || mode === 'vale' || mode === 'archive'
-              ? selected.map((k) => [k, 1])
-              : mode === 'tide-reel'
-                ? [['crest', 168]]
-                : mode === 'tide'
-                  ? tideShots.map((k) => [k, 1])
-                  : clips
+          : mode === 'surge-reel'
+            ? [
+                ['overtop', 72],
+                ['all', 72],
+                ['meal', 48],
+              ]
+            : mode === 'vale-reel'
+              ? [['harvest', 216]]
+              : mode === 'iron' ||
+                  mode === 'wind' ||
+                  mode === 'homes' ||
+                  mode === 'surge' ||
+                  mode === 'vale' ||
+                  mode === 'archive'
+                ? selected.map((k) => [k, 1])
+                : mode === 'tide-reel'
+                  ? [['crest', 168]]
+                  : mode === 'tide'
+                    ? tideShots.map((k) => [k, 1])
+                    : clips
   for (const [key, count] of shots) {
     const speed = mode === 'surge-reel' && key !== 'meal' ? 12 : mode === 'tide-reel' ? 6 : 1
     const size = film

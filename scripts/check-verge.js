@@ -10,25 +10,29 @@ import { trip } from './first-night.js'
 import { Journey } from '../src/landing/journey.js'
 import { moveRun } from './first-homes.js'
 import { windRun } from './first-wind.js'
+import { ironRun } from './first-iron.js'
+const iron = process.argv.includes('--iron')
 const wind = process.argv.includes('--wind')
 const homes = process.argv.includes('--homes')
 const surge = process.argv.includes('--surge')
 const extended = process.argv.includes('--survivor')
 const vale = process.argv.includes('--vale')
 const tide = process.argv.includes('--tide')
-const dir = wind
-  ? 'local/p47/live'
-  : homes
-    ? 'local/p461/live'
-    : surge
-      ? 'local/p46/live'
-      : vale
-        ? 'local/p45/live'
-        : tide
-          ? 'local/p44/live'
-          : extended
-            ? 'local/p433/real'
-            : 'local/p43'
+const dir = iron
+  ? 'local/p471/live'
+  : wind
+    ? 'local/p47/live'
+    : homes
+      ? 'local/p461/live'
+      : surge
+        ? 'local/p46/live'
+        : vale
+          ? 'local/p45/live'
+          : tide
+            ? 'local/p44/live'
+            : extended
+              ? 'local/p433/real'
+              : 'local/p43'
 mkdirSync(dir, { recursive: true })
 const html = readFileSync('LastLand.html')
 const { maxTriangles, maxCalls } = JSON.parse(readFileSync('plan.json')).opening
@@ -68,9 +72,9 @@ try {
     await goto()
     await wait('window.land?.metrics.calls')
     assert.equal((await page.evaluate(() => land.metrics.backend)).toLowerCase(), backend)
-    if (wind) {
-      const key = phone ? 'install' : 'grind'
-      const data = windRun(key).export()
+    if (iron) {
+      const key = phone ? 'vein' : 'choice'
+      const data = ironRun(key).export()
       await page
         .locator('#trailFile')
         .setInputFiles({
@@ -78,6 +82,50 @@ try {
           mimeType: 'application/json',
           buffer: Buffer.from(JSON.stringify(data)),
         })
+      await wait('window.trail?.tick>' + (data.end + 46))
+      const use = page.locator('#use'),
+        alt = page.locator('#build')
+      assert.match(await use.textContent(), phone ? /敲开锈壳/ : /锻打铁镐/)
+      if (!phone) assert.match(await alt.textContent(), /重锻斧刃/)
+      await page.screenshot({ path: dir + '/' + key + '.png' })
+      if (phone) await use.tap()
+      else await alt.tap()
+      const state = phone ? 'Object.keys(trail.night.smith.seen).length===1' : 'trail.night.smith.edge'
+      await wait(state)
+      if (phone) {
+        assert.match(await use.textContent(), /敲下浮矿/)
+        await use.tap()
+        await wait('trail.night.smith.ore===1')
+      }
+      assert.equal(await page.locator('dialog[open]').count(), 0)
+      const saved = await page.evaluate(() => trail.export())
+      const ref = trip(seed, true)
+      const s = Journey.read(saved, ref.site, ref.map, seed).p.night
+      assert(!s.smith.pick && (phone ? s.smith.ore === 1 : s.smith.edge && !s.smith.hot))
+      const m = await page.evaluate(() => trail.metrics)
+      assert(m.triangles <= maxTriangles && m.calls <= maxCalls)
+      await page.reload()
+      await page.locator('#continue').tap()
+      await wait('window.trail?.night?.smith && ' + state)
+      assert.equal(await page.evaluate(() => trail.night.smith.ore), s.smith.ore)
+      await page.locator('#pauseTrail').tap()
+      assert.match(await page.locator('#memo').textContent(), /铁矿/)
+      const tick = await page.evaluate(() => trail.tick)
+      await page.waitForTimeout(300)
+      assert.equal(await page.evaluate(() => trail.tick), tick)
+      assert.deepEqual(errors, [])
+      console.log(backend, key, 'touch, save, resume, pause OK', m.triangles, m.calls)
+      await page.close()
+      continue
+    }
+    if (wind) {
+      const key = phone ? 'install' : 'grind'
+      const data = windRun(key).export()
+      await page.locator('#trailFile').setInputFiles({
+        name: key + '.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(data)),
+      })
       await wait('window.trail?.tick>' + (data.end + 36))
       const use = page.locator('#use'),
         build = page.locator('#build')

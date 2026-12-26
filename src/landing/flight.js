@@ -72,6 +72,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     revision = -1,
     lamp,
     shoulder = 0,
+    bench = 0,
     pair = 0,
     pairSide = 0,
     pairTurn = 0,
@@ -167,6 +168,10 @@ export function flight(dev, site, map, land, initial, metrics) {
       pair = 0
       pairSide = 0
     }
+    // At a stationary workbench give the right hand and the fire their
+    // own space. Let go as soon as the player moves or orbits the camera.
+    const smithView = subject?.key === 'forge' || subject?.key === 'vein'
+    bench = mix(bench, smithView ? shoulderGoal : 0, 1 - Math.exp(-dt * 5.2))
     shoulder = mix(shoulder, shoulderGoal, 1 - Math.exp(-dt * 5.2))
     // A deliberate pinch-in can follow her expression. Pull back to both
     // palms for the hand-off. Orbit input always releases the framing.
@@ -174,7 +179,8 @@ export function flight(dev, site, map, land, initial, metrics) {
     const portrait = detail * framing * (1 - working)
     const bedYaw = subject?.key === 'camp' ? -0.4 : 0.12
     const yaw =
-      control.yaw +
+      control.yaw -
+      bench * (w > h ? 0.81 : 0.63) +
       Math.atan2(Math.sin(bedYaw - control.yaw), Math.cos(bedYaw - control.yaw)) * rest +
       framing * pairTurn -
       pairSide * 0.57 * portrait
@@ -224,7 +230,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     focus = add(focus, up, -0.26 * Math.abs(shoulder))
     // Shift both the target and the boom. Merely swinging the eye left
     // still leaves the object directly behind the avatar on screen.
-    focus = add(focus, right, 0.31 * shoulder * (w > h ? 1 : 0.53))
+    focus = add(focus, right, 0.31 * shoulder * (w > h ? 1 : 0.53) + 0.28 * bench)
     if (pair > 0) {
       const guest = mul(other.n, site.sample(other.n).ground + (tide?.raft || 0) + 1.2)
       focus = plus(mul(add(focus, up, -0.26 * framing), 1 - 0.5 * framing), mul(guest, 0.5 * framing))
@@ -239,7 +245,7 @@ export function flight(dev, site, map, land, initial, metrics) {
       ) +
       0.32 * pace -
       0.19 * working * Math.abs(shoulder)
-    const arm = add(boom, right, -shoulder * 0.21)
+    const arm = add(boom, right, -(shoulder - bench) * 0.21)
     const range = turn > 0.45 && !rest ? safeRange(site, focus, arm, dist, p.night?.nodes, tide?.level) : dist
     // Immediate obstruction response, damped extension after clearing it.
     boomLength = boomLength ? Math.min(range, mix(boomLength, range, 1 - Math.exp(-dt * 5.9))) : range

@@ -232,11 +232,11 @@ export function woodland(map, i, lod, world, anchor) {
   const r = rng(hash(i, 112)),
     m = new Mesh().local(anchor?.point ?? above(i, map.height[i]), r() * TAU)
   if (!wood) {
-    crag(m, r, 0, 0, 1.08, 1.37, 0.99)
+    crag(m, r, 0, 0, 1.08, 1.37, 0.99, anchor?.seam)
     if (lod) {
       crag(m, r, 0.7, 0.25, 0.57, 0.86, 0.79)
       crag(m, r, -0.62, 0.34, 0.69, 0.55, 0.81)
-      if (lod === 2) spray(m, r, -0.36, 1.13, 0.08, 0.51, 0x607f3d, 11, 0.1)
+      if (lod === 2 && !anchor?.seam) spray(m, r, -0.36, 1.13, 0.08, 0.51, 0x607f3d, 11, 0.1)
     }
     return new Float32Array(m.v)
   }
@@ -391,7 +391,9 @@ export function blooms(m, r, h, c, petal) {
 
 // Fractures run across several slabs. A displaced rim and a moss lip break
 // the silhouette without changing the underlying resource or its collider.
-function crag(m, r, x, z, w, h, d) {
+function crag(m, r, x, z, w, h, d, seam = 0) {
+  if (seam === 4) h *= 0.55
+  if (seam === 3) h *= 0.86
   const top = m.f(x + 0.08 * w, h, z - 0.07 * d),
     edge = [],
     base = [],
@@ -410,6 +412,42 @@ function crag(m, r, x, z, w, h, d) {
     const j = (i + 1) % 7
     const c = blend(0x475162, 0x888885, r())
     m.quad(base[i], ledge[i], ledge[j], base[j], blend(c, 0x272e39, 0.26), 18)
+    if (seam) {
+      // Remesh the broken band itself. The rusty edges and tiny metallic
+      // facets meet exactly, even when this face is seen almost edge-on.
+      const lerp = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t)
+      const rusty = seam === 1,
+        spent = seam === 4
+      const count = spent ? 1 : 4
+      const ore = rusty ? 0xac4c24 : 0x3d3842
+      const host = blend(c, ore, spent ? 0.32 : 0.47)
+      let lo, hi, strand, jag, lip
+      for (let q = 0; q <= count; q++) {
+        const k = (i * count + q) % (7 * count)
+        const vein = 0.42 + 0.28 * cos((k * TAU * 2) / (7 * count)) + 0.11 * sin(k * 3.49)
+        const a = lerp(ledge[i], ledge[j], q / count),
+          b = lerp(edge[i], edge[j], q / count)
+        const l = lerp(a, b, vein),
+          u = lerp(a, b, vein + 0.027 + 0.17 * sin(2.83 * k) ** 2)
+        const v = lerp(b, top, 0.09 + 0.4 * sin(k * 3.81) ** 2)
+        if (q) {
+          const exposed = spent ? 0x352f36 : rusty ? 0xda742e : k % 3 ? 0xffb958 : 0xde7f34
+          m.quad(lo, strand, l, a, k % 4 ? host : blend(host, 0x433e4c, 0.55), 18)
+          m.quad(strand, jag, u, l, k % 5 ? exposed : host, 18)
+          m.tri(jag, hi, b, k % 4 || spent ? host : 0x893e23, 18)
+          m.tri(jag, b, u, k % 6 === 2 ? exposed : blend(host, 0x292837, 0.42), 18)
+          m.tri(hi, lip, v, k % 4 === 1 ? exposed : blend(host, 0x48332c, 0.42), 18, m.up)
+          m.tri(hi, v, b, k % 4 === 2 && !spent ? 0xb6572c : c, 18, m.up)
+          m.tri(lip, top, v, blend(host, spent ? 0x17202f : 0x343947, 0.31 + 0.21 * cos(k)), 18, m.up)
+        }
+        lo = a
+        hi = b
+        strand = l
+        jag = u
+        lip = v
+      }
+      continue
+    }
     m.quad(ledge[i], edge[i], edge[j], ledge[j], c, 18)
     m.tri(edge[i], top, edge[j], blend(c, 0x70964c, r() * 0.87), 18, m.up)
   }

@@ -1,3 +1,4 @@
+import { smithJob, smithTasks, smithMemo, smithLine, smithStop } from './forge.js'
 import { windStop, windLine, windMemo, windSwitch, windTasks } from './wind.js'
 import { familyStop, familyMemo } from './households.js'
 import { defence } from './surge.js'
@@ -123,13 +124,14 @@ export function nightHud(title) {
     const v = s.vale
     settled = openVale(s)
     const f = s.storm,
-      alternative = defence(p) || windSwitch(p)
+      alternative = defence(p) || windSwitch(p) || smithJob(p, map, true)
     preparing = !!f && !f.done
     powered = !!s.wind?.rotor
     const suggested =
       settled &&
       (familyStop(s) ||
         (f && (f.status === 'adrift' || (f.status === 'safe' && !f.meals)) && stormStop(s)) ||
+        smithStop(s) ||
         windStop(s) ||
         (f && stormStop(s)) ||
         suggestedStop(s))
@@ -149,6 +151,7 @@ export function nightHud(title) {
               : '建仓',
       )
       destinations = [
+        ...(s.smith ? ['forge', 'vein'] : []),
         ...(f ? ['haven'] : []),
         ...(s.district?.homes || []).map((a) => a.key),
         'lodge',
@@ -164,6 +167,7 @@ export function nightHud(title) {
       ].filter(
         (k) =>
           !k ||
+          (k === 'vein' && s.smith?.goal) ||
           k === 'haven' ||
           s.district?.homes.some((a) => a.key === k) ||
           s.nodes.some((o) => o.key === k && !s.empty[k]),
@@ -212,11 +216,13 @@ export function nightHud(title) {
     }
     const dest = target || suggested
     const goal = settled
-      ? dest === 'haven'
-        ? f.haven
-        : dest === 'castaway'
-          ? { key: 'castaway', n: f.evac.n }
-          : s.district?.homes.find((o) => o.key === dest) || s.nodes.find((o) => o.key === dest)
+      ? dest === 'vein'
+        ? s.smith.goal
+        : dest === 'haven'
+          ? f.haven
+          : dest === 'castaway'
+            ? { key: 'castaway', n: f.evac.n }
+            : s.district?.homes.find((o) => o.key === dest) || s.nodes.find((o) => o.key === dest)
       : guide(p, prefer)
     hide(aim, !goal || sleep)
     if (goal && !sleep) {
@@ -255,6 +261,7 @@ export function nightHud(title) {
       txt(
         pack,
         residents ||
+          smithLine(s, dest) ||
           (s.wind && f.status !== 'adrift' && !(f.status === 'safe' && !f.meals) && windLine(s)) ||
           (f && stormLine(s)) ||
           hint +
@@ -282,7 +289,9 @@ export function nightHud(title) {
         $('period'),
         s.storm
           ? s.wind
-            ? '文明的火种 · 风帆井'
+            ? s.smith
+              ? '地下的财富 · 石炉'
+              : '文明的火种 · 风帆井'
             : '第二场洪水 · ' + period(s.storm)
           : s.done
             ? s.tide?.age >= CLEAR
@@ -310,7 +319,12 @@ export function nightHud(title) {
       )
       txt(
         $('memo'),
-        (s.storm && (s.wind ? windMemo(s) + ' ' + stormMemo(s) : stormMemo(s) + familyMemo(s))) ||
+        (s.storm &&
+          (s.smith
+            ? smithMemo(s) + ' ' + windMemo(s)
+            : s.wind
+              ? windMemo(s) + ' ' + stormMemo(s)
+              : stormMemo(s) + familyMemo(s))) ||
           (openVale(s) && settlementNote(s)) ||
           (s.done && journal(s.tide)) ||
           (s.flower
@@ -325,6 +339,8 @@ export function nightHud(title) {
     notify(event) {
       const { type, location } = event
       if (
+        smithTasks[type] ||
+        type === 'ironTrail' ||
         windTasks[type] ||
         ['swell', 'joinery', 'weaving', 'tow', 'leadHome', 'packTools', 'packCloth'].includes(type)
       )
@@ -334,6 +350,18 @@ export function nightHud(title) {
       else if (type === 'dawn')
         title(location === 'camp' ? '第二天　·　炉边留了份烤果酱' : '第二天　·　舱里的暖气撑到了天亮')
       else if (type === 'begin' && event.action === 'sleep') title(notes.sleep)
+      else if (type === 'prospect') title('锈壳下有 ' + event.left + ' 块铁矿')
+      else if (type === 'dig' || type === 'chip')
+        title(
+          '收进铁矿 × ' +
+            event.amount +
+            (event.hard
+              ? ' · 矿心需要铁镐'
+              : event.left
+                ? ' · 还剩 ' + event.left + ' 块'
+                : ' · 这块岩石已采完'),
+        )
+      else if (type === 'bloom' && event.saved) title('铁烧红了！留下的炭够再炼一炉')
       else if (type === 'chop') title('收进木料 × ' + event.amount)
       else if (notes[type]) title(notes[type])
     },

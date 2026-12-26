@@ -1,3 +1,4 @@
+import { kiln, smithMotion } from './forge-art.js'
 import { pumpFrame, windMotion } from './wind-art.js'
 // Timber frames on stone feet. Only the sails, bundles and survey ropes
 // join the transient layer. The rest changes with supplies or growth.
@@ -247,11 +248,20 @@ export function village(dev, site) {
     if (f) refuge(p, layers, cast)
     const head = mul(p.n, p.r + 1.25),
       arm = sub(eye, head)
-    for (const key of ['barn', 'field', 'lodge', 'mill']) {
-      const o = v[key],
+    for (const key of ['barn', 'field', 'lodge', 'mill', 'forge']) {
+      const o = key === 'forge' ? p.night.smith?.forge : v[key],
         id = 'vale-' + key
       if (!o || distance(o.n, p.n) * site.radius > 178) continue
-      const value = key === 'field' ? stage(v) : key === 'barn' ? v.stock : key === 'lodge' ? v.hauled : true
+      const value =
+        key === 'forge'
+          ? p.night.smith.built
+          : key === 'field'
+            ? stage(v)
+            : key === 'barn'
+              ? v.stock
+              : key === 'lodge'
+                ? v.hauled
+                : true
       const state = f
         ? key === 'field'
           ? 1 + 2 * Number(f.raft) + Number(f.salted) + (p.night.wind?.rotor ? 8 : p.night.wind?.pump ? 4 : 0)
@@ -262,6 +272,7 @@ export function village(dev, site) {
       if (saved[key]?.o !== o || saved[key].value !== value || saved[key].state !== state) {
         const m = new Mesh()
         anchor(m, site, o)
+        if (key === 'forge') kiln(m, value, rain)
         if (key === 'mill') mill(m, rain)
         if (key === 'lodge') shed(m, rain, value ? 4 : 8, true)
         if (key === 'barn' && f) raiseFloor(m, site, o, f)
@@ -310,6 +321,7 @@ export function valeMotion(m, site, p, t) {
   const v = p.night.vale
   if (!v) return
   if (p.night.storm) stormMotion(m, site, p, t)
+  if (p.night.smith) smithMotion(m, site, p)
   if (p.night.wind) windMotion(m, site, p)
   if (v.mill && distance(p.n, v.mill.n) * site.radius < 178) {
     anchor(m, site, v.mill)

@@ -232,8 +232,10 @@ export function advanceWind(p, emit) {
   // A repeating breeze in simulation time, never tied to frame rate.
   const torque = breeze[Math.floor(p.tick / (4 * HZ)) % 4]
   w.shaft += torque
+  const drive = s.smith?.installed ? 2 * torque : torque
+  if (s.smith?.installed) w.extraTurns = (w.extraTurns || 0) + torque
   if (w.grinding) {
-    w.grinding = Math.max(0, w.grinding - torque)
+    w.grinding = Math.max(0, w.grinding - drive)
     if (!w.grinding) {
       w.ground++
       w.bags++
@@ -247,8 +249,8 @@ export function advanceWind(p, emit) {
   }
   if (!w.water || s.work?.target.key === 'field') return
   w.turning = true
-  w.crankAngle += torque * 0.013
-  w.lift += torque
+  w.crankAngle += drive * 0.013
+  w.lift += drive
   if (w.lift >= pumpWork) pour(p, emit, true)
 }
 export function windStop(s) {

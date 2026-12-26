@@ -82,13 +82,16 @@ export function coast(dev, site, map, land) {
   const forest = normals
     .map((n, i) => ({ n, i }))
     .filter(({ i }) => land.grove(i) && map.spill[i] > 0 && !site.clear.has(i))
-  let center,
+  let oreRevision,
+    center,
     groups = [],
     wood = [],
     signature = '',
     desired = [],
     active = []
   function refresh(p) {
+    const smith = p.night?.smith
+    oreRevision = smith?.revision
     center = p.n
     signature = ''
     // Work in distance order, with a bounded detailed tier even in the
@@ -121,7 +124,18 @@ export function coast(dev, site, map, land) {
           : j < 76 && d > 0.957
             ? 1
             : 0
-      if (c.lod !== lod) {
+      const seam =
+        smith && map.ore[c.i]
+          ? !smith.seen[c.i]
+            ? 1
+            : !smith.taken[c.i]
+              ? 2
+              : smith.taken[c.i] < map.ore[c.i]
+                ? 3
+                : 4
+          : 0
+      if (c.lod !== lod || c.seam !== seam) {
+        c.seam = seam
         c.lod = lod
         if (wide) {
           c.wood ??= map.timber[c.i]
@@ -130,6 +144,7 @@ export function coast(dev, site, map, land) {
           c.mesh = woodland(map, c.i, lod, site.identity, {
             point,
             wood: c.wood,
+            seam,
             height: (c.ground - site.radius) * 10,
           })
           const proxy = new Mesh().local(point)
@@ -174,7 +189,8 @@ export function coast(dev, site, map, land) {
       }
   }
   function frame(p, eye, vp) {
-    if (!center || distance(center, p.n) > (wide ? 0.014 : 0.045)) refresh(p)
+    if (!center || oreRevision !== p.night?.smith?.revision || distance(center, p.n) > (wide ? 0.014 : 0.045))
+      refresh(p)
     let count = 0
     for (const k of desired)
       if (!blocks.has(k)) {
@@ -222,7 +238,7 @@ export function coast(dev, site, map, land) {
       ll = dot(line, line)
     const hidden = []
     for (const { n, i, box, ground, wood } of groups) {
-      if (dot(n, p.n) < (wide ? 0.9992 : 0.993) || p.night?.cut[i]) continue
+      if (dot(n, p.n) < (wide ? 0.9992 : 0.993) || p.night?.cut[i] || (p.night?.smith && map.ore[i])) continue
       const trunk = mul(n, wide ? ground + 1.7 : 101.7 + map.height[i] / 10)
       const q = clamp(dot(sub(trunk, head), line) / ll)
       // On a high bank the lens can sit inside a tall crown even with
