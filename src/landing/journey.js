@@ -1,5 +1,5 @@
 import { walker, step, HZ } from './walk.js'
-import { firstNight, survive } from './night.js'
+import { firstNight, survive, dawnVisitor } from './night.js'
 import { clamp } from '../view/mesh.js'
 
 const FORMAT = 'tiny.trail/1'
@@ -22,7 +22,7 @@ function normal(input) {
 }
 const same = (a, b) => a && !!a.use === !!b.use && Object.keys(b).every((k) => a[k] === b[k])
 export class Journey {
-  constructor(site, map, seed, nightAt = 0) {
+  constructor(site, map, seed, nightAt = 0, meetingAt = nightAt) {
     this.site = site
     this.map = map
     this.seed = seed
@@ -30,13 +30,20 @@ export class Journey {
     this.track = []
     this.input = rest()
     this.nightAt = nightAt
+    this.meetingAt = meetingAt
     if (nightAt === 0) this.p.night = firstNight(site, map)
   }
   upgrade() {
-    if (this.p.night) return
-    this.nightAt = this.p.tick
-    this.p.night = firstNight(this.site, this.map)
-    this.p.zone = -1
+    if (!this.p.night) {
+      this.nightAt = this.p.tick
+      this.p.night = firstNight(this.site, this.map)
+      this.p.zone = -1
+    }
+    if (this.meetingAt === null) this.meetingAt = this.p.tick
+    this.welcome()
+  }
+  welcome() {
+    if (this.meetingAt !== null && this.p.tick >= this.meetingAt) dawnVisitor(this.p, this.site, this.map)
   }
   advance(raw) {
     if (this.p.tick >= limit) throw Error('请先导出这一小时的足迹')
@@ -47,13 +54,18 @@ export class Journey {
     if (this.p.night) survive(this.p, this.site, this.map, input)
     else {
       step(this.p, this.site, this.map, input)
-      if (this.p.tick === this.nightAt) this.upgrade()
+      if (this.p.tick === this.nightAt) {
+        this.p.night = firstNight(this.site, this.map)
+        this.p.zone = -1
+      }
     }
+    this.welcome()
   }
   export() {
     return {
       format: FORMAT,
-      version: this.nightAt === null ? 'shore-1' : 'night-1',
+      version: this.nightAt === null ? 'shore-1' : this.meetingAt === null ? 'night-1' : 'verge-1',
+      ...(this.meetingAt === null ? {} : { meetingAt: this.meetingAt }),
       ...(this.nightAt === null ? {} : { nightAt: this.nightAt }),
       rate: HZ,
       seed: this.seed,
@@ -65,8 +77,11 @@ export class Journey {
   static read(data, site, map, seed) {
     if (
       data?.format !== FORMAT ||
-      !['shore-1', 'night-1'].includes(data.version) ||
-      (data.version === 'night-1' &&
+      !['shore-1', 'night-1', 'verge-1'].includes(data.version) ||
+      (data.version === 'verge-1'
+        ? !Number.isInteger(data.meetingAt) || data.meetingAt < data.nightAt || data.meetingAt > data.end
+        : data.meetingAt !== undefined) ||
+      (data.version !== 'shore-1' &&
         (!Number.isInteger(data.nightAt) || data.nightAt < 0 || data.nightAt > data.end)) ||
       data.rate !== HZ ||
       data.seed !== seed ||
@@ -78,7 +93,13 @@ export class Journey {
       !Array.isArray(data.events)
     )
       throw Error('足迹版本、星球或时间不符')
-    const copy = new Journey(site, map, seed, data.version === 'shore-1' ? null : data.nightAt)
+    const copy = new Journey(
+      site,
+      map,
+      seed,
+      data.version === 'shore-1' ? null : data.nightAt,
+      data.meetingAt ?? null,
+    )
     let i = 0
     while (copy.p.tick < data.end) {
       const cmd = data.track[i]

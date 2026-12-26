@@ -380,25 +380,7 @@ body[data-screen='ground'] header {
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(
-    #1d7ab3 calc(var(--sky-y) - 50vh),
-    #63c6ea calc(var(--sky-y) - 25vh),
-    #ffeac5 calc(var(--sky-y) + 6vh),
-    #a3cddd calc(var(--sky-y) + 20vh)
-  );
-}
-#haze {
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(ellipse 64px 16px at 280px 88px, #fff7da9c, transparent),
-    radial-gradient(ellipse 62px 15px at 320px 93px, #fff7daac, transparent),
-    radial-gradient(ellipse 150px 10px at 250px 95px, #fff8d8b3, transparent),
-    radial-gradient(ellipse 180px 7px at 550px 146px, #fff9ed9c, transparent),
-    radial-gradient(ellipse 80px 9px at 475px 140px, #fff9edf2, transparent);
-  background-size: 680px 700px;
-  background-position: var(--sky-x) calc(var(--sky-y) - 165px);
-  background-repeat: repeat-x;
+  background: linear-gradient(#2682be,#94cdea 58%,#ffedcf);
 }
 #lab,
 #pauseTrail,
@@ -551,60 +533,6 @@ body[data-screen='ground'] header {
     width: 108px;
     height: 108px;
   }
-}
-#haze {
-  background-image:
-    radial-gradient(
-      ellipse 76px 75px at 626px 136px,
-      #ffecc9b5 0%,
-      #ffefce6b 89%,
-      #ffecbf9c 98%,
-      transparent 100%
-    ),
-    radial-gradient(ellipse 120px 120px at 626px 136px, #ffecd94f 46%, transparent 100%),
-    radial-gradient(ellipse 51px 32px at 440px 224px, #f9f7e3b8 10%, #fff8daaf 88%, transparent 93%),
-    radial-gradient(ellipse 72px 28px at 506px 236px, #fff9e6c2 83%, transparent 88%),
-    radial-gradient(ellipse 120px 16px at 422px 245px, #fff7d8a1 88%, transparent 95%),
-    radial-gradient(ellipse 66px 20px at 120px 201px, #fff7d8ac 80%, transparent 88%),
-    radial-gradient(ellipse 46px 37px at 64px 190px, #fff7d8b0 87%, transparent 90%),
-    radial-gradient(ellipse 160px 12px at 138px 219px, #fffaeda8 50%, transparent 98%),
-    radial-gradient(ellipse 140px 11px at 811px 164px, #fffaed6c 58%, transparent 97%);
-  background-size: 1080px 610px;
-  background-position: calc(50% + var(--sky-x)) calc(var(--sky-y) - 318px);
-}
-
-#air::before,
-#air::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-#air::before {
-  opacity: var(--dusk, 0);
-  background: linear-gradient(
-    #43498b calc(var(--sky-y) - 52vh),
-    #e88268 calc(var(--sky-y) - 18vh),
-    #ffce75 calc(var(--sky-y) + 2vh)
-  );
-}
-#air::after {
-  opacity: var(--night, 0);
-  background:
-    radial-gradient(circle 44px at 626px 137px, #fff9d1 0%, #ffecb5 85%, #e3f5ff44 89%, transparent 96%)
-      calc(50% + var(--sky-x)) calc(var(--sky-y) - 330px) / 1080px 940px repeat-x,
-    radial-gradient(circle at 28px 29px, #fffde2 0.75px, transparent 1.35px) var(--sky-x) var(--sky-y) / 133px
-      97px,
-    radial-gradient(circle at 68px 82px, #b9dfff 1px, transparent 1.55px) var(--sky-x) var(--sky-y) / 181px
-      149px,
-    radial-gradient(circle at 42px 18px, #fff 0.6px, transparent 1.2px) var(--sky-x) var(--sky-y) / 69px 117px,
-    linear-gradient(
-      #071128 calc(var(--sky-y) - 48vh),
-      #253f6e calc(var(--sky-y) - 22vh),
-      #6983a6 calc(var(--sky-y) + 5vh)
-    );
-}
-#haze {
-  opacity: calc(1 - var(--night, 0));
 }
 #supplies {
   position: fixed;

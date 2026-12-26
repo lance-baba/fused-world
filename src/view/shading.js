@@ -1,8 +1,12 @@
+import { poseVertex, coastalLight, skydome } from './coastal-light.js'
 // One typed expression set for both backends. Clip space is GL until the
 // final position write. Only the presentation adapter converts depth and UVs.
 const vertexBody = `
  vec3 pos = point;
  float t = u.eye.w;
+ vec3 shadeNormal=n;
+ float surface=kind;
+${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? poseVertex : ''}
  if (kind==5.0) {
    pos.x+=0.055*sin(t*1.8+pos.x*0.37+pos.y*0.59+pos.z*0.17);
  }
@@ -55,6 +59,7 @@ const body = `
  }${
    typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS
      ? `
+ ${coastalLight}
  if(u.info.w>0.0 && k!=7.0){
    float night=u.info.w;
    float amber=4.0*night*(1.0-night);
@@ -64,34 +69,47 @@ const body = `
    float falloff=max(0.0,1.0-length(p-u.lamp.xyz)*0.186);
    float flicker=u.lamp.w*falloff*falloff*(1.0+0.06*sin(t*11.0)+0.028*sin(t*22.8));
    color+=paint*vec3(1.7,0.82,0.28)*flicker*night;
- }`
+ }
+ ${skydome}`
      : ''
  }
 `
 function wgsl(s) {
-  return s.replace(/(vec[234]|float) (\w+)\s*=/g, 'var $2=').replace(/vec([234])\(/g, 'vec$1f(')
+  return s
+    .replace(/int\(/g, 'i32(')
+    .replace(/\*\.(\d)/g, '*0.$1')
+    .replace(/(vec[234]|float) (\w+)\s*=/g, 'var $2=')
+    .replace(/vec([234])\(/g, 'vec$1f(')
 }
 const shadow = `
  vec4 lp=u.sunVP*vec4(p,1.0);
  vec2 uv=lp.xy*0.5+vec2(0.5);
- float dep=lp.z*0.5+0.5-0.0011;
+ float dep=lp.z*0.5+0.5-${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'mix(0.0011,0.00019,u.info.y)' : '0.0011'};
 `
 export function shaders(gpu) {
   if (gpu) {
     const head = `
- struct U {vp:mat4x4f,sunVP:mat4x4f,eye:vec4f,light:vec4f,info:vec4f${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',lamp:vec4f' : ''}}
+ struct U {vp:mat4x4f,sunVP:mat4x4f,eye:vec4f,light:vec4f,info:vec4f${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',lamp:vec4f,coastX:vec4f,coastZ:vec4f,actor:vec4f,pole:vec4f,bones:array<mat4x4f,56>' : ''}}
  @group(0) @binding(0) var<uniform> u:U;
  struct Out {@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) normal:vec3f,@location(2) paint:vec3f,@location(3) @interpolate(flat) k:f32}
  @vertex fn vs(@location(0) point:vec3f,@location(1) n:vec3f,@location(2) c:vec3f,@location(3) kind:f32)->Out{
  ${wgsl(vertexBody)}
  `
     return {
-      depth: head + `var q=u.sunVP*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,n,c,kind);}`,
+      depth:
+        head + `var q=u.sunVP*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,shadeNormal,c,surface);}`,
       scene:
         head +
-        `var q=u.vp*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,n,c,kind);}
+        `var q=u.vp*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,shadeNormal,c,surface);}
  @group(0) @binding(1) var shadowMap:texture_depth_2d;
  @group(0) @binding(2) var cmp:sampler_comparison;
+${
+  typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS
+    ? `@group(0) @binding(3) var grainMap:texture_2d<f32>;
+ @group(0) @binding(4) var grainSampler:sampler;
+ fn grainAt(uv:vec2f,lod:f32)->vec4f{return textureSampleLevel(grainMap,grainSampler,uv,lod);}`
+    : ''
+}
  @fragment fn fs(in:Out)->@location(0) vec4f{
  let p=in.p;let k=in.k;let normal=in.normal;let paint=in.paint;
  ${wgsl(
@@ -110,19 +128,20 @@ export function shaders(gpu) {
   }
   const gl = `#version 300 es
  precision highp float;
- layout(std140) uniform U{mat4 vp;mat4 sunVP;vec4 eye;vec4 light;vec4 info;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'vec4 lamp;' : ''}}u;
+ layout(std140) uniform U{mat4 vp;mat4 sunVP;vec4 eye;vec4 light;vec4 info;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'vec4 lamp;vec4 coastX;vec4 coastZ;vec4 actor;vec4 pole;mat4 bones[56];' : ''}}u;
  `
   const vert =
     gl +
     `layout(location=0) in vec3 point;layout(location=1) in vec3 n;layout(location=2) in vec3 c;layout(location=3) in float kind;
  out vec3 p;out vec3 normal;out vec3 paint;flat out float k;
- void main(){${vertexBody}p=pos;normal=n;paint=c;k=kind;`
+ void main(){${vertexBody}p=pos;normal=shadeNormal;paint=c;k=surface;`
   return {
     depth: [vert + 'gl_Position=u.sunVP*vec4(pos,1.0);}', gl + 'void main(){}'],
     scene: [
       vert + 'gl_Position=u.vp*vec4(pos,1.0);}',
       gl +
         `in vec3 p;in vec3 normal;in vec3 paint;flat in float k;
+${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'uniform highp sampler2D grainMap;vec4 grainAt(vec2 uv,float lod){return textureLod(grainMap,uv,lod);}' : ''}
  uniform highp sampler2DShadow shadowMap;out vec4 outputColor;
  void main(){
  ${body.replace(

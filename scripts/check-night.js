@@ -9,6 +9,9 @@ mkdirSync(dir, { recursive: true })
 const html = readFileSync('LastLand.html')
 const files = {}
 const smoke = process.argv.includes('--smoke')
+const selection = process.argv.find((arg) => arg.startsWith('--backend='))?.slice(10)
+const backends = ['webgl2', 'webgpu']
+if (selection !== undefined) assert(backends.includes(selection), 'unknown browser backend')
 for (const route of ['camp', 'pod']) {
   complete(trip(), route, (g, type) => {
     files[route + '-' + type] = g.export()
@@ -33,7 +36,7 @@ const browser = await chromium.launch({
     : [],
 })
 try {
-  for (const backend of ['webgl2', 'webgpu']) {
+  for (const backend of selection ? [selection] : backends) {
     const p = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 852 } })
     const fail = []
     p.setDefaultTimeout(45000)
@@ -49,7 +52,12 @@ try {
     })
     await p.route('**/*', (r) => r.fulfill({ body: html, contentType: 'text/html; charset=utf-8' }))
     const tap = (selector) => p.locator(selector).tap({ timeout: 12000 })
-    const wait = (expr) => p.waitForFunction(expr, null, { timeout: 45000 })
+    // Sleep covers 480 simulation ticks. CPU-only Vulkan may need more wall
+    // time for those frames. Keep every input, simulation tick and assertion.
+    const wait = (expr) =>
+      p.waitForFunction(expr, null, {
+        timeout: process.env.SOFTWARE && expr === 'trail.night.done' ? 150000 : 45000,
+      })
     const shot = (label) => p.screenshot({ path: dir + '/' + backend + '-' + label + '.png' })
     await p.goto('http://127.0.0.1/?inspect&backend=' + backend)
     await wait('window.land?.metrics.calls')
@@ -88,6 +96,7 @@ try {
       for (const state of ['trail.night.choice==="camp"', 'trail.night.lit', 'trail.night.done']) {
         await tap('#use')
         await wait(state)
+        console.log(backend, state, await p.evaluate(() => trail.tick))
       }
       const take = await p.evaluate(() => trail.export())
       const g = trip()

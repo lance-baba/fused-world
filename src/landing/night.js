@@ -15,6 +15,7 @@ export const names = {
   branch: '断枝',
   camp: '泉边营地',
   tree: '林木',
+  visitor: '采花人',
 }
 export const tasks = {
   salvage: ['拆取物资', 62],
@@ -28,6 +29,8 @@ export const tasks = {
   pitch: ['支起帆棚', 112],
   fire: ['生火', 72],
   sleep: ['安睡到清晨', SLEEP],
+  share: ['分她一颗星莓', 99],
+  preserve: ['送她烤果酱', 99],
 }
 export const notes = {
   salvage: '找到金属片、隔热帆和电芯',
@@ -44,6 +47,8 @@ export const notes = {
   chill: '好冷，快回岸边取暖',
   rescue: '应急信标把你送回岸边，行囊还在',
   sleep: '晚安，陌生的星球',
+  share: '她把一朵金盏花别在你的背囊上',
+  preserve: '她把一朵蓝星花别在你的背囊上',
 }
 export function firstNight(site, map) {
   // Stay in the clear arrival corridor. Snap props to dry ground, favour
@@ -146,6 +151,36 @@ export function warmSpot(s) {
   if (!s.lit) return null
   return s.nodes.find((o) => o.key === s.choice)
 }
+// One optional encounter, on a dry verge between shelter and spring.
+// Never plant the guest inside a resumed character or a harvestable object.
+export function dawnVisitor(p, site, map) {
+  const s = p.night
+  if (!s?.done || s.visitor) return
+  const z = s.choice === 'camp' ? 8.4 : 5.25
+  let best,
+    score = Infinity
+  for (let j = -9; j <= 9; j++)
+    for (let i = -6; i <= 6; i++) {
+      const x = i * 0.42,
+        y = z + j * 0.43,
+        n = site.at(x, y)
+      const ground = site.sample(n).ground
+      if (ground < 100.38 || metres(n, p.n) < 1.48 || s.nodes.some((o) => metres(n, o.n) < 1.42 + o.r))
+        continue
+      const slope = Math.abs(
+        site.sample(site.at(x + 0.28, y)).ground - site.sample(site.at(x - 0.28, y)).ground,
+      )
+      const cost = Math.abs(x - 0.76) + Math.abs(y - z) + slope * 9
+      if (cost >= score || nearbyObstacles(site, map, n).some((o) => metres(n, o.n) < o.r + 0.85)) continue
+      best = n
+      score = cost
+    }
+  if (!best) return
+  s.visitor = { key: 'visitor', n: best, r: 0.79 }
+  s.nodes.push(s.visitor)
+  s.revision++
+  p.zone = -1
+}
 function actionFor(s, key) {
   if (s.empty[key]) return
   if (key === 'spring') return !s.water ? 'water' : null
@@ -153,6 +188,7 @@ function actionFor(s, key) {
   if (key === 'branch') return 'gather'
   if (key === 'log') return 'split'
   if (key === 'tree') return s.axe ? 'chop' : null
+  if (key === 'visitor' && !s.flower) return s.jam ? 'preserve' : s.fruit ? 'share' : null
   if (s.done) return
   if (key === 'pod' && !s.axe) return s.plate ? 'craft' : 'salvage'
   if (!s.choice) return key === 'pod' ? 'patch' : 'pitch'
@@ -165,10 +201,16 @@ function missing(s, type) {
   if (type === 'sleep') return !s.water ? '先去石泉装水' : !s.fruit ? '先去摘些星莓' : ''
   return ''
 }
+// Let the return gesture finish before offering a different nearby task.
+// The first step out of the exchange releases it, even by the spring.
+export function receiving(p) {
+  const s = p.night
+  return !!s?.flower && p.tick - s.giftTick < 3 * HZ && p.travel - s.giftTravel < 0.19
+}
 // All interaction queries, including the HUD, resolve against the same local set.
 export function nearbyAction(p, map) {
   const s = p.night
-  if (!s || s.work || p.swim || !p.grounded) return null
+  if (!s || s.work || p.swim || !p.grounded || receiving(p)) return null
   let candidate = null,
     best = Infinity
   function consider(o) {
@@ -211,6 +253,14 @@ function finish(p, map, job) {
   const location = target.key
   let amount
   switch (type) {
+    case 'preserve':
+      s.jam--
+      s.flower = 'blue'
+      break
+    case 'share':
+      s.fruit--
+      s.flower = 'gold'
+      break
     case 'salvage':
       s.plate = s.cell = s.sail = 1
       break
@@ -263,6 +313,10 @@ function finish(p, map, job) {
         s.jam = 1
       }
       break
+  }
+  if (type === 'share' || type === 'preserve') {
+    s.giftTick = p.tick
+    s.giftTravel = p.travel
   }
   s.work = null
   // The forest and the camp are different GPU batches. An axe strike

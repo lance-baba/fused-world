@@ -1,0 +1,291 @@
+// Windvale 1.0, 7748a17, woodland.js. Convert its colour/flex vertices
+// directly to a patch tangent frame. Flex rides in the material fraction.
+import { Mesh, mix as blend, rng, TAU, clamp, rgb } from '../view/mesh.js'
+import { hash } from '../land/globe.js'
+import { above } from '../land/art.js'
+const { cos, sin, min, abs, PI } = Math
+const tint = (c, k) => (typeof c === 'number' ? rgb(c) : c).map((v) => Math.min(255, v * k))
+function foliage(m) {
+  const list = []
+  function tri(a, b, c) {
+    for (const i of [a, b, c]) {
+      const [p, col, flex] = list[i]
+      m.v.push(...p, ...m.up, col[0] / 255, col[1] / 255, col[2] / 255, 5.001 + clamp(flex) * 0.96)
+    }
+  }
+  return {
+    point(x, y, z, c, f = 0) {
+      return list.push([m.f(x, y, z), typeof c === 'number' ? rgb(c) : c, f]) - 1
+    },
+    tri,
+    quad(a, b, c, d) {
+      tri(a, b, c)
+      tri(a, c, d)
+    },
+  }
+}
+function fern(g, r, x, y, z, h, c) {
+  const turn = r() * TAU
+  for (let i = 0; i < 4; i++) {
+    const a = turn + i * 2.4,
+      u = cos(a),
+      v = sin(a),
+      s = h * (0.64 + 0.44 * r())
+    const point = (t, w) => [
+      x + s * (t * u - w * v),
+      y + s * (t * (2.26 - 1.65 * t) - 0.14 * abs(w)) - 0.024,
+      z + s * (t * v + w * u),
+    ]
+    const shade = tint(c, 0.71 + 0.42 * r())
+    let last = g.point(x, y - 0.043, z, tint(c, 0.38))
+    g.point(x + 0.012 * u, y - 0.043, z + 0.012 * v, tint(c, 0.38))
+    for (let j = 0; j <= 5; j++) {
+      const t = 0.164 + j * 0.14,
+        w = 0.174 * sin(PI * (t + 0.04))
+      const k = g.point(...point(t, -0.019), tint(shade, 0.59 + t * 0.54), t)
+      g.point(...point(t, 0.019), shade, t)
+      g.quad(last, last + 1, k + 1, k)
+      if (j)
+        for (const sign of [-1, 1]) {
+          const b = g.point(...point(t + 0.057, w * sign), tint(shade, 1.29 + 0.17 * sign), t + 0.057)
+          const side = sign < 0 ? 0 : 1
+          g.tri(last + side, k + side, b)
+        }
+      last = k
+    }
+    const end = g.point(...point(1, 0), tint(shade, 1.25), 1)
+    g.tri(last, last + 1, end)
+  }
+}
+function rosette(g, r, x, y, z, h, c) {
+  const offset = r() * TAU
+  for (let i = 0; i < 8; i++) {
+    const a = offset + 2.4 * i,
+      u = cos(a),
+      v = sin(a),
+      d = h * (0.53 + 0.54 * r()),
+      b = h * (0.43 + 0.67 * r())
+    const k = g.point(x, y - 0.053, z, tint(c, 0.46))
+    g.point(x + u * d * 0.56, y + b * 0.83, z + v * d * 0.56, c, 0.5)
+    g.point(x + u * d, y + b * 0.71, z + v * d, tint(c, 1.2), 1)
+    for (const sign of [-1, 1]) {
+      const l = g.point(
+        x + u * d * 0.49 - sign * v * d * 0.134,
+        y + b * 0.69,
+        z + v * d * 0.49 + sign * u * d * 0.134,
+        tint(c, 0.92 + sign * 0.189),
+        0.44,
+      )
+      g.tri(k, k + 1, l)
+      g.tri(k + 1, k + 2, l)
+    }
+  }
+}
+function spire(g, r, x, y, z, h, c, grain) {
+  const a = r() * TAU,
+    dx = cos(a) * h * 0.19,
+    dz = sin(a) * h * 0.19
+  const w = grain ? 0.009 : 0.014
+  const k = g.point(x - w, y - 0.045, z, 0x426333)
+  g.point(x + w, y - 0.045, z, 0x426333)
+  g.point(x + dx + w * 0.45, y + h, z + dz, c, 1)
+  g.point(x + dx - w * 0.45, y + h, z + dz, c, 1)
+  g.quad(k, k + 1, k + 2, k + 3)
+  // Alternating sides of the stalk catch different amounts of light.
+  for (let j = 0; j < (grain ? 5 : 10); j++) {
+    const t = grain ? 0.79 + j * 0.041 : 0.554 + j * 0.044
+    const angle = a + j * 2.4,
+      len = h * (grain ? 0.038 : 0.103) * (1.48 - t)
+    const u = len * cos(angle),
+      v = len * sin(angle),
+      px = x + t * dx,
+      pz = z + t * dz,
+      py = y + h * t
+    const b = g.point(px, py, pz, tint(c, 0.75), t)
+    g.point(px + u + 0.6 * v, py + h * 0.042, pz + v - 0.6 * u, c, t + 0.04)
+    g.point(px + u - 0.6 * v, py + h * 0.042, pz + v + 0.6 * u, tint(c, 1.18), t + 0.04)
+    g.point(
+      px + 1.12 * u,
+      py + h * 0.092,
+      pz + 1.12 * v,
+      blend(c, 0xffefc3, grain ? 0.46 : 0.37),
+      min(1, t + 0.092),
+    )
+    g.quad(b, b + 1, b + 3, b + 2)
+  }
+}
+export function understory(m, r, size, i) {
+  const g = foliage(m)
+  if (i === 0) fern(g, r, 0, 0, 0, size * 1.74, blend(0x368262, 0x8cbc42, r()))
+  else if (i === 1) rosette(g, r, 0, 0, 0, size, blend(0x286952, 0x7fa737, r()))
+  else {
+    const c = [0xd89a36, 0xb088eb, 0xffb25e, 0xfff1bc, 0xf4805a][i % 5]
+    for (let j = 0; j < 3; j++)
+      spire(g, r, 0.129 * cos(j * 2.4), 0, 0.102 * sin(j * 2.4), size * (1.03 + 0.81 * r()), c, i % 5 === 0)
+  }
+}
+export function blades(m, r, h, c) {
+  const rgb0 = rgb(c)
+  function blade(x, y, z, f, shade) {
+    const p = m.f(x, y, z)
+    m.v.push(
+      ...p,
+      ...m.up,
+      (rgb0[0] * shade) / 255,
+      (rgb0[1] * shade) / 255,
+      (rgb0[2] * shade) / 255,
+      5.002 + f,
+    )
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2.4,
+      w = 0.012 + r() * 0.012,
+      d = r() * 0.124,
+      s = h * (0.5 + r() * 0.62),
+      x = d * cos(a),
+      z = d * sin(a)
+    blade(x - w, -0.042, z - 0.008, 0, 0.44)
+    blade(x + w, -0.042, z + 0.008, 0, 0.62)
+    blade(x * 1.91 + s * 0.176, s, z * 1.78, (0.55 * s) / 0.38, 1.16 + 0.24 * r())
+  }
+}
+// Paired folded leaf planes around a growing shoot. A clump's underside
+// stays dark even on a slope lit from below.
+export function spray(m, r, x, y, z, radius, color, count, down = 0) {
+  for (let j = 0; j < count; j++) {
+    const a = j * 2.4,
+      u = cos(a),
+      v = sin(a)
+    const d = radius * (0.56 + r() * 0.51),
+      w = d * (0.16 + r() * 0.24)
+    const h = radius * (r() * 0.8 - 0.26 - down)
+    const c = blend(color, 0xf0d554, clamp(0.13 + (h / radius) * 0.18 + r() * 0.15))
+    const p = m.f(x, y, z),
+      end = m.f(x + u * d, y + h, z + v * d)
+    const edge = (s) =>
+      m.f(x + u * d * 0.58 + s * w * v, y + h * 0.48 + 0.086 * d, z + v * d * 0.58 - s * w * u)
+    m.tri(p, edge(1), end, c, 10.55, m.up)
+    m.tri(p, end, edge(-1), blend(c, 0x193e39, 0.26), 10.55, m.up)
+  }
+}
+function crown(m, r, x, y, z, w, h, shade, lod, pine) {
+  if (lod) {
+    // Fans point out of the canopy. Interleaved forks stand upright and
+    // sideways so the tree keeps its silhouette from below or overhead.
+    const arms = lod === 2 ? 9 : 6
+    for (let i = 0; i < arms; i++) {
+      const angle = (i * TAU) / arms + y,
+        u = cos(angle),
+        v = sin(angle)
+      const length = w * (1.12 + r() * 0.49),
+        width = length * (pine ? 0.39 : 0.59)
+      const c = rgb(blend(shade, 0xd4cf55, r() * (pine ? 0.18 : 0.31)))
+      const lean = pine ? -0.24 - 0.23 * r() : 0.36 + r() * 0.61
+      const t = i % 2 ? 1 : 0.43
+      function vertex(side, q) {
+        const a = q * length,
+          b = side * width
+        const p = m.f(x + a * u - b * v * t, y + a * lean + b * (1 - t) + 0.17 * h, z + a * v + b * u * t)
+        m.v.push(
+          ...p,
+          (pine ? 0 : 0.5) + 0.25 + 0.246 * side,
+          0.003 + 0.491 * q,
+          1,
+          ...c.map((v) => (v * (0.68 + q * 0.57)) / 255),
+          19 + 0.02 + q * 0.8,
+        )
+      }
+      vertex(-1, 0)
+      vertex(1, 0)
+      vertex(1, 1)
+      vertex(1, 1)
+      vertex(-1, 1)
+      vertex(-1, 0)
+    }
+    w *= pine ? 0.49 : 0.71
+    h *= pine ? 0.61 : 0.76
+  }
+  const count = [5, 6, 7][lod]
+  const peak = m.f(x + 0.09 * w, y + h, z),
+    low = m.f(x, y - h * 0.47, z)
+  const ring = []
+  for (let i = 0; i < count; i++) {
+    const a = (i * TAU) / count,
+      s = w * (0.71 + r() * 0.41)
+    ring.push(m.f(x + cos(a) * s, y + h * (r() * 0.41 - 0.27), z + sin(a) * s))
+  }
+  for (let i = 0; i < count; i++) {
+    const c = blend(shade, 0xc1ce49, (pine ? 0.063 : 0.17) * r())
+    const a = ring[i],
+      b = ring[(i + 1) % count]
+    m.tri(a, b, peak, c, 10.33, m.up)
+    m.tri(b, a, low, blend(shade, 0x0b332b, 0.39), 10.33, m.up)
+  }
+}
+export function woodland(map, i, lod) {
+  const r = rng(hash(i, 112)),
+    m = new Mesh().local(above(i, map.height[i]), r() * TAU)
+  if (!map.timber[i]) {
+    m.ball(0, 0.38, 0, 1.1, 1.04, 1, 0x837e71, 7, 18)
+    if (lod) m.ball(0.61, 0.49, 0.22, 0.53, 0.87, 0.74, 0x9d9687, 6, 18)
+    return new Float32Array(m.v)
+  }
+  const pine = map.height[i] > 30 || r() > 0.57
+  const amber = !pine && r() < 0.16
+  const c = pine
+    ? blend(0x124639, 0x427953, r())
+    : amber
+      ? blend(0xbb4912, 0xe9a42e, r())
+      : blend(0x236337, 0x88ab37, r())
+  const h = (pine ? 5.74 : 4.18) * (0.6 + 0.1 * map.timber[i] + 0.55 * r())
+  m.cone(0, -0.58, 0, 0.218, h * 0.91, 0x624331, 4 + lod * 2, 0.071, 9)
+  if (lod === 2) {
+    for (let j = 0; j < 5; j++) {
+      const a = j * 1.257 + r() * 0.27,
+        b = cos(a),
+        d = sin(a)
+      const top = m.f(0.13 * b, 0.61, 0.13 * d),
+        end = m.f(0.71 * b, -0.13, 0.71 * d)
+      for (const sign of [-1, 1])
+        m.tri(
+          top,
+          m.f(0.21 * b - 0.102 * d * sign, -0.17, 0.21 * d + 0.102 * b * sign),
+          end,
+          0x523e2e,
+          9,
+          m.up,
+        )
+    }
+    if (pine) understory(m, r, 0.44, 0)
+  }
+  if (pine) {
+    const tiers = [2, 4, 6][lod]
+    for (let j = 0; j < tiers; j++) {
+      const t = j / tiers
+      crown(
+        m,
+        r,
+        0.041 * j,
+        h * (0.326 + 0.59 * t),
+        0.036,
+        h * (0.231 - 0.145 * t),
+        h * (0.428 - 0.232 * t),
+        blend(c, 0x86ad50, 0.33 * t),
+        lod,
+        true,
+      )
+    }
+  } else {
+    const count = [2, 5, 7][lod]
+    for (let j = 0; j < count; j++) {
+      const a = 2.4 * j,
+        d = j ? h * (0.218 + r() * 0.077) : 0
+      const x = d * cos(a),
+        z = d * sin(a),
+        y = h * (j ? 0.57 + r() * 0.22 : 0.84)
+      if (lod && j) m.rod([0, y * 0.58, 0], [x, y, z], 0.072, 0x604434, 4, 9)
+      crown(m, r, x, y, z, h * (lod ? 0.217 : 0.34), h * 0.202, blend(c, 0xead44e, r() * 0.25), lod, false)
+    }
+  }
+  return new Float32Array(m.v)
+}

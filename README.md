@@ -1,8 +1,20 @@
 # 一粒星球 · 最后的陆地
 
+**P4.3 · 陌生的邻居**　昨晚你修好了舱门，或在石泉旁搭起了棚。天亮了，小路上多了一串脚印。那位背着花篓的姑娘正好朝你看过来。
+
+[下载离线试玩包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p43/FirstContact.zip) · [单文件游戏](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/LastLand.html) · [同机位画面对比和验收](docs/P4.3.md) · [后续计划](docs/P4-plan.md)
+
+![站在海岸小路上，前方是星莓、坠落舱和风鸣塔](docs/views/p43-shore.png)
+
+在桌面 Chrome 或 Edge 打开解压后的 **LastLand.html**。想直接见到采花人，在默认星球点「载入足迹」，选包内的 **meet-camp.json** 或 **meet-pod.json**。点金色按钮或按 E，也可以从她身边走过。每颗星球只有一个续玩位置，载入前请先导出自己的进度。
+
+<img width="31%" src="docs/views/p43-touch.png" alt="手机竖屏，泉边与采花人相遇"> <img width="65%" src="docs/views/p43-gift.png" alt="蓝星花与果酱">
+
+## 第一次过夜
+
 **P4.2 · 第一夜**　从舱里拆出一张隔热帆。太阳快落山了。是把它补在舱门上，还是扛到泉边，搭一个能看见星星的家？
 
-[下载离线试玩包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p42/FirstNight.zip) · [游戏单文件](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/LastLand.html) · [看 14 秒营地回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p42/first-night.mp4) · [第一夜玩法和验收](docs/P4.2.md) · [完整项目 ZIP](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip)
+[P4.2 原版离线包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p42/FirstNight.zip) · [看 14 秒营地回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p42/first-night.mp4) · [第一夜玩法和验收](docs/P4.2.md) · [完整项目 ZIP](https://github.com/lance-baba/fused-world/archive/refs/heads/tiny-planet.zip)
 
 <img width="32%" src="docs/views/p42-pod.png" alt="修舱后亮起的舷窗"> <img width="32%" src="docs/views/p42-camp.png" alt="泉边营火与星空">
 

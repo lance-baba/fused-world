@@ -1,3 +1,4 @@
+import { grain } from './grain.js'
 import { shaders } from './shading.js'
 const resolution = 1024
 function gl2(canvas) {
@@ -36,6 +37,17 @@ function gl2(canvas) {
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tex, 0)
   gl.drawBuffers([gl.NONE])
   gl.readBuffer(gl.NONE)
+  if (typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS) {
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+    grain().forEach((m, i) =>
+      gl.texImage2D(gl.TEXTURE_2D, i, gl.RGBA8, 256 >> i, 256 >> i, 0, gl.RGBA, gl.UNSIGNED_BYTE, m),
+    )
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.useProgram(main)
+    gl.uniform1i(gl.getUniformLocation(main, 'grainMap'), 1)
+    gl.activeTexture(gl.TEXTURE0)
+  }
   gl.enable(gl.DEPTH_TEST)
   return {
     name: 'WebGL2',
@@ -101,7 +113,7 @@ async function webgpu(canvas, onError) {
   const depth = await pipeline(true),
     scene = await pipeline(false)
   const u = device.createBuffer({
-    size: typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 192 : 176,
+    size: typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 3840 : 176,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   const map = device
@@ -117,8 +129,33 @@ async function webgpu(canvas, onError) {
       layout: p.getBindGroupLayout(0),
       entries: [{ buffer: u }, ...extra].map((resource, binding) => ({ binding, resource })),
     })
+  const bindings = [map, cmp]
+  if (typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS) {
+    const field = device.createTexture({
+      size: [256, 256],
+      mipLevelCount: 9,
+      format: 'rgba8unorm',
+      usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
+    })
+    grain().forEach((m, i) =>
+      device.queue.writeTexture({ texture: field, mipLevel: i }, m, { bytesPerRow: 4 * (256 >> i) }, [
+        256 >> i,
+        256 >> i,
+      ]),
+    )
+    bindings.push(
+      field.createView(),
+      device.createSampler({
+        addressModeU: 'repeat',
+        addressModeV: 'repeat',
+        minFilter: 'linear',
+        magFilter: 'linear',
+        mipmapFilter: 'linear',
+      }),
+    )
+  }
   const ds = group(depth),
-    ss = group(scene, [map, cmp])
+    ss = group(scene, bindings)
   const err = await device.popErrorScope()
   if (err) throw err
   const context = canvas.getContext('webgpu')
@@ -205,7 +242,7 @@ export async function device(canvas, prefer, fail) {
     why,
     set(key, mesh) {
       const v = assets.get(key) || {},
-        data = new Float32Array(mesh.v)
+        data = mesh.v instanceof Float32Array ? mesh.v : new Float32Array(mesh.v)
       api.upload(v, data)
       v.count = data.length / 10
       assets.set(key, v)

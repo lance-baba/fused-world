@@ -192,7 +192,7 @@ export function playLanding(seed, view, inspect) {
         const event = p.events[shown++]
         hud.notify(event)
         audio.event(event)
-        if (event.type === 'dawn') save()
+        if (['dawn', 'preserve', 'share'].includes(event.type)) save()
         if (event.type === 'discover') {
           title('✦　' + game.site.features[event.which].name)
           audio.signal()

@@ -1,6 +1,7 @@
+import { spray, understory } from './woodland.js'
 // The entire meadow is a cached batch, rebuilt only on a completed action.
 // Keep spray, embers and the few moving points on a separate small mesh.
-import { Mesh, TAU, mix, rng } from '../view/mesh.js'
+import { plus, mul, unit, cross, Mesh, TAU, mix, rng } from '../view/mesh.js'
 import { local } from './hero.js'
 import { tangent, distance } from './surface.js'
 
@@ -66,22 +67,16 @@ function spring(m) {
       x = 1.02 * Math.sin(a),
       z = 0.83 * Math.cos(a)
     const h = 0.21 + r() * 0.16 + Math.max(0, -z) * 0.97
-    m.ball(x, h * 0.28, z, 0.35, h, 0.39, mix(0x34495a, 0x8f9b96, r()), 6)
-    if (i > 4 && i < 12) m.ball(x, h * 1.19, z, 0.36, 0.125, 0.34, 0x6caa46, 6)
-    if (i % 3 === 1)
-      for (const j of [-1, 0, 1]) {
-        m.tri(
-          m.f(x - 0.11, 0.08, z),
-          m.f(x + 0.11, 0.08, z),
-          m.f(x + j * 0.29, h + 0.36 + r() * 0.31, z + 0.13),
-          0x58ad79,
-          5,
-          m.up,
-        )
-      }
+    m.ball(x, h * 0.28, z, 0.35, h, 0.39, mix(0x34495a, 0x8f9b96, r()), 6, 18)
+    if (i > 4 && i < 12) {
+      for (let j = 0; j < 6; j++)
+        spray(m, r, x + (r() - 0.5) * 0.48, h * 1.18, z + (r() - 0.5) * 0.38, 0.24, 0x51813a, 8)
+    }
+    if (i % 4 === 1) understory(m, r, 0.31, 0)
+    spray(m, r, x, h * 0.9, z, 0.265, 0x498556, 7)
   }
   m.ball(0, 0.145, 0, 1.03, 0.16, 0.87, 0x2393b3, 12)
-  m.ball(0, 0.252, 0, 0.88, 0.071, 0.79, 0x51dbe3, 12)
+  m.ball(0, 0.252, 0, 0.88, 0.071, 0.79, 0x3ac6ce, 12, 2)
   m.ball(-0.07, 1.04, -0.62, 0.51, 0.086, 0.51, 0x557381, 7)
   for (let i = -2; i <= 2; i++) {
     const x = i * 0.092
@@ -90,8 +85,8 @@ function spring(m) {
       m.f(x + 0.05, 1.09, -0.22),
       m.f(x + 0.06, 0.304, 0.1),
       m.f(x - 0.06, 0.304, 0.1),
-      i % 2 ? 0x87efff : 0x49cce1,
-      7,
+      i % 2 ? 0x87d7eb : 0x68c0d9,
+      21,
     )
   }
   for (const k of [-1, 1]) m.ball(0.4 * k, 0.325, 0.31, 0.24, 0.036, 0.18, 0x338668, 7)
@@ -100,22 +95,28 @@ function spring(m) {
 }
 function fruit(m, picked) {
   const r = rng(41)
-  for (let i = 0; i < 10; i++) {
-    const a = (i * TAU) / 10,
-      x = 0.48 * Math.cos(a),
-      z = 0.48 * Math.sin(a),
-      h = 0.28 + r() * 0.54
-    m.rod([0, -0.1, 0], [x, h, z], 0.052, bark)
-    m.ball(x * 0.82, h, z * 0.82, 0.36, 0.37, 0.36, mix(0x167153, 0x95c843, r()), 6, 5)
-    if (!picked) {
-      const X = x * 1.49,
-        Z = z * 1.49
-      m.ball(X, h + 0.09, Z, 0.128, 0.15, 0.127, 0xdd2932, 7)
-      m.ball(X - 0.085, h + 0.205, Z, 0.046, 0.043, 0.044, 0xffcc80, 5)
-      m.ball(X + 0.04, h + 0.245, Z, 0.095, 0.039, 0.066, 0x95bd37, 5)
+  for (let j = 0; j < 17; j++) {
+    const a = j * 2.4,
+      d = 0.29 + 0.21 * r(),
+      x = d * Math.cos(a),
+      z = d * Math.sin(a)
+    const y = 0.48 + r() * 0.37
+    m.rod([0, -0.04, 0], [x, y, z], 0.018, 0x714525, 4, 9)
+    const c = mix(0x1e6449, 0x829829, r())
+    for (let k = 1; k <= 3; k++) spray(m, r, (x * k) / 3, (y * k) / 3, (z * k) / 3, 0.214 + r() * 0.13, c, 10)
+    if (!picked && j % 3) {
+      const X = x * 1.18,
+        Z = z * 1.18
+      m.rod([x, y, z], [X, y + 0.04, Z], 0.009, 0x42712a, 4)
+      for (let l = 0; l < 3; l++) {
+        const u = X + 0.064 * Math.sin(2.1 * l),
+          v = Z + 0.065 * Math.cos(2.1 * l)
+        m.ball(u, y + 0.026 * l, v, 0.05, 0.061, 0.053, l ? 0xb9182d : 0xec3334, 6)
+        m.ball(u - 0.018, y + 0.026 * l + 0.043, v + 0.018, 0.014, 0.012, 0.012, 0xffc796, 4)
+      }
+      spray(m, r, X, y + 0.097, Z, 0.1, 0x76a735, 5)
     }
   }
-  m.ball(0, 0.73, 0, 0.46, 0.51, 0.44, 0x549642, 6, 5)
 }
 function timber(m, log) {
   const r = log ? 0.225 : 0.082
@@ -201,6 +202,30 @@ export function meadow(site, s) {
     if (o.key === 'bush') fruit(m, s.empty.bush)
     if (o.key === 'camp') tent(m, s)
     if ((o.key === 'branch' || o.key === 'log') && !s.empty[o.key]) timber(m, o.key === 'log')
+  }
+  if (s.visitor) {
+    const start = s.nodes.find((o) => o.key === s.choice).n,
+      goal = s.visitor.n
+    const steps = Math.ceil((distance(start, goal) * 100) / 0.36)
+    for (let i = 4; i < steps - 1; i++) {
+      const t = i / steps,
+        n = unit(plus(mul(start, 1 - t), mul(goal, t)))
+      const floor = site.sample(n).ground
+      if (floor < 100.15) continue
+      local(m, n, tangent(n, goal), floor + 0.012)
+      const x = i % 2 ? 0.082 : -0.082
+      m.ball(x, 0, 0, 0.054, 0.022, 0.093, 0x835e39, 6)
+      m.ball(x, 0, 0.105, 0.043, 0.019, 0.043, 0x926f44, 5)
+    }
+    if (s.flower) {
+      const r = rng(141),
+        right = unit(cross(site.f, start))
+      for (let j = 0; j < 4; j++) {
+        const n = unit(plus(mul(start, 100), mul(right, 1.6 + 0.15 * j)))
+        local(m, n, tangent(n, site.f), site.sample(n).ground)
+        understory(m, r, 0.33, j % 2 ? (s.flower === 'gold' ? 2 : 6) : 1)
+      }
+    }
   }
   return m
 }
@@ -350,8 +375,8 @@ export function tuckedIn(site, spot) {
     m.ball(0.43, 1.315, 1.756, 0.16, 0.128, 0.018, 0xa15a31, 8)
     m.rect(0.39, 1.42, 1.78, 0.88, 0.043, 0.045, blue)
   } else {
-    m.ball(-0.38, 0.729, -0.18, 0.269, 0.26, 0.26, 0xffecc7, 9)
-    m.ball(-0.38, 0.754, -0.054, 0.226, 0.187, 0.213, 0x183852, 9)
+    m.ball(-0.38, 0.729, -0.18, 0.158, 0.159, 0.152, 0x202037, 9)
+    m.ball(-0.38, 0.72, -0.106, 0.116, 0.111, 0.122, 0xd49369, 9)
     m.ball(-0.52, 0.734, 0.067, 0.044, 0.082, 0.036, gold, 6)
     m.ball(0.207, 0.535, -0.215, 0.538, 0.259, 0.36, 0x249592, 8)
     m.rod([-0.159, 0.677, 0.077], [-0.159, 0.693, -0.51], 0.072, rope, 5)

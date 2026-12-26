@@ -1,13 +1,13 @@
 import { glowPoint, meadow, tuckedIn } from './camp.js'
-import { lightAt, nearbyAction, bearing } from './night.js'
+import { lightAt, nearbyAction, bearing, receiving } from './night.js'
 import { Matrix4 } from 'three/src/math/Matrix4.js'
 import { Vector3 } from 'three/src/math/Vector3.js'
 import { Quaternion } from 'three/src/math/Quaternion.js'
 import { camera } from '../view/lens.js'
-import { unit, cross, clamp, mul, plus } from '../view/mesh.js'
+import { Mesh, unit, cross, clamp, mul, plus } from '../view/mesh.js'
 import { add, distance, tangent } from './surface.js'
 import { heading } from './walk.js'
-import { explorer } from './hero.js'
+import { ensemble } from './hero.js'
 import { ruins, motion, capsule } from './landmarks.js'
 import { coast } from './coast.js'
 
@@ -23,7 +23,7 @@ const rotation = (n, r) =>
     new Matrix4().makeBasis(new Vector3(...r), new Vector3(...cross(n, r)), new Vector3(...n)),
   )
 const axis = (rot, x, y, z) => new Vector3(x, y, z).applyQuaternion(rot).toArray()
-function safeRange(site, target, boom, requested) {
+function safeRange(site, target, boom, requested, props = []) {
   // Contract the boom before a ridge, ruin or the hull can hide the player.
   for (let l = 0.36; l < requested; l += 0.19) {
     const e = add(target, boom, l),
@@ -31,6 +31,14 @@ function safeRange(site, target, boom, requested) {
       r = Math.hypot(...e)
     const sample = site.sample(n)
     if (r < Math.max(sample.ground, sample.water) + 0.23) return Math.max(0.4, l - 0.19)
+    for (const o of props) {
+      if (
+        (o.key === 'camp' || o.key === 'spring') &&
+        distance(o.n, n) * 100 < o.r + 0.21 &&
+        r < site.sample(o.n).ground + (o.key === 'camp' ? 2.26 : 1.68)
+      )
+        return Math.max(0.55, l - 0.19)
+    }
     for (const o of site.obstacles)
       if (distance(o.n, n) * 100 < o.r + 0.24 && r < site.sample(o.n).ground + 5)
         return Math.max(0.6, l - 0.19)
@@ -39,8 +47,10 @@ function safeRange(site, target, boom, requested) {
 }
 
 export function flight(dev, site, map, land, initial, metrics) {
+  const actors = ensemble(dev, site)
   const start = rotation(initial.n, initial.east)
-  const u = new Float32Array(48)
+  const u = new Float32Array(960)
+  u.set([...cross(site.f, site.n), 0, ...site.f, 0], 48)
   const ground = coast(dev, site, map, land)
   const sky = document.querySelector('#air'),
     glow = document.querySelector('#glow')
@@ -50,9 +60,13 @@ export function flight(dev, site, map, land, initial, metrics) {
     prior = 0
   let revision = -1,
     lamp,
-    skyPhase = -1,
-    shoulder = 0
+    shoulder = 0,
+    pair = 0,
+    pairSide = 0
   dev.set('ruins', ruins(site))
+  const skybox = new Mesh()
+  skybox.rect(0, 0, 0, 2, 2, 2, 0, 11)
+  dev.set('skybox', skybox)
   return function draw(p, control, time, t, w, h) {
     const dt = clamp(t - prior, 0, 0.1)
     prior = t
@@ -67,11 +81,42 @@ export function flight(dev, site, map, land, initial, metrics) {
       ? clamp((Math.cos(aimDelta) - 0.68) * 4) * clamp(1 - Math.abs(Math.sin(aimDelta)) * 2.1)
       : 0
     const shoulderSide = subject?.key === 'camp' || Math.sin(aimDelta) > 0.09 ? -1 : 1
-    const shoulderGoal = angle * shoulderSide * (1 - rest)
+    const shoulderGoal = subject?.key === 'visitor' ? 0 : angle * shoulderSide * (1 - rest)
+    const other = p.night?.visitor
+    const across = other ? bearing(p, other.n) : 0
+    const delta = across - control.yaw
+    const gap = other ? distance(p.n, other.n) * 100 : 100
+    // Find the clear side once, then hold it during the hand-off. The view
+    // releases immediately on walking away or deliberately looking past her.
+    const talking =
+      other &&
+      gap < 2.42 &&
+      (subject?.key === 'visitor' || receiving(p)) &&
+      Math.hypot(p.vx, p.vz) < 0.36 &&
+      Math.cos(delta) > 0.45
+    if (talking && !pairSide) {
+      const middle = plus(mul(n, (p.r + 1.2) * 0.5), mul(other.n, (site.sample(other.n).ground + 1.2) * 0.5))
+      const room = (sign) =>
+        safeRange(
+          site,
+          middle,
+          add(mul(n, 0.194), heading(n, f, across + sign * 1.17), -0.981),
+          3.74,
+          p.night.nodes,
+        )
+      pairSide = room(1) > room(-1) ? 1 : -1
+    }
+    pair = mix(pair, talking ? 1 : 0, 1 - Math.exp(-dt * 7))
+    if (!talking && pair < 0.015) {
+      pair = 0
+      pairSide = 0
+    }
     shoulder = mix(shoulder, shoulderGoal, 1 - Math.exp(-dt * 5.2))
     const bedYaw = subject?.key === 'camp' ? -0.4 : 0.12
     const yaw =
-      control.yaw + Math.atan2(Math.sin(bedYaw - control.yaw), Math.cos(bedYaw - control.yaw)) * rest
+      control.yaw +
+      Math.atan2(Math.sin(bedYaw - control.yaw), Math.cos(bedYaw - control.yaw)) * rest +
+      pair * (Math.atan2(Math.sin(delta), Math.cos(delta)) + pairSide * 1.17)
     const aim = heading(n, f, yaw),
       right = unit(cross(aim, n))
     const level = smooth(time, 0, 2.8),
@@ -82,7 +127,11 @@ export function flight(dev, site, map, land, initial, metrics) {
     const up = direction ? axis(direction, 0, 0, 1) : n,
       leftRight = direction ? axis(direction, 1, 0, 0) : right
     const front = cross(up, leftRight)
-    const pitch = mix(Math.PI / 2, mix(control.pitch + 0.18 * Math.abs(shoulder), 0.24, rest), turn)
+    const pitch = mix(
+      Math.PI / 2,
+      mix(mix(control.pitch + 0.18 * Math.abs(shoulder), 0.24, rest), 0.195, pair),
+      turn,
+    )
     const boom = add(mul(up, Math.sin(pitch)), front, -Math.cos(pitch))
     const cameraUp = add(mul(up, Math.cos(pitch)), front, Math.sin(pitch))
     const impact = Math.max(0, time - IMPACT)
@@ -105,8 +154,12 @@ export function flight(dev, site, map, land, initial, metrics) {
       )
     }
     focus = add(focus, up, -0.31 * Math.abs(shoulder))
+    if (pair > 0) {
+      const guest = mul(other.n, site.sample(other.n).ground + 1.2)
+      focus = plus(mul(add(focus, up, -0.33 * pair), 1 - 0.5 * pair), mul(guest, 0.5 * pair))
+    }
     const dist =
-      mix(control.range, subject?.key === 'camp' ? 4.9 : 5.2, rest) +
+      mix(mix(control.range, w > h ? 2.71 : 3.44, pair), subject?.key === 'camp' ? 4.9 : 5.2, rest) +
       0.22 * clamp((Math.hypot(p.vx, p.vz) - 3) * 0.35)
     const range = turn > 0.45 && !rest ? safeRange(site, focus, boom, dist) : dist
     boomLength = !boomLength ? range : Math.min(range, boomLength + dt * 6)
@@ -139,6 +192,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     u.set(vp.elements)
     u.set(shadow.elements, 16)
     u.set([...eye, t, ...light, 0, 1 - night, groundView, 0.72 + 0.16 * groundView, night], 32)
+    u.set([...up, 0], 60)
     const height = Math.max(0, IMPACT - time) * 13
     const grass = ground(p, eye)
     if (height !== oldHeight) {
@@ -152,7 +206,8 @@ export function flight(dev, site, map, land, initial, metrics) {
       cast.push('cast')
     } else {
       layers.push('wood')
-      cast.push('wood')
+      cast[0] = 'nearGround'
+      cast.push('woodShade')
     }
     if (time < 2.78) layers.push('clouds', 'orbit')
     if (time >= 1.4) {
@@ -175,7 +230,7 @@ export function flight(dev, site, map, land, initial, metrics) {
         cast.push('camp')
       }
     }
-    if (time >= 2.75) layers.push(...grass)
+    if (time >= 3.17) layers.push(...grass)
     if (time >= IMPACT) {
       dev.set('life', motion(site, p, t, impact))
       layers.push('life')
@@ -209,24 +264,26 @@ export function flight(dev, site, map, land, initial, metrics) {
           night: { ...p.night, work: null },
         }
       }
-      dev.set('hero', inside === 1 ? tuckedIn(site, subject) : explorer(arriving, site, t))
+      u.set([...mul(arriving.n, arriving.r), clamp(Math.hypot(arriving.vx, arriving.vz) / 5)], 56)
+      if (pair > 0) {
+        const turnToLook = across - arriving.angle
+        arriving = {
+          ...arriving,
+          angle: arriving.angle + Math.atan2(Math.sin(turnToLook), Math.cos(turnToLook)) * pair,
+        }
+      }
+      const items = actors(arriving, t, u, layers, cast, inside === 1)
+      dev.set('hero', inside === 1 ? tuckedIn(site, subject) : items)
       layers.push('hero')
       cast.push('hero')
     }
+    if (time > 3.35) layers.push('skybox')
     Object.assign(metrics, dev.draw(u, layers, cast), {
       range: distanceToGround,
       eye,
       progress: time / TOUCHDOWN,
     })
-    const phase = Math.round(night * 200)
-    if (phase !== skyPhase) {
-      skyPhase = phase
-      sky.style.setProperty('--dusk', Math.min(1, night * 2.3))
-      sky.style.setProperty('--night', smooth(night, 0.44, 1))
-    }
     glow.style.opacity = 1 - smooth(time, 0.4, 2.2)
-    sky.style.opacity = smooth(time, 2.54, 4.12)
-    sky.style.setProperty('--sky-y', Math.round(h * (0.51 - Math.sin(pitch) / (2 * half))) + 'px')
-    sky.style.setProperty('--sky-x', Math.round((-yaw * 1080) / (2 * Math.PI)) + 'px')
+    sky.style.opacity = time > 3.35 ? 0 : smooth(time, 2.54, 4.12)
   }
 }

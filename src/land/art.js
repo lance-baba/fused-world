@@ -1,5 +1,5 @@
 import { COUNT, grid, hash } from './globe.js'
-import { Mesh, mul, mix, clamp, rng, TAU } from '../view/mesh.js'
+import { Mesh, unit, cross, sub, dot, mul, mix, clamp, rng, TAU } from '../view/mesh.js'
 
 export const normals = Array.from({ length: COUNT }, (_, i) =>
   Array.from(grid.points.subarray(i * 3, i * 3 + 3)),
@@ -43,7 +43,10 @@ function grove(i, height, timber) {
 export function terrainBuilder() {
   const q = grid.quads,
     xyz = new Array(COUNT),
-    cache = new Array(COUNT)
+    cache = new Array(COUNT),
+    sums = Array.from({ length: COUNT }, () => [0, 0, 0]),
+    shading = new Array(COUNT),
+    affected = new Uint8Array(COUNT)
   const ground = { v: new Float32Array(q.length * 15) }
   const lastHeight = new Int16Array(COUNT).fill(-999)
   const lastDeposit = new Uint8Array(COUNT)
@@ -68,14 +71,44 @@ export function terrainBuilder() {
       lastDeposit[i] = deposit
     }
     if (dirty) {
-      const face = (a, b, c) =>
-        chunk.tri(xyz[a], xyz[b], xyz[c], tint(a, (height[a] + height[b] + height[c]) / 3), 0, normals[a])
+      // Smooth across chart seams, keeping the exact collision triangles.
+      // A local edit changes shading on all faces sharing a corner.
+      affected.fill(0)
       for (let k = 0; k < q.length; k += 4) {
         const a = q[k],
           b = q[k + 1],
           c = q[k + 2],
           d = q[k + 3]
-        if (changed[a] || changed[b] || changed[c] || changed[d]) {
+        if (changed[a] || changed[b] || changed[c] || changed[d])
+          affected[a] = affected[b] = affected[c] = affected[d] = 1
+      }
+      for (let i = 0; i < COUNT; i++) if (affected[i]) sums[i].fill(0)
+      function smooth(a, b, c) {
+        if (!affected[a] && !affected[b] && !affected[c]) return
+        let normal = cross(sub(xyz[b], xyz[a]), sub(xyz[c], xyz[a]))
+        if (dot(normal, normals[a]) < 0) normal = mul(normal, -1)
+        for (const i of [a, b, c]) if (affected[i]) for (let j = 0; j < 3; j++) sums[i][j] += normal[j]
+      }
+      for (let k = 0; k < q.length; k += 4) {
+        smooth(q[k], q[k + 1], q[k + 2])
+        smooth(q[k], q[k + 2], q[k + 3])
+      }
+      for (let i = 0; i < COUNT; i++) if (affected[i]) shading[i] = unit(sums[i])
+      const face = (a, b, c) => {
+        const off = chunk.v.length
+        chunk.tri(xyz[a], xyz[b], xyz[c], tint(a, (height[a] + height[b] + height[c]) / 3), 8, normals[a])
+        let index = off
+        for (const i of [a, b, c]) {
+          for (let j = 0; j < 3; j++) chunk.v[index + 3 + j] = shading[i][j]
+          index += 10
+        }
+      }
+      for (let k = 0; k < q.length; k += 4) {
+        const a = q[k],
+          b = q[k + 1],
+          c = q[k + 2],
+          d = q[k + 3]
+        if (affected[a] || affected[b] || affected[c] || affected[d]) {
           chunk.v.length = 0
           face(a, b, c)
           face(a, c, d)

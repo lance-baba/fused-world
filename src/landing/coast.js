@@ -1,3 +1,4 @@
+import { woodland, blades, understory } from './woodland.js'
 import { stump } from './camp.js'
 import { Mesh, mul, dot, cross, sub, clamp, rng, mix, TAU } from '../view/mesh.js'
 import { grid, hash } from '../land/globe.js'
@@ -10,7 +11,7 @@ function patch(map, site, k) {
     q = grid.quads
   const corners = [0, 1, 2, 3].map((i) => above(q[k + i], map.height[q[k + i]]))
   const right = cross(site.f, site.n)
-  for (let j = 0; j < 66; j++) {
+  for (let j = 0; j < 116; j++) {
     const a = r(),
       b = r(),
       e = Math.min(a, b)
@@ -28,35 +29,17 @@ function patch(map, site, k) {
       Math.hypot(...d) < 18
     m.local(p, r() * TAU)
     if (h < 0.5 || trail || h > 7) {
-      if (j % 5 === 0) {
-        const s = r() * 0.13 + 0.036
-        m.ball(0, 0, 0, s, 0.56 * s, 1.3 * s, mix(0x997a58, 0xf9d294, r()), 4)
+      if (j % 12 === 0) {
+        const s = r() * 0.061 + 0.016
+        m.ball(0, 0, 0, s, 0.56 * s, 1.3 * s, mix(0x997a58, 0xf9d294, r()), 4, 18)
       }
       continue
     }
-    const size = 0.12 + r() * 0.29
-    const tint = mix(0x467438, 0xbcce50, r())
-    for (let i = -1; i < 2; i++) {
-      const y = size * (1 - 0.29 * Math.abs(i))
-      m.tri(m.f(-0.047, -0.05, 0), m.f(0.051, -0.04, 0), m.f(i * size * 0.68, y, size * 0.31), tint, 5, m.up)
-    }
-    if (j % 33 === 5) {
-      const s = size * 0.95
-      for (let i = 0; i < 4; i++) {
-        const a = i * 1.57
-        m.tri(
-          m.f(0, 0, 0),
-          m.f(s * Math.sin(a), s * 1.4, s * Math.cos(a)),
-          m.f(0.098, 0.112, 0.12),
-          0x166e5c,
-          5,
-          m.up,
-        )
-      }
-      m.ball(0, s * 1.23, 0, 0.089, 0.123, 0.091, r() < 0.5 ? 0xff693e : 0x7be6f9, 5, 5)
-    } else if (j % 16 === 1) {
-      m.ball(0, size, 0, 0.078, 0.051, 0.076, r() < 0.5 ? 0xffdf65 : 0xfff5e5, 4, 5)
-    }
+    const size = 0.092 + r() * 0.21
+    const tint = mix(0x467938, 0xcad250, clamp(0.28 + 0.26 * Math.sin(x * 1.6 + z) + r() * 0.48))
+    blades(m, r, size, tint)
+    if (j === 7 || j === 28 || j === 63)
+      understory(m, r, 0.21 + r() * 0.145, j === 7 ? k % 7 : j === 63 ? 1 : 2 + (k % 5))
   }
   return new Float32Array(m.v)
 }
@@ -77,14 +60,40 @@ export function coast(dev, site, map, land) {
   function refresh(p) {
     center = p.n
     signature = ''
-    groups = forest.filter(({ n }) => dot(center, n) > 0.81)
+    // Work in distance order, with a bounded detailed tier even in the
+    // densest grove. Cache independently of camera occlusion and felling.
+    const keepTrees = new Set()
+    groups = forest.filter(({ n }) => dot(center, n) > 0.822)
+    groups.sort((a, b) => dot(center, b.n) - dot(center, a.n))
+    for (let j = 0; j < groups.length; j++) {
+      const c = groups[j],
+        d = dot(c.n, center)
+      const lod = j < 18 && d > 0.986 ? 2 : j < 76 && d > 0.957 ? 1 : 0
+      if (c.lod !== lod) {
+        c.lod = lod
+        c.mesh = woodland(map, c.i, lod)
+      }
+      keepTrees.add(c)
+    }
+    for (const c of forest)
+      if (c.mesh && !keepTrees.has(c)) {
+        c.mesh = null
+        c.lod = null
+      }
+    // Local shadow camera sees only the nearby slopes. Keep the full sphere
+    // for the colour pass so distant coasts never pop into view.
+    const floor = [],
+      source = land.ground.v
+    for (let k = 0; k < grid.quads.length; k += 4)
+      if (dot(center, normals[grid.quads[k]]) > 0.914) floor.push(...source.subarray(k * 15, k * 15 + 60))
+    dev.set('nearGround', { v: floor })
     const keys = []
     for (let k = 0; k < grid.quads.length; k += 4) {
       const score = dot(center, normals[grid.quads[k]])
       if (score > 0.981) keys.push({ k, score })
     }
     keys.sort((a, b) => b.score - a.score)
-    desired = keys.slice(0, 96).map((a) => a.k)
+    desired = keys.slice(0, 72).map((a) => a.k)
     const keep = new Set(desired)
     for (const key of blocks.keys())
       if (!keep.has(key)) {
@@ -137,9 +146,19 @@ export function coast(dev, site, map, land) {
     const key = (p.night?.cutRevision ?? 0) + ':' + groups[0]?.i + ':' + groups.length + ':' + hidden.join()
     if (key !== signature) {
       signature = key
-      const cells = groups
-        .filter((c) => !hidden.includes(c.i))
-        .map((c) => (p.night?.cut[c.i] ? stump(c.n, site) : land.grove(c.i).trees))
+      const visible = groups.filter((c) => !hidden.includes(c.i))
+      const shade = visible
+        .filter((c) => dot(center, c.n) > 0.944 && !p.night?.cut[c.i])
+        .map((c) => land.grove(c.i).cast)
+      const shadow = new Float32Array(shade.reduce((sum, t) => sum + t.length, 0))
+      let offset = 0
+      for (const mesh of shade) {
+        shadow.set(mesh, offset)
+        offset += mesh.length
+      }
+      if (offset) dev.set('woodShade', { v: shadow })
+      else dev.drop('woodShade')
+      const cells = visible.map((c) => (p.night?.cut[c.i] ? stump(c.n, site) : c.mesh))
       const v = new Float32Array(cells.reduce((n, t) => n + t.length, 0))
       let i = 0
       for (const tree of cells) {

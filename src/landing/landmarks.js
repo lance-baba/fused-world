@@ -1,3 +1,4 @@
+import { spray } from './woodland.js'
 import { meadowMotion } from './camp.js'
 import { Mesh, rng, TAU, mix, unit, clamp } from '../view/mesh.js'
 import { local } from './hero.js'
@@ -51,6 +52,41 @@ function pod(m) {
       m.cone(1.94 * s, -0.42, 1.94 * c, 0.32, 0.15, red, 6, 0.2)
     }
   }
+  // Ablative ceramic tiles, vent louvres, a brass hatch and folding ladder.
+  const tile = mix(white, 0xc9d8da, 0.42)
+  for (let i = 0; i < 24; i++) {
+    const a = (TAU * i) / 24
+    for (let j = 0; j < 4; j++) {
+      const h = 0.316 + j * 0.338
+      const corner = (dh, b) => {
+        const r = 1.573 - (h + dh - 0.3) * 0.348
+        return m.f(Math.sin(a + b) * r, h + dh, Math.cos(a + b) * r)
+      }
+      m.quad(
+        corner(0, 0),
+        corner(0, 0.257),
+        corner(0.327, 0.257),
+        corner(0.327, 0),
+        mix(tile, 0x765b48, ((i * 7 + j * 13) % 17) * 0.009),
+      )
+    }
+    const X = Math.sin(a),
+      Z = Math.cos(a)
+    m.rod([X * 1.039, 2.01, Z * 1.039], [X * 0.95, 2.24, Z * 0.95], 0.038, dark, 4)
+  }
+  for (let j = 0; j < 3; j++) {
+    const y = 0.29 + j * 0.116
+    m.rod([-0.32, y, 1.618], [0.32, y, 1.618], 0.034, metal, 6)
+  }
+  for (let s of [-1, 1]) {
+    m.rod([s * 0.318, 0.116, 1.615], [s * 0.318, 0.64, 1.615], 0.028, dark, 6)
+    m.rod([s * 0.58, 0.918, 1.628], [s * 0.58, 1.226, 1.628], 0.034, amber, 7)
+  }
+  for (let i = 0; i < 32; i++) {
+    const a = (TAU * i) / 32
+    const rim = (b, r) => m.f(Math.sin(a + b) * r, 1.1 + Math.cos(a + b) * r, 1.611)
+    m.quad(rim(0, 0.403), rim(0.197, 0.403), rim(0.197, 0.452), rim(0, 0.452), i % 4 ? metal : amber)
+  }
   m.rod([-0.64, 2.28, 0], [-1.36, 3.55, 0.38], 0.044, dark, 5)
   m.ball(-1.36, 3.55, 0.38, 0.12, 0.12, 0.12, amber, 6, 7)
 }
@@ -58,7 +94,7 @@ function pod(m) {
 export function ruins(site) {
   const m = new Mesh(),
     r = rng(162)
-  const [wreck, arch, tower] = site.features.map((a) => a.n)
+  const [, arch, tower] = site.features.map((a) => a.n)
   local(m, arch, tangent(arch, site.f), Math.max(100, site.sample(arch).ground))
   // Eroded, staggered arch stones with split seams and lichen.
   for (let i = 0; i <= 14; i++) {
@@ -67,10 +103,39 @@ export function ruins(site) {
       y = 3.6 * Math.sin(a)
     const size = 0.82 + r() * 0.42
     const stone = mix(0x4a535c, 0xb2a187, r())
-    m.ball(x, y, -r() * 0.32, size, size * 1.15, 0.94 + r() * 0.5, stone, 7)
+    const edge = (angle, rad, z) => m.f(Math.cos(angle) * rad, Math.sin(angle) * (rad + 0.59), z)
+    const inset = 2.08 + r() * 0.12,
+      outer = 3.77 + r() * 0.33
+    const row = (rad, z) => [edge(a - 0.109, rad, z), edge(a + 0.109, rad, z)]
+    const courses = [
+      row(inset, -1),
+      row(inset, 0.87),
+      row(inset + 0.14, 1.05),
+      row(outer - 0.14, 1.05),
+      row(outer, 0.83),
+      row(outer, -1),
+    ]
+    for (let j = 0; j < courses.length; j++) {
+      const [p, q] = courses[j],
+        [u, v] = courses[(j + 1) % courses.length]
+      m.quad(p, q, v, u, j === 2 ? stone : mix(stone, dark, 0.23), 18, m.up)
+      for (const sign of [0, 1])
+        m.tri(
+          courses[j][sign],
+          courses[(j + 1) % courses.length][sign],
+          edge(a + (sign === 1 ? 0.109 : -0.109), 3, 0),
+          mix(stone, dark, 0.47),
+          18,
+          m.up,
+        )
+    }
+    m.rod(edge(a - 0.108, 3.04, 1.062), edge(a + 0.108, 3.04, 1.062), 0.036, 0xb8935b, 5)
+    if (i % 3 === 1)
+      m.ball(...[3.03 * Math.cos(a), 3.62 * Math.sin(a), 1.051], 0.11, 0.118, 0.06, 0x6ce3dd, 6, 7)
     if (i === 0 || i === 14) m.cone(x, -3, 0, 1.51, 3.58, stone, 7, 1)
     if (y > 2.44) {
-      m.ball(x, y + size * 0.72, -0.12, size * 0.9, 0.28, 0.84, 0x68973d, 6)
+      for (let j = 0; j < 8; j++)
+        spray(m, r, x + (r() - 0.5) * 0.8, y + size * 0.83, r() * 1.79 - 0.7, 0.38, 0x53943f, 7)
       for (let j = 0; j < 3; j++)
         m.rod([x, y + 0.75, 0.87], [x + r() * 0.4, y - 0.8 - r(), 0.87], 0.04, 0x3a7437, 4)
     }
@@ -89,12 +154,40 @@ export function ruins(site) {
     m.cone(0, y - 0.12, 0, 1.69 - y * 0.08, 0.25, dark, 8, 1.6 - y * 0.08)
     m.cone(0, y + 0.12, 0, 1.58 - y * 0.08, 0.075, amber, 8, 1.6 - y * 0.08)
   }
+  // Seaward watch gallery, individual stone courses and copper eaves.
+  for (let j = 0; j < 13; j++) {
+    const y = 0.43 * j + 0.07,
+      r = 1.632 - y * 0.114
+    m.cone(0, y, 0, r, 0.049, 0x927350, 12, r - 0.008, 18)
+    for (let i = 0; i < 10; i++) {
+      const a = ((i + 0.5 * (j % 2)) * TAU) / 10
+      m.rod(
+        [Math.sin(a) * r, y, Math.cos(a) * r],
+        [Math.sin(a) * (r - 0.049), y + 0.43, Math.cos(a) * (r - 0.049)],
+        0.019,
+        0x88735f,
+        3,
+      )
+    }
+  }
+  m.cone(0, 5.65, 0, 1.23, 0.33, dark, 14, 1.86)
+  m.cone(0, 5.98, 0, 1.86, 0.094, 0xc59a62, 14, 1.88)
+  for (let i = 0; i < 20; i++) {
+    const a = (i * TAU) / 20,
+      post = (b, h) => [Math.sin(b) * 1.73, h, Math.cos(b) * 1.73]
+    m.rod(post(a, 6.02), post(a, 6.86), 0.033, dark, 5)
+    for (let h of [6.42, 6.85]) m.rod(post(a, h), post(a + TAU / 20, h), 0.032, h > 6.5 ? amber : metal, 4)
+  }
   m.cone(0, 6.23, 0, 0.57, 1.7, 0x67fdef, 6, 0.44, 7)
   for (let i = 0; i < 6; i++) {
     const a = (i * TAU) / 6
     m.cone(0.83 * Math.cos(a), 6, 0.83 * Math.sin(a), 0.086, 2, dark, 6, 0.092)
   }
   m.cone(0, 7.9, 0, 1.62, 1.26, 0x21706e, 8, 0.12)
+  for (let i = 0; i < 8; i++) {
+    const a = (i * TAU) / 8
+    m.rod([1.69 * Math.sin(a), 7.89, 1.69 * Math.cos(a)], [0, 9.28, 0], 0.047, 0xc09651, 5)
+  }
   m.rod([0, 8, 0], [0, 10, 0], 0.062, amber, 6)
   m.tri(m.f(0, 10, 0), m.f(2.8, 9.4, 0.2), m.f(0, 9, 0), red)
   for (let y of [1.8, 3.1, 4.9]) m.rect(0, y, 1.6 - y * 0.116, 0.36, 0.66, 0.31, dark)
@@ -161,6 +254,7 @@ export function motion(site, p, t, age) {
         s * (1 - k),
         mix(0x66594d, 0xc6c8bb, k),
         6,
+        20,
       )
     }
   if (age < 1.1)
