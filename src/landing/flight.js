@@ -56,7 +56,7 @@ export function flight(dev, site, map, land, initial, metrics) {
   const factor = site.radius / 100
   const actors = ensemble(dev, site)
   const start = rotation(initial.n, initial.east)
-  const u = new Float32Array(960)
+  const u = new Float32Array(1856)
   u.set([...cross(site.f, site.n), 0, ...site.f, 0], 48)
   const ground = coast(dev, site, map, land),
     surface = horizon(dev, map, land, site.radius)
@@ -67,6 +67,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     smoothedR,
     prior = 0
   const drawVillage = village(dev, site)
+  let coreBox, coreKey
   let storeRevision = -1,
     revision = -1,
     lamp,
@@ -299,21 +300,47 @@ export function flight(dev, site, map, land, initial, metrics) {
     if (time < 2.78) layers.push('clouds', 'orbit')
     if (time >= 1.4) {
       if (!flood || inView(vp.elements, ruinBox)) layers.push('ruins')
-      cast.push('ruins')
+      if (!p.night?.district || inView(shadow.elements, ruinBox)) cast.push('ruins')
     }
     if (time >= 1.4) {
       if (!flood || inView(vp.elements, podBox)) layers.push('pod')
-      cast.push('pod')
+      if (!p.night?.district || inView(shadow.elements, podBox)) cast.push('pod')
     }
     if (p.night && time >= 2.75) {
-      if (revision !== p.night.revision) {
+      // In the district the landing stores and camp are mostly stationary.
+      // Combine their colour and shadow submissions until supplies change.
+      const community =
+        p.night.district &&
+        distance(n, site.n) < 0.52 &&
+        (distance(n, tide.ridge.n) < 0.52 || distance(n, tide.store.n) < 0.52)
+      if (community) {
+        const key = p.night.revision + '-' + tide.revision
+        if (key !== coreKey) {
+          coreKey = key
+          const camp = meadow(site, p.night),
+            store = seedHouse(site, p.night)
+          const v = new Float32Array(camp.v.length + store.v.length)
+          v.set(camp.v)
+          v.set(store.v, camp.v.length)
+          dev.set('landingCore', { v })
+          coreBox = bounds(v)
+          lamp = glowPoint(site, p.night)
+        }
+        if (inView(vp.elements, coreBox)) layers.push('landingCore')
+        if (inView(shadow.elements, coreBox)) cast.push('landingCore')
+      } else if (revision !== p.night.revision) {
         revision = p.night.revision
         dev.set('camp', meadow(site, p.night))
         lamp = glowPoint(site, p.night)
       }
       u.set(lamp, 44)
       drawVillage(p, eye, layers, cast, vp.elements)
-      if (tide && time >= IMPACT && (distance(n, tide.ridge.n) < 0.52 || distance(n, tide.store.n) < 0.52)) {
+      if (
+        !community &&
+        tide &&
+        time >= IMPACT &&
+        (distance(n, tide.ridge.n) < 0.52 || distance(n, tide.store.n) < 0.52)
+      ) {
         if (storeRevision !== tide.revision) {
           dev.set('seedHouse', seedHouse(site, p.night))
           storeRevision = tide.revision
@@ -321,7 +348,7 @@ export function flight(dev, site, map, land, initial, metrics) {
         layers.push('seedHouse')
         cast.push('seedHouse')
       }
-      if (distance(n, site.n) < 0.52) {
+      if (!community && distance(n, site.n) < 0.52) {
         layers.push('camp')
         cast.push('camp')
       }
@@ -369,7 +396,7 @@ export function flight(dev, site, map, land, initial, metrics) {
           angle: arriving.angle + Math.atan2(Math.sin(turnToLook), Math.cos(turnToLook)) * framing,
         }
       }
-      const items = actors(arriving, t, u, layers, cast, inside === 1)
+      const items = actors(arriving, t, u, layers, cast, inside === 1, vp.elements)
       dev.set('hero', inside === 1 ? tuckedIn(site, subject) : items)
       layers.push('hero')
       cast.push('hero')

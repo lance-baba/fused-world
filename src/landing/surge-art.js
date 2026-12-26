@@ -1,3 +1,4 @@
+import { homesteads, familyMotion } from './hearth-art.js'
 import { local } from './hero.js'
 import { Mesh, rng } from '../view/mesh.js'
 import { distance, tangent } from './surface.js'
@@ -131,7 +132,7 @@ export function drawRefuge(dev, site) {
   return (p, layers, cast) => {
     const f = p.night.storm
     if (!f || distance(p.n, f.haven.n) * site.radius > 95) return
-    const key = f.stock + 10 * f.meals
+    const key = f.stock + 10 * f.meals + 100 * (p.night.district?.revision || 0)
     if (saved !== f || version !== key) {
       const m = new Mesh(),
         o = f.haven
@@ -145,6 +146,7 @@ export function drawRefuge(dev, site) {
         m.ball(0.56, 1.08, 0, 0.073, 0.12, 0.07, ochre, 5, 7)
         m.tri(m.f(0.56, 1, 0), m.f(0.56, 0.71, 0), m.f(0.56, 0.91, -0.47), teal)
       }
+      homesteads(m, site, p.night)
       dev.set('harbour', m)
       saved = f
       version = key
@@ -168,6 +170,7 @@ export function stormMotion(m, site, p, t) {
   const s = p.night,
     f = s.storm
   if (!f) return
+  familyMotion(m, site, p, t)
   const v = s.vale,
     o = f.haven,
     a = f.evac

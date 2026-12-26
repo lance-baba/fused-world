@@ -1,3 +1,4 @@
+import { moveRun } from '../scripts/first-homes.js'
 import { surgeRun } from '../scripts/second-flood.js'
 import { valeRun } from '../scripts/first-vale.js'
 // Recreate the coast comparison images and motion reel from ordinary
@@ -21,6 +22,7 @@ const film = mode.endsWith('reel')
 mkdirSync(out, { recursive: true })
 const fade = (t) => t * t * (3 - 2 * t)
 function walk(key) {
+  if (mode.startsWith('homes')) return moveRun(key).export()
   if (mode.startsWith('surge')) return surgeRun(key).export()
   if (mode.startsWith('vale') && !['first', 'wide', 'camp'].includes(key)) return valeRun(key).export()
   if (mode === 'tide' || mode === 'tide-reel') return tideRun(key).export()
@@ -204,21 +206,27 @@ try {
     ? selected
     : ['before', 'crest', 'crop', 'dawn', 'carry', 'pulley', 'rain', 'swim']
   const shots =
-    mode === 'surge-reel'
+    mode === 'homes-reel'
       ? [
-          ['overtop', 72],
-          ['all', 72],
-          ['meal', 48],
+          ['release', 43],
+          ['light', 48],
+          ['home', 41],
         ]
-      : mode === 'vale-reel'
-        ? [['harvest', 216]]
-        : mode === 'surge' || mode === 'vale' || mode === 'archive'
-          ? selected.map((k) => [k, 1])
-          : mode === 'tide-reel'
-            ? [['crest', 168]]
-            : mode === 'tide'
-              ? tideShots.map((k) => [k, 1])
-              : clips
+      : mode === 'surge-reel'
+        ? [
+            ['overtop', 72],
+            ['all', 72],
+            ['meal', 48],
+          ]
+        : mode === 'vale-reel'
+          ? [['harvest', 216]]
+          : mode === 'homes' || mode === 'surge' || mode === 'vale' || mode === 'archive'
+            ? selected.map((k) => [k, 1])
+            : mode === 'tide-reel'
+              ? [['crest', 168]]
+              : mode === 'tide'
+                ? tideShots.map((k) => [k, 1])
+                : clips
   for (const [key, count] of shots) {
     const speed = mode === 'surge-reel' && key !== 'meal' ? 12 : mode === 'tide-reel' ? 6 : 1
     const size = film

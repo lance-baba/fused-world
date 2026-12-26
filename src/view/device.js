@@ -124,7 +124,7 @@ async function webgpu(canvas, onError) {
   const depth = await pipeline(true),
     scene = await pipeline(false)
   const u = device.createBuffer({
-    size: typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 3840 : 176,
+    size: typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 7424 : 176,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   const map = device

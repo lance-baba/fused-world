@@ -1,3 +1,4 @@
+import { familyStop, familyMemo } from './households.js'
 import { defence } from './surge.js'
 import { period, stormStop, stormLine, stormMemo } from './surge-hud.js'
 import { openVale, stage } from './vale.js'
@@ -122,7 +123,7 @@ export function nightHud(title) {
     const f = s.storm,
       alternative = defence(p)
     preparing = !!f && !f.done
-    const suggested = settled && ((f && stormStop(s)) || suggestedStop(s))
+    const suggested = settled && (familyStop(s) || (f && stormStop(s)) || suggestedStop(s))
     if (f?.status === 'adrift' && !f.done) target = ''
     build.classList.toggle('braces', !!alternative)
     hide(build, !alternative && (!settled || !!v.field || !!job))
@@ -140,6 +141,7 @@ export function nightHud(title) {
       )
       destinations = [
         ...(f ? ['haven'] : []),
+        ...(s.district?.homes || []).map((a) => a.key),
         'lodge',
         'store',
         'ridge',
@@ -150,7 +152,13 @@ export function nightHud(title) {
         'visitor',
         'pod',
         '',
-      ].filter((k) => !k || k === 'haven' || s.nodes.some((o) => o.key === k && !s.empty[k]))
+      ].filter(
+        (k) =>
+          !k ||
+          k === 'haven' ||
+          s.district?.homes.some((a) => a.key === k) ||
+          s.nodes.some((o) => o.key === k && !s.empty[k]),
+      )
       if (!destinations.includes(target)) target = ''
     }
     const near = nearbyAction(p, map)
@@ -162,9 +170,10 @@ export function nightHud(title) {
     if (!action.hidden) {
       const hint =
         near?.reason ||
+        near?.hint ||
         {
-          provision: '留下两捆麦 · 通知采花人',
-          beacon: '让采花人往高处走',
+          provision: s.district ? '留下两捆麦 · 通知全村' : '留下两捆麦 · 通知采花人',
+          beacon: s.district ? '通知全村往高处走' : '让采花人往高处走',
           restock: '存两捆麦煮粥',
           comfort: '清泉 × 1',
           desalinate: '清泉 × 1',
@@ -198,7 +207,7 @@ export function nightHud(title) {
         ? f.haven
         : dest === 'castaway'
           ? { key: 'castaway', n: f.evac.n }
-          : s.nodes.find((o) => o.key === dest)
+          : s.district?.homes.find((o) => o.key === dest) || s.nodes.find((o) => o.key === dest)
       : guide(p, prefer)
     hide(aim, !goal || sleep)
     if (goal && !sleep) {
@@ -223,7 +232,28 @@ export function nightHud(title) {
           ? ['待浇水', '出苗', '抽穗', '成熟'][stage(v)] + ' · 存麦 ' + v.stock + '/6'
           : '木 ' + s.wood + ' · 金穗 ' + s.tide.grain
       hide(pack, false)
-      txt(pack, (f && stormLine(s)) || hint + (v.boost ? ' · 疾跑 ' + Math.ceil(v.boost / 60) + 's' : ''))
+      const urgent = familyStop(s)
+      const residents =
+        urgent && ['loom', 'saw'].includes(urgent) && f.done
+          ? '安家 ' +
+            s.district.homes.filter((a) => a.phase === 'settled').length +
+            '/' +
+            s.district.homes.length +
+            ' · 木 ' +
+            s.wood +
+            (v.load ? ' · 背麦 2' : s.water ? ' · 清泉 ✓' : '')
+          : ''
+      txt(
+        pack,
+        residents ||
+          (f && stormLine(s)) ||
+          hint +
+            (v.boost
+              ? ' · 疾跑 ' + Math.ceil(v.boost / 60) + 's'
+              : s.district?.sling && v.load
+                ? ' · 轻便背带'
+                : ''),
+      )
     } else if (!pack.hidden)
       txt(pack, [s.water ? '水 ✓' : '找水', s.fruit ? '果 ✓' : '采果', '木 ' + s.wood].join('　'))
   }
@@ -268,7 +298,7 @@ export function nightHud(title) {
       )
       txt(
         $('memo'),
-        (s.storm && stormMemo(s)) ||
+        (s.storm && stormMemo(s) + familyMemo(s)) ||
           (openVale(s) && settlementNote(s)) ||
           (s.done && journal(s.tide)) ||
           (s.flower
@@ -282,7 +312,8 @@ export function nightHud(title) {
     },
     notify(event) {
       const { type, location } = event
-      if (type === 'swell') target = ''
+      if (['swell', 'joinery', 'weaving', 'tow', 'leadHome', 'packTools', 'packCloth'].includes(type))
+        target = ''
       if (type === 'collect' && preparing) title('背好了两捆麦。去避难台存粮，或去磨坊烤饼。')
       else if (type === 'dawn')
         title(location === 'camp' ? '第二天　·　炉边留了份烤果酱' : '第二天　·　舱里的暖气撑到了天亮')

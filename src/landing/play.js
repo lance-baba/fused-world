@@ -1,3 +1,4 @@
+import { familyNotes } from './households.js'
 import { stormNotes, defence } from './surge.js'
 import { nightHud } from './hud.js'
 import { nearbyAction } from './night.js'
@@ -63,7 +64,7 @@ export function playLanding(seed, view, inspect) {
       return
     }
     game = next
-    game.upgrade()
+    game.upgrade(true)
     hud.reset(game.p.night)
     shown = game.p.events.length
     Object.assign(input.live, game.input, { x: 0, z: 0, run: false, jump: false, use: false, build: false })
@@ -210,6 +211,7 @@ export function playLanding(seed, view, inspect) {
         audio.event(event)
         if (
           Object.hasOwn(stormNotes, event.type) ||
+          Object.hasOwn(familyNotes, event.type) ||
           [
             'dawn',
             'raise',

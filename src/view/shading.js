@@ -93,7 +93,7 @@ const weave = 'fabricUV'
 export function shaders(gpu) {
   if (gpu) {
     const head = `
- struct U {vp:mat4x4f,sunVP:mat4x4f,eye:vec4f,light:vec4f,info:vec4f${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',lamp:vec4f,coastX:vec4f,coastZ:vec4f,actor:vec4f,pole:vec4f,bones:array<mat4x4f,56>' : ''}}
+ struct U {vp:mat4x4f,sunVP:mat4x4f,eye:vec4f,light:vec4f,info:vec4f${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',lamp:vec4f,coastX:vec4f,coastZ:vec4f,actor:vec4f,pole:vec4f,bones:array<mat4x4f,112>' : ''}}
  @group(0) @binding(0) var<uniform> u:U;
  struct Out {@builtin(position) clip:vec4f,@location(0) p:vec3f,@location(1) normal:vec3f,@location(2) paint:vec3f,@location(3) @interpolate(flat) k:f32${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',@location(4) weave:vec2f' : ''}}
  @vertex fn vs(@location(0) point:vec3f,@location(1) n:vec3f,@location(2) c:vec3f,@location(3) kind:f32)->Out{
@@ -133,7 +133,7 @@ ${
   }
   const gl = `#version 300 es
  precision highp float;
- layout(std140) uniform U{mat4 vp;mat4 sunVP;vec4 eye;vec4 light;vec4 info;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'vec4 lamp;vec4 coastX;vec4 coastZ;vec4 actor;vec4 pole;mat4 bones[56];' : ''}}u;
+ layout(std140) uniform U{mat4 vp;mat4 sunVP;vec4 eye;vec4 light;vec4 info;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'vec4 lamp;vec4 coastX;vec4 coastZ;vec4 actor;vec4 pole;mat4 bones[112];' : ''}}u;
  `
   const vert =
     gl +

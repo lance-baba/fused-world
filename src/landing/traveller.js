@@ -505,7 +505,122 @@ export function tailor(role = 0, world = identity()) {
   const hem = role ? joint(rig, 0, 0, 0) : null
   // Both actors share the facial rig. Clothing and silhouette are local to their world.
   form(head, hair, 0, 0.188, 0.002, 0.122, 0.102, 0.123)
-  if (role) {
+  if (role > 1) {
+    // Short work jackets leave the knees free on the evacuation trail.
+    const loom = role === 3
+    dyeKind = 3
+    sew(
+      body,
+      trim,
+      0,
+      0,
+      [
+        [0.117, 0.207, 0.151],
+        [0.33, 0.212, 0.137],
+        [0.477, 0.246, 0.134],
+        [0.521, 0.211, 0.118],
+        [0.564, 0.124, 0.089],
+      ],
+      0.89,
+      12,
+    )
+    for (const side of [-1, 1]) {
+      braid(body, world.apron, [
+        [side * 0.153, 0.513, -0.101, 0.021],
+        [side * 0.113, 0.405, -0.154, 0.024],
+        [side * 0.089, 0.172, -0.16, 0.026],
+      ])
+      form(body, gold, side * 0.113, 0.404, -0.161, 0.017, 0.019, 0.012)
+      braid(head, hair, [
+        [side * 0.016, 0.232, -0.101, 0.025],
+        [side * 0.086, 0.177, -0.091, 0.036],
+        [side * 0.108, 0.09, -0.046, 0.013],
+      ])
+    }
+    panel(body, world.apron, 0, 0.236, -0.155, 0.148, 0.127, 0.012, 3)
+    panel(body, world.band, 0, 0.184, -0.173, 0.12, 0.049, 0.011, 3)
+    if (loom) {
+      // Silk turban with a pinned bun and loose side tassels.
+      form(head, hair, 0, 0.212, 0.121, 0.089, 0.106, 0.087)
+      sew(
+        head,
+        trim,
+        0,
+        0.005,
+        [
+          [0.136, 0.124, 0.136],
+          [0.163, 0.148, 0.149],
+          [0.242, 0.132, 0.146],
+          [0.301, 0.073, 0.084],
+          [0.315, 0.02, 0.031],
+        ],
+        1,
+        12,
+      )
+      braid(head, gold, [
+        [-0.114, 0.2, -0.091, 0.008],
+        [-0.034, 0.169, -0.151, 0.009],
+        [0.091, 0.218, -0.111, 0.011],
+      ])
+      for (const side of [-1, 1]) {
+        const tassel = joint(head, side * 0.119, 0.147, 0.034)
+        locks.push(tassel)
+        form(tassel, world.band, 0, -0.053, 0, 0.022, 0.093, 0.018)
+        form(tassel, gold, 0, -0.13, 0, 0.019, 0.021, 0.017)
+      }
+      form(head, world.band, -0.103, 0.185, -0.106, 0.04, 0.041, 0.029)
+      form(head, gold, -0.103, 0.184, -0.135, 0.015, 0.015, 0.009)
+    } else {
+      // A carpenter's folded brim, ochre cover and close beard.
+      sew(
+        head,
+        world.band,
+        0,
+        0,
+        [
+          [0.148, 0.136, 0.154],
+          [0.21, 0.14, 0.146],
+          [0.283, 0.112, 0.125],
+          [0.298, 0.017, 0.022],
+        ],
+        0.81,
+        12,
+      )
+      sew(
+        head,
+        leather,
+        0,
+        -0.038,
+        [
+          [0.149, 0.157, 0.184],
+          [0.165, 0.158, 0.186],
+          [0.18, 0.121, 0.131],
+        ],
+        1,
+        12,
+      )
+      sew(
+        head,
+        hair,
+        0,
+        0,
+        [
+          [-0.018, 0.031, 0.027, -0.076],
+          [0.004, 0.061, 0.057, -0.041],
+          [0.038, 0.072, 0.073, -0.026],
+          [0.055, 0.069, 0.073, -0.02],
+        ],
+        0.84,
+        10,
+      )
+      for (const side of [-1, 1])
+        braid(head, hair, [
+          [0, 0.054, -0.111, 0.008],
+          [side * 0.032, 0.047, -0.108, 0.011],
+          [side * 0.052, 0.023, -0.091, 0.004],
+        ])
+    }
+  } else if (role) {
     // Echo the plant local to this coast with a scalloped, embroidered yoke.
     const cape = (a, v, pad = 0) => {
       const flute = (rain ? 9 : 6) * a + 0.32 * sin(3 * a) + 0.4 * v
@@ -1973,4 +2088,17 @@ function indexedBatch(vertices, index, count) {
       return expanded
     },
   }
+}
+
+// Both outfits share a colour batch and one silhouette batch. Retain
+// indexed geometry and do not include WebGPU's alignment padding as faces.
+export function pairBatch(left, right) {
+  const vertices = new Float32Array(left.vertices.length + right.vertices.length)
+  vertices.set(left.vertices)
+  vertices.set(right.vertices, left.vertices.length)
+  const count = left.count + right.count
+  const index = new Uint16Array(count + (count % 2))
+  index.set(left.index.subarray(0, left.count))
+  for (let j = 0; j < right.count; j++) index[left.count + j] = right.index[j] + left.vertices.length / 10
+  return indexedBatch(vertices, index, count)
 }

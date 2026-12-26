@@ -46,7 +46,15 @@ export function step(p, site, map, control) {
   }
   p.jumpQueue = Math.max(0, p.jumpQueue - 1)
   p.grace = Math.max(0, p.grace - 1)
-  const speed = p.swim ? 2.25 : run ? (p.night?.vale?.boost ? 8.15 : 6.35) : 3.48
+  const speed = p.swim
+    ? 2.25
+    : run
+      ? p.night?.vale?.boost
+        ? 8.15
+        : p.night?.district?.sling && p.night.vale.load
+          ? 7.45
+          : 6.35
+      : 3.48
   const gain = speed / Math.max(1, Math.hypot(x, z))
   const tx = (x * Math.cos(yaw) + z * Math.sin(yaw)) * gain
   const tz = (z * Math.cos(yaw) - x * Math.sin(yaw)) * gain
@@ -83,6 +91,23 @@ export function step(p, site, map, control) {
       next = unit(add(evac.n, away, Math.min(d + 0.045, reach) / site.radius))
     }
   }
+  if (p.night?.district)
+    for (const a of p.night.district.homes) {
+      const base = a.phase === 'settled' ? a.lot : a.phase === 'home' || a.phase === 'packing' ? a.old : null
+      for (const o of [base, a]) {
+        if (!o || (a.walk && o === a)) continue
+        const d = distance(next, o.n) * site.radius,
+          reach = o === a ? (a.lift ? 1.49 : 0.61) : 1.31
+        if (d < reach)
+          next = unit(
+            add(
+              o.n,
+              d > 0.0001 ? tangent(o.n, sub(next, o.n)) : o.f,
+              Math.min(d + 0.09, reach) / site.radius,
+            ),
+          )
+      }
+    }
   for (const c of p.colliders) {
     if (c.key === 'visitor' && p.night?.storm?.evac) continue
     if (p.night && (p.night.cut[c.id] || (p.night.empty[c.key] && c.key !== 'bush'))) continue

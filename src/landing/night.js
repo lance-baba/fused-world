@@ -10,6 +10,14 @@ import {
   finishStorm,
   floodAction,
 } from './surge.js'
+import {
+  familyTasks,
+  familyNotes,
+  advanceFamilies,
+  finishFamily,
+  familyAllowed,
+  familyAction,
+} from './households.js'
 import { valeTasks, valeNotes, valeAction, valeReason, advanceVale, finishVale, openVale } from './vale.js'
 import { CLEAR, advanceTide, tideAction, tideTasks, tideNotes, finishTide } from './tide.js'
 // Simulation only. The journal records button edges, never a grant of items or a destination.
@@ -22,6 +30,8 @@ export const SUNSET = 65 * HZ,
   SLEEP = 8 * HZ
 const metres = (r, a, b) => distance(a, b) * r
 export const names = {
+  saw: '木匠',
+  loom: '织娘',
   field: '麦田',
   barn: '粮仓',
   lodge: '林场',
@@ -41,6 +51,7 @@ export const names = {
   visitor: '采花人',
 }
 export const tasks = {
+  ...familyTasks,
   ...stormTasks,
   ...valeTasks,
   ...tideTasks,
@@ -59,6 +70,7 @@ export const tasks = {
   preserve: ['送她烤果酱', 99],
 }
 export const notes = {
+  ...familyNotes,
   ...stormNotes,
   ...valeNotes,
   ...tideNotes,
@@ -268,7 +280,7 @@ export function receiving(p) {
 export function nearbyAction(p, map) {
   const s = p.night
   if (!s || s.work || receiving(p)) return null
-  const help = relief(p)
+  const help = relief(p) || familyAction(p)
   if (help && (p.grounded || p.swim)) return help
   if (p.swim || !p.grounded) return null
   if (s.vale?.plan) {
@@ -319,6 +331,12 @@ function finish(p, site, map, job) {
     { target, type } = job
   const location = target.key
   let amount
+  if (familyTasks[type]) {
+    finishFamily(s, job)
+    s.work = null
+    emit(p, type, { location })
+    return
+  }
   if (stormTasks[type]) {
     finishStorm(p, job)
     s.work = null
@@ -409,11 +427,12 @@ function finish(p, site, map, job) {
     ...(target.id != null ? { tree: target.id } : {}),
   })
 }
-export function survive(p, site, map, input, second = false) {
+export function survive(p, site, map, input, second = false, district = false) {
   const s = p.night
   if (s.done && s.tide) advanceTide(p, site, emit)
   if (openVale(s)) {
     if (second) advanceStorm(p, site, map, emit)
+    if (district) advanceFamilies(p, site, map, emit)
     advanceVale(p, site, map, input, emit)
   }
   if (!s.work && (input.use || (input.build && s.storm))) {
@@ -428,10 +447,11 @@ export function survive(p, site, map, input, second = false) {
   if (
     s.work &&
     s.work.type !== 'sleep' &&
-    (!stormAllowed(s, s.work) ||
+    ((familyTasks[s.work.type] ? !familyAllowed(s, s.work) : !stormAllowed(s, s.work)) ||
       (s.tide &&
         ((tideTasks[s.work.type] && tideAction(s, s.work.target.key) !== s.work.type) ||
-          (!stormTasks[s.work.type] &&
+          (!familyTasks[s.work.type] &&
+            !stormTasks[s.work.type] &&
             s.tide.level > 0 &&
             site.sample(p.n, s.tide.level).water - p.r > 0.8))) ||
       input.jump ||
@@ -449,6 +469,8 @@ export function survive(p, site, map, input, second = false) {
     job.elapsed++
     if (
       [
+        'joinery',
+        'weaving',
         'shoreUp',
         'jackUp',
         'lash',

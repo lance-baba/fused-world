@@ -356,5 +356,10 @@ export function valeMotion(m, site, p, t) {
   if (v.load) {
     local(m, p.n, heading(p.n, p.f, p.angle), p.r)
     bundle(m, 1.32, 0.391)
+    if (p.night.district?.sling)
+      for (const k of [-1, 1]) {
+        m.rod([0.224 * k, 1.442, 0.121], [0.168 * k, 1.384, 0.501], 0.027, 0xae3048, 5)
+        m.rod([0.168 * k, 1.384, 0.501], [0.139 * k, 1.195, 0.442], 0.026, 0xffbd59, 5)
+      }
   }
 }

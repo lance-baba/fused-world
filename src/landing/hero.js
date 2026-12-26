@@ -1,7 +1,8 @@
+import { inView } from './horizon.js'
 import { Matrix4 } from 'three/src/math/Matrix4.js'
 import { Quaternion } from 'three/src/math/Quaternion.js'
 import { Vector3 } from 'three/src/math/Vector3.js'
-import { tailor } from './traveller.js'
+import { tailor, pairBatch } from './traveller.js'
 import { Mesh, mul, plus, cross, clamp, unit, dot } from '../view/mesh.js'
 import { add, tangent, distance } from './surface.js'
 import { heading } from './walk.js'
@@ -176,6 +177,8 @@ function walk(a, p, site, t, u, m) {
   const weight = release ? ease(release.until - p.tick, 0, 15) : 1
   const give = act === 'share' || act === 'preserve'
   const axe = [
+    'joinery',
+    'weaving',
     'shoreUp',
     'jackUp',
     'lash',
@@ -196,6 +199,10 @@ function walk(a, p, site, t, u, m) {
     'furrow',
     'irrigate',
     'haul',
+    'packTools',
+    'packCloth',
+    'tow',
+    'leadHome',
     'desalinate',
     'comfort',
     'rescueGrain',
@@ -440,13 +447,13 @@ function jar(m, [x, y, z], c) {
   m.cone(x, y - 0.026, z, 0.054, 0.043, 0xffce8b, 12, 0.054)
   m.cone(x, y + 0.061, z, 0.055, 0.023, ice, 12, 0.05)
 }
-function gardener(a, p, site, t, u, actor, m, wave) {
+function gardener(a, p, site, t, u, actor, m, wave, neighbour = null) {
   const s = p.night,
-    worker = s.storm?.evac || s.vale?.worker,
+    worker = neighbour || s.storm?.evac || s.vale?.worker,
     n = worker?.n || s.visitor.n,
     d = distance(p.n, n) * site.radius
-  const job = s.work?.target.key === 'visitor' ? s.work : null
-  const release = p.motion?.release
+  const job = !neighbour && s.work?.target.key === 'visitor' ? s.work : null
+  const release = neighbour ? null : p.motion?.release
   const leaving = release?.type === 'share' || release?.type === 'preserve'
   const weight = leaving ? ease(release.until - p.tick, 0, 15) : 1
   const k = job ? job.elapsed / job.total : leaving ? release.phase : 0,
@@ -534,7 +541,31 @@ function gardener(a, p, site, t, u, actor, m, wave) {
       elbow.rotation.x = worker.phase === 'back' ? 1.15 : 0.37 + 0.19 * cut
     }
   }
-  pose(a, stance, tangent(stance, f), floor, 0.938, u)
+  if (neighbour) {
+    const busy = neighbour.phase === 'packing' || s.work?.target.key === neighbour.key
+    const sewing = neighbour.phase === 'settled'
+    const beat = 0.5 + 0.5 * sin(t * (busy ? 5 : 2.75))
+    a.body.rotation.x = neighbour.walk
+      ? -0.118
+      : busy
+        ? -0.28 - 0.2 * beat
+        : sewing
+          ? -0.13 - 0.048 * beat
+          : -0.024
+    a.head.rotation.x += busy ? -0.24 : 0
+    if (neighbour.walk || busy || sewing) {
+      for (const { arm, elbow, side } of a.limbs) {
+        if (neighbour.walk && !neighbour.cargo) continue
+        arm.rotation.x = busy
+          ? 0.56 + 0.23 * beat
+          : sewing
+            ? 0.56 + 0.21 * side * beat
+            : 0.68 + 0.035 * side * sin(pace)
+        elbow.rotation.x = busy ? 0.89 - 0.43 * beat : sewing ? 0.78 + 0.24 * beat : 1.02
+      }
+    }
+  }
+  pose(a, stance, tangent(stance, f), floor, neighbour ? (neighbour.i ? 0.94 : 1.032) : 0.938, u)
   if (tipHat > 0) {
     const brim = new Vector3(-0.209, 0.226, -0.155).applyMatrix4(a.head.world)
     offer(a, a.limbs[0], brim, tipHat, u)
@@ -652,6 +683,11 @@ function exchange(actor, guest, job, k, n, f, u, m, weight, release, angle, radi
     else m.ball(x, y + 0.039, z, 0.067, 0.072, 0.064, 0xe54423, 8)
   }
 }
+function visible(site, vp, a) {
+  if (!vp) return true
+  const point = mul(a.n, site.sample(a.n).ground + (a.lift || 0) + 1)
+  return inView(vp, [...point.map((x) => x - 1.55), ...point.map((x) => x + 1.55)])
+}
 export function ensemble(dev, site) {
   const actor = tailor(),
     resident = tailor(1, site.identity)
@@ -662,7 +698,56 @@ export function ensemble(dev, site) {
     dev.set(name, a.mesh)
     dev.set(name + 'Shade', a.shade)
   }
-  return (p, t, u, layers, cast, asleep) => {
+  let neighbours
+  function tradespeople(p, t, u, props, layers, cast, vp) {
+    const homes = p.night?.district?.homes
+    if (!homes?.length || !homes.some((a) => distance(a.n, p.n) * site.radius < 31.5)) return
+    if (!neighbours) {
+      const palette = site.identity,
+        rain = palette.hat === 'peak'
+      neighbours = [
+        tailor(2, {
+          ...palette,
+          skin: rain ? 0x995e46 : 0xc28053,
+          hair: 0x412739,
+          band: 0xdb6e22,
+          mantle: rain ? 0x22566c : 0x304361,
+          apron: 0xa46232,
+        }),
+        tailor(3, {
+          ...palette,
+          hair: 0x32243c,
+          tunic: 0xf0b399,
+          band: 0xf15f4a,
+          mantle: rain ? 0x534279 : 0x873250,
+          apron: 0xf4b954,
+        }),
+      ]
+      dev.set('neighbours', pairBatch(neighbours[0].mesh, neighbours[1].mesh))
+      dev.set('neighbourShade', pairBatch(neighbours[0].shade, neighbours[1].shade))
+    }
+    for (let i = 0; i < 2; i++) {
+      const a = homes.find((h) => h.i === i)
+      if (!a || distance(a.n, p.n) * site.radius >= 31.5) {
+        u.fill(0, 64 + (56 + 28 * i) * 16, 64 + (84 + 28 * i) * 16)
+        continue
+      }
+      gardener(
+        neighbours[i],
+        p,
+        site,
+        t + 1.96 + i * 1.87,
+        u,
+        actor,
+        props,
+        a.phase === 'stuck' ? 0.91 : 0,
+        a,
+      )
+    }
+    if (homes.some((a) => visible(site, vp, a))) layers.push('neighbours')
+    cast.push('neighbourShade')
+  }
+  return (p, t, u, layers, cast, asleep, vp) => {
     const props = new Mesh()
     if (!asleep) {
       walk(actor, p, site, t, u, props)
@@ -679,9 +764,10 @@ export function ensemble(dev, site) {
             ? envelope((p.tick - greeting) / 60, 0.14, 0.58, 1.66, 2.18)
             : 0
       gardener(resident, p, site, t, u, actor, props, wave)
-      layers.push('gardener')
+      if (!p.night.district || visible(site, vp, guest)) layers.push('gardener')
       cast.push('gardenerShade')
     }
+    tradespeople(p, t, u, props, layers, cast, vp)
     return props
   }
 }

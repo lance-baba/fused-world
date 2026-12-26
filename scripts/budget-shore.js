@@ -1,3 +1,4 @@
+import { moveRun } from './first-homes.js'
 import { surgeRun } from './second-flood.js'
 // A fast geometry regression for ten worlds. Count the actual colour and
 // shadow submissions together. This measures neither frame time nor VRAM.
@@ -119,6 +120,25 @@ for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
       'retreat',
     ]) {
       g = surgeRun(key)
+      const recorded = g.p.tick / 60 + TOUCHDOWN
+      for (let j = 0; j < 15; j++) frame(recorded + j / 60)
+      if (pan) sweep(key, recorded + 0.5, 1056, 604, g.input.pitch, g.input.range)
+    }
+  }
+  if (seed === 42 && g.site.groves) {
+    for (const key of [
+      'pack',
+      'walk',
+      'rescue',
+      'rafts',
+      'refuge',
+      'build',
+      'home',
+      'timber',
+      'cloth',
+      'loom',
+    ]) {
+      g = moveRun(key)
       const recorded = g.p.tick / 60 + TOUCHDOWN
       for (let j = 0; j < 15; j++) frame(recorded + j / 60)
       if (pan) sweep(key, recorded + 0.5, 1056, 604, g.input.pitch, g.input.range)

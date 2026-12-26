@@ -1,5 +1,15 @@
 # 一粒星球 · 最后的陆地
 
+**P4.6.1 · 两家灯火**　木匠收拾好工具就能走，织娘还得卷起最后一匹布。先去帮谁？到山上再见到他们时，看一眼他们手里带着什么，就知道新家还缺什么了。
+
+[下载游戏与六个试玩起点](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p461/Hearths.zip) · [看 5.5 秒救人和安家回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p461/hearths.mp4) · [玩法与验收](docs/P4.6.1.md)
+
+先在暂停页导出想保留的进度，每颗星球只有一个续玩位置。解压后用桌面 Chrome 或 Edge 打开 **LastLand.html**。在日葵岸点「载入足迹」，选 **pack.json** 就能帮木匠收拾。直接去洪峰中救人选 **rescue.json**，想自己搭两间作坊选 **build.json**。
+
+![两户人家的灯都亮了，木作坊和织布坊中间是避难台](docs/views/p461-home.jpg)
+
+## 第二场洪水
+
 **P4.6 · 第二场洪水**　第二次涨潮前，仓里只有两捆麦子。先钉高仓底，还是背着它们往山上跑？路边有几面小旗，跟过去看看。
 
 [下载游戏与六个试玩起点](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p46/Surge.zip) · [看 8 秒洪峰对比](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p46/flood.mp4) · [同一机位的两种结果和验收记录](docs/P4.6.md)

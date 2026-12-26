@@ -52,6 +52,16 @@ export function observations(data) {
             ' 捆',
         ]
       : []),
+    ...(g.p.night?.district?.homes || []).map((a) => {
+      const log = g.p.events.filter((e) => e.location === a.key && Object.hasOwn(tasks, e.type))
+      return (
+        (a.i ? '织娘' : '木匠') +
+        '　' +
+        (log.map((e) => tasks[e.type][0] + ' ' + seconds(e)).join('　') || '没有记录') +
+        '　到达 ' +
+        when(a.i ? 'weaverSafe' : 'carpenterSafe')
+      )
+    }),
     '地面时长　' + seconds(g.p),
     '请另记玩家亲口说出的发现、猜想、依据、第二次尝试和离开的原因。',
   ].join('\n')
