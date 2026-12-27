@@ -169,6 +169,7 @@ export function renderer(dev) {
         record(trim, fine)
       })
       record(m, parts)
+      record(trim, fine)
     })
     scenery.set('trim' + i, trim)
     sets.push({ ...town, i, parts, fine })

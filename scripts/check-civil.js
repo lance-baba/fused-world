@@ -104,6 +104,33 @@ try {
       }),
     )
     await shot('east')
+    // Freeze the same first flood and compare the three town centres,
+    // the new facades and the raised shoreline without changing the save.
+    const beforeTown = await page.evaluate(() => ({
+      pilot: { ...lab.g.p },
+      survey: { ...lab.g.d },
+      drone: lab.g.drone,
+    }))
+    for (const [name, pose] of Object.entries({
+      market: { x: 91, z: -55, y: 6, yaw: 2.33, angle: 2.33, pitch: -0.044, range: 5 },
+      winter: { x: -477, z: 337, y: 102, yaw: 1.5, angle: 1.5, pitch: -0.11, range: 7 },
+      square: { drone: true, x: 115, z: -52, yaw: -1.38, pitch: 0.67, range: 84 },
+      tide: { drone: true, x: 364, z: -443, yaw: 0.396, pitch: 0.39, range: 108 },
+      pass: { drone: true, x: -437, z: 337, yaw: 0.99, pitch: 0.55, range: 66 },
+      peak: { drone: true, x: -461, z: 357, yaw: 0.12, pitch: 0.366, range: 46 },
+      quay: { drone: true, x: 365, z: -463, yaw: 0.446, pitch: 0.236, range: 77 },
+    })) {
+      await page.evaluate(({ drone = false, ...pose }) => {
+        lab.g.drone = drone
+        Object.assign(drone ? lab.g.d : lab.g.p, pose)
+      }, pose)
+      await shot(name)
+    }
+    await page.evaluate(({ pilot, survey, drone }) => {
+      Object.assign(lab.g.p, pilot)
+      Object.assign(lab.g.d, survey)
+      lab.g.drone = drone
+    }, beforeTown)
     await page.evaluate(() => (document.querySelector('#hud').hidden = false))
     await page.evaluate(() =>
       Object.assign(lab.g.p, { x: 83, z: -52, y: 6, yaw: 1.55, angle: 1.55, pitch: 0.085, range: 7.82 }),

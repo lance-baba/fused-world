@@ -1,6 +1,7 @@
 import { renderer } from '../src/civil/render.js'
 import { create, plan, command, tick, check } from '../src/civil/sim.js'
-import { towns, sites, start, wreck, quarry, trips, edge } from '../src/civil/land.js'
+import { plot } from '../src/civil/district.js'
+import { towns, buildings, sites, start, wreck, quarry, trips, edge } from '../src/civil/land.js'
 import { floor } from '../src/civil/pilot.js'
 import assert from 'node:assert/strict'
 const counts = {},
@@ -73,27 +74,31 @@ const streets = towns.flatMap(({ x, z }) =>
       : [{ x, z }],
   ),
 )
+// One position per frontage, including the waterside loading decks.
+// Count the whole view from each spot, not only the targeted building.
+const fronts = process.env.FRONTS && buildings.map((b) => ({ x: b.x, z: b.z + plot(b).face * (b.d + 4.45) }))
 for (const drone of [false, true]) {
   g.drone = drone
   const p = drone ? g.d : g.p
-  for (const { x, z } of process.env.STREETS
-    ? streets
-    : [
-        start,
-        ...towns,
-        wreck,
-        ...sites,
-        ...quarry,
-        ...(process.env.CORE_ONLY
-          ? []
-          : [
-              ...trips,
-              { x: edge, z: edge },
-              { x: -edge, z: -edge },
-              { x: edge, z: -edge },
-              { x: -edge, z: edge },
-            ]),
-      ]) {
+  for (const { x, z } of fronts ||
+    (process.env.STREETS
+      ? streets
+      : [
+          start,
+          ...towns,
+          wreck,
+          ...sites,
+          ...quarry,
+          ...(process.env.CORE_ONLY
+            ? []
+            : [
+                ...trips,
+                { x: edge, z: edge },
+                { x: -edge, z: -edge },
+                { x: edge, z: -edge },
+                { x: -edge, z: edge },
+              ]),
+        ])) {
     Object.assign(p, { x, z, y: floor(g, x, z) })
     for (let i = 0; i < 8; i++)
       for (const [w, h] of [

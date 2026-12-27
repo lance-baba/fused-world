@@ -1,5 +1,7 @@
 import { tuft, tree, stand, soilPoint, soilQuad } from './flora.js'
-import { Mesh, sin, cos, PI, TAU, mix, clamp, rng } from '../view/mesh.js'
+import { square } from './square.js'
+import { frontage, plot, silhouette } from './district.js'
+import { sin, cos, PI, TAU, mix, clamp, rng } from '../view/mesh.js'
 import {
   R,
   terraces,
@@ -16,29 +18,9 @@ import {
   blocked,
   start,
 } from './land.js'
+import { slate, iron, ivory, amber, teal, brass, local, lantern } from './carpentry.js'
+export { slate, iron, ivory, amber, teal, brass, local }
 const { abs, hypot, min, max, floor } = Math
-export const slate = 0x344552,
-  iron = 0x152b38,
-  ivory = 0xf3ebce,
-  amber = 0xff9c24,
-  teal = 0x227f80,
-  brass = 0xd57831
-// North maps to -Z. Restore winding for primitives defined in local space.
-// Rods derive their own orientation from their already transformed endpoints.
-function rect(x, y, z, w, h, d, c, k) {
-  Mesh.prototype.rect.call(this, x, y, z, -w, h, d, c, k)
-}
-function ring(x, y, z, w, d, n, a = 0) {
-  return Mesh.prototype.ring.call(this, x, y, z, -w, d, n, -a)
-}
-export function local(m, x, y, z, a = 0) {
-  const c = cos(a),
-    s = sin(a)
-  m.f = (u, v, w) => at(x + c * u + s * w, y + v, z - s * u + c * w)
-  m.up = up
-  m.rect = rect
-  m.ring = ring
-}
 export function terrain(m, i, dig) {
   const u = i % 4,
     v = i >> 2,
@@ -77,20 +59,13 @@ export function grass(m, a, b, dig) {
     if (i % 18 === 0) tuft(m, x, y - 0.13, z, 1.47, 0.83, 2, r() < 0.22 ? 0xc55724 : 0x809439, r, 2)
   }
 }
-// The two heights of each glass panel encode a continuous lantern profile.
-function lantern(m, x, y, z, r, h, c, n = 6) {
-  const first = m.v.length
-  m.cone(x, y, z, r, h, c, n, r * 0.87, 17)
-  const middle = m.f(x, y + h * 0.5, z)[1]
-  for (let j = first; j < m.v.length; j += 10) m.v[j + 9] += m.v[j + 1] < middle ? 0.25 : 0.75
-}
-function residence(m, h, i) {
+function residence(m, h, i, design) {
   const { x, z, w, d, roof } = h,
-    y = land(x, z),
+    y = design.base,
     H = h.h
-  local(m, x, y, z, (i % 2 ? 0 : PI) + 0.093 * sin(i * 1.45))
+  local(m, x, y, z, design.yaw)
   const trim = m.trim || m
-  if (trim !== m) local(trim, x, y, z, (i % 2 ? 0 : PI) + 0.093 * sin(i * 1.45))
+  if (trim !== m) local(trim, x, y, z, design.yaw)
   const c = roof < 0.18 ? 0x764330 : roof < 0.72 ? 0x3c4754 : 0x385353
   const awning = [0x276068, 0x975034, 0xc48d4a, 0x256968][i % 4]
   const r = rng(218 + i)
@@ -137,7 +112,8 @@ function residence(m, h, i) {
       trim.quad(pos(j, 0, 0.49), pos(j, 0, 0), pos(j, -0.24, 0), pos(j, -0.24, 0.43), cedar, 9)
   }
   // The dry-stone footing continues under the veranda on the downslope side.
-  m.rect(0, -1.92, 0, w * 2 + 0.56, 4.28, d * 2 + 0.38, 0x89755c, 6)
+  const bottom = Math.min(-4.06, design.foot - y)
+  m.rect(0, (bottom + 0.22) * 0.5, 0, w * 2 + 0.56, 0.22 - bottom, d * 2 + 0.38, 0x89755c, 6)
   m.rect(0, 0.45, 0, 2 * w + 0.61, 0.16, 2 * d + 0.46, 0x81583c, 9)
   for (const s of [-1, 1]) {
     pane(true, s, 0, 1.72, w + 0.17, 5, 1.77, iron)
@@ -366,15 +342,8 @@ function residence(m, h, i) {
   }
 }
 export function distant(m, i) {
-  for (const b of buildings)
-    if (b.town === i) {
-      local(m, b.x, land(b.x, b.z), b.z)
-      m.rect(0, b.h * 0.5, 0, b.w * 2, b.h, b.d * 2, 0xc3936c)
-      m.rect(0, b.h + 1, 0, b.w * 2 + 1.4, 2.5, b.d * 2 + 1.5, b.roof < 0.3 ? 0x9b4830 : 0x264457)
-    }
-  const { x, z } = towns[i]
-  local(m, x, land(x, z), z)
-  m.cone(0, 0, 0, 4, 34, brass, 6)
+  for (const b of buildings) if (b.town === i) silhouette(m, b)
+  square(m, i, true)
 }
 export function shade(m) {
   for (let i = 0; i < 55; i++) {
@@ -398,58 +367,26 @@ export function shade(m) {
 export function quarter(m, i, endPart) {
   buildings.forEach((b, j) => {
     if (b.town === i) {
-      residence(m, b, j)
+      const design = plot(b)
+      if (design.type === 'inn') residence(m, b, j, design)
+      else frontage(m, b, design)
       endPart?.()
     }
   })
   const { x, z } = towns[i]
-  local(m, x, land(x, z), z)
-  m.cone(0, -1.9, 0, 3.6, 18.9, 0x98836a, 12, 2.45, 26)
-  for (let j = 0; j < 12; j++) {
-    const a = (j * TAU) / 12
-    local(m, x, land(x, z), z, a)
-    m.rect(0, 5.8, 3.3, 0.29, 12, 0.35, 0x403329, 9)
-    if (j % 3 === 0) {
-      m.rect(0, 1.74, 3.54, 2.12, 3.56, 0.29, iron)
-      m.rect(0, 1.49, 3.72, 1.76, 2.95, 0.22, 0x905132, 9)
-      m.rect(0, 2.74, 3.85, 1.16, 0.61, 0.07, amber, 31)
-      m.rect(0, 3.76, 3.95, 3.02, 0.31, 2.78, teal)
-    }
-    if (j % 2 === 0) m.rect(0, 7.8, 3.04, 1.44, 2.3, 0.27, amber, 31)
-  }
-  local(m, x, land(x, z), z)
-  for (let y = 1; y < 13; y += 4) m.cone(0, y, 0, 3.91 - y * 0.058, 0.38, brass, 12, 3.87 - y * 0.058)
-  m.cone(0, 10.7, 0, 4.32, 1.18, slate, 12, 4.8)
-  for (let j = 0; j < 3; j++) {
-    m.cone(0, 12 + j * 5, 0, 5.3 - j, 3.6, teal, 8, 1.4)
-    m.cone(0, 15 + j * 5, 0, 1.42, 2.3, 0xffba56, 8, 1.41, 17)
-  }
-  m.cone(0, 26, 0, 2.5, 9, brass)
-  // Hanging pennants, hammered copper eaves and a faceted glass dial.
-  for (let i = 0; i < 4; i++) {
-    local(m, x, land(x, z), z, PI * 0.5 * i)
-    for (const s of [-1, 1]) {
-      m.rect(s * 1.76, 4.92, 3.47, 0.18, 3.18, 0.17, brass, 9)
-      m.rect(s * 1.76, 4.96, 3.62, 0.86, 2.54, 0.07, teal, 9)
-      m.rect(s * 1.76, 3.94, 3.69, 0.88, 0.1, 0.04, amber)
-      m.cone(s * 1.76, 4.6, 3.72, 0.29, 0.82, 0xefaf59, 4)
-    }
-    for (let j = 0; j < 12; j++) {
-      const point = (a) => [1.47 * cos((a * PI) / 6), 8.28 + 1.47 * sin((a * PI) / 6), 3.46]
-      m.rod(point(j), point(j + 1), 0.106, brass, 4)
-    }
-    for (let j of [-1, 1]) m.rod([0, 8.28, 3.53], [j * 0.72, 8.97, 3.53], 0.09, ivory, 4)
-  }
+  square(m, i)
   for (let j = -4; j <= 4; j++) {
     const u = x + j * 11,
       v = land(u, z)
     local(m, u, v, z)
+    const detail = m.trim || m
+    if (detail !== m) local(detail, u, v, z)
     m.rect(0, 1.86, 6, 0.17, 3.9, 0.17, iron)
     m.cone(0, -0.67, 6, 0.32, 1.5, slate, 8, 0.21)
     m.cone(0, 3.7, 6, 0.45, 0.2, brass, 8, 0.5)
     lantern(m, 0, 3.9, 6, 0.41, 1, amber)
     for (let k = 0; k < 4; k++)
-      m.rect(0.37 * cos((k * PI) / 2), 4.41, 6 + 0.37 * sin((k * PI) / 2), 0.06, 1.07, 0.06, iron)
+      detail.rect(0.37 * cos((k * PI) / 2), 4.41, 6 + 0.37 * sin((k * PI) / 2), 0.06, 1.07, 0.06, iron)
     if (j % 3 === 0) {
       m.rect(0, 0.62, -4, 3.21, 0.23, 1.35, 0x965231, 9)
       m.rect(0, 1.15, -4.58, 3.25, 0.88, 0.16, 0x865233, 9)

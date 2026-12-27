@@ -414,3 +414,89 @@ test('P6.7 | indexed scenery reproduces the exact GPU stream across every street
   const large = { v: { length: 65538 * 10 } }
   assert.equal(indexedScenery(large), large)
 })
+
+test('P6.8 | neighbouring parcels have different profiles and quay decks clear the bank', async () => {
+  const { plot } = await import('../src/civil/district.js')
+  const { towns } = await import('../src/civil/land.js')
+  const plans = buildings.map(plot)
+  assert.equal(new Set(plans.map((p) => p.type)).size, 11)
+  assert.equal(plans.filter((p) => p.shore).length, 6)
+  for (const [i, b] of buildings.entries()) {
+    const p = plans[i]
+    assert.deepEqual(p, plot({ ...b }))
+    assert.ok(Number.isInteger(p.u) && Number.isInteger(p.v))
+    assert.equal(b.x, towns[b.town].x + p.u * 16)
+    assert.equal(b.z, towns[b.town].z + p.v * 18)
+    assert.ok(p.base >= land(b.x, b.z))
+    assert.equal(p.shore, b.town === 1 && p.v === -3)
+    for (const dx of [-b.w, 0, b.w])
+      for (const dz of [-b.d, 0, b.d]) {
+        const ground = land(b.x + dx, b.z + dz)
+        assert.ok(p.foot <= ground, 'floating foundation ' + i)
+        if (p.shore) assert.ok(p.base > ground && p.base >= 7.8, 'quay roof or deck buried ' + i)
+      }
+    for (let j = 0; j < i; j++) {
+      if (buildings[j].town !== b.town) continue
+      const other = plans[j]
+      const distance = Math.abs(other.u - p.u) + Math.abs(other.v - p.v)
+      assert.ok(distance > 0)
+      if (distance === 1) assert.notEqual(p.type, other.type, 'repeated facade ' + i + ' / ' + j)
+    }
+  }
+  for (const [i, signature] of ['windmill', 'loft', 'shrine'].entries()) {
+    const types = new Set(plans.filter((_, j) => buildings[j].town === i).map((p) => p.type))
+    assert.ok(types.size >= 8 && types.has(signature))
+  }
+})
+
+test('P6.8 | roofs survive the 392 m changeover and the three landmarks retain their profiles', async () => {
+  const { Mesh } = await import('../src/view/mesh.js')
+  const { quarter, distant } = await import('../src/civil/vista.js')
+  const { plot, silhouette } = await import('../src/civil/district.js')
+  const { square } = await import('../src/civil/square.js')
+  const { R } = await import('../src/civil/land.js')
+  function top(a, from = 0) {
+    let h = -Infinity
+    for (let i = from + 1; i < a.length; i += 10) h = Math.max(h, a[i])
+    return h - R
+  }
+  for (let i = 0; i < 3; i++) {
+    const full = new Mesh(),
+      low = new Mesh()
+    full.trim = new Mesh()
+    const row = buildings.filter((b) => b.town === i)
+    let index = 0,
+      start = 0
+    quarter(full, i, () => {
+      const b = row[index++],
+        p = plot(b)
+      const model = new Mesh()
+      silhouette(model, b)
+      assert.ok(model.v.length > 0 && model.v.every(Number.isFinite))
+      assert.ok(Math.abs(top(full.v, start) - top(model.v)) < 1.5, 'skyline jump at ' + [i, p.u, p.v])
+      if (p.type === 'windmill') {
+        let panels = 0
+        for (let j = start; j < full.v.length; j += 10) {
+          if (full.v[j + 9] !== 27.5) continue
+          panels++
+          assert.equal(full.v[j + 3], b.x)
+          assert.equal(full.v[j + 5], -p.face)
+          const reach = Math.hypot(full.v[j] - b.x, full.v[j + 1] - full.v[j + 4])
+          assert.ok(reach < 6 && full.v[j + 4] - R - reach > p.base + 2)
+        }
+        assert.ok(panels > 0)
+      }
+      start = full.v.length
+    })
+    assert.equal(index, row.length)
+    distant(low, i)
+    assert.ok(low.v.length / 30 < 1800)
+    assert.ok([full, full.trim, low].every((m) => m.v.length && m.v.every(Number.isFinite)))
+    const hub = new Mesh(),
+      far = new Mesh()
+    square(hub, i)
+    square(far, i, true)
+    assert.ok(Math.abs(top(hub.v) - top(far.v)) < 0.05)
+    assert.ok(hub.v.some((v, j) => j % 10 === 9 && v === [22.5625, 22.4375, 22.25][i]))
+  }
+})

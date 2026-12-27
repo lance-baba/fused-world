@@ -13,6 +13,20 @@ ${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? poseVertex : ''}
  ${
    civil
      ? `
+ if(kind==27.25 || kind==27.5){
+   float spin=t*.44+point.z*.01;
+   vec2 chord=point.xy-n.xy;
+   pos.x=n.x+cos(spin)*chord.x-sin(spin)*chord.y;
+   pos.y=n.y+sin(spin)*chord.x+cos(spin)*chord.y;
+   shadeNormal=vec3(.0,.0,n.z);
+   surface=9.0;
+   if(kind==27.5){surface=4.0;}
+ }
+ if(kind>22.5 && kind<23.0){
+   surface=22.5;
+   float clockCorner=(kind-22.5625)*16.0;
+   fabricUV=vec2(fract(clockCorner*.5)*2.0,floor(clockCorner*.5));
+ }
  if(kind>17.0 && kind<18.0){
    surface=17.5;
    fabricUV=vec2((kind-17.25)*2.0,.0);

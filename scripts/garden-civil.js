@@ -42,7 +42,7 @@ function port(i, out) {
   }
   for (let j = 0; j < v.length; j += 30) {
     const k = floor(v[j + 9])
-    if (k === 19) continue
+    if (k === 19 || k === 27) continue
     raster(j, 1 / 0.88, sun)
     raster(j, 0, surface)
     if ((k === 31 || k === 17) && v[j + 6] > 0.74) {

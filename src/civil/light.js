@@ -147,11 +147,44 @@ export const valleyLight = `
    base*=1.0+.33*platform;
    if(world.y>1200.0){snow*=smoothstep(.18,.56,cavity+.3*ink.g-.48*steep);}
    base=mix(base,vec3(.82,.88,.96)*(.32+.88*cavity),snow);
-   if(k==29.0){
-    vec2 joint=world*vec2(1.13,1.53);
-    joint+=vec2(fract(floor(joint.y)*.5),.0);
-    vec2 joints=abs(fract(joint+vec2(.023)*dust.r)-.5);
-    base=mix(vec3(.324,.312,.295),vec3(.68,.567,.422),ink.b)*(.32+.68*cavity+.53*dust.g)*(.46+.54*smoothstep(.0,.058,.5-max(joints.x,joints.y)));
+   if(district>.0 && (k==28.0 || k==29.0)){
+     // Pave the land itself. At the two outer towns one ground triangle
+     // can span an entire road. Use streets in metres, not triangle IDs.
+     vec2 block=abs(townPos);
+     float polar=length(townPos);
+     float wharf=step(.51,tileUV.x);
+     float alpine=step(.51,tileUV.y);
+     float width=min(block.y,block.x*.93);
+     float path=min(abs(fract(townPos.x/16.0)-.5)*16.0,abs(fract(townPos.y/18.0)-.5)*18.0);
+     float avenue=min(width-6.9,polar-13.7);
+     float lane=min(avenue,path-1.51);
+     float swept=(1.0-smoothstep(.35,1.37,lane+.39*(dust.r-.54)))*(1.0-smoothstep(57.0,67.0,max(block.x,block.y)));
+     float plaza=1.0-smoothstep(12.06,12.23,polar);
+     vec2 joint=townPos*vec2(1.16,1.56);
+     joint+=vec2(fract(floor(joint.y)*.5),.0);
+     vec2 joints=abs(fract(joint+vec2(.023)*dust.r)-.5);
+     vec3 cobbles=mix(vec3(.328,.271,.238),vec3(.695,.624,.54),ink.b);
+     cobbles*=.27+.64*cavity+.57*dust.g;
+     float grout=smoothstep(.0,.071,.5-max(joints.x,joints.y));
+     cobbles*=mix(.64+.36*grout,.934,smoothstep(16.0,93.0,dist));
+     float quay=smoothstep(5.05,8.1,block.y)*wharf;
+     float drawbridge=quay*(1.0-smoothstep(.028,.095,steep))*(1.0-smoothstep(2.7,4.35,width));
+     float plank=abs(fract(townPos.y*2.67)-.5);
+     vec3 deckWood=vec3(.476,.337,.24)*(.49+.78*dust.r+.22*ink.g)*mix(.69+.31*smoothstep(.012,.074,.5-plank),.948,smoothstep(13.0,49.0,dist));
+     cobbles=mix(cobbles,deckWood,drawbridge);
+     float margin=abs(avenue+1.27);
+     float stripe=min(margin,abs(polar-10.93));
+     vec2 compass=abs(townPos/max(.1,polar));
+     float rayMark=min(min(compass.x,compass.y),abs(compass.x-compass.y)*.71);
+     float spokes=(1.0-smoothstep(.0,.041,rayMark))*plaza;
+     float tileLine=1.0-smoothstep(.052,.101,stripe);
+     float rimStone=1.0-smoothstep(.22,.36,stripe);
+     cobbles=mix(cobbles,vec3(.167,.231,.208)*(.69+.65*dust.g),max(.67*rimStone,.54*plaza));
+     cobbles=mix(cobbles,vec3(.947,.641,.281)*(.62+.6*dust.b),max(tileLine,spokes)*(.49+.4*plaza)*(.45+.64*dust.g));
+     float brokenPath=quay*smoothstep(.057,.165,steep+.041*(dust.r-.45));
+     base=mix(base,cobbles,swept*(1.0-.94*brokenPath));
+     float frost=smoothstep(.05,.86,ink.b+.31*dust.r-.106);
+     base=mix(base,vec3(.82,.881,.929)*(.71+.42*dust.g),alpine*district*frost*(1.0-.91*swept));
    }
    float contact=1.0-.73*(1.0-smoothstep(.12,1.04,length(p-u.actor.xyz)));
    float bowlAO=1.0;
@@ -216,6 +249,70 @@ export const valleyLight = `
    lightColor=mix(greens*(.53+.66*sun),vec3(.416,.641,.77),.14+.72*top);
    lightColor+=vec3(.89,.766,.59)*(edge*.68+shine*sun*.83);
    lightColor*=.65+.35*smoothstep(.0,.093,crossBar);
+ }
+ if(k==22.5){
+   vec2 dial=weave*2.0-vec2(1.0);
+   float radiusFace=length(dial);
+   vec2 axis=dial/max(.01,radiusFace);
+   float minute=t*.096;
+   float hour=minute*.08333+.93;
+   vec2 longHand=vec2(sin(minute),cos(minute));
+   vec2 shortHand=vec2(sin(hour),cos(hour));
+   float dash=length(dial-longHand*clamp(dot(dial,longHand),-.12,.733));
+   float stub=length(dial-shortHand*clamp(dot(dial,shortHand),-.12,.493));
+   float hands=min(dash/.034,stub/.051);
+   float phase=abs(axis.x);
+   float triple=abs(4.0*phase*phase*phase-3.0*phase);
+   float marks=abs(triple*triple-.5);
+   float ix=smoothstep(.468,.499,marks)*smoothstep(.63,.7,radiusFace);
+   vec3 enamel=vec3(.975,.769,.422)*(1.19-.49*radiusFace);
+   enamel=mix(enamel,vec3(.156,.084,.043),max(ix,1.0-smoothstep(.87,1.14,hands)));
+   enamel=mix(vec3(.91,.487,.117),enamel,smoothstep(.03,.084,radiusFace));
+   float band=smoothstep(.812,.832,radiusFace)-smoothstep(.926,.947,radiusFace);
+   lightColor=mix(enamel,vec3(.094,.143,.144),smoothstep(.803,.819,radiusFace));
+   lightColor+=vec3(.64,.334,.109)*band*(.75+.31*axis.y);
+ }
+ if(k==22.4375){
+   float sweep=pow(.5+.5*dot(N.xz,vec2(sin(t*.61),cos(t*.61))),14.0);
+   lightColor=vec3(1.221,.661,.243)+vec3(.87,1.02,1.21)*sweep;
+   lightColor*=.84+.16*abs(sin(alt*15.4));
+ }
+ if(k==22.40625){
+   vec2 shop=vec2(world.x+.28*world.y,alt)+V.xy*.47;
+   vec4 stock=grainAt(shop*vec2(.136,.218),mip+.3);
+   float shelf=smoothstep(.39,.49,abs(fract(shop.y*1.47)-.5));
+   float bottle=smoothstep(.23,.77,stock.b+.23*sin(shop.x*21.7)-.34*shelf);
+   vec3 honey=mix(vec3(.40,.16,.043),vec3(1.16,.737,.272),bottle);
+   lightColor=honey*(.74+.23*stock.r)+vec3(.144,.236,.287)*(.44+edge);
+ }
+ if(k==22.125){
+   vec2 coat=vec2(world.x+world.y*.91,alt);
+   vec4 wash=grainAt(coat*vec2(.164,.065),mip*.72);
+   vec4 chips=rockAt(coat*.56,mip+.24);
+   float damp=1.0-smoothstep(.21,2.8,alt-soil+.6*(wash.r-.53));
+   float renderGrain=.78+.18*wash.g+.24*(chips.b-.47)-.12*damp;
+   lightColor=base*(ambient+key*faceSun)*renderGrain;
+   lightColor+=vec3(.063,.052,.037)*wash.b;
+ }
+ if(k==22.25){
+   vec2 panel=vec2(world.x+.225*world.y,alt-.42*world.y);
+   vec3 skyRay=reflect(-V,N);
+   vec4 vapour=grainAt(panel*.038+skyRay.xz*.19,mip*.78);
+   float daylight=smoothstep(.05,.75,skyRay.y+vapour.r*.48);
+   vec2 frame=abs(fract(panel*vec2(.84,.56))-.5);
+   float frameLight=1.0-smoothstep(.445,.496,max(frame.x,frame.y));
+   vec3 interior=mix(vec3(.062,.197,.192),vec3(.96,.643,.262),smoothstep(.39,.68,vapour.b+.18*(1.0-N.y)));
+   vec3 glassSky=mix(vec3(.083,.283,.387),vec3(.612,.861,.918),daylight);
+   float glint=pow(max(.0,dot(skyRay,L)),41.0)*sun;
+   lightColor=mix(interior,glassSky,.31+.32*edge+.28*daylight)+vec3(1.0,.89,.63)*glint;
+   lightColor*=.54+.46*mix(frameLight,.91,smoothstep(28.0,101.0,dist));
+ }
+ if(k==22.375){
+   vec4 crust=rockAt(world*.22,mip+.4);
+   vec3 blue=vec3(.385,.523,.654);
+   float melt=smoothstep(.12,.85,crust.r*.78+.47*crust.b);
+   float driftSnow=clamp(.24+.62*sun*faceSun+.24*(crust.b-.51),0.0,1.0);
+   lightColor=mix(blue,vec3(1.01,.994,.956),driftSnow)*(.84+.24*melt);
  }
  if(k==6.0){
    vec2 wall=vec2(world.x+world.y,alt);
