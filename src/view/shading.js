@@ -10,6 +10,25 @@ const vertexBody = `
  vec3 shadeNormal=n;
  float surface=kind;
 ${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? poseVertex : ''}
+ ${
+   civil
+     ? `
+ if(kind>17.0 && kind<18.0){
+   surface=17.5;
+   fabricUV=vec2((kind-17.25)*2.0,.0);
+ }
+ if(kind>31.0 && kind<32.0){
+   surface=31.0;
+   float corner=fract(kind)*8.0-1.0;
+   fabricUV=vec2(fract(corner*.5)*2.0,floor(corner*.5));
+ }
+ if(kind>=20.0 && kind<21.0){
+   surface=20.0;
+   float swing=sin(dot(point,vec3(.87,.31,.59))+t*1.85)+.34*sin(4.72*t+point.x);
+   pos+=vec3(.072,.03,.019)*swing*fract(kind);
+ }`
+     : ''
+ }
  if (kind==5.0) {
    pos.x+=0.055*sin(t*1.8+pos.x*0.37+pos.y*0.59+pos.z*0.17);
  }
@@ -111,7 +130,19 @@ export function shaders(gpu) {
     return {
       depth:
         head +
-        `var q=u.sunVP*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,shadeNormal,dye,surface${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',' + wgsl(weave) : ''});}`,
+        `var q=u.sunVP*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,shadeNormal,dye,surface${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',' + wgsl(weave) : ''});}
+ ${
+   civil
+     ? `@group(0) @binding(1) var branchMap:texture_2d<f32>;
+ @group(0) @binding(2) var leaves:sampler;
+ @fragment fn fs(in:Out){
+   if(in.k==20.0 || in.k==7.0){
+     let coverage=smoothstep(.0,5.0,u.beacon.x-distance(in.p,u.eye.xyz));
+     if(coverage<.12 || (in.k==20.0 && textureSampleLevel(branchMap,leaves,in.normal.xy,1.65).a*coverage<.35)){discard;}
+   }
+ }`
+     : ''
+ }`,
       scene:
         head +
         `var q=u.vp*vec4f(pos,1.0);q.z=(q.z+q.w)*0.5;return Out(q,pos,shadeNormal,dye,surface${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? ',' + wgsl(weave) : ''});}
@@ -124,7 +155,7 @@ ${
  fn grainAt(uv:vec2f,lod:f32)->vec4f{return textureSampleLevel(grainMap,grainSampler,uv,lod);}`
     : ''
 }
- ${civil ? '@group(0) @binding(5) var fieldMap:texture_2d<f32>; fn fieldAt(uv:vec2f,lod:f32)->vec4f{return textureSampleLevel(fieldMap,grainSampler,uv,lod);} @group(0) @binding(6) var rockMap:texture_2d<f32>; fn rockAt(uv:vec2f,lod:f32)->vec4f{return textureSampleLevel(rockMap,grainSampler,uv,lod);}' : ''}
+ ${civil ? '@group(0) @binding(5) var fieldMap:texture_2d<f32>; fn fieldAt(uv:vec2f,lod:f32)->vec4f{return textureSampleLevel(fieldMap,grainSampler,uv,lod);} @group(0) @binding(6) var rockMap:texture_2d<f32>; fn rockAt(uv:vec2f,lod:f32)->vec4f{return textureSampleLevel(rockMap,grainSampler,uv,lod);} @group(0) @binding(7) var gardenMap:texture_2d<f32>; fn gardenAt(uv:vec2f,lod:f32)->vec4f{return textureSampleLevel(gardenMap,grainSampler,uv,lod);}' : ''}
  @fragment fn fs(in:Out)->@location(0) vec4f{
  let p=in.p;let k=in.k;let normal=in.normal;let paint=in.paint;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'let weave=in.weave;' : ''}
  ${wgsl(
@@ -151,13 +182,25 @@ ${
  out vec3 p;out vec3 normal;out vec3 paint;flat out float k;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'out vec2 weave;' : ''}
  void main(){${vertexBody}p=pos;normal=shadeNormal;paint=dye;k=surface;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'weave=' + weave + ';' : ''}`
   return {
-    depth: [vert + 'gl_Position=u.sunVP*vec4(pos,1.0);}', gl + 'void main(){}'],
+    depth: [
+      vert + 'gl_Position=u.sunVP*vec4(pos,1.0);}',
+      gl +
+        (civil
+          ? `in vec3 p;in vec3 normal;flat in float k;uniform highp sampler2D branchMap;
+ void main(){
+   if(k==20.0 || k==7.0){
+     float coverage=smoothstep(.0,5.0,u.beacon.x-distance(p,u.eye.xyz));
+     if(coverage<.12 || (k==20.0 && textureLod(branchMap,normal.xy,1.65).a*coverage<.35))discard;
+   }
+ }`
+          : 'void main(){}'),
+    ],
     scene: [
       vert + 'gl_Position=u.vp*vec4(pos,1.0);}',
       gl +
         `in vec3 p;in vec3 normal;in vec3 paint;flat in float k;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'in vec2 weave;' : ''}
 ${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'uniform highp sampler2D grainMap;vec4 grainAt(vec2 uv,float lod){return textureLod(grainMap,uv,lod);}' : ''}
- ${civil ? 'uniform highp sampler2D fieldMap;vec4 fieldAt(vec2 uv,float lod){return textureLod(fieldMap,uv,lod);} uniform highp sampler2D rockMap;vec4 rockAt(vec2 uv,float lod){return textureLod(rockMap,uv,lod);}' : ''}
+ ${civil ? 'uniform highp sampler2D fieldMap;vec4 fieldAt(vec2 uv,float lod){return textureLod(fieldMap,uv,lod);} uniform highp sampler2D rockMap;vec4 rockAt(vec2 uv,float lod){return textureLod(rockMap,uv,lod);} uniform highp sampler2D gardenMap;vec4 gardenAt(vec2 uv,float lod){return textureLod(gardenMap,uv,lod);}' : ''}
  uniform highp sampler2DShadow shadowMap;out vec4 outputColor;
  void main(){
  ${body.replace(

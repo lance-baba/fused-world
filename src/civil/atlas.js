@@ -3,7 +3,7 @@ import { stand } from './flora.js'
 import { clamp, rng } from '../view/mesh.js'
 // R and G are elevation before/after excavation in the inner valley. B stores
 // directional occlusion. Four independent botanical masks share the alpha plane.
-export function field(plates = PLATES) {
+export function field(plates = PLATES, garden = GARDEN) {
   const n = 512,
     base = new Uint8Array(n * n * 4),
     y = new Float32Array(n * n),
@@ -107,7 +107,7 @@ export function field(plates = PLATES) {
     line(forkX, forkZ, x, z, 1.23, 116)
     for (let j = 0; j < 14; j++) {
       const dir = j * 2.4 + i,
-        len = 39 * Math.sqrt(r()),
+        len = 33 * Math.sqrt(r()),
         u = x + len * cos(dir),
         v = z + len * sin(dir) * 0.73
       line(x, z, u, v, 0.9, 123)
@@ -116,7 +116,7 @@ export function field(plates = PLATES) {
       const exposure = 136 + 52 * r() + 0.93 * (v - z) + 0.57 * (u - x)
       for (let k = 0; k < 36; k++) {
         const f = r() * 6.28,
-          d = 16 * Math.sqrt(r()),
+          d = 14 * Math.sqrt(r()),
           px = u + cos(f) * d,
           py = v + sin(f) * d * 0.75
         line(
@@ -163,11 +163,14 @@ export function field(plates = PLATES) {
     line(x, 3, x + dx * 0.3, z * 0.66, 1.8, b)
     line(x + dx * 0.3, z * 0.66, x + dx, z, 0.94, b)
   }
-  const raw = atob(plates)
-  if (raw.length !== base.length) throw Error('岩壁纹理尺寸错误')
-  const stone = new Uint8Array(raw.length)
-  for (let i = 0; i < raw.length; i++) stone[i] = raw.charCodeAt(i)
-  return [mipmap(base), mipmap(stone)]
+  const decode = (data) => {
+    const raw = atob(data)
+    if (raw.length !== base.length) throw Error('场景纹理尺寸错误')
+    const stone = new Uint8Array(raw.length)
+    for (let i = 0; i < raw.length; i++) stone[i] = raw.charCodeAt(i)
+    return mipmap(stone)
+  }
+  return [mipmap(base), decode(plates), decode(garden)]
 }
 export function mipmap(base) {
   const n = 512,

@@ -80,8 +80,33 @@ try {
       Object.assign(lab.g.p, { x: 90, z: -51, yaw: 0.32, angle: 0.32, pitch: 0.03, range: 5 }),
     )
     await shot('porch')
+    await page.evaluate(() => {
+      document.querySelector('#hud').hidden = true
+      Object.assign(lab.g.p, { x: 90, z: -55, y: 6, yaw: 2.19, angle: 2.19, pitch: -0.17, range: 5 })
+    })
+    await shot('maple')
+    await page.setViewportSize({ width: 393, height: 852 })
+    await shot('maplePhone')
+    await page.setViewportSize({ width: 960, height: 540 })
     await page.evaluate(() =>
-      Object.assign(lab.g.p, { x: 83, z: -52, yaw: 1.55, angle: 1.55, pitch: 0.085, range: 7.82 }),
+      Object.assign(lab.g.p, { x: 56, z: -62, y: 6, yaw: 1.98, angle: 1.98, pitch: -0.072, range: 5 }),
+    )
+    await shot('arcade')
+    await page.evaluate(() =>
+      Object.assign(lab.g.p, {
+        x: 159,
+        z: -52,
+        y: 20.96,
+        yaw: -1.571,
+        angle: -1.571,
+        pitch: 0.302,
+        range: 7.82,
+      }),
+    )
+    await shot('east')
+    await page.evaluate(() => (document.querySelector('#hud').hidden = false))
+    await page.evaluate(() =>
+      Object.assign(lab.g.p, { x: 83, z: -52, y: 6, yaw: 1.55, angle: 1.55, pitch: 0.085, range: 7.82 }),
     )
     await press('fly')
     await shot('high')

@@ -3,7 +3,12 @@ import { mix, rng } from '../view/mesh.js'
 const { sin, cos, abs, min, max, hypot, sqrt } = Math
 // Normal channels on cutout leaves carry atlas UV and inverse world size.
 // Overlapping planes keep the silhouettes readable when circling overhead.
-export function tuft(m, x, y, z, w, h, kind, c, r, n = 2) {
+export function tuft(m, x, y, z, w, h, kind, c, r, n = 2, layered = false) {
+  // Willows on the riverbanks and orchard trees also use local branches.
+  if (!layered && kind < 2 && h >= 4) {
+    m.root?.({ x, y: y + 0.4, z, h, c, fir: kind === 0 })
+    layered = true
+  }
   const a = r() * 3.14159,
     red = (c >> 16) / 255,
     green = ((c >> 8) & 255) / 255,
@@ -11,7 +16,16 @@ export function tuft(m, x, y, z, w, h, kind, c, r, n = 2) {
   const u0 = (kind & 1) * 0.5,
     v0 = kind >= 2 ? 0.5 : 0
   const push = (p, u, v) =>
-    m.v.push(...p, u0 + u * 0.494 + 0.003, v0 + v * 0.494 + 0.003, 0.39 / h, red, green, blue, 19 + v * 0.81)
+    m.v.push(
+      ...p,
+      u0 + u * 0.494 + 0.003,
+      v0 + v * 0.494 + 0.003,
+      (layered ? -0.39 : 0.39) / h,
+      red,
+      green,
+      blue,
+      19 + v * 0.81,
+    )
   for (let j = 0; j < n; j++) {
     const dx = w * 0.5 * cos(a + (j * Math.PI) / n),
       dz = w * 0.5 * sin(a + (j * Math.PI) / n)
@@ -37,36 +51,8 @@ export function tree(m, x, y, z, r, near, size) {
     : r() < (x < -800 ? 0.9 : 0.18)
       ? mix(0x913317, 0xcb792a, r())
       : mix(0x27422b, 0x829037, r())
-  if (near) {
-    // Branch forks under an open crown. Keep a clear sight line
-    // below the foliage along the shopfronts.
-    tuft(m, x, y + h * 0.22, z, h * 0.92, h * 0.83, 1, c, r, 3)
-    for (let j = 0; j < 6; j++) {
-      const angle = j * 2.399,
-        spread = h * (0.163 + r() * 0.142)
-      const dx = spread * sin(angle),
-        dz = spread * cos(angle),
-        lift = h * (0.51 + r() * 0.23)
-      const u = at(x + dx, y + lift, z + dz),
-        w = at(x, y + h * (0.25 + 0.029 * j), z)
-      for (let a = 0; a < 3; a++) {
-        const pt = (b) => [
-          w[0] + 0.109 * sin(b * 2.0944),
-          w[1] + 0.12 * cos(b * 2.0944),
-          w[2] + 0.104 * cos(b * 2.0944),
-        ]
-        m.tri(pt(a), pt(a + 1), u, 0x58362b, 9)
-      }
-      tuft(m, x + dx, y + lift - h * 0.19, z + dz, h * 0.54, h * 0.57, 1, mix(c, 0xcca431, r() * 0.26), r, 2)
-    }
-  } else tuft(m, x, y - 0.65, z, h * (fir ? 0.84 : 1.12), h, fir ? 0 : 1, c, r, 2)
-  if (near) {
-    const Q = at(x, y + h * 0.68, z)
-    for (let j = 0; j < 5; j++) {
-      const p = (a) => at(x + 0.22 * cos(a * 1.25664), y - 0.68, z + 0.22 * sin(a * 1.25664))
-      m.tri(p(j), p(j + 1), Q, 0x513228, 9)
-    }
-  }
+  m.root?.({ x, y, z, h, c, fir, street: near })
+  tuft(m, x, y - 0.43, z, h * (fir ? 0.79 : 1.03), h, fir ? 0 : 1, c, r, 2, true)
 }
 export function rimSector(m, i, step = 48) {
   const x0 = [-rim, -768, 768][i % 3],
@@ -94,23 +80,16 @@ export function rimSector(m, i, step = 48) {
       y = land(x, z)
     if (y < 1 || y > 165 || sin(x * 0.012) + cos(z * 0.006) < 0.02) continue
     const h = 9 + r() * 16
-    tuft(
-      m,
-      x,
-      y - 1,
-      z,
-      h * 0.83,
-      h,
-      y > 105 ? 0 : 1,
-      x < -748 ? mix(0x832d1b, 0xe48b2b, r()) : mix(0x1f4b38, 0x828e33, r()),
-      r,
-    )
+    const fir = y > 105
+    const c = x < -748 ? mix(0x832d1b, 0xe48b2b, r()) : mix(0x1f4b38, 0x828e33, r())
+    m.root?.({ x, y, z, h, c, fir })
+    tuft(m, x, y - 1, z, h * 0.83, h, fir ? 0 : 1, c, r, 2, true)
   }
 }
 
 // Device uploads consume the view synchronously. Reuse one staging allocation
 // across sector crossings instead of growing a boxed array for every tile.
-export function rimBuilder() {
+export function rimBuilder(nearby) {
   const buf = new Float32Array((76 * 76 * 6 + 1980 * 12) * 10)
   let cursor = 0
   const writer = {
@@ -130,6 +109,8 @@ export function rimBuilder() {
   const m = { v: writer }
   return (i) => {
     cursor = 0
+    m.root = undefined
+    nearby?.attach(m, 'outer' + i)
     rimSector(m, i, 24)
     if (cursor > buf.length) throw Error('rim staging capacity exceeded')
     return { v: buf.subarray(0, cursor) }

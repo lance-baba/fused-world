@@ -54,8 +54,12 @@ function gl2(canvas, atlas) {
           gl.texImage2D(gl.TEXTURE_2D, i, gl.RGBA8, 512 >> i, 512 >> i, 0, gl.RGBA, gl.UNSIGNED_BYTE, data),
         )
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-        gl.uniform1i(gl.getUniformLocation(main, slot ? 'rockMap' : 'fieldMap'), 2 + slot)
+        gl.uniform1i(gl.getUniformLocation(main, ['fieldMap', 'rockMap', 'gardenMap'][slot]), 2 + slot)
       }
+    if (atlas) {
+      gl.useProgram(depth)
+      gl.uniform1i(gl.getUniformLocation(depth, 'branchMap'), 4)
+    }
     gl.activeTexture(gl.TEXTURE0)
   }
   gl.enable(gl.DEPTH_TEST)
@@ -91,7 +95,7 @@ function gl2(canvas, atlas) {
           }
           if (rec.indexed) {
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, rec.ix)
-            gl.drawElements(gl.TRIANGLES, rec.count, gl.UNSIGNED_SHORT, 0)
+            gl.drawElements(gl.TRIANGLES, rec.count, gl.UNSIGNED_SHORT, 2 * (rec.first ?? 0))
           } else gl.drawArrays(gl.TRIANGLES, rec.first ?? 0, rec.count)
         }
       }
@@ -126,7 +130,9 @@ async function webgpu(canvas, onError, atlas) {
           },
         ],
       },
-      ...(shadow ? {} : { fragment: { module, entryPoint: 'fs', targets: [{ format }] } }),
+      ...(shadow && !atlas
+        ? {}
+        : { fragment: { module, entryPoint: 'fs', targets: shadow ? [] : [{ format }] } }),
       multisample: { count: shadow ? 1 : 4 },
       depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' },
     })
@@ -191,7 +197,7 @@ async function webgpu(canvas, onError, atlas) {
       )
       bindings.push(field.createView())
     }
-  const ds = group(depth),
+  const ds = group(depth, atlas ? [bindings[6], bindings[3]] : []),
     ss = group(scene, bindings)
   const err = await device.popErrorScope()
   if (err) throw err
@@ -267,7 +273,7 @@ async function webgpu(canvas, onError, atlas) {
           r.setVertexBuffer(0, v.buf)
           if (v.indexed) {
             r.setIndexBuffer(v.ix, 'uint16')
-            r.drawIndexed(v.count)
+            r.drawIndexed(v.count, 1, v.first ?? 0)
           } else r.draw(v.count, 1, v.first ?? 0)
         }
         r.end()
@@ -314,9 +320,8 @@ export async function device(canvas, prefer, fail, atlas) {
           .map((x) => {
             if (typeof x === 'string') return assets.get(x)
             const v = assets.get(x.key)
-            if (!v || v.indexed || x.first < 0 || x.first + x.count > v.count)
-              throw Error('Invalid vertex span ' + x.key)
-            return { buf: v.buf, first: x.first, count: x.count }
+            if (!v || x.first < 0 || x.first + x.count > v.count) throw Error('Invalid vertex span ' + x.key)
+            return { ...v, first: x.first, count: x.count }
           })
           .filter((v) => v?.count)
       const main = list(keys),

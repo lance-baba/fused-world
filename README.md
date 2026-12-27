@@ -1,16 +1,16 @@
 # 一粒星球 · 最后的陆地
 
-## 文明重建 · P6.6 云隙山城
+## 文明重建 · P6.7 树影长街
 
-站在断崖上看北峡双闸泄洪，沿东岸梯田走进桥西港。山肩后的母舰残骸、山谷的林带和钟塔脚下的布篷，在同一个约 22.86 平方公里的世界里。
+从北峡的断崖望向桥西港，顺着东坡的灯串走到钟塔。绕到橙树背面，阳光会从枝叶间落在石板路上。河边的木楼多了遮雨廊、种花的窗台和挑出的阳台。
 
-![裂谷星第一汛，游戏内 WebGPU 截图](docs/views/p66-vista.jpg)
+![桥西港树下，游戏内 WebGPU 截图](docs/views/p67-maple.jpg)
 
 母舰坠毁，第一场洪水将至。让无人机扫描山谷，再决定要不要拦住河水。北峡的水坝会淹掉旧矿道，西洼的分洪渠会把农田变成航线。采石、运料和施工都由机器完成。
 
-[下载文明重建 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [画面对照与验收记录](docs/P6.6.md) · [上版河谷远境](docs/P6.5.md) · [水工操作说明](docs/P6.md)
+[下载文明重建 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [画面对照与验收记录](docs/P6.7.md) · [上版云隙山城](docs/P6.6.md) · [水工操作说明](docs/P6.md)
 
-第一次建议选东矿、下坝址和中型坝。开工后返回地面，在同一座山脊看工程合龙。点右上角倍速可加快施工和涨水。P6.6 沿用 P6 存档，旧章节保留在下方。
+第一次建议选东矿、下坝址和中型坝。开工后返回地面，在同一座山脊看工程合龙。点右上角倍速可加快施工和涨水。P6.7 沿用 P6 存档，旧章节保留在下方。
 
 ## 桥西最后一车谷种 · P5 两阶段合并试玩版
 

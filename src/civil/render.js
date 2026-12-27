@@ -24,6 +24,8 @@ import {
   ivory,
   teal,
 } from './vista.js'
+import { indexedScenery } from './batch.js'
+import { understory } from './canopy.js'
 import { rimSector, rimBuilder } from './flora.js'
 import { lens, floor } from './pilot.js'
 import { hulls, structures, waterMesh, effects, contour } from './works.js'
@@ -74,9 +76,35 @@ export function ahead(m, box) {
   }
   return w > 0 && inView(m, box)
 }
+// Neighbouring homes are contiguous in the static buffer. Coalesce
+// the visible spans, bridging the cheapest gaps to bound draw calls.
+export function streetSpans(key, parts, visible, cap = 4) {
+  const spans = []
+  for (const p of parts)
+    if (visible(p.box)) {
+      const last = spans.at(-1)
+      if (last && last.first + last.count === p.first) last.count += p.count
+      else spans.push({ key, first: p.first, count: p.count })
+    }
+  while (spans.length > cap) {
+    let best = Infinity,
+      k = 0
+    for (let j = 1; j < spans.length; j++) {
+      const gap = spans[j].first - spans[j - 1].first - spans[j - 1].count
+      if (gap < best) {
+        k = j
+        best = gap
+      }
+    }
+    spans[k - 1].count += best + spans[k].count
+    spans.splice(k, 1)
+  }
+  return spans
+}
 export function renderer(dev) {
   let world, rev, dig, waterKey, sector, contourKey, outline
   const kit = ensemble(dev, {
+    residentSpans: true,
     identity: identity(42),
     radius: R,
     f: [0, 0, -1],
@@ -86,9 +114,11 @@ export function renderer(dev) {
       return { ground: r }
     },
   })
-  const grasses = new Stream(dev, 16)
+  const nearby = understory(dev)
+  const scenery = { set: (id, m) => dev.set(id, indexedScenery(m)), drop: (id) => dev.drop(id) }
+  const grasses = new Stream(scenery, 16)
   const boundsByGrass = new Map()
-  const outerTiles = new Stream(dev, 4)
+  const outerTiles = new Stream(scenery, 4)
   let buildRim
   const u = new Float32Array(1868),
     sets = []
@@ -96,9 +126,11 @@ export function renderer(dev) {
   u.set(up, 60)
   function set(name, fn, shadow = false) {
     const m = new Mesh()
+    if (/^(ground|town|canyon)/.test(name)) nearby.attach(m, name)
     fn(m)
     if (!m.v.length) return
-    dev.set(name, m)
+    if (name === 'water' || name === 'survey') dev.set(name, m)
+    else scenery.set(name, m)
     return { name, box: bounds(m.v), shadow }
   }
   function rebuild(i) {
@@ -121,7 +153,25 @@ export function renderer(dev) {
   )
   for (let i = 0; i < 3; i++) {
     set('low' + i, (m) => distant(m, i))
-    sets.push({ ...set('town' + i, (m) => quarter(m, i), true), i })
+    const parts = [],
+      trim = new Mesh(),
+      fine = []
+    const town = set('town' + i, (m) => {
+      m.trim = trim
+      const record = (source, spans) => {
+        const prev = spans.at(-1)
+        const first = prev ? prev.first + prev.count : 0
+        const end = source.v.length / 10
+        if (end !== first) spans.push({ first, count: end - first, box: bounds(source.v.slice(first * 10)) })
+      }
+      quarter(m, i, () => {
+        record(m, parts)
+        record(trim, fine)
+      })
+      record(m, parts)
+    })
+    scenery.set('trim' + i, trim)
+    sets.push({ ...town, i, parts, fine })
   }
   set('sky', (m) => m.rect(0, 0, 0, 2, 2, 2, 0, 11))
   return (g, w, h, v) => {
@@ -173,11 +223,26 @@ export function renderer(dev) {
           Math.max(0, box[0] - aim[0], aim[0] - box[3], box[2] - aim[2], aim[2] - box[5]) < 548
         if (close) {
           const id = 'detail' + o.rim
-          buildRim ??= rimBuilder()
+          buildRim ??= rimBuilder(nearby)
           outerTiles.load(id, () => buildRim(o.rim))
           list.push(id)
         } else if (distantWorks && o.name === 'civic') list.push('civicShade')
-        else list.push(far ? 'low' + o.i : o.name)
+        else if (o.parts && !far) {
+          list.push(...streetSpans(o.name, o.parts, (b) => ahead(vp.elements, b)))
+          list.push(
+            ...streetSpans(
+              'trim' + o.i,
+              o.fine,
+              (b) =>
+                hypot(
+                  (b[0] + b[3]) * 0.5 - eye[0],
+                  (b[1] + b[4]) * 0.5 - eye[1],
+                  (b[2] + b[5]) * 0.5 - eye[2],
+                ) < 63 && ahead(vp.elements, b),
+              2,
+            ),
+          )
+        } else list.push(far ? 'low' + o.i : o.name)
       }
       if (o.shadow && inView(shadow.elements, o.box))
         cast.push(
@@ -230,6 +295,7 @@ export function renderer(dev) {
             list.push(id)
         }
     }
+    nearby.draw(eye, g.drone, u, list, cast)
     const m = g.drone ? new Mesh() : kit(character(g), t, u, list, cast, false, vp.elements)
     if (!g.drone) {
       local(m, p.x, p.y, p.z, p.angle)

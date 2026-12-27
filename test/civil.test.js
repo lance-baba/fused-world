@@ -221,13 +221,33 @@ test('P6.5 | packed outer tiles match the reference vertex stream on all eight s
     }
 })
 
-test('P6.6 | relief and field atlas are complete, deterministic and fit in 2.67 MiB', async () => {
+test('P6.7 | ground, relief, street lighting and branches fit in 4 MiB including mipmaps', async () => {
   const { stone } = await import('../scripts/stone-civil.js')
   const { field } = await import('../src/civil/atlas.js')
   const tex = stone()
   assert.deepEqual(tex, stone())
-  const layers = field(Buffer.from(tex).toString('base64'))
-  assert.equal(layers.length, 2)
+  const { garden } = await import('../scripts/garden-civil.js')
+  const tile = garden()
+  assert.deepEqual(tile, garden())
+  const layers = field(Buffer.from(tex).toString('base64'), Buffer.from(tile).toString('base64'))
+  assert.equal(layers.length, 3)
+  assert.ok(layers.flat().reduce((n, bytes) => n + bytes.byteLength, 0) <= 4 * 1024 * 1024)
+  assert.deepEqual(layers[2][0], tile)
+  for (let i = 0; i < 4; i++) {
+    let projected = 0,
+      sheltered = 0,
+      lamps = 0,
+      leaves = 0
+    for (let j = 0; j < 65536; j++) {
+      const p = 4 * ((i % 2) * 256 + (j % 256) + 512 * (Math.floor(i / 2) * 256 + Math.floor(j / 256)))
+      if (tile[p] > 50) projected++
+      if (tile[p + 1] < 185) sheltered++
+      if (tile[p + 2] > 20) lamps++
+      if (tile[p + 3] > 94) leaves++
+    }
+    if (i < 3) assert.ok(projected > 500 && sheltered > 400 && lamps > 40)
+    assert.ok(leaves > 1000 && leaves < 48000)
+  }
   for (const levels of layers) {
     assert.equal(levels.length, 10)
     for (let i = 0; i < 10; i++) assert.equal(levels[i].length, 4 * (512 >> i) ** 2)
@@ -290,4 +310,107 @@ test('P6.6 | partial dam faces and their shadow hulls stay bounded even in the f
       for (let i = 0; i < m.v.length; i += 10) assert.ok(m.v[i + 2] > -200 && m.v[i + 2] < -95)
     }
   }
+})
+
+test('P6.7 | local branches are stable, bounded and absent on high passes', async () => {
+  const { branchTree, understory } = await import('../src/civil/canopy.js')
+  const { R } = await import('../src/civil/land.js')
+  const tree = { x: 0, y: 6, z: 0, h: 9, c: 0xba6326, fir: false, street: true }
+  for (const root of [tree, { ...tree, fir: true, street: false }]) {
+    const vertices = branchTree(root)
+    assert.deepEqual(vertices, branchTree(root))
+    assert.ok(vertices.every(Number.isFinite))
+    const kinds = new Set()
+    for (let j = 9; j < vertices.length; j += 10) kinds.add(Math.floor(vertices[j]))
+    assert.deepEqual(kinds, new Set([7, 20]))
+  }
+  let uploads = 0,
+    triangles = 0
+  const local = understory({
+    set(key, m) {
+      assert.equal(key, 'branches')
+      triangles = m.v.length / 30
+      uploads++
+    },
+  })
+  const m = {}
+  local.attach(m, 'ground0')
+  for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) m.root({ ...tree, x: i * 8, z: j * 8 })
+  const duplicate = {}
+  local.attach(duplicate, 'ground0')
+  assert.equal(duplicate.root, undefined)
+  const u = new Float32Array(1868)
+  function render(eye, drone = false) {
+    const main = [],
+      depth = []
+    local.draw(eye, drone, u, main, depth)
+    assert.deepEqual(main, depth)
+    assert.equal(u[1856] > 0, main.length > 0)
+    return main
+  }
+  assert.deepEqual(render([0, R + 6, 0]), ['branches'])
+  assert.ok(triangles > 4000 && triangles <= 5600)
+  assert.ok(u[1856] > 0 && u[1856] < 26)
+  assert.deepEqual(render([1, R + 7, -1]), ['branches'])
+  assert.deepEqual(render([1, R + 7, -1], true), [])
+  assert.deepEqual(render([0, R + 90, 0]), [])
+  assert.equal(uploads, 1)
+  assert.deepEqual(render([0, R + 6, 0]), ['branches'])
+  assert.equal(uploads, 2)
+})
+
+test('P6.7 | street draw ranges retain visible houses and merge the cheapest gaps', async () => {
+  const { streetSpans } = await import('../src/civil/render.js')
+  const parts = [18, 6, 30, 33, 12, 9, 30].map((count, box) => ({ count, box }))
+  let end = 0
+  for (const p of parts) {
+    p.first = end
+    end += p.count
+  }
+  assert.deepEqual(
+    streetSpans('town', parts, () => false),
+    [],
+  )
+  assert.deepEqual(
+    streetSpans('town', parts, () => true),
+    [{ key: 'town', first: 0, count: end }],
+  )
+  assert.deepEqual(
+    streetSpans('town', parts, (index) => index % 2 === 0, 2),
+    [
+      { key: 'town', first: 0, count: 54 },
+      { key: 'town', first: 87, count: 51 },
+    ],
+  )
+})
+
+test('P6.7 | indexed scenery reproduces the exact GPU stream across every street span', async () => {
+  const { Mesh } = await import('../src/view/mesh.js')
+  const { quarter } = await import('../src/civil/vista.js')
+  const { indexedScenery } = await import('../src/civil/batch.js')
+  for (let i = 0; i < 3; i++) {
+    const m = new Mesh()
+    m.trim = new Mesh()
+    const stops = []
+    quarter(m, i, () => stops.push([m.v.length / 10, m.trim.v.length / 10]))
+    stops.push([m.v.length / 10, m.trim.v.length / 10])
+    for (const [j, source] of [m, m.trim].entries()) {
+      const { v, index, count } = indexedScenery(source)
+      assert.equal(count, source.v.length / 10)
+      assert.ok(v.byteLength + index.byteLength < source.v.length * 4)
+      const raw = new Uint32Array(new Float32Array(source.v).buffer)
+      const result = new Uint32Array(v.buffer, v.byteOffset, v.length)
+      let first = 0
+      for (const stop of stops) {
+        for (; first < stop[j]; first++)
+          for (let c = 0; c < 10; c++) {
+            if (result[index[first] * 10 + c] !== raw[first * 10 + c])
+              assert.fail('changed street vertex ' + first)
+          }
+      }
+      assert.equal(first, count)
+    }
+  }
+  const large = { v: { length: 65538 * 10 } }
+  assert.equal(indexedScenery(large), large)
 })

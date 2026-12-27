@@ -69,7 +69,7 @@ export function grass(m, a, b, dig) {
       y > 158 ||
       abs(y - land(x + 1, z, dig)) > 0.76 ||
       blocked(x, z) ||
-      towns.some((t) => abs(t.x - x) < 60 && abs(t.z - z) < 60 && (abs(t.x - x) < 7 || abs(t.z - z) < 8))
+      towns.some((t) => abs(t.x - x) < 60 && abs(t.z - z) < 60 && (abs(t.x - x) < 9.7 || abs(t.z - z) < 10.7))
     )
       continue
     const size = 0.18 + r() * 0.46
@@ -77,22 +77,36 @@ export function grass(m, a, b, dig) {
     if (i % 18 === 0) tuft(m, x, y - 0.13, z, 1.47, 0.83, 2, r() < 0.22 ? 0xc55724 : 0x809439, r, 2)
   }
 }
+// The two heights of each glass panel encode a continuous lantern profile.
+function lantern(m, x, y, z, r, h, c, n = 6) {
+  const first = m.v.length
+  m.cone(x, y, z, r, h, c, n, r * 0.87, 17)
+  const middle = m.f(x, y + h * 0.5, z)[1]
+  for (let j = first; j < m.v.length; j += 10) m.v[j + 9] += m.v[j + 1] < middle ? 0.25 : 0.75
+}
 function residence(m, h, i) {
   const { x, z, w, d, roof } = h,
     y = land(x, z),
     H = h.h
   local(m, x, y, z, (i % 2 ? 0 : PI) + 0.093 * sin(i * 1.45))
+  const trim = m.trim || m
+  if (trim !== m) local(trim, x, y, z, (i % 2 ? 0 : PI) + 0.093 * sin(i * 1.45))
   const c = roof < 0.18 ? 0x764330 : roof < 0.72 ? 0x3c4754 : 0x385353
   const awning = [0x276068, 0x975034, 0xc48d4a, 0x256968][i % 4]
   const r = rng(218 + i)
+  const family = (floor(roof * 17) + i) % 4
+  const cedar = family === 1 ? 0x8b4f32 : 0x5a3225
+  const frame = family === 2 ? 0x376161 : 0x76442a
   // Flush insets have no hidden backs. Spend the saved triangles on the
   // timber bays, shutters, fabric canopies, planters and dormer lights.
   const pane = (side, sign, u, v, out, width, height, col, k = 9) => {
     const p = (a, b) =>
       side ? m.f(sign * out, v + b * height, u + a * width) : m.f(u + a * width, v + b * height, sign * out)
+    const group = k !== 31 && (width < 0.5 || height < 0.2) ? trim : m
+    const start = group.v.length
     const centre = p(0, 0),
       origin = m.f(0, v, 0)
-    m.quad(
+    group.quad(
       p(-0.5, -0.5),
       p(0.5, -0.5),
       p(0.5, 0.5),
@@ -101,10 +115,30 @@ function residence(m, h, i) {
       k,
       centre.map((x, j) => x - origin[j]),
     )
+    if (k === 31) {
+      // Fractional material encodes the local window corners. The
+      // shader reconstructs the interior perspective in pane space.
+      let n = start + 9
+      for (const flag of [0, 1, 3, 0, 3, 2]) {
+        group.v[n] += (flag + 1) / 8
+        n += 10
+      }
+    }
   }
   const garden = ([x, y, z]) => [x, y - R, -z]
-  const lamp = () => (r() < 0.23 ? 0x49717a : mix(0xee8031, 0xffce70, r()))
-  m.rect(0, -1.7, 0, w * 2 + 0.56, 3.94, d * 2 + 0.38, 0x69594d, 18)
+  const lamp = () => (r() < 0.22 ? 0x446570 : mix(0xd8772e, 0xffcd75, r()))
+  function sill(s, x, y, width) {
+    const pos = (a, v, t) => m.f(x + a * width, y + v, s * (d + t))
+    const p = pos(-0.5, 0, 0.49),
+      q = pos(0.5, 0, 0.49)
+    trim.quad(p, q, pos(0.5, -0.24, 0.43), pos(-0.5, -0.24, 0.43), frame, 9)
+    trim.quad(p, q, pos(0.5, 0, 0), pos(-0.5, 0, 0), 0xca9458, 9, up)
+    for (let j of [-0.5, 0.5])
+      trim.quad(pos(j, 0, 0.49), pos(j, 0, 0), pos(j, -0.24, 0), pos(j, -0.24, 0.43), cedar, 9)
+  }
+  // The dry-stone footing continues under the veranda on the downslope side.
+  m.rect(0, -1.92, 0, w * 2 + 0.56, 4.28, d * 2 + 0.38, 0x89755c, 6)
+  m.rect(0, 0.45, 0, 2 * w + 0.61, 0.16, 2 * d + 0.46, 0x81583c, 9)
   for (const s of [-1, 1]) {
     pane(true, s, 0, 1.72, w + 0.17, 5, 1.77, iron)
     for (let l = -1; l <= 1; l++) pane(true, s, l * 1.52, 1.7, w + 0.213, 1.32, 1.39, lamp(), 31)
@@ -113,32 +147,61 @@ function residence(m, h, i) {
       pane(true, s, 0, v, w + 0.17, 7.1, 1.78, iron)
       for (let j = -2; j <= 2; j++) pane(true, s, 1.35 * j, v, w + 0.22, 1.19, 1.43, lamp(), 31)
     }
-    pane(true, s, 0, H + 1.66, w + 0.69, 2.9, 1.12, iron)
-    pane(true, s, 0, H + 1.66, w + 0.72, 2.67, 0.93, lamp(), 31)
+    pane(true, s, 0, H + 1.66, w + 1.045, 2.9, 1.12, iron)
+    pane(true, s, 0, H + 1.66, w + 1.095, 2.67, 0.93, lamp(), 31)
   }
   m.rect(0, H / 2, 0, 2 * w, H, 2 * d, mix(0x966244, 0xf3d09c, roof), 9)
   for (let s of [-1, 1]) {
     m.rect(s * w, H / 2, 0, 0.26, H, 2 * d + 0.42, 0x59372c)
-    pane(false, s, 0, 1.41, d + 0.06, 1.91, 2.85, iron)
+    trim.rect(0, 0.09, s * (d + 1), 3.25, 0.27, 2, 0x96795d, 6)
+    trim.rect(0, 0.244, s * (d + 0.39), 2.48, 0.156, 0.87, 0xca9868, 9)
+    pane(false, s, 0, 1.49, d + 0.06, 1.91, 2.83, iron)
     pane(false, s, 0, 1.33, d + 0.08, 1.48, 2.66, 0x875233)
     pane(false, s, 0, 2.13, d + 0.1, 1.18, 0.72, lamp(), 31)
     for (const j of [-1, 1]) {
-      m.rect(j * 1.07, 1.44, s * (d + 0.72), 0.16, 2.87, 0.16, 0x7b4829, 9)
+      trim.rect(j * 1.07, 1.44, s * (d + 0.72), 0.16, 2.87, 0.16, 0x7b4829, 9)
       pane(false, s, j * (w - 0.33), H * 0.5, d + 0.05, 0.23, H, 0x543122)
     }
-    const apron = (a, f) => m.f(a * (1.42 + 0.31 * f), 3.36 - 0.54 * f, 0.0 + s * (d + f * 1.81))
-    m.quad(apron(-1, 0), apron(1, 0), apron(1, 1), apron(-1, 1), awning, 9, up)
-    pane(false, s, 0, 2.7, d + 1.81, 3.46, 0.26, awning)
-    pane(false, s, 0, 2.623, d + 1.82, 3.46, 0.046, 0xf8c986)
-    for (const j of [-1, 1]) pane(false, s, 1.35 * j, 2.14, d + 0.77, 0.24, 0.76, amber, 31)
+    // Rolled canvas over painted timber braces.
+    const apron = (a, t) =>
+      m.f(a * (1.42 + 0.31 * t), 3.37 - 0.54 * t - 0.144 * sin(t * PI), s * (d + t * 1.88))
+    for (let j = 0; j < 3; j++)
+      m.quad(apron(-1, j / 3), apron(1, j / 3), apron(1, (j + 1) / 3), apron(-1, (j + 1) / 3), awning, 4, up)
+    for (const j of [-1, 1]) {
+      trim.rod([j * 1.06, 2.18, s * (d + 0.72)], [j * 1.48, 2.78, s * (d + 1.8)], 0.076, cedar, 4, 9)
+      pane(false, s, j * 0.795, 1.55, d + 0.17, 0.135, 2.65, 0xae7741)
+    }
+    pane(false, s, 0, 2.63, d + 0.185, 1.83, 0.135, brass)
+    pane(false, s, 0, 2.7, d + 1.88, 3.46, 0.26, awning, 4)
+    pane(false, s, 0, 2.623, d + 1.89, 3.46, 0.046, 0xf8c986)
+    const latch = (i % 2 ? 1 : -1) * s
+    trim.rect(0.51 * latch, 1.11, s * (d + 0.12), 0.113, 0.33, 0.078, iron)
+    trim.rod([0.51 * latch, 1.16, s * (d + 0.18)], [0.296 * latch, 1.16, s * (d + 0.18)], 0.042, brass, 4)
+    for (const j of [-1, 1]) {
+      // Mount the light directly below the beam. The sill projects past the wall.
+      lantern(trim, 1.32 * j, 2.006, s * (d + 1.17), 0.157, 0.518, 0xffb050, 5)
+      trim.cone(j * 1.32, 2.524, s * (d + 1.17), 0.19, 0.374, cedar, 5, 0.046)
+      trim.cone(j * 1.32, 1.94, s * (d + 1.17), 0.078, 0.07, iron, 5, 0.17)
+    }
 
     for (let j = -1; j <= 1; j += 2) {
       pane(false, s, w * 0.59 * j, 1.85, d + 0.09, 1.86, 1.74, 0x422d26)
       pane(false, s, w * 0.59 * j, 1.85, d + 0.135, 1.54, 1.45, lamp(), 31)
-      pane(false, s, w * 0.59 * j, 1.01, d + 0.23, 2.06, 0.19, 0x916144)
+      sill(s, w * 0.59 * j, 1.12, 2.02)
+      pane(false, s, w * 0.59 * j, 2.74, d + 0.2, 2.14, 0.14, cedar)
       for (const l of [-1, 1]) pane(false, s, w * 0.59 * j + l * 1.12, 1.86, d + 0.12, 0.38, 1.61, awning)
-      if (r() < 0.65)
-        tuft(m, ...garden(m.f(w * 0.59 * j, 0.82, s * (d + 0.35))), 2.07, 1.0, 2, 0x798731, r, 2)
+      if (r() < 0.72)
+        for (const q of [-0.43, 0, 0.43])
+          tuft(
+            trim,
+            ...garden(m.f(w * 0.59 * j + q, 1.07, s * (d + 0.35))),
+            0.98,
+            0.4 + r() * 0.36,
+            2,
+            mix(0x395b24, 0xadc242, r()),
+            r,
+            2,
+          )
     }
     if (H > 6) {
       m.rect(0, 4, s * d, w * 2 + 1, 0.31, 2, 0x79462f)
@@ -147,28 +210,139 @@ function residence(m, h, i) {
         pane(false, s, 0, 8.6, d + 0.08, w * 1.4, 1.59, 0x52352a)
         for (let j = -2; j <= 2; j++) pane(false, s, j * w * 0.267, 8.6, d + 0.14, w * 0.22, 1.28, lamp(), 31)
       }
-      pane(false, s, 0, 5, d + 0.95, 2 * w, 0.12, 0xc59557)
+      for (const j of [-1, 1]) {
+        trim.rod([j * (w - 0.32), 2.98, s * d], [j * (w - 0.32), 3.9, s * (d + 0.96)], 0.15, cedar, 4, 9)
+        trim.rect(j * (w - 0.23), 4.62, s * (d + 0.92), 0.18, 1.21, 0.18, cedar, 9)
+      }
+      m.rect(0, 5.06, s * (d + 0.94), 2 * w, 0.154, 0.185, 0xb98050, 9)
       for (let j = -5; j <= 5; j++) pane(false, s, w * 0.19 * j, 4.52, d + 0.95, 0.104, 1, 0x70462a)
 
       for (let j = -1; j <= 1; j++) pane(false, s, w * 0.535 * j, 5.55, d + 0.14, w * 0.334, 1.38, lamp(), 31)
     }
   }
-  const p = (u, t) => m.f(u * (w + 0.76), H + 0.42 + 2.63 * cos(t * PI * 0.5) + 0.45 * u * u, t * (d + 1))
+  // Four profiles share the same structural span. The river side has
+  // a deep overhang, with metal edge caps following the actual curve.
+  const shape = (t) => {
+    const q = abs(t)
+    if (family === 1) return 3.01 * (1 - q) + 0.32 * sin(PI * q)
+    if (family === 2) return 2.18 * (1 - q * q) + 0.46 * smoothRoof(q)
+    if (family === 3) return 2.81 * (1 - q) + 0.65 * sin(PI * q)
+    return 2.6 * cos(t * PI * 0.5)
+  }
+  function smoothRoof(q) {
+    return max(0, 1 - q * 4)
+  }
+  const p = (u, t) => m.f(u * (w + 1.04), H + 0.87 + shape(t), t * (d + 1.29))
   for (let j = -4; j < 4; j++) {
     const t = j / 4,
       v = t + 0.25
     m.quad(p(-1, t), p(-1, v), p(1, v), p(1, t), c, 30, up)
-    for (let s of [-1, 1]) m.tri(p(s, t), p(s, v), m.f(s * w, H - 0.6, 0), 0xa46a42)
+    for (let s of [-1, 1]) {
+      m.tri(p(s, t), p(s, v), m.f(s * (w + 0.18), H - 0.6, 0), 0x926341, 9)
+      if (family !== 1) {
+        const shift = (pt, h) => [pt[0], pt[1] + h, pt[2]]
+        const z = 0.62 * s
+        trim.quad(
+          shift(p(z, t), 0.044),
+          shift(p(z + 0.021, t), 0.044),
+          shift(p(z + 0.021, v), 0.044),
+          shift(p(z, v), 0.044),
+          0xa78052,
+          0,
+          up,
+        )
+      }
+    }
   }
-  m.rect(0, H + 0.52, 0, w * 2 + 1.49, 0.34, d * 2 + 2, 0x65352b)
-  m.rect(0, H + 3.51, 0, w * 2 + 1.9, 0.26, 0.32, brass)
+  m.rect(0, H + 0.33, 0, w * 2 + 1.89, 1.09, d * 2 + 0.72, cedar, 9)
+  m.rect(0, H + 0.88 + shape(0), 0, w * 2 + 2.56, 0.24, 0.356, family === 2 ? teal : brass)
+  for (const s of [-1, 1]) {
+    m.rect(0, H + 0.76, s * (d + 1.21), 2 * w + 2.16, 0.32, 0.24, frame, 9)
+    trim.rect(0, H + 0.56, s * (d + 1.18), w * 2 + 2.37, 0.094, 0.17, brass)
+    for (let k = -3; k <= 3; k++) {
+      const x = k * w * 0.31
+      const a = (u, t) => m.f(x + u, H + t, s * (d + 1.17))
+      trim.quad(a(-0.103, 0.54), a(0.103, 0.54), a(0.067, 0.16), a(-0.067, 0.16), 0xc58d5a, 9)
+    }
+  }
+  if (family === 2 || family === 0) {
+    const z = family === 2 ? -0.2 : 0.1
+    m.rect(z, H + 3.48, 0, w * 0.96, 1.45, 2.19, 0x5a4833, 9)
+    for (const s of [-1, 1]) pane(false, s, z, H + 3.75, 1.15, w * 0.83, 0.63, 0xffb257, 31)
+    m.rect(z, H + 4.23, 0, w * 1.23, 0.31, 2.91, slate, 30)
+    m.rect(z, H + 4.39, 0, w * 1.28, 0.128, 2.96, 0xb87e4c)
+  }
+  // A low open arcade on the river frontage. The deck runs to the
+  // outer posts, rather than hanging from a row of isolated window bays.
+  const front = x <= towns[h.town].x - 46
+  if (front) {
+    const f = i % 2 ? -1 : 1
+    const post = w + 2.13
+    m.rect(f * (w + 1.05), -0.48, 0, 2.66, 1.13, d * 2 + 0.82, 0x8f7251, 6)
+    for (let k = -2; k <= 2; k++) {
+      const t = k * d * 0.5
+      m.rect(f * post, 1.56, t, 0.14, 3.16, 0.18, cedar, 9)
+      m.rod([f * post, 2.1, t], [f * (post - 0.64), 3.18, t], 0.126, 0x8c5936, 4, 9)
+      if (k % 2 === 0) {
+        lantern(m, f * post, 2.12, t, 0.22, 0.5, 0xffae4e)
+        trim.cone(f * post, 2.031, t, 0.14, 0.095, iron, 6, 0.235)
+        m.cone(f * post, 2.62, t, 0.28, 0.19, brass, 6, 0.18)
+      }
+    }
+    const canopy = (a, t) =>
+      m.f(f * (w + 0.04 + 3.11 * t), 3.63 - 0.77 * t - 0.146 * sin(PI * t), a * (d + 0.53))
+    for (let j = 0; j < 4; j++)
+      m.quad(
+        canopy(-1, j / 4),
+        canopy(1, j / 4),
+        canopy(1, (j + 1) / 4),
+        canopy(-1, (j + 1) / 4),
+        awning,
+        4,
+        up,
+      )
+    m.rect(f * (w + 3.15), 2.82, 0, 0.11, 0.19, d * 2 + 1.08, 0xdb9b5c)
+    const ivy = rng(4662 + i)
+    for (let j = 0; j < 18; j++)
+      tuft(
+        m,
+        ...garden(m.f(f * (w + 2.02), 2.98, (ivy() - 0.5) * 2 * d)),
+        2.4,
+        1.04 + ivy() * 0.8,
+        2,
+        mix(0x254f24, 0x91a538, ivy()),
+        ivy,
+      )
+  }
   // The balconies face west onto the valley.
   const f = i % 2 ? -1 : 1
   for (let j = 0; j < Math.floor(H / 3); j++) {
     const t = 0.27 + 3.2 * j
     m.rect(f * (w + 0.68), t, 0, 2.13, 0.22, 2 * d + 0.9, 0x814827, 9)
     m.rect(f * (w + 1.68), t + 0.87, 0, 0.114, 0.13, 2 * d + 0.94, 0xe8af65)
-    for (const s of [-1, 1]) m.rect(f * (w + 1.61), t + 1.54, s * d, 0.24, 3.2, 0.24, 0x693d24, 9)
+    for (const s of [-1, 1]) {
+      const top = j === floor(H / 3) - 1
+      const height = top ? 1.05 : 3.2
+      if (top) m.rect(f * (w + 0.82), t + 0.87, s * d, 1.67, 0.118, 0.132, 0xd1a16e, 9)
+      m.rect(f * (w + 1.61), t + height * 0.5, s * d, 0.24, height, 0.24, cedar, 9)
+      trim.rod(
+        [f * (w + 0.09), t - 1.19, s * (d - 0.36)],
+        [f * (w + 1.48), t - 0.1, s * (d - 0.36)],
+        0.13,
+        cedar,
+        4,
+        9,
+      )
+      if (j === 0) m.rect(f * (w + 1.48), -1.33, s * d, 0.53, 3.31, 0.52, 0x8c7763, 6)
+    }
+    if (j > 0) {
+      for (let a = -4; a <= 4; a++) pane(true, f, a * 0.964, t + 0.45, w + 1.68, 0.095, 0.91, cedar)
+      if (i % 3 !== 0) {
+        pane(true, f, 1.4, t + 0.64, w + 1.72, 1.83, 0.45, 0x795031)
+        for (let a = -1; a <= 1; a++)
+          tuft(trim, ...garden(m.f(f * (w + 1.72), t + 0.74, 1.4 + 0.55 * a)), 1.53, 0.86, 2, 0x749038, r)
+      }
+    }
   }
   if (i % 3 === 0) {
     m.rect(w * 0.67, H + 2.3, 1, 0.96, 4.6, 1.04, slate, 26)
@@ -176,7 +350,7 @@ function residence(m, h, i) {
   }
   // A sunshade over the valley-facing balcony. Vary its spread
   // and colour by household, leaving some balconies uncovered.
-  if (i % 4) {
+  if (i % 4 && !front) {
     const span = 1.83 + 1.2 * r()
     const sail = (u, t) => m.f(f * (w + 0.12 + t * 2.29), 3.6 - 0.94 * t - 0.19 * sin(t * PI), span * u)
     for (let j = 0; j < 3; j++)
@@ -221,9 +395,12 @@ export function shade(m) {
   local(m, 0, 8, 253)
   m.rect(0, -0.51, 0, 168, 1, 7, slate)
 }
-export function quarter(m, i) {
+export function quarter(m, i, endPart) {
   buildings.forEach((b, j) => {
-    if (b.town === i) residence(m, b, j)
+    if (b.town === i) {
+      residence(m, b, j)
+      endPart?.()
+    }
   })
   const { x, z } = towns[i]
   local(m, x, land(x, z), z)
@@ -270,7 +447,7 @@ export function quarter(m, i) {
     m.rect(0, 1.86, 6, 0.17, 3.9, 0.17, iron)
     m.cone(0, -0.67, 6, 0.32, 1.5, slate, 8, 0.21)
     m.cone(0, 3.7, 6, 0.45, 0.2, brass, 8, 0.5)
-    m.cone(0, 3.9, 6, 0.41, 1, amber, 6, 0.33, 17)
+    lantern(m, 0, 3.9, 6, 0.41, 1, amber)
     for (let k = 0; k < 4; k++)
       m.rect(0.37 * cos((k * PI) / 2), 4.41, 6 + 0.37 * sin((k * PI) / 2), 0.06, 1.07, 0.06, iron)
     if (j % 3 === 0) {
@@ -279,6 +456,17 @@ export function quarter(m, i) {
       for (let s of [-1, 1]) m.rect(s, 0.31, -4, 0.22, 0.66, 1.25, slate)
     }
     m.cone(0, 4.9, 6, 0.54, 0.37, slate)
+    if (j < 4) {
+      const rise = land(u + 11, z) - v
+      const pt = (t) => [11 * t, 5.04 + t * rise - 0.78 * sin(t * PI), 6]
+      for (let a = 0; a < 6; a++) m.rod(pt(a / 6), pt((a + 1) / 6), 0.035, iron, 3)
+      for (let a of [1, 3, 5]) {
+        const [X, Y, Z] = pt(a / 6)
+        m.rod([X, Y, Z], [X, Y - 0.33, Z], 0.027, brass, 3)
+        lantern(m, X, Y - 0.62, Z, 0.147, 0.32, 0xffb95b, 5)
+        m.cone(X, Y - 0.32, Z, 0.18, 0.092, iron, 5, 0.091)
+      }
+    }
     if (j && j % 2 === 0) {
       const h = land(u, z - 6),
         r = rng(67 + j)
@@ -325,9 +513,10 @@ export function dome(m, x, z, w) {
         b = p(i + 1, j),
         c = p(i + 1, j + 1),
         d = p(i, j + 1)
-      m.quad(m.f(...a), m.f(...b), m.f(...c), m.f(...d), mix(0x336154, 0xb4dbee, j * 0.21), 26, up)
+      m.quad(m.f(...a), m.f(...b), m.f(...c), m.f(...d), mix(0x739342, 0xc5e6ee, j * 0.21), 3.5, up)
       m.rod(a, d, 0.22, ivory, 4)
-      if (j === 1) m.rod(a, b, 0.2, brass, 4)
+      if (j === 0 || j === 2) m.rod(a, b, 0.19, j === 0 ? amber : ivory, 4)
+      if (j === 0) m.rod([a[0], 1.25, a[2]], [b[0], 1.25, b[2]], 0.19, 0xffbc56, 3, 17)
     }
 }
 export function landmarks(m) {
@@ -472,7 +661,14 @@ export function escarpment(m) {
     const z = r() * 202 - 98,
       x = 40 + r() * 159,
       y = land(x, z)
-    if (y < 4 || blocked(x, z) || abs(z + 52) < 10 || abs(z + 96) < 8 || (x < 70 && z < 70 && z > -35))
+    // Keep mature crowns outside the new porches and balcony overhangs.
+    if (
+      y < 4 ||
+      buildings.some((b) => abs(x - b.x) < b.w + 5 && abs(z - b.z) < b.d + 3.65) ||
+      abs(z + 52) < 10 ||
+      abs(z + 96) < 8 ||
+      (x < 70 && z < 70 && z > -35)
+    )
       continue
     if (i % 4 === 0) tree(m, x, y, z, r, false)
     else {
@@ -504,7 +700,10 @@ function meadows(m, r) {
       }
       const [x, , z] = p(j, 0, y)
       tuft(m, x, y - 0.15, -z, 2.6, 0.87, 3, 0xb8aa32, r, 1)
-      if (j === 2 && r() < 0.67 && x > 31 && y > 5.6) tuft(m, x, y - 0.25, -z, 5, 6, 1, 0x7d8f20, r)
+      if (j === 2 && r() < 0.67 && x > 31 && y > 5.6) {
+        if (buildings.some((b) => abs(x - b.x) < b.w + 5 && abs(-z - b.z) < b.d + 3.65)) r()
+        else tuft(m, x, y - 0.25, -z, 5, 6, 1, 0x7d8f20, r)
+      }
       if (j % 3 === 0) tuft(m, x + 7, y - 0.08, -z, 3, 0.65, 3, crop, r, 1)
     }
   }

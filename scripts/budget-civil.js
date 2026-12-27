@@ -7,10 +7,25 @@ const counts = {},
   resident = {},
   times = []
 let bytes = 0
+function submitted(k) {
+  if (typeof k === 'string') {
+    assert.ok(counts[k], k)
+    return counts[k]
+  }
+  assert.ok(k.count > 0 && k.first >= 0 && (k.first + k.count) / 3 <= counts[k.key])
+  return k.count / 3
+}
 const draw = renderer({
   set(k, m) {
     const a = m.vertices ?? m.v
     if (!counts[k]) assert.ok(a.every(Number.isFinite), k)
+    if (m.index && !counts[k]) {
+      assert.ok(m.count <= m.index.length && m.count % 3 === 0 && m.index.byteLength % 4 === 0, k)
+      assert.ok(
+        m.index.every((i) => i < a.length / 10),
+        k,
+      )
+    }
     bytes += a.length * 4 + (m.index?.byteLength ?? 0)
     resident[k] = a.length * 4 + (m.index?.byteLength ?? 0)
     counts[k] = (m.count ?? a.length / 10) / 3
@@ -20,7 +35,7 @@ const draw = renderer({
   },
   draw(u, l, s) {
     assert.ok(u.every(Number.isFinite))
-    return { calls: l.length + s.length, triangles: [...l, ...s].reduce((sum, k) => sum + counts[k], 0) }
+    return { calls: l.length + s.length, triangles: [...l, ...s].reduce((sum, k) => sum + submitted(k), 0) }
   },
 })
 const g = create()
@@ -46,25 +61,39 @@ let peak = 0,
   outer = 0,
   tiles = 0,
   view
+// Include both ends and the middle of each street. At close range the
+// ground camera can see more facade trim than the usual hub waypoint.
+const streets = towns.flatMap(({ x, z }) =>
+  [-60, -44, -32, -16, 0, 16, 32, 44, 60].flatMap((d) =>
+    d
+      ? [
+          { x: x + d, z },
+          { x, z: z + d },
+        ]
+      : [{ x, z }],
+  ),
+)
 for (const drone of [false, true]) {
   g.drone = drone
   const p = drone ? g.d : g.p
-  for (const { x, z } of [
-    start,
-    ...towns,
-    wreck,
-    ...sites,
-    ...quarry,
-    ...(process.env.CORE_ONLY
-      ? []
-      : [
-          ...trips,
-          { x: edge, z: edge },
-          { x: -edge, z: -edge },
-          { x: edge, z: -edge },
-          { x: -edge, z: edge },
-        ]),
-  ]) {
+  for (const { x, z } of process.env.STREETS
+    ? streets
+    : [
+        start,
+        ...towns,
+        wreck,
+        ...sites,
+        ...quarry,
+        ...(process.env.CORE_ONLY
+          ? []
+          : [
+              ...trips,
+              { x: edge, z: edge },
+              { x: -edge, z: -edge },
+              { x: edge, z: -edge },
+              { x: -edge, z: edge },
+            ]),
+      ]) {
     Object.assign(p, { x, z, y: floor(g, x, z) })
     for (let i = 0; i < 8; i++)
       for (const [w, h] of [

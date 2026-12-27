@@ -846,11 +846,17 @@ export function ensemble(dev, site) {
       dev.set('neighbours', pairBatch(neighbours[0].mesh, neighbours[1].mesh))
       dev.set('neighbourShade', pairBatch(neighbours[0].shade, neighbours[1].shade))
     }
+    let present = 0,
+      seen = 0
     for (let i = 0; i < 2; i++) {
       const a = homes.find((h) => (crew ? h.index === i + 1 : h.i === i))
       if (!a || distance(a.n, p.n) * site.radius >= 31.5) {
         u.fill(0, 64 + (56 + 28 * i) * 16, 64 + (84 + 28 * i) * 16)
         continue
+      }
+      if (site.residentSpans) {
+        present |= 1 << i
+        if (visible(site, vp, a)) seen |= 1 << i
       }
       gardener(
         neighbours[i],
@@ -863,6 +869,22 @@ export function ensemble(dev, site) {
         a.phase === 'stuck' || (crew && !a.called) ? 0.91 : 0,
         a,
       )
+    }
+    if (site.residentSpans) {
+      // Keep both actors in one draw if visible. A distant or off-camera
+      // partner no longer submits an entire second outfit to the GPU.
+      const span = (list, mask, key, part) => {
+        if (mask === 3) list.push(key)
+        else if (mask)
+          list.push({
+            key,
+            first: mask === 1 ? 0 : neighbours[0][part].count,
+            count: neighbours[mask - 1][part].count,
+          })
+      }
+      span(layers, seen, 'neighbours', 'mesh')
+      span(cast, present, 'neighbourShade', 'shade')
+      return
     }
     if (homes.some((a) => visible(site, vp, a))) layers.push('neighbours')
     cast.push('neighbourShade')

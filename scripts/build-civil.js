@@ -1,3 +1,5 @@
+import { towns, land } from '../src/civil/land.js'
+import { garden } from './garden-civil.js'
 import { stone } from './stone-civil.js'
 import { build } from 'esbuild'
 import fs from 'node:fs'
@@ -9,6 +11,8 @@ const result = await build({
   minify: true,
   target: 'es2021',
   define: {
+    PORTS: JSON.stringify(towns.map(({ x, z }) => [x, z, land(x, z)])),
+    GARDEN: JSON.stringify(Buffer.from(garden()).toString('base64')),
     PLATES: JSON.stringify(Buffer.from(stone()).toString('base64')),
     LAND_LIGHTS: 'true',
     BASIN: 'true',
