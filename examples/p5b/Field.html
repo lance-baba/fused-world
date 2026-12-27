@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" /><title>三川谷 · 现场验收</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      padding: 22px;
+      max-width: 940px;
+      background: #f6f2e7;
+      color: #143941;
+      font: 16px/1.65 system-ui;
+    }
+    header,
+    section {
+      background: #fffdf6;
+      border: 1px solid #d8dacb;
+      border-radius: 18px;
+      padding: 18px;
+      margin: 0 0 14px;
+    }
+    header {
+      color: #fff1ce;
+      background: #153b42;
+    }
+    h1,
+    h2 {
+      margin: 0;
+      font-size: 22px;
+    }
+    h2 {
+      font-size: 19px;
+    }
+    label {
+      display: inline-block;
+      margin: 8px 9px 0 0;
+    }
+    input,
+    select,
+    button,
+    textarea {
+      font: inherit;
+      border: 1px solid #b3c6b8;
+      border-radius: 8px;
+      background: #fcfaf1;
+      padding: 7px;
+      color: inherit;
+    }
+    input {
+      width: 85px;
+    }
+    input[type='text'] {
+      width: 164px;
+    }
+    textarea {
+      width: 100%;
+      display: block;
+      resize: vertical;
+    }
+    button {
+      background: #156964;
+      color: white;
+      cursor: pointer;
+      padding: 8px 14px;
+    }
+    small {
+      display: block;
+      color: #57695b;
+    }
+    summary {
+      cursor: pointer;
+      padding: 10px 0;
+      font-weight: 650;
+    }
+    output {
+      display: block;
+      color: #ffe1a6;
+      font-weight: 650;
+    }
+    fieldset {
+      border: 0;
+      border-top: 1px solid #c9d3bd;
+      padding: 12px 0;
+    }
+    footer {
+      position: sticky;
+      bottom: 0;
+      background: #f6f2e7;
+      padding: 8px 0;
+    }
+    b {
+      color: #914024;
+    }
+  </style>
+  <header>
+    <h1>三川谷 · 现场验收</h1>
+    <p>仅供观察员记录。不给玩家攻略，不让同一人玩两组。每个问项必须实测后再选，空白表示待验。</p>
+    <output></output>
+  </header>
+  <section>
+    <h2>第一次到桥西</h2>
+    <p>
+      只说「请用自己的办法玩到第一次退水，随时可以停」。不要主动解释钟、谷车或预演。记录玩家先开口说的内容。退水后问「刚才哪里变了，为什么？」留出一分钟，不提醒重试。
+    </p>
+    <small
+      >独立上手指能找到钟并采取至少一次保护行动。预判指见到结果前能说出一处可能进水的位置。解释指能对应具体行动和后果。重试需自发改变做法。A
+      组使用 20741c3，B 组使用谷车篇。避免记录姓名与联系方式。</small
+    >
+    <div id="people"></div>
+  </section>
+  <section>
+    <h2>手机持续运行</h2>
+    <p>
+      同一台设备、浏览器、亮度、视口和电量范围。每版冷却后跑三次，每次至少 20
+      分钟。依次进城、汛中抢险、连续拆建、退水重试。开始和末段各跑同一段街道，记录暂停页帧率和帧耗时，留存测量截图。单列明显发热、闪屏、崩溃及分辨率变化。
+    </p>
+    <div id="runs"></div>
+  </section>
+  <footer><button id="save">导出现场记录 CSV</button> <span id="note">只保留在本机</span></footer>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      key = 'valley.field.1'
+    const survey = ['设备', '上手', '预判', '解释', '重试', '首次行动秒数', '玩家原话或退出原因']
+    const timing = [
+      '机型及浏览器',
+      '后端及分辨率',
+      '亮度百分比',
+      '持续分钟',
+      '开始帧率',
+      '开始P95毫秒',
+      '末段帧率',
+      '末段P95毫秒',
+      '发热与异常',
+    ]
+    const entries = []
+    let initial = []
+    try {
+      initial = JSON.parse(localStorage.getItem(key) || '[]')
+    } catch {}
+    for (const group of ['A', 'B']) {
+      for (const type of ['people', 'runs']) {
+        const section = document.createElement('details')
+        const kind = type === 'people',
+          count = kind ? 8 : 3
+        section.innerHTML =
+          '<summary>' +
+          group +
+          ' 组 · ' +
+          (group === 'A' ? '旧版' : '谷车篇') +
+          '　' +
+          count +
+          (kind ? ' 位新玩家' : ' 次设备记录') +
+          '</summary>'
+        for (let i = 1; i <= count; i++) {
+          const row = document.createElement('fieldset'),
+            id = group + (kind ? 'P' : 'D') + i
+          row.innerHTML = '<legend>' + id + '</legend>'
+          const labels = kind ? survey : timing,
+            fields = []
+          labels.forEach((name, j) => {
+            const choice = kind && j < 5
+            const tag = choice ? 'select' : j === labels.length - 1 ? 'textarea' : 'input'
+            const field = document.createElement(tag)
+            if (choice) {
+              for (const text of ['', ...(j === 0 ? ['手机', '其他'] : ['是', '否'])])
+                field.add(new Option(text || '待验', text))
+            }
+            if (tag === 'input') {
+              field.type = !kind && j < 2 ? 'text' : 'number'
+              field.min = '0'
+              field.step = 'any'
+            }
+            const label = document.createElement('label')
+            label.textContent = name + ' '
+            label.append(field)
+            field.value = initial[entries.length]?.[j] || ''
+            if (tag === 'textarea') label.style.display = 'block'
+            row.append(label)
+            fields.push(field)
+          })
+          entries.push({ group, kind, id, labels, fields })
+          section.append(row)
+        }
+        $(type).append(section)
+      }
+    }
+    function update() {
+      const all = entries.map((e) => e.fields.map((f) => f.value))
+      try {
+        localStorage.setItem(key, JSON.stringify(all))
+      } catch {
+        $('note').textContent = '无法本机保存，请及时导出'
+      }
+      const rows = all.filter((v, i) => entries[i].group === 'B' && entries[i].kind)
+      const done = rows.filter((v) => v.slice(0, 5).every(Boolean)).length
+      const n = [0, 1, 2, 3, 4].map((i) => rows.filter((r) => r[i] === (i ? '是' : '手机')).length)
+      const goal = [4, 6, 5, 6, 4]
+      document.querySelector('output').textContent =
+        '新版盲测 ' +
+        done +
+        '/8　' +
+        n.map((v, i) => ['手机', '上手', '预判', '解释', '重试'][i] + ' ' + v + '/' + goal[i]).join('　') +
+        '　' +
+        (done < 8 ? '待验' : n.every((v, i) => v >= goal[i]) ? '达到盲测门槛' : '需要复查')
+    }
+    document.oninput = update
+    update()
+    $('save').onclick = () => {
+      const lines = [['场次', '观察项', '记录']]
+      for (const e of entries) e.fields.forEach((f, i) => lines.push([e.id, e.labels[i], f.value]))
+      const csv = lines
+        .map((row) =>
+          row.map((s) => '"' + (/^[\s]*[=+@-]/.test(s) ? "'" : '') + s.replaceAll('"', '""') + '"').join(','),
+        )
+        .join('\r\n')
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }))
+      a.download = 'Valley-field.csv'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000)
+    }
+  </script>
+</html>

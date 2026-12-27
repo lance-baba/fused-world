@@ -4,11 +4,14 @@ import assert from 'node:assert/strict'
 const g = valley(42, true),
   counts = {},
   times = []
+let measuring = false,
+  bytes = 0
 const draw = scene(
   {
     set(k, m) {
       const v = m.vertices ?? m.v
-      assert.ok(v.every(Number.isFinite), k)
+      bytes += v.length * 4 + (m.index?.byteLength ?? 0)
+      if (!measuring) assert.ok(v.every(Number.isFinite), k)
       counts[k] = (m.count ?? v.length / 10) / 3
     },
     draw(u, l, s) {
@@ -75,4 +78,47 @@ console.log('CPU excluding GPU (ms)', {
   p95: times[Math.floor(0.95 * times.length)],
   samples: times.length,
 })
+for (const [x, z] of [
+  [-10, 34],
+  [-10, -8],
+  [0, 20],
+  [-10, -38],
+  [0, 38],
+]) {
+  Object.assign(g.p, { x, z, y: floor(g, x, z), range: 13 })
+  for (const pitch of [0.18, 0.4, 0.63]) {
+    for (let j = 0; j < 48; j++) {
+      g.tick += 60
+      g.p.yaw = (j * Math.PI) / 24
+      g.p.pitch = pitch
+      const r = draw(g, 852, 393)
+      if (x === -10 && z === 34 && pitch === 0.18 && j === 18) console.log('reference', r)
+      if (r.triangles > triangles) {
+        triangles = r.triangles
+        peak = [x, z, pitch, j, r]
+      }
+      calls = Math.max(calls, r.calls)
+    }
+  }
+}
+console.log({ peak, calls, triangles })
+
 assert.ok(triangles <= 190000 && calls <= 46)
+const i = +Object.keys(g.structures).at(-1)
+Object.assign(g.p, { x: 2 * ((i % 49) - 24), z: 2 * (Math.floor(i / 49) - 24) - 3 })
+g.p.y = floor(g, g.p.x, g.p.z)
+g.live = false
+draw(g, 393, 852)
+const costs = [],
+  ms = []
+measuring = true
+for (let j = 0; j < 40; j++) {
+  bytes = 0
+  const start = performance.now()
+  assert.ok(build(g, i, j % 2 ? 5 : 8))
+  draw(g, 393, 852)
+  ms.push(performance.now() - start)
+  costs.push(bytes)
+}
+console.log('20 pairs, peak bytes', Math.max(...costs), 'JS p95 ms', ms.sort((a, b) => a - b)[37])
+assert.ok(Math.max(...costs) < 2300000)

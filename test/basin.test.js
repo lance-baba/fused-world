@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { approach, defend, finish, place, walk, wait, use } from '../scripts/first-basin.js'
+import { approach, defend, finish, place, walk, wait, use } from '../scripts/first-classic.js'
 import { Passage } from '../src/basin/trail.js'
 import { pick } from '../src/basin/scene.js'
 import {
@@ -22,7 +22,7 @@ import {
   houses,
   dirs,
   wall,
-} from '../src/basin/world.js'
+} from '../src/basin/classic.js'
 const sample = (name) => JSON.parse(readFileSync('examples/p5/' + name + '.json'))
 function predict(g) {
   const it = forecast(g)
@@ -142,14 +142,14 @@ test('P5 independent households find high ground and share no shelter', () => {
   assert.ok(g.people.every((a) => a.save))
 })
 test('P5 tap picking, hard material limit, creative save isolation and malicious input rejection', async () => {
-  const b = new Passage(42, true),
+  const b = new Passage(42, true, true),
     g = b.g
   const i = pick(g, 6.42, 393, 852, 196, 449)
   assert.ok(i && Z(i) > g.p.z)
   place(b, -10, -34, 5)
   assert.equal(g.wood, 9)
   assert.equal((await Passage.restore(b.export())).g.creative, true)
-  const b2 = new Passage()
+  const b2 = new Passage(42, false, true)
   b2.g.stone = 0
   assert.ok(!build(b2.g, cell(-10, -34), 0))
   await assert.rejects(Passage.restore({ ...b.export(), track: [[0, 0, 0, NaN, 0, 0, 0, 0, 0]] }))

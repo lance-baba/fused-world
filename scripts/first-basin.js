@@ -60,6 +60,44 @@ export function finish(b) {
   while (b.g.live) b.drive()
   return b.g.result.score
 }
+export function cart(b, guide = true) {
+  walk(b, -10, 6)
+  if (guide) {
+    walk(b, -20, 6)
+    use(b, 'guide')
+  }
+  walk(b, -18, 6)
+  use(b, 'carry')
+  walk(b, -10, 6)
+  walk(b, -10, -30)
+  use(b, 'drop')
+  walk(b, -10, 0)
+}
+export function evacuate(b) {
+  cart(b)
+  walk(b, -10, 14)
+  walk(b, -12, 14)
+  use(b, 'guide')
+  walk(b, -14, 14)
+  use(b, 'carry')
+  walk(b, -10, 14)
+  walk(b, -10, 30)
+  use(b, 'drop')
+  walk(b, -10, 0)
+  walk(b, 10, 0)
+  walk(b, 10, 4)
+  walk(b, 18, 4)
+  walk(b, 20, 6)
+  use(b, 'guide')
+  walk(b, 18, 6)
+  use(b, 'carry')
+  walk(b, 18, 4)
+  walk(b, 10, 4)
+  walk(b, 10, -30)
+  use(b, 'drop')
+  walk(b, 10, 0)
+  walk(b, -10, 0)
+}
 export function campaign() {
   const b = approach(),
     g = b.g
@@ -81,23 +119,10 @@ export function campaign() {
   bank(b, 1, -1)
   walk(b, -10, 0)
   advance()
-  function passes() {
-    walk(b, -10, 20)
-    if (!g.cuts[0]) use(b, 'cut')
-    walk(b, -10, 32)
-    walk(b, 0, 34)
-    if (!g.cuts[2]) use(b, 'cut')
-    walk(b, 10, 32)
-    walk(b, 10, 24)
-    if (!g.cuts[1]) use(b, 'cut')
-    walk(b, 10, 20)
-    walk(b, -10, 20)
-    walk(b, -10, 0)
+  for (let n = 2; n <= 3; n++) {
+    evacuate(b)
+    advance()
   }
-  passes()
-  advance()
-  passes()
-  advance()
   walk(b, -10, 32)
   walk(b, 0, 38)
   use(b, 'fly')
@@ -106,7 +131,7 @@ export function campaign() {
   return b
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const folder = 'examples/p5/'
+  const folder = 'examples/p5b/'
   mkdirSync(folder, { recursive: true })
   async function save(name, b) {
     const data = b.export()
@@ -115,6 +140,69 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     writeFileSync(folder + name + '.json', JSON.stringify(data) + '\n')
   }
   await save('flight', campaign())
+  // Four approach recordings for the onboarding regression. None patches pose.
+  for (const [name, yaw] of [
+    ['entry', 0],
+    ['straight', -0.04],
+    ['backtrack', Math.PI],
+    ['swim', 0.24],
+  ]) {
+    const route = new Passage()
+    for (let j = 0; j < 1300; j++) {
+      route.drive(name === 'entry' ? { z: 1 } : { yaw, z: 1 })
+      if (route.g.p.swim || action(route.g)?.type === 'bell' || (yaw === Math.PI && j > 40)) break
+    }
+    if (yaw === 0.24) {
+      assert(route.g.p.swim)
+      walk(route, 0, -20)
+      walk(route, 0, -23)
+      walk(route, -10, -23)
+    }
+    walk(route, -10, 0)
+    assert(route.g.met)
+    await save('route-' + name, route)
+  }
+  const crisis = approach()
+  use(crisis, 'bell')
+  wait(crisis, 1900)
+  walk(crisis, -10, 6)
+  crisis.drive({ yaw: -1.23, range: 5.2, pitch: 0.43 })
+  assert(crisis.g.live && !crisis.g.cargo[0].lost)
+  await save('second', crisis)
+  walk(crisis, -18, 6)
+  use(crisis, 'carry')
+  walk(crisis, -10, 6)
+  walk(crisis, -10, -30)
+  use(crisis, 'drop')
+  finish(crisis)
+  assert.equal(crisis.g.harvest, 'sown')
+  const rain = approach()
+  rain.drive({ weather: true })
+  rain.drive({ weather: true })
+  await save('surge', rain)
+  evacuate(rain)
+  use(rain, 'bell')
+  assert.equal(finish(rain), 6)
+  await save('rescued', rain)
+  const trip = approach()
+  walk(trip, -10, 6)
+  walk(trip, -18, 6)
+  use(trip, 'carry')
+  walk(trip, -14, 6)
+  trip.drive({ yaw: 0.23, range: 4.65, pitch: 0.29 })
+  await save('cart', trip)
+  walk(trip, -10, 6)
+  walk(trip, -10, -30)
+  use(trip, 'drop')
+  walk(trip, -10, 0)
+  defend(trip)
+  use(trip, 'bell')
+  finish(trip)
+  assert.equal(trip.g.harvest, 'sown')
+  walk(trip, -10, -30)
+  walk(trip, -12, -30)
+  trip.drive({ yaw: -1.63, range: 5.4, pitch: 0.52 })
+  await save('sown', trip)
   for (const protectedTown of [false, true]) {
     const b = approach()
     if (protectedTown) defend(b)
@@ -123,6 +211,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await tideView(b)
     await save(protectedTown ? 'dry' : 'flood', b)
     console.log(protectedTown ? 'Twin gates' : 'Open shore', finish(b))
-    assert.equal(b.g.result.score, protectedTown ? 6 : 0)
+    assert.equal(b.g.result.score, protectedTown ? 6 : 2)
   }
 }

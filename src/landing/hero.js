@@ -447,6 +447,10 @@ function walk(a, p, site, t, u, m) {
       elbow.rotation.x += reach * (hitting ? 0.73 - 0.72 * strike : side === 1 ? 0.125 : 0.34)
       arm.rotation.y += (side * 0.19 - arm.rotation.y) * reach
     }
+    if (p.pushing && !swim) {
+      arm.rotation.set(0.52 + 0.043 * walk * sin(phase * 2), side * 0.04, side * 0.13)
+      elbow.rotation.set(0.94 - 0.06 * walk * cos(phase * 2), 0, 0)
+    }
   }
   pose(a, n, f, p.r, 1, u)
   if (listen > 0) {

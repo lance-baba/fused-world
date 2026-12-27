@@ -4,8 +4,22 @@ import { camera } from '../view/lens.js'
 import { ensemble } from '../landing/hero.js'
 import { identity } from '../landing/identity.js'
 import { bounds, inView } from '../landing/horizon.js'
-import { at, up, R, terrace, streetShade, scenery, meadow, water, blocks, liveMesh, flora } from './art.js'
-import { cell, dist, floor, wall, wet, interior, tide } from './world.js'
+import {
+  at,
+  up,
+  R,
+  terrace,
+  part,
+  pieceShade,
+  streetShade,
+  scenery,
+  meadow,
+  water,
+  blocks,
+  liveMesh,
+  flora,
+} from './art.js'
+import { X, Z, cell, dist, floor, wall, wet, interior, tide } from './world.js'
 const { sin, cos, min, max, hypot, round, abs } = Math
 function actor(g) {
   const p = g.p,
@@ -24,6 +38,8 @@ function actor(g) {
   const work = j
     ? {
         type: {
+          plug: 'joinery',
+          dry: 'stow',
           trade: 'stow',
           bamboo: 'chop',
           supply: 'stow',
@@ -47,6 +63,7 @@ function actor(g) {
     r,
     f: [0, 0, -1],
     tick: g.tick + 260,
+    pushing: g.river && g.pack === 0,
     stride: p.step,
     v: p.vy,
     radius: R,
@@ -75,10 +92,27 @@ export function scene(dev, seed) {
     },
   })
   const u = new Float32Array(1868)
+  let town, occupied
+  const sectors = Array(6)
   const store = (name, draw) => {
     const m = new Mesh()
+    // The light is orthographic and fixed. For a closed cuboid the
+    // back three faces never write the nearest shadow depth.
+    if (name === 'shadeTown' || name.startsWith('shadow')) {
+      m.rect = function (...args) {
+        const v = this.v
+        let n = v.length
+        Mesh.prototype.rect.call(this, ...args)
+        for (let i = n; i < v.length; i += 60) {
+          if (-0.7 * v[i + 3] + 0.87 * v[i + 4] + 0.35 * v[i + 5] <= 0) continue
+          if (i !== n) for (let j = 0; j < 60; j++) v[n + j] = v[i + j]
+          n += 60
+        }
+        v.length = n
+      }
+    }
     draw(m)
-    dev.set(name, m)
+    if (m.v.length) dev.set(name, m)
     return m
   }
   const staticSets = scenery().map(([name, build, shadow, house]) => {
@@ -94,7 +128,7 @@ export function scene(dev, seed) {
       t = g.tick / 60
     if (old !== g) {
       version = surface = -1
-      trees = grass = range = null
+      town = occupied = trees = grass = range = null
       old = g
     }
     const focus = at(p.x, p.y + 1.36, p.z)
@@ -140,15 +174,45 @@ export function scene(dev, seed) {
     const list = [],
       cast = []
     if (version !== g.revision) {
-      store('blocks', (m) => blocks(m, g))
-      store('shadeTown', (m) => streetShade(m, g))
+      const tag = [!!g.river, g.round, g.harvest, g.cuts, g.rebuilt, g.found].join('|')
+      if (town !== tag) {
+        store('blocks', (m) => blocks(m, g))
+        town = tag
+      }
+      const groups = Array.from({ length: 6 }, () => ({}))
+      for (const [i, b] of Object.entries(g.structures)) {
+        const sector = (Z(i) < 0 ? 0 : 3) + (X(i) < -14 ? 0 : X(i) > 14 ? 2 : 1)
+        groups[sector][i] = b
+      }
+      groups.forEach((structures, j) => {
+        const key = JSON.stringify(structures)
+        if (sectors[j]?.key === key) return
+        const name = 'street' + j,
+          shadow = 'shadow' + j
+        const mesh = store(name, (m) => {
+          for (const [i, b] of Object.entries(structures)) part(m, +i, b)
+        })
+        const shade = store(shadow, (m) => pieceShade(m, { structures }))
+        sectors[j] = {
+          key,
+          name,
+          shadow,
+          box: mesh.v.length ? bounds(mesh.v) : null,
+          light: shade.v.length ? bounds(shade.v) : null,
+        }
+      })
       if (!grass || g.carved !== carved) {
         store('land', (m) => terrace(m, g))
         carved = g.carved
       }
-      grass = null
+      const cells = Object.keys(g.structures).join()
+      if (cells !== occupied) {
+        occupied = cells
+        grass = null
+      }
       const key = g.resources.map((a) => (a.used ? 1 : 0)).join('')
       if (trees !== key) {
+        store('shadeTown', (m) => streetShade(m, g))
         store('flora', (m) => flora(m, g))
         trees = key
       }
@@ -167,6 +231,10 @@ export function scene(dev, seed) {
     for (const o of staticSets) {
       if (inView(vp.elements, o.box)) list.push(o.name)
       if (o.shadow && !o.house && inView(light.elements, o.box)) cast.push(o.name)
+    }
+    for (const s of sectors) {
+      if (s.box && inView(vp.elements, s.box)) list.push(s.name)
+      if (s.light && inView(light.elements, s.light)) cast.push(s.shadow)
     }
     list.push('land', 'water', 'flora', 'blocks', 'grass')
     cast.push('shadeTown')

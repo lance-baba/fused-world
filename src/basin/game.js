@@ -1,6 +1,8 @@
 import { device } from '../view/device.js'
 import { clamp } from '../view/mesh.js'
-import { TrailVault } from '../landing/vault.js'
+import { Safe } from './safe.js'
+import { line } from './line.js'
+import { storms, warning } from './river.js'
 import { Passage } from './trail.js'
 import { scene, pick } from './scene.js'
 import {
@@ -12,7 +14,7 @@ import {
   dist,
   interior,
   action,
-  check,
+  cell,
   target,
   designs,
   tell,
@@ -33,7 +35,16 @@ const $ = (id) => document.getElementById(id)
 const params = new URLSearchParams(location.search)
 const seed = Number.isSafeInteger(+params.get('seed')) && params.get('seed') ? +params.get('seed') : 42
 const creative = params.get('mode') === 'studio'
-const vault = new TrailVault('tiny.valley.v1.' + (creative ? 'studio.' : '') + seed)
+const vault = new Safe(seed, creative),
+  mill = { x: -12, z: -30, name: '南坡麦场' }
+let origin = null,
+  queue = [],
+  lost = false,
+  temporary = false
+function clearLine() {
+  origin = null
+  queue = []
+}
 const { min, max, abs, hypot, round } = Math
 const write = (id, text) => {
   if ($(id).textContent !== text) $(id).textContent = text
@@ -88,10 +99,11 @@ function frameReport() {
 }
 const hints = [
   '北侧两岸的红旗之间各有三个低口。堵住它们，或去北坡凿分洪渠。',
-  '先铺高脚台，朝台子放斜梯。背起谷种，走上去放下。西市用木换石，东市用石换木。',
+  '先铺高脚台，朝台子放斜梯。推车上台，或沿西岸推到南坡麦场。西市用木换石，东市用石换木。',
   '走近居民带路，缺少通路时试试栈桥和安置屋。',
 ]
 function reset() {
+  clearLine()
   pressed = {}
   keys = {}
   drag.clear()
@@ -104,13 +116,16 @@ function reset() {
   acc = 0
 }
 async function save() {
-  if (!game || !dirty) return
+  if (!game || temporary) return false
+  if (!dirty) return vault.run ?? true
   lastSave = game.g.tick
   dirty = false
-  if (!(await vault.write(game.export()))) {
+  if (!(await vault.write(game))) {
     tell(game.g, '本机存储不足 · 请导出足迹')
     dirty = true
+    return false
   }
+  return true
 }
 function show(html) {
   reset()
@@ -121,6 +136,7 @@ function show(html) {
   $('paper').scrollTop = 0
 }
 function close() {
+  if (lost) return
   paused = false
   hide('shade')
   hide('playfield', false)
@@ -150,14 +166,18 @@ function guide() {
     '<h2>三川谷 · 第 ' +
       g.day +
       ' 日</h2><b>' +
-      info[0] +
+      (g.river && !g.round ? '桥西最后一车谷种 · ' + storms[g.weather][0] : info[0]) +
       '　' +
       info[1].toFixed(2) +
       ' 米</b><p>' +
+      (g.river && !g.round
+        ? storms[g.weather][1] +
+          ' 先去西粮市找禾音。守住禾音和原地的车换两石，也可搭斜梯把车推上高台，或推到南坡换三木。开渠会把水送到对岸，北池蓄满就不再分流。潮后若谷种进水，回粮市摊晒'
+        : '') +
       info[3] +
       '。走进有灯的门，到桌前领一次物资。防洪图可预演水路。先随意走走，桥西铜钟由你来敲。钟声响起才开始涨水。</p><p>' +
       hints.join('</p><p>') +
-      '</p><p>点建造，轻点地面选址，滑动下方工具栏可选更多构件。移动时选址会跟随。标记朝向由旋转键控制。下坡能看见白条红杆，沿堤岸缺口连续放满三格。闸门合上时可以挡水。</p><p>摇杆移动，拖动画面环视，双指缩放。键盘 WASD 移动，Shift 跑，空格跳，E 动作，B 建造，R 旋转，M 地图，Esc 暂停。</p><button id="toMap">查看防洪图</button><button id="back" class="gold">走进山谷</button>',
+      '</p><p>点建造，轻点地面选址，按住半秒拖出一排，松手看总价，点落锤施工，移动即停，滑动下方工具栏可选更多构件。移动时选址会跟随。标记朝向由旋转键控制。下坡能看见白条红杆，沿堤岸缺口连续放满三格。闸门合上时可以挡水。</p><p>摇杆移动，拖动画面环视，双指缩放。键盘 WASD 移动，Shift 跑，空格跳，E 动作，B 建造，R 旋转，M 地图，Esc 暂停。</p><button id="toMap">查看防洪图</button><button id="back" class="gold">走进山谷</button>',
   )
   click('toMap', atlas)
   click('back', close)
@@ -210,6 +230,14 @@ function atlas() {
   for (const a of houses) label(a, a.name)
   for (const a of springs.slice(0, max(0, g.round - 1))) label(a, '山洪', '#fbc57b')
   if (creative || ready(g)) label(landing, '云舟', '#7affef')
+  if (g.river) {
+    label(mill, '麦场', '#ffdd7f')
+    for (const side of [-1, 1]) {
+      label({ x: side * 11, z: 25 }, side === 1 ? '↙ 西街' : '东街 ↘', '#8ffff6')
+    }
+    label({ x: 0, z: 39 }, '蓄水池', '#8ffff6')
+    if (g.pack !== 0) label(g.cargo[0], g.cargo[0].lost ? '湿谷' : '谷车', '#ffce63')
+  }
   label(bell, '铜钟')
   label(refuge, '山驿台')
   m.save()
@@ -240,7 +268,7 @@ function atlas() {
         requestAnimationFrame(runSlice)
         return
       }
-      const { maxDepth, atRisk } = step.value
+      const { first, maxDepth, atRisk } = step.value
       for (let i = 0; i < N; i++)
         if (maxDepth[i] > 0.044)
           box({ x: X(i), z: Z(i) }, 2, 2, maxDepth[i] > 0.67 ? '#2fbde3a6' : '#87e8db68')
@@ -251,7 +279,15 @@ function atlas() {
       hide('danger', false)
       write(
         'danger',
-        '蓝色为预计过水范围。保持现状，' +
+        (first
+          ? [-10, 10]
+              .map((x) => {
+                const s = first[cell(x, 6)]
+                return (x < 0 ? '西街' : '东街') + (s ? Math.ceil(s) + '秒积水' : '可通行')
+              })
+              .join(' · ') + '。'
+          : '') +
+          '蓝色为预计过水范围。保持现状，' +
           (atRisk.length
             ? atRisk.map((j) => districts[j]).join('、') + '的货箱将进水。'
             : '已放下的货箱都能保住。'),
@@ -273,7 +309,8 @@ function atlas() {
     [bell, '铜钟'],
     [creative || ready(g) ? landing : null, '云舟'],
     [refuge, '山驿台'],
-    [goods[0], '谷种'],
+    [g.pack === 0 ? null : g.cargo[0], '谷种'],
+    [g.river ? mill : null, '麦场'],
     [goods[1], '织坊'],
     [goods[2], '药匣'],
     [spill.find((v, i) => !g.cuts[i]), '分洪渠'],
@@ -301,6 +338,36 @@ function changeMode() {
 }
 function journal() {
   const g = game.g
+  const lastBell = g.events
+    ?.slice()
+    .reverse()
+    .find((e) => e.type === 'bell')
+  const recap = !lastBell
+    ? ''
+    : g.events
+        .filter(
+          (e) =>
+            e.tick >= lastBell.tick &&
+            ((e.type === 'road' && Math.abs(e.detail[3]) === 6) ||
+              e.type === 'gate' ||
+              e.type === 'soaked' ||
+              e.type === 'rescue' ||
+              e.type === 'second'),
+        )
+        .slice(-8)
+        .map(
+          ({ type, tick, id, detail }) =>
+            Math.ceil((tick - lastBell.tick) / 60) +
+            ' 秒　' +
+            (type === 'gate'
+              ? (X(id) < 0 ? '西' : '东') + (detail[1] ? '开闸' : '落闸')
+              : type === 'road'
+                ? (detail[2] < 0 ? '西街' : '东街') + (detail[1] ? '积水' : '恢复通行')
+                : type === 'second'
+                  ? '二次来水预警'
+                  : districts[id] + (type === 'soaked' ? '货物受潮' : '住户安置')),
+        )
+        .join('<br>')
   const records = g.records
     .slice(-4)
     .map(
@@ -351,6 +418,22 @@ function journal() {
         )
         .join('<br>') +
       '</p><p>' +
+      (g.river
+        ? '来水 · ' +
+          storms[g.weather][0] +
+          '<br>' +
+          {
+            cart: '',
+            wet: '湿谷 · 回西粮市晾晒可补一木',
+            dried: '晒回半袋 · 木材 +1',
+            market: '保住粮市 · 石料 +2',
+            safe: '谷种已转移',
+            sown: '南坡已播种 · 木材 +3',
+          }[g.harvest] +
+          '<br>' +
+          recap +
+          '<br>'
+        : '旧版规则 · 重新开局可体验谷车篇<br>') +
       records +
       '</p><button id="resume" class="gold">继续</button><button id="how">怎么玩</button><button id="openMap">防洪图</button>' +
       (game.before != null ? '<button id="again">重回敲钟前</button>' : '') +
@@ -369,21 +452,13 @@ function journal() {
   click('resume', close)
   click('how', guide)
   click('openMap', atlas)
-  click('export', () => {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(game.export())], { type: 'application/json' }))
-    a.download = 'Valley-' + g.tick + '.json'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 6000)
-  })
+  click('export', download)
   click('import', () => $('file').click())
   click('mode', async () => {
-    await save()
-    changeMode()
+    if ((await save()) || confirm('尚未存档，仍要离开？')) changeMode()
   })
   click('home', async () => {
-    await save()
-    go('coast')
+    if ((await save()) || confirm('尚未存档，仍要离开？')) go('coast')
   })
   click('restart', () => {
     if (confirm('确定重新开始山谷城？原足迹会覆盖，重要进度请先导出。')) useGame(new Passage(seed, creative))
@@ -394,8 +469,9 @@ function journal() {
     })
 }
 function setPlan(value) {
+  clearLine()
   chosen = null
-  plan = value && !game.g.flying && !game.g.aloft
+  plan = value && !(game.g.river && game.g.pack === 0) && !game.g.flying && !game.g.aloft
   hide('builder', !plan)
   hide('tools', plan)
   document.body.classList.toggle('build', plan)
@@ -410,6 +486,7 @@ function bill(k) {
   return (w ? '木' + w + ' ' : '') + (s ? '石' + s : '') || (k === 7 ? '得石 1' : '回收')
 }
 function select(k) {
+  clearLine()
   kind = k
   for (const b of $('rack').children) b.classList.toggle('on', k === Number(b.dataset.k))
   $('rack').querySelector('.on').scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -417,7 +494,7 @@ function select(k) {
 function preview() {
   if (!plan) return
   const i = chosen ?? target({ ...game.g, p: { ...game.g.p, ...camera } }, reach)
-  return { i, k: kind, r: turn, error: check(game.g, i, kind, turn) }
+  return line(game.g, origin, i, kind, turn)
 }
 function use() {
   if (paused) return
@@ -425,7 +502,10 @@ function use() {
   if (plan) {
     const v = preview()
     if (v.error) return tell(g, v.error)
-    pressed.place = [v.i, v.k, v.r]
+    if (g.job || queue.length || pressed.place) return
+    queue = v.cells.map((i) => [i, v.k, v.r])
+    origin = null
+    chosen = v.cells.at(-1)
   } else {
     const a = action(g)
     if (!a) return
@@ -439,6 +519,10 @@ function use() {
   }
 }
 function controls() {
+  click('weather', () => {
+    pressed.weather = true
+    confirmBell = false
+  })
   click('hurry', () => (speed = speed === 1 ? 4 : 1))
   click('chart', atlas)
   click('briefing', guide)
@@ -449,10 +533,12 @@ function controls() {
   click('use', use)
   click('placeIt', use)
   click('turn', () => {
+    queue = []
     turn = (turn + 1) % 4
   })
   click('reach', () => {
     chosen = null
+    clearLine()
     reach = reach === 3 ? 4.8 : reach === 4.8 ? 2 : 3
   })
   click('jump', () => {
@@ -515,9 +601,16 @@ function controls() {
       z: e.clientY,
       start: e.clientX,
       top: e.clientY,
+      time: performance.now(),
       tap: drag.size === 0,
     })
-    if (drag.size > 1) for (const d of drag.values()) d.tap = false
+    if (drag.size > 1) {
+      origin = null
+      for (const d of drag.values()) {
+        d.tap = false
+        d.line = false
+      }
+    }
   }
   world.onpointermove = (e) => {
     const q = drag.get(e.pointerId)
@@ -526,7 +619,15 @@ function controls() {
       x = e.clientX,
       z = e.clientY
     if (q.tap && hypot(x - q.start, z - q.top) < 6) return
+    if (plan && kind !== 8 && drag.size === 1 && (q.line || (q.tap && performance.now() - q.time > 270))) {
+      q.line = true
+      q.tap = false
+      origin = pick(game.g, stats.range, innerWidth, innerHeight, q.start, q.top) ?? null
+      chosen = pick(game.g, stats.range, innerWidth, innerHeight, x, z) ?? origin
+      return
+    }
     q.tap = false
+    origin = null
     chosen = null
     if (drag.size === 1) {
       camera.yaw = (camera.yaw ?? p.yaw) + (x - q.x) * 0.006
@@ -541,7 +642,15 @@ function controls() {
   world.onpointerup = (e) => {
     if (!plan || !drag.get(e.pointerId)?.tap) return
     const i = pick(game.g, stats.range, innerWidth, innerHeight, e.clientX, e.clientY)
-    if (i != null) chosen = i
+    if (i != null) {
+      origin = null
+      chosen = i
+    }
+  }
+  world.onpointercancel = () => {
+    origin = null
+    chosen = null
+    queue = []
   }
   world.onlostpointercapture = (e) => drag.delete(e.pointerId)
   world.onwheel = (e) => {
@@ -555,7 +664,7 @@ function controls() {
       else journal()
       return
     }
-    if (paused) return
+    if (paused || lost) return
     if (e.code === 'Space') e.preventDefault()
     keys[e.code] = 1
     if (e.repeat) return
@@ -607,10 +716,12 @@ function hud(v) {
           ' m　' +
           (g.live ? '保货 ' + g.cargo.filter((a) => !a.lost).length + '/3' : '第 ' + g.day + ' 日'),
   )
-  hide('craft', g.flying || g.aloft > 0)
-  hide('jump', g.flying || g.aloft > 0)
-  hide('run', g.flying || g.aloft > 0)
+  hide('craft', g.flying || g.aloft > 0 || (g.river && g.pack === 0))
+  hide('jump', g.flying || g.aloft > 0 || (g.river && g.pack === 0))
+  hide('run', g.flying || g.aloft > 0 || (g.river && g.pack >= 0))
   hide('stick', g.flying || g.aloft > 0)
+  hide('weather', !g.river || a?.type !== 'bell' || g.live || g.round || g.result || plan)
+  if (g.river) write('weather', '换汛 · ' + storms[g.weather][0])
   hide('hurry', !g.live || plan)
   write('hurry', speed === 1 ? '守候 ×4' : '恢复 ×1')
   hide('use', !a && !g.job)
@@ -622,15 +733,33 @@ function hud(v) {
         ? '确认迎洪'
         : a?.label || '',
   )
-  hide('hint', g.tick >= g.noticeEnd)
-  write('hint', g.notice)
+  const msg = g.tick < g.noticeEnd ? g.notice : !plan ? warning(g) : ''
+  hide('hint', !msg)
+  write('hint', msg)
   const objective =
     mark ||
     (!g.flying && ready(g) && !g.live && g.result && dist(p, landing) > 3
       ? { ...landing, name: '云舟' }
       : null) ||
-    (!g.live && !g.result && p.z < -20 ? { ...bell, name: '桥西铜钟' } : null)
-  hide('bearing', !objective)
+    (g.river && !g.round && g.pack === 0 && dist(p, mill) > 4 ? mill : null) ||
+    (g.river && !g.round && g.result && g.harvest === 'wet' && dist(p, goods[0]) > 2.5
+      ? { ...goods[0], name: '晾谷架' }
+      : null) ||
+    (!g.live && !g.result && (!g.met || p.z < -20) && dist(p, bell) > 3.16
+      ? { ...bell, name: '桥西铜钟' }
+      : null) ||
+    (g.river &&
+    g.met &&
+    !g.round &&
+    !g.result &&
+    !g.live &&
+    !g.delivered &&
+    g.pack < 0 &&
+    dist(p, g.cargo[0]) > 2.5 &&
+    !g.events.some((e) => e.type === 'grain')
+      ? { ...g.cargo[0], name: '谷车' }
+      : null)
+  hide('bearing', !objective || plan)
   if (objective) {
     const d = dist(p, objective),
       angle = Math.atan2(objective.x - p.x, objective.z - p.z) - p.yaw
@@ -646,7 +775,13 @@ function hud(v) {
     if (d < 2.1) mark = null
   }
   if (v) {
-    write('bill', v.error || designs[kind][3])
+    write(
+      'bill',
+      queue.length
+        ? '余 ' + queue.length + ' 格 · 移动停止'
+        : (v.cells.length > 1 ? v.cells.length + ' 格 · 木 ' + v.wood + ' 石 ' + v.stone + '　' : '') +
+            (v.error || (kind === 0 ? '长按拖线 · 连封低口' : designs[kind][3])),
+    )
     write('turn', '旋转 ' + ['北', '东', '南', '西'][turn])
     write('reach', chosen != null ? '跟随' : reach + ' 米')
     $('placeIt').disabled = !!v.error || !!g.job
@@ -655,7 +790,7 @@ function hud(v) {
 }
 function loop(now) {
   requestAnimationFrame(loop)
-  if (paused || document.hidden) return
+  if (lost || paused || document.hidden) return
   const g = game.g,
     dt = min(0.133, (now - last) / 1000)
   if (
@@ -688,7 +823,13 @@ function loop(now) {
   while (acc >= 1) {
     const x = stickX + (keys.KeyD || 0) - (keys.KeyA || 0),
       z = stickZ + (keys.KeyW || 0) - (keys.KeyS || 0)
-    if (x || z || keys.ArrowLeft || keys.ArrowRight) chosen = null
+    if (x || z || keys.ArrowLeft || keys.ArrowRight) {
+      chosen = null
+      clearLine()
+    }
+    if (!g.job && queue.length && plan) pressed.place = queue.shift()
+    const alert = g.alerted,
+      job = g.job
     if (x || z || pressed.jump || pressed.use || pressed.place || !g.live) speed = 1
     if (keys.ArrowLeft || keys.ArrowRight)
       camera.yaw = (camera.yaw ?? g.p.yaw) + 0.035 * ((keys.ArrowRight || 0) - (keys.ArrowLeft || 0))
@@ -702,6 +843,19 @@ function loop(now) {
       run: run || keys.ShiftLeft || keys.ShiftRight,
       ...pressed,
     })
+    if (pressed.place && !g.job) queue = []
+    if (job?.type === 'build' && !g.job && prior === g.revision) queue = []
+    if (job?.type === 'carry' && !g.job && g.pack === 0 && g.river && !drag.size && stats?.range < 2) {
+      camera.pitch = 0.62
+    }
+    if (
+      (!alert && g.alerted) ||
+      (!g.live && live) ||
+      (g.events?.at(-1)?.tick === g.tick && g.events.at(-1).type === 'road')
+    ) {
+      speed = 1
+      acc = min(1, acc)
+    }
     if (g.flying && !flight) {
       camera.yaw = Math.PI
       camera.pitch = 0.72
@@ -710,8 +864,9 @@ function loop(now) {
     pressed = {}
     dirty = true
     acc--
-    if (prior !== g.revision || live !== g.live || g.tick - lastSave >= 900) save()
+    if ((job && !g.job) || prior !== g.revision || live !== g.live || g.tick - lastSave >= 900) save()
   }
+  if (lost) return
   const v = preview()
   stats = draw(g, w, h, v)
   hud(v)
@@ -720,6 +875,9 @@ function loop(now) {
       stats,
       tick: g.tick,
       day: g.day,
+      weather: g.weather,
+      wood: g.wood,
+      stone: g.stone,
       player: { ...g.p },
       action: action(g)?.type,
       builds: Object.keys(g.structures).length,
@@ -727,29 +885,89 @@ function loop(now) {
       preview: v,
     }
 }
-async function start() {
-  const dev = await device($('world'), params.get('backend'), (e) => write('hint', String(e)))
-  draw = scene(dev, seed)
-  const data = await vault.read()
-  try {
-    game = data ? await Passage.restore(data) : new Passage(seed, creative)
-  } catch (e) {
-    write('load', '未能读取山谷存档，原记录已保留。')
-    const reset = document.createElement('button')
-    reset.textContent = '重新开始'
-    reset.onclick = async () => {
-      if (confirm('确认替换这份山谷存档？')) {
-        await vault.write(new Passage(seed, creative).export(), true)
+function button(title, fn) {
+  const b = document.createElement('button')
+  b.textContent = title
+  b.onclick = fn
+  $('load').append(b)
+}
+function download() {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(game.export())], { type: 'application/json' }))
+  a.download = 'Valley-' + game.g.tick + '.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 6000)
+}
+async function recover() {
+  if (lost) return
+  lost = true
+  reset()
+  hide('playfield')
+  hide('shade')
+  hide('load', false)
+  write('load', '画面中断 · 已停表，正在保留进度')
+  const ok = game && (await save())
+  write('load', ok ? '进度已保存 · 重新连接画面' : '画面中断 · 请先导出足迹')
+  if (game) button('导出足迹', download)
+  button('重建画面', () => location.reload())
+  button('改用 WebGL2', () => {
+    const url = new URL(location.href)
+    url.searchParams.set('backend', 'webgl2')
+    location.replace(url)
+  })
+  if (ok)
+    try {
+      const last = Number(sessionStorage.getItem('valley.retry'))
+      if (Date.now() - last > 60000) {
+        sessionStorage.setItem('valley.retry', String(Date.now()))
         location.reload()
       }
-    }
-    $('load').append(reset)
+    } catch {}
+}
+async function start() {
+  const canvas = $('world')
+  const dev = await device(canvas, params.get('backend'), recover)
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault()
+    recover()
+  })
+  if (lost) return
+  draw = scene(dev, seed)
+  function enter(b) {
+    if (lost) return
+    game = b
+    controls()
+    last = performance.now()
+    hide('load')
+    if (temporary) tell(game.g, '临时游玩 · 离开前请导出足迹')
+    loop(last + 19)
+  }
+  const guest = () => {
+    temporary = true
+    enter(new Passage(seed, creative))
+  }
+  let b
+  try {
+    b = await vault.load()
+  } catch {
+    write('load', '无法安全读回进度，原档已保留。')
+    button('重试', () => location.reload())
+    button('临时游玩 · 不覆盖', guest)
     return
   }
-  controls()
-  last = performance.now()
-  hide('load')
-  loop(last + 19)
+  if (vault.rescued) {
+    write('load', '最近一次存档异常，找到上一份完整进度。')
+    button('恢复并继续存档', () => {
+      vault.locked = false
+      enter(b)
+    })
+    button('仅查看 · 不覆盖', () => {
+      temporary = true
+      enter(b)
+    })
+    return
+  }
+  enter(b ?? new Passage(seed, creative))
 }
 start().catch((e) => {
   console.error(e)

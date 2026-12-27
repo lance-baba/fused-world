@@ -1,10 +1,22 @@
 # 一粒星球 · 最后的陆地
 
-**P5 · 重塑世界**　走下南坡，把木料和石头运到河岸。你可以在城外分洪，也可以保住一条街，先把另一条街的居民送上山。
+**桥西最后一车谷种 · P5 两阶段合并试玩版**
+
+![西粮市的推车](docs/views/p5b-cart.jpg)
+
+西街才开始退水，禾音的谷车还停在仓门口。把它推去南坡，还是守在桥边等第二波？
+
+[下载试玩包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p5b/Valley.zip) · [单文件游戏](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Valley.html) · [十段只读回放](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p5b/Replay.html) · [操作、分流和实测](docs/P5B.md)
+
+解压后用浏览器打开 Valley.html。想直接抢险，在暂停菜单载入 second.json。已有第一版存档会沿用原规则，导出备份后可重新开局。Replay.html 独立运行，不碰存档。音乐音效沿用原版本。
+
+---
+
+**P5 · 重塑世界 · 原版归档**　走下南坡，把木料和石头运到河岸。你可以在城外分洪，也可以保住一条街，先把另一条街的居民送上山。
 
 ![三川谷，南坡古道](docs/views/p5-entry.jpg)
 
-[下载 P5 游戏与四份进度](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p5/Valley.zip) · [直接下载单文件](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Valley.html) · [洪峰实拍、操作和验收记录](docs/P5.md)
+[下载 P5 游戏与四份进度](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p5/Valley.zip) · [原版单文件](https://raw.githubusercontent.com/lance-baba/fused-world/20741c3cd4bdee959d643cbe429042a356e48fdc/Valley.html) · [洪峰实拍、操作和验收记录](docs/P5.md)
 
 打开 Valley.html，点左上角罗盘预演洪水。在桥西敲钟前可以慢慢建。只想自由造城，点暂停切换无限材料模式。LastLand.html 也有山谷入口，原版逐潮海与新章节各自存档。
 

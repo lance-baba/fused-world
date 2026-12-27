@@ -1,3 +1,5 @@
+import * as classic from './classic.js'
+import { gates, logEvent, resetRiver, stageAt, driveRiver, storms } from './river.js'
 // The physical coordinates of the canyon are in metres. North is +z.
 // Water, ghost placement, navigation, the map and feet share this lattice.
 import { clamp, rng } from '../view/mesh.js'
@@ -163,6 +165,11 @@ export function floor(g, x, z) {
     b = item(g, i)
   let y = sealed(g, i) ? 4.3 : ground(x, z)
   if (bridge(x, z)) y = max(y, bridgeY(x))
+  else if (g.river && abs(abs(x) - 6) < 0.45) {
+    // Smooth the short 23 cm lip where the stone crest meets each timber deck.
+    const gap = min(abs(z) - 1.91, abs(z - 20) - 1.58, abs(z + 20) - 1.6)
+    if (gap < 0.6) y += 0.23 * clamp(1 - gap / 0.6) * clamp(1 - abs(abs(x) - 6) / 0.45)
+  }
   if (b?.k === 4) {
     const [u, v] = dirs[b.r]
     return max(y, bed[i] + 1.41 * (1 + u * (x - X(i)) + v * (z - Z(i))))
@@ -193,17 +200,17 @@ function base(g, i) {
   return bed[i]
 }
 export function tide(g) {
+  if (!g.river) return classic.tide(g)
   const n = g.round,
     t = g.clock,
     duration = 80 + min(n, 4) * 10
   if (!g.live) return { h: 0.34, stage: g.result ? '退潮' : '备汛', left: 0 }
   const h = contracts[min(n, 3)][1] + (n > 3 ? 0.14 * sin(n) : 0)
-  const open = g.cuts.filter(Boolean).length
-  const t0 = t / duration,
-    pulse = clamp(min(t0 / 0.32, (1 - t0) / 0.26))
+  const t0 = t / duration
   return {
-    h: 0.34 + pulse * max(0.35, h - 0.34 - open * 0.76) + 0.054 * sin(t * 1.42) * pulse,
-    stage: t0 < 0.32 ? '涨潮' : t0 < 0.74 ? '洪峰' : '回落',
+    h: stageAt(g.river, 0),
+    peak: h,
+    stage: t0 < 0.3 ? '初涨' : t0 < 0.46 ? '暂退' : t0 < 0.74 ? '再涨' : '回落',
     left: Math.ceil(duration - t),
     duration,
   }
@@ -211,21 +218,29 @@ export function tide(g) {
 // 10 Hz conservative pair exchange. Only reservoirs and the outflow
 // boundary inject/remove water. Never let four neighbours drain a cell twice.
 export function flood(g) {
-  const { depth, head, change } = g,
-    h = tide(g).h
+  const { depth, head, change } = g
   if (g.bedKey !== g.revision || g.bedRound !== g.round) {
     g.elevation = Float32Array.from(bed, (_, i) => base(g, i))
     g.bedKey = g.revision
     g.bedRound = g.round
   }
+  if (g.live) driveRiver(g, tide(g).peak, tide(g).duration, g.elevation)
   for (let sub = 0; sub < 5; sub++) {
     for (let i = 0; i < N; i++) {
       const x = xs[i],
         z = zs[i],
         y = g.elevation[i]
-      if (abs(x) <= 4 && z <= 28) depth[i] = max(0, h - y)
-      else if ((g.round >= 2 && x === -30 && z === 12) || (g.round >= 3 && x === 30 && z === -10))
-        depth[i] = max(0, h - 0.18 - y)
+      if (abs(x) <= 4 && z <= 28) depth[i] = max(0, stageAt(g.river, z) - y)
+      else if (abs(x) === 10 && z === 16 && g.river.side[x > 0 ? 0 : 1] > 0.36)
+        depth[i] = max(0, g.river.side[x > 0 ? 0 : 1] - y)
+      else if (g.live && ((g.round >= 2 && x === -30 && z === 12) || (g.round >= 3 && x === 30 && z === -10)))
+        depth[i] = max(
+          0,
+          0.34 +
+            (g.round === 2 ? 2.54 : 2.95) *
+              Math.max(0, 1 - Math.abs(g.clock / tide(g).duration - (x < 0 ? 0.45 : 0.61)) / 0.32) -
+            y,
+        )
       else if (z <= -46 || abs(x) >= 46) depth[i] = 0
       head[i] = depth[i] + y
       change[i] = 0
@@ -251,31 +266,44 @@ export function flood(g) {
 // Read-only forecast. Same scheduler and threshold as a stationary player.
 // Yield slices so a finger can cancel the map even on a low-power phone.
 export function* forecast(g) {
+  if (!g.river) return yield* classic.forecast(g)
   const w = {
     ...g,
     depth: g.depth.slice(),
+    river: resetRiver(),
+    preview: true,
     head: g.head.slice(),
     change: new Float32Array(N),
     live: true,
     clock: 0,
   }
-  const maxDepth = new Float32Array(N),
+  const first = new Float32Array(N),
+    maxDepth = new Float32Array(N),
     atRisk = new Set(),
     total = tide(w).duration
   for (let step = 1; step <= total * 10; step++) {
     w.clock = step * 0.1
     flood(w)
-    for (let i = 0; i < N; i++) if (w.depth[i] > maxDepth[i]) maxDepth[i] = w.depth[i]
+    for (let i = 0; i < N; i++)
+      if (w.depth[i] > maxDepth[i]) {
+        maxDepth[i] = w.depth[i]
+        if (!first[i] && w.depth[i] > 0.39) first[i] = w.clock
+      }
     for (const [j, a] of g.cargo.entries())
       if (g.pack !== j && wet(w, a.x, a.z) > floor(w, a.x, a.z) + 0.67) atRisk.add(j)
     if (step % 10 === 0) yield step / (total * 10)
   }
-  return { maxDepth, atRisk: [...atRisk].sort() }
+  return { first, maxDepth, atRisk: [...atRisk].sort() }
 }
 export function valley(seed = 42, creative = false) {
   const rand = rng(seed + 875)
   const g = {
     seed,
+    river: resetRiver(),
+    weather: 0,
+    events: [],
+    delivered: false,
+    harvest: 'cart',
     creative,
     aloft: 0,
     flying: false,
@@ -303,20 +331,20 @@ export function valley(seed = 42, creative = false) {
       x: -10,
       z: -38,
       y: 0,
-      yaw: 0.24,
+      yaw: 0,
       pitch: 0.158,
       range: 6.3,
       vx: 0,
       vz: 0,
       vy: 0,
-      angle: 0.24,
+      angle: 0,
       swim: false,
       step: 0,
       impact: 0,
       grounded: true,
     },
     job: null,
-    notice: '顺着坡道下山，去桥西的铜钟。',
+    notice: '桥西最后一车谷种 · 下坡去粮市',
     noticeEnd: 370,
   }
   g.p.y = floor(g, g.p.x, g.p.z)
@@ -366,12 +394,18 @@ export function check(g, i, k, r = 0) {
   if (k === 8) {
     if (!b) return '对准要拆的构件'
     if (b.k === 7 && !g.stone && !g.creative) return '填沟需要一石'
-    if (g.rescued.includes(i) || g.cargo.some((a, j) => j !== g.pack && cell(a.x, a.z) === i))
+    if (
+      cell(g.p.x, g.p.z) === i ||
+      g.people.some((a) => cell(a.x, a.z) === i) ||
+      g.rescued.includes(i) ||
+      g.cargo.some((a, j) => j !== g.pack && cell(a.x, a.z) === i)
+    )
       return '这里还有人或货物'
     return ''
   }
   if (b) return '这里已经建造过'
   if (
+    (abs(x) === 10 && z === 16) ||
     springs.some((a) => dist(a, { x, z }) < 1.44) ||
     dist(landing, { x, z }) < 2.76 ||
     (abs(x + 12) <= 2 && z === 32) ||
@@ -414,12 +448,18 @@ export function build(g, i, k, r = 0) {
   g.depth[i] = min(g.depth[i], max(0, g.head[i] - base(g, i)))
   g.revision++
   g.head[i] = base(g, i) + g.depth[i]
-  g.waterRev++
+  if (g.depth[i] > 0.001 || g.live || b.k === 7) g.waterRev++
+  logEvent(g, take ? 'remove' : 'build', i, b.k)
   tell(g, (take ? '收回 · ' : '落成 · ') + designs[b.k][0])
   return true
 }
 export function begin(g) {
   if (g.live || g.pack >= 0) return false
+  g.floodTicks = 0
+  g.roads = {}
+  g.alerted = false
+  g.river = resetRiver()
+  logEvent(g, 'bell', g.weather)
   g.live = true
   g.result = null
   g.clock = 0
@@ -429,7 +469,10 @@ export function begin(g) {
 }
 export function next(g) {
   if (!g.result || g.live) return
+  g.clock = 0
   g.round++
+  g.river = resetRiver()
+  g.delivered = false
   g.day++
   g.result = null
   g.pack = -1
@@ -456,6 +499,38 @@ function valleyPeople() {
     save: false,
   }))
 }
+// A path crosses continuous doorways, resources and stair treads.
+// Direction of travel must match a stair axis. Never waive a high step.
+export function walkEdge(g, x, z, u, v) {
+  const start = cell(x, z),
+    end = cell(u, v)
+  for (const i of [start, end]) {
+    const b = item(g, i)
+    if (b?.k === 4) {
+      const [sx, sz] = dirs[b.r]
+      if (Math.abs((u - x) * sz - (v - z) * sx) > 0.12) return false
+    }
+    if (b?.k === 5 && i === end) {
+      const [sx, sz] = dirs[b.r]
+      if (sx * (x - u) + sz * (z - v) < 0.1) return false
+    }
+  }
+  let y = floor(g, x, z)
+  const n = Math.max(1, Math.ceil(hypot(u - x, v - z) / 0.15))
+  for (let j = 1; j <= n; j++) {
+    const a = x + ((u - x) * j) / n,
+      b = z + ((v - z) * j) / n,
+      h = floor(g, a, b)
+    if (wall(a, b) || prop(a, b) || Math.abs(h - y) > 0.32 || !safe(g, a, b)) return false
+    y = h
+  }
+  for (const r of g.resources) {
+    if (r.used || abs(r.x - u) > 4 || abs(r.z - v) > 4) continue
+    const t = clamp(((r.x - x) * (u - x) + (r.z - z) * (v - z)) / max(0.001, (u - x) ** 2 + (v - z) ** 2))
+    if (hypot(x + (u - x) * t - r.x, z + (v - z) * t - r.z) < (r.kind === 'tree' ? 0.51 : 0.88)) return false
+  }
+  return true
+}
 export function routes(g, a) {
   // Walkable cells only. Goal may be a player shelter with free space.
   const haven = cell(refuge.x + (a.home - 1) * 2, refuge.z - 2),
@@ -470,6 +545,10 @@ export function routes(g, a) {
     if ((item(g, i)?.k === 5 && !g.rescued.includes(i)) || i === haven) {
       const path = []
       for (let k = i; k !== start; k = from[k]) path.unshift(k)
+      if (dist(a, { x: X(start), z: Z(start) }) > 0.06) {
+        if (!walkEdge(g, a.x, a.z, X(start), Z(start))) return
+        path.unshift(start)
+      }
       return { path, goal: i }
     }
     for (const b of neighbours) {
@@ -486,14 +565,7 @@ export function routes(g, a) {
         !safe(g, u, v)
       )
         continue
-      if (
-        abs(floor(g, x, z) - floor(g, u, v)) > 1.95 &&
-        item(g, k)?.k !== 5 &&
-        item(g, k)?.k !== 4 &&
-        item(g, i)?.k !== 4 &&
-        item(g, i)?.k !== 5
-      )
-        continue
+      if (!walkEdge(g, x, z, u, v)) continue
       from[k] = i
       q.push(k)
     }
@@ -503,7 +575,10 @@ function movePeople(g) {
   for (const a of g.people) {
     a.walk = false
     if (!a.called || a.save) {
-      if (dist(g.p, a) < 3.1) a.facing = Math.atan2(g.p.x - a.x, g.p.z - a.z)
+      if (g.live && !a.save && dist(g.p, a) > 3.1) {
+        const dir = Math.atan2(-a.x, 10 - a.z) - a.facing
+        a.facing += Math.atan2(sin(dir), cos(dir)) * 0.07
+      } else if (dist(g.p, a) < 3.1) a.facing = Math.atan2(g.p.x - a.x, g.p.z - a.z)
       continue
     }
     if (
@@ -532,6 +607,7 @@ function movePeople(g) {
         g.revision++
       }
       a.save = true
+      logEvent(g, 'rescue', a.home, a.goal)
       tell(g, districts[a.home] + ' · 已安置')
       continue
     }
@@ -539,7 +615,16 @@ function movePeople(g) {
       z = Z(a.path[0]) - a.z,
       d = hypot(x, z)
     if (d < 0.06) {
+      a.x += x
+      a.z += z
       a.path.shift()
+      continue
+    }
+    if (
+      wall(a.x + (x / d) * 0.052, a.z + (z / d) * 0.052) ||
+      !safe(g, a.x + (x / d) * 0.052, a.z + (z / d) * 0.052)
+    ) {
+      a.path = null
       continue
     }
     a.x += (x / d) * 0.052
@@ -550,6 +635,7 @@ function movePeople(g) {
   }
 }
 export function action(g) {
+  if (!g.river) return classic.action(g)
   const p = g.p,
     i = cell(p.x, p.z),
     near = []
@@ -560,7 +646,20 @@ export function action(g) {
   if (g.flying) return { type: 'down', label: '返回地面' }
   if (g.aloft > 0) return
   if (!g.live && (g.creative || ready(g)) && g.pack < 0) ask(landing, '登上云舟', 'fly', 0, 1.76)
-  if (g.pack >= 0) return { type: 'drop', id: g.pack, label: !safe(g, p.x, p.z) ? '水太深' : '放下货箱' }
+  if (g.result && !g.round && g.harvest === 'wet' && dist(p, goods[0]) < 2.5)
+    return { type: 'dry', label: '摊开湿谷', id: 0 }
+  if (g.pack >= 0)
+    return {
+      type: 'drop',
+      id: g.pack,
+      label: !safe(g, p.x, p.z)
+        ? '水太深'
+        : g.pack === 0
+          ? !g.round && dist(p, { x: -12, z: -30 }) < 4
+            ? '卸下播种'
+            : '停放谷车'
+          : '放下货箱',
+    }
   for (const i of [cell(p.x, p.z), ...neighbours.map((n) => cell(p.x, p.z) + n)]) {
     if (item(g, i)?.k === 9 && item(g, i).ripe) ask({ x: X(i), z: Z(i) }, '收竹 +2', 'bamboo', i, 2.2)
   }
@@ -578,10 +677,18 @@ export function action(g) {
   const h = interior(p.x, p.z)
   if (h && !g.found.includes(h.i)) ask(h, '领取' + supplies[h.i], 'supply', h.i, 2.32)
   for (const [j, a] of g.cargo.entries())
-    if (!a.lost) ask(a, '背起' + ['谷种', '织机', '药匣'][j], 'carry', j, 1.87)
+    if (!a.lost && !(j === 0 && !g.round && g.result))
+      ask(a, j === 0 ? '推谷车' : '背起' + ['谷种', '织机', '药匣'][j], 'carry', j, 1.87)
   for (const a of g.people)
     if (!a.save && !a.called) ask(a, '带路 · ' + ['禾音', '阿织', '岚婆'][a.home], 'guide', a.home)
-  for (const [j, a] of spill.entries()) if (!g.cuts[j]) ask(a, '凿通分洪渠', 'cut', j, 3.1)
+  for (const [j, a] of spill.entries())
+    ask(
+      a,
+      g.cuts[j] ? '封回 · ' + gates[j] : '凿通 · ' + gates[j] + ' −2石',
+      g.cuts[j] ? 'plug' : 'cut',
+      j,
+      3.1,
+    )
   for (const [j, a] of g.resources.entries())
     if (!a.used) ask(a, a.kind === 'tree' ? '伐木 +3' : '采石 +3', 'gather', j)
   for (const b of [i, ...neighbours.map((v) => v + i)])
@@ -591,6 +698,18 @@ export function action(g) {
 }
 export function interact(g, job) {
   const { type, id } = job
+  logEvent(g, 'action', type, id)
+  if (type === 'dry') {
+    g.harvest = 'dried'
+    g.wood += 1
+    g.revision++
+    tell(g, '禾音搭好了晾架 · 抢回半袋种子 +1 木')
+  }
+  if (type === 'plug') {
+    g.cuts[id] = false
+    g.revision++
+    tell(g, '已封回 · 上游将蓄水')
+  }
   if (type === 'fly') {
     g.flying = true
     g.p.vx = g.p.vz = g.p.vy = 0
@@ -604,6 +723,7 @@ export function interact(g, job) {
   if (type === 'valve') {
     const b = item(g, id)
     b.open = !b.open
+    logEvent(g, 'gate', id, [!b.open, b.open, X(id) < 0 ? 'west' : 'east', g.river.levels.slice()])
     g.revision++
     g.depth[id] = min(g.depth[id], max(0, g.head[id] - base(g, id)))
     g.head[id] = base(g, id) + g.depth[id]
@@ -612,13 +732,35 @@ export function interact(g, job) {
   }
   if (type === 'carry' && !g.cargo[id].lost) {
     g.pack = id
-    tell(g, '背到山坡或高脚台再放下')
+    if (id === 0) g.delivered = false
+    tell(g, id === 0 ? '沿西岸推到南坡麦场，或送上高台' : '背到山坡或高脚台再放下')
   }
   if (type === 'drop' && safe(g, g.p.x, g.p.z)) {
-    Object.assign(g.cargo[id], { x: g.p.x, z: g.p.z })
+    if (id === 0) {
+      g.delivered = !g.round && dist(g.p, { x: -12, z: -30 }) < 4
+      logEvent(g, 'grain', g.delivered ? 'mill' : 'park')
+    }
+    const { x, z, angle } = g.p
+    let spot = { x, z }
+    if (!id) {
+      const u = x + sin(angle) * 1.12,
+        v = z + cos(angle) * 1.12
+      if (
+        abs(u) < 44 &&
+        abs(v) < 46 &&
+        safe(g, u, v) &&
+        !wall(u, v) &&
+        !prop(u, v) &&
+        abs(floor(g, u, v) - floor(g, x, z)) < 0.62 &&
+        (!g.delivered || dist({ x: u, z: v }, { x: -12, z: -30 }) < 4)
+      )
+        spot = { x: u, z: v }
+      spot.angle = angle
+    }
+    Object.assign(g.cargo[id], spot)
     g.pack = -1
     g.revision++
-    tell(g, '货箱已放下')
+    tell(g, id === 0 && g.delivered ? '谷种送达 · 退潮后去麦场看新苗' : '已放下')
   }
   if (type === 'bamboo') {
     const a = item(g, id)
@@ -661,7 +803,7 @@ export function interact(g, job) {
     if (!g.creative) g.stone -= 2
     g.cuts[id] = true
     g.revision++
-    tell(g, '水流改道 · 洪峰降低 0.76 米')
+    tell(g, gates[id] + ' · 高水时注意回流')
   }
   if (type === 'guide') {
     g.people[id].called = true
@@ -677,13 +819,33 @@ function result(g) {
   g.revision++
   g.stars += score
   g.result = { score, people, stock, round: g.round }
+  if (!g.round) {
+    g.harvest = !stock[0]
+      ? 'wet'
+      : g.delivered
+        ? 'sown'
+        : people[0] && dist(g.cargo[0], goods[0]) < 2
+          ? 'market'
+          : 'safe'
+    if (g.harvest === 'market') g.stone += 2
+    if (g.delivered && stock[0]) g.wood += 3
+  }
+  Object.assign(g.result, { weather: g.weather, harvest: g.harvest, crest: g.river.crest })
   g.records.push(g.result)
+  logEvent(g, 'ebb', score, g.harvest)
   for (const a of Object.values(g.structures)) if (a.k === 9 && !a.wet) a.ripe = true
   tell(
     g,
     ready(g)
       ? '云舟就绪 · 到北坡钟楼前升空'
-      : '退潮 · 留住 ' + people.filter(Boolean).length + ' 户和 ' + stock.filter(Boolean).length + ' 箱',
+      : !g.round
+        ? {
+            market: '粮市连人带车守住了 · 商队送来两石',
+            safe: '谷种已经脱险 · 看看邻居们怎样了',
+            sown: '南坡长出了新苗 · 禾音送来三木',
+            wet: '谷种湿透了 · 回西粮市摊晒补救',
+          }[g.harvest]
+        : '退潮 · 留住 ' + people.filter(Boolean).length + ' 户和 ' + stock.filter(Boolean).length + ' 箱',
   )
 }
 function move(g, cmd) {
@@ -703,6 +865,8 @@ function move(g, cmd) {
     const angle = Math.atan2(ux, uz) - p.angle
     p.angle += Math.atan2(sin(angle), cos(angle)) * 0.27
   }
+  const foot = (x, z) =>
+    bridge(x, z) && p.y < bridgeY(x) - 1.68 && abs(x) < 5 ? ground(x, z) : floor(g, x, z)
   const can = (x, z) => {
     if (abs(x) > 44 || abs(z) > 46 || wall(x, z) || prop(x, z)) return false
     if (
@@ -716,7 +880,7 @@ function move(g, cmd) {
       )
     )
       return false
-    const y = floor(g, x, z)
+    const y = foot(x, z)
     if (y > p.y + 0.47 && y > wet(g, x, z) + 0.52) return false
     return true
   }
@@ -725,8 +889,8 @@ function move(g, cmd) {
   if (p.vx && can(p.x + d * p.vx, p.z)) p.x += d * p.vx
   if (p.vz && can(p.x, p.z + d * p.vz)) p.z += d * p.vz
   p.step += hypot(p.x - oldX, p.z - oldZ) * (cmd.run ? 3.58 : 4.68)
-  if (cmd.jump && (p.grounded || p.swim)) p.vy = p.swim ? 5.8 : 6.58
-  const y = floor(g, p.x, p.z),
+  if (cmd.jump && g.pack !== 0 && (p.grounded || p.swim)) p.vy = p.swim ? 5.8 : 6.58
+  const y = foot(p.x, p.z),
     w = wet(g, p.x, p.z)
   p.vy -= 16 * d
   p.y += d * p.vy
@@ -745,7 +909,17 @@ export function step(g, cmd = {}) {
   if (cmd.yaw != null) p.yaw = cmd.yaw
   if (cmd.pitch != null) p.pitch = clamp(cmd.pitch, -0.12, 1.13)
   if (cmd.range != null) p.range = clamp(cmd.range, 2.65, 13)
+  if (!g.round && !g.live && !g.result && dist(p, bell) < 3.16 && !g.met) {
+    g.met = true
+    tell(g, '禾音的车在西边粮仓。先去看看，备好再敲钟。')
+    logEvent(g, 'foundBell')
+  }
   if (!g.job) {
+    if (cmd.weather && !g.live && !g.result && !g.round) {
+      g.weather = (g.weather + 1) % 3
+      logEvent(g, 'weather', g.weather)
+      tell(g, storms[g.weather].join(' · '))
+    }
     if (cmd.use) {
       const a = action(g)
       if (a) g.job = { ...a, total: a.type === 'gather' || a.type === 'cut' ? 54 : 26, age: 0 }
@@ -794,14 +968,43 @@ export function step(g, cmd = {}) {
     p.y = 8 + g.aloft * g.aloft * (3 - 2 * g.aloft) * 38
   }
   if (g.live) {
-    g.clock += 1 / HZ
-    if (g.tick % 6 === 0) {
+    if (!g.floodTicks) logEvent(g, 'warning', g.weather)
+    g.floodTicks = (g.floodTicks ?? round(g.clock * HZ)) + 1
+    g.clock = g.floodTicks / HZ
+    if (g.floodTicks % 6 === 0) {
       flood(g)
+      for (const [x, z] of [
+        [-10, 16],
+        [10, 16],
+        [-8, 10],
+        [8, 10],
+        [-10, 6],
+        [10, 6],
+      ]) {
+        const i = cell(x, z),
+          blocked = g.depth[i] > 0.39
+        const roads = (g.roads ??= {})
+        if (!!roads[i] !== blocked) {
+          logEvent(g, 'road', i, [!!roads[i], blocked, x, z, g.depth[i], g.cuts.slice()])
+          roads[i] = blocked
+        }
+      }
+      if (!g.alerted && g.clock >= tide(g).duration * 0.413) {
+        g.alerted = true
+        logEvent(g, 'second', g.weather)
+        tell(g, '禾音：看上游的白沫！大水还在后面。')
+      }
       for (const i in g.structures)
         if (g.structures[i].k === 9 && g.depth[i] > 0.39) g.structures[i].wet = true
       for (const [j, a] of g.cargo.entries())
-        if (j !== g.pack && wet(g, a.x, a.z) > floor(g, a.x, a.z) + 0.67 && !a.lost) {
+        if (!a.lost && (j === g.pack ? g.p.swim : wet(g, a.x, a.z) > floor(g, a.x, a.z) + 0.67)) {
+          if (j === g.pack) {
+            g.pack = -1
+            g.job = null
+            Object.assign(a, { x: p.x, z: p.z })
+          }
           a.lost = true
+          logEvent(g, 'soaked', j, [a.x, a.z])
           tell(g, districts[j] + ' · 货物进水')
         }
       for (const a of g.people) if (!a.save && wet(g, a.x, a.z) > floor(g, a.x, a.z) + 0.89) a.stranded = true

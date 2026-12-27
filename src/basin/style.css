@@ -132,7 +132,7 @@ svg {
   stroke-width: 1.6;
   stroke-linejoin: round;
 }
-#hurry {
+#weather, #hurry {
   position: fixed;
   right: calc(var(--right) + 52px);
   top: var(--top);

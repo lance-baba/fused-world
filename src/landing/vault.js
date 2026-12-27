@@ -42,7 +42,7 @@ export class TrailVault {
       return null
     }
   }
-  write(data, rotate) {
+  write(data, rotate, large = false) {
     const task = async () => {
       try {
         const old = localStorage.getItem(this.key),
@@ -58,7 +58,7 @@ export class TrailVault {
               localStorage.setItem(this.back, ptr)
             }
         }
-        if (data.track.length < 14000) {
+        if (!large && data.track.length < 14000) {
           try {
             localStorage.setItem(this.key, JSON.stringify(data))
             return true

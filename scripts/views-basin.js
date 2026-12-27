@@ -53,11 +53,12 @@ try {
   await page.addScriptTag({ content: code })
   await page.evaluate((k) => window.init(k), process.argv[2] || 'webgpu')
   mkdirSync('local/p5', { recursive: true })
-  for (const k of ['entry', 'gates', 'dry', 'flood', 'flight']) {
-    const data = k === 'entry' ? null : JSON.parse(readFileSync('examples/p5/' + k + '.json'))
+  for (const k of ['entry', 'cart', 'sown', 'second', 'gates', 'dry', 'flood', 'flight']) {
+    if (process.env.SHOT && process.env.SHOT !== k) continue
+    const data = k === 'entry' ? null : JSON.parse(readFileSync('examples/p5b/' + k + '.json'))
     console.log(k, await page.evaluate((a) => window.show(a), data))
     await page.waitForTimeout(220)
-    await page.screenshot({ path: 'local/p5/p5-' + k + '.jpg', type: 'jpeg', quality: 94 })
+    await page.screenshot({ path: 'local/p5/p5b-' + k + '.jpg', type: 'jpeg', quality: 94 })
     assert.deepEqual(errors, [])
   }
 } finally {

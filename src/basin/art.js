@@ -325,7 +325,7 @@ function tree(m, x, y, z, h, type, r, near = true) {
         0.37 * h,
         mix(tint, 0x97cc69, i * 0.11),
         near ? 7 : 5,
-        0.018,
+        near ? 0.018 : 0,
         10.6,
       )
     return
@@ -586,7 +586,7 @@ export function blocks(m, g) {
           m.tri(m.f(0, 3.82, u), m.f(1.39, 3.55, u), m.f(0, 3.21, u), sun, 5.91)
         }
     }
-  for (const [i, b] of Object.entries(g.structures)) part(m, +i, b)
+  if (g.river) granary(m, g)
   for (const a of houses) {
     const { x, z, i, r } = a
     local(m, x, ground(x, z), z, r * PI * 0.5)
@@ -605,7 +605,7 @@ export function blocks(m, g) {
     }
   }
 }
-function part(m, i, b) {
+export function part(m, i, b) {
   const x = X(i),
     z = Z(i),
     y = ground(x, z),
@@ -832,6 +832,10 @@ export function liveMesh(m, g, preview) {
   traders(m, g, t)
   wheel(m, -t * 0.42)
   for (const [j, a] of g.cargo.entries()) {
+    if (g.river && j === 0) {
+      grainCart(m, g, a, t)
+      continue
+    }
     if (a.lost) continue
     const c = g.pack === j,
       p = c ? g.p : a,
@@ -842,7 +846,33 @@ export function liveMesh(m, g, preview) {
     for (let s of [-1, 1]) m.rect(s * 0.28, 0, z, 0.09, 0.81, 0.69, brass)
     if (!c) m.cone(0, 0.73 + 0.088 * sin(t * 3), 0, 0.16, 0.31, brass, 5, 0, 17)
   }
+  if (g.live && g.river) {
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 12; j++) {
+        const f = (t * 0.56 + j * 0.38) % 1
+        const x = side * (9.5 + f * 3.7),
+          z = 16 + sin(j * 1.92) * 0.74 - f * 3,
+          y = wet(g, x, z)
+        if (y > ground(x, z) + 0.06) {
+          local(m, x, y + 0.046, z, side * -0.76)
+          m.rect(0, 0, 0, 0.065, 0.022, 0.18 + f * 0.4, j % 4 ? 0xc0f6eb : brass)
+        }
+      }
+    }
+  }
   if (preview) {
+    for (const i of preview.cells?.slice(1) ?? []) {
+      const x = X(i),
+        z = Z(i),
+        c = preview.error ? 0xfa5239 : 0x42f6c1
+      local(m, x, max(ground(x, z), wet(g, x, z)) + 0.14, z, preview.r * PI * 0.5)
+      for (const s of [-1, 1]) {
+        m.rect(0, 0.02, s, 2, 0.07, 0.08, c, 17)
+        m.rect(s, 0.02, 0, 0.08, 0.07, 2, c, 17)
+        if (preview.k <= 1) m.rect(0, 2.98, s, 2, 0.07, 0.07, c, 17)
+      }
+      m.tri(m.f(0, 0.06, 1), m.f(-0.35, 0.06, 0.21), m.f(0.35, 0.06, 0.21), c, 17, up)
+    }
     const { i, k, r, error } = preview,
       x = X(i),
       z = Z(i),
@@ -917,6 +947,8 @@ export function streetShade(m, g) {
     m.cone(0, 0, 0, 0.06 * h, h * 0.76, wood, 4, 0.12)
     m.ball(0, h * 0.79, 0, 0.37 * h, 0.24 * h, 0.36 * h, pine, 6)
   }
+}
+export function pieceShade(m, g) {
   for (const [j, b] of Object.entries(g.structures)) {
     const i = +j,
       y = ground(X(i), Z(i)),
@@ -977,4 +1009,95 @@ function traders(m, g, t) {
     m.rect(0, 1 + bob, 0.376, 0.52, 0.23, 0.28, wood)
     m.rect(0, 1.14 + bob, 0.376, 0.54, 0.067, 0.32, brass)
   }
+}
+
+// A pair of sheaves identifies the south field and its cargo at a distance.
+function sheaf(m, x, y, z) {
+  for (let j = -1; j <= 1; j++) {
+    m.rod([x, y, z], [x + j * 0.13, y + 0.48, z], 0.026, brass, 4)
+    m.cone(x + j * 0.13, y + 0.41, z, 0.059, 0.21, j ? brass : cream, 5, 0.014)
+  }
+  m.rect(x, y + 0.18, z, 0.21, 0.07, 0.11, tile)
+}
+function granary(m, g) {
+  for (const x of [-9, 9]) {
+    local(m, x, ground(x, 6), 6)
+    m.rect(0, 0.93, 0, 0.21, 2.18, 0.17, iron)
+    for (let i = 1; i < 9; i++)
+      m.rect(0, i * 0.22, 0, i % 3 ? 0.27 : 0.56, 0.045, 0.21, i === 3 ? sun : cream)
+    m.rect(0, 0.67, 0, 0.57, 0.095, 0.24, sun)
+    for (const s of [-1, 1])
+      m.tri(m.f(0, 2, s * 0.1), m.f(-1, 1.83, s * 0.1), m.f(0, 1.51, s * 0.1), sun, 5.7)
+  }
+  local(m, -13.8, ground(-13.8, -30), -30)
+  for (const s of [-1, 1]) {
+    m.rect(s * 0.94, 1, 0, 0.14, 2.51, 0.14, wood)
+    m.rod([s * 0.94, 1.51, 0], [s * 0.34, 2.16, 0], 0.06, honey, 5)
+  }
+  m.rect(0, 2.18, 0, 2.47, 0.17, 0.3, iron)
+  m.rect(0, 1.72, 0, 0.98, 0.92, 0.095, sea)
+  sheaf(m, 0, 1.4, 0.077)
+  for (const s of [-1, 1]) lamp(m, s * 0.79, 1.88, 0, 0.146)
+  for (let i = 0; i < 3; i++) {
+    const x = -16.5 - i * 1.14
+    for (let j = 0; j < 9; j++) {
+      const z = -32 + j * 0.55
+      local(m, x, ground(x, z), z)
+      m.rect(0, -0.05, 0, 1.04, 0.21, 0.57, 0x965136)
+      if (g.harvest === 'sown') sheaf(m, sin(j) * 0.12, 0.08, 0)
+      else
+        for (const s of [-1, 1])
+          m.tri(m.f(0.18 * s, 0.05, 0), m.f(0.45 * s, 0.23, 0), m.f(0.26 * s, 0.05, 0.12), 0x95b84b)
+    }
+  }
+  if (['wet', 'dried'].includes(g.harvest)) {
+    local(m, -18, ground(-18, 6), 6)
+    for (const s of [-1, 1]) m.rect(s * 0.73, 0.42, 0, 0.12, 0.83, 1.1, wood)
+    m.rect(0, 0.83, 0, 1.78, 0.09, 1.26, honey)
+    for (let j = -1; j <= 1; j++)
+      m.ball(j * 0.48, 0.88, 0, 0.34, 0.13, 0.56, g.harvest === 'wet' ? 0x8a6647 : brass, 5)
+  }
+}
+function grainCart(m, g, a, t) {
+  if (a.lost || (!g.round && g.harvest === 'sown')) return
+  const moving = g.pack === 0,
+    p = moving ? g.p : a
+  const angle = moving ? p.angle : (a.angle ?? Math.PI * 0.5),
+    spin = moving ? p.step * 0.63 : 0,
+    d = moving ? 1.27 : 0
+  const x = p.x + d * sin(angle),
+    z = p.z + d * cos(angle)
+  const y = moving ? p.y : floor(g, x, z)
+  const grade = moving ? max(-0.56, min(0.56, (floor(g, x, z) - y) / d)) : 0
+  local(m, x, y + grade * d, z, angle)
+  if (grade) {
+    const f = m.f
+    m.f = (u, v, w) => f(u, v + grade * w, w)
+  }
+  m.rect(0, 0.49, 0, 1.18, 0.14, 1.17, wood)
+  for (const s of [-1, 1]) {
+    m.rod([s * 0.42, 0.49, 0.49], [s * 0.34, 1.03, -0.94], 0.045, honey, 5)
+    m.rect(s * 0.57, 0.67, 0, 0.07, 0.24, 1.17, sea)
+    m.rect(0, 0.65, s * 0.56, 1.16, 0.21, 0.075, honey)
+    m.rect(s * 0.57, 0.81, 0, 0.085, 0.062, 1.21, brass)
+    for (let j = 0; j < 10; j++) {
+      const v = (i) => [
+        s * 0.68,
+        0.36 + 0.333 * cos(spin + (i * TAU) / 10),
+        0.333 * sin(spin + (i * TAU) / 10),
+      ]
+      m.rod(v(j), v(j + 1), 0.046, iron, 4)
+      if (j % 2 === 0) m.rod([s * 0.68, 0.36, 0], v(j), 0.029, honey, 4)
+    }
+    m.ball(s * 0.68, 0.36, 0, 0.083, 0.098, 0.098, brass, 5)
+    for (const r of [-1, 1]) {
+      const h = 0.92 + s * r * 0.045
+      m.ball(s * 0.26, h, r * 0.25, 0.31, 0.39, 0.3, s * r > 0 ? cream : 0xe2a156, 6)
+      m.cone(s * 0.26, h + 0.32, r * 0.25, 0.064, 0.128, honey, 5, 0.13)
+      m.rect(s * 0.26, h + 0.34, r * 0.25, 0.18, 0.052, 0.16, tile)
+    }
+  }
+  m.rect(-0.55, 1.29, 0.45, 0.047, 1.55, 0.047, wood)
+  m.tri(m.f(-0.55, 2.04, 0.45), m.f(-1.21, 1.86, 0.45 + 0.11 * sin(t * 3)), m.f(-0.55, 1.62, 0.45), sun, 5.7)
+  sheaf(m, -0.33, 1.14, 0.36)
 }

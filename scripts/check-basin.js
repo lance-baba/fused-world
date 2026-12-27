@@ -17,12 +17,22 @@ const browser = await chromium.launch({
     : [],
 })
 try {
-  for (const backend of ['webgpu', 'webgl2']) {
+  for (const backend of process.env.ONLY ? [process.env.ONLY] : ['webgpu', 'webgl2']) {
     const phone = backend === 'webgpu'
     const page = await browser.newPage({
       viewport: phone ? { width: 393, height: 852 } : { width: 852, height: 393 },
       hasTouch: true,
+      deviceScaleFactor: process.env.SOFTWARE ? 0.5 : 1,
     })
+    if (phone)
+      await page.addInitScript(() => {
+        const request = GPUAdapter.prototype.requestDevice
+        GPUAdapter.prototype.requestDevice = async function (...args) {
+          const d = await request.apply(this, args)
+          window.forceDeviceLoss = () => d.destroy()
+          return d
+        }
+      })
     const errors = []
     page.on('dialog', (d) => d.accept())
     page.on('pageerror', (e) => {
@@ -72,9 +82,30 @@ try {
     await wait('valley.builds===0')
     await tap('done')
     if (phone) {
+      await tap('craft')
+      await page.locator('#rack button').first().tap()
+      await wait('valley.preview?.k===0&&!valley.preview.error&&valley.player.pitch>.6')
+      const touch = await page.context().newCDPSession(page)
+      const send = (type, x) =>
+        touch.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 446, id: 1 }] : [] })
+      await send('touchStart', 112)
+      await page.waitForTimeout(530)
+      await send('touchMove', 266)
+      await send('touchEnd')
+      await wait('valley.preview?.cells?.length===3')
+      await shot('row')
+      await tap('placeIt')
+      await wait('valley.builds===3')
+      assert.equal(await page.evaluate(() => valley.stone), 4)
+      await tap('done')
+      await Promise.all([page.waitForEvent('load'), page.evaluate(() => window.forceDeviceLoss())])
+      await wait('window.valley?.builds===3&&valley.stone===4')
+      console.log('Touch drag and WebGPU device-loss recovery OK')
       await tap('pause')
-      await page.locator('#file').setInputFiles('examples/p5/gates.json')
+      await page.locator('#file').setInputFiles('examples/p5b/gates.json')
       await wait('valley.builds===6&&valley.action==="bell"')
+      await tap('weather')
+      await wait('valley.weather===1')
       await tap('use')
       await wait('document.getElementById("use").textContent.includes("确认")')
       await tap('use')
@@ -89,6 +120,33 @@ try {
       await tap('mode')
       await wait('window.valley?.builds===6')
       console.log('Import → ring twice → undo → creative → regular OK')
+    }
+    if (!phone) {
+      for (let n = 0; n < 5; n++) {
+        await page.setViewportSize(n % 2 ? { width: 852, height: 393 } : { width: 393, height: 852 })
+        await page.evaluate(() => {
+          window.dispatchEvent(new Event('pagehide'))
+        })
+      }
+      await tap('craft')
+      await page.locator('#rack button').first().tap()
+      await wait('valley.preview?.k===0&&!valley.preview.error')
+      await tap('placeIt')
+      await wait('valley.builds===1')
+      const stone = await page.evaluate(() => valley.stone)
+      await Promise.all([
+        page.waitForEvent('load'),
+        page.evaluate(() => {
+          document
+            .querySelector('#world')
+            .getContext('webgl2')
+            .getExtension('WEBGL_lose_context')
+            .loseContext()
+        }),
+      ])
+      await wait('window.valley?.builds===1')
+      assert.equal(await page.evaluate(() => valley.stone), stone)
+      console.log('WebGL2 lost and recovered without double charge')
     }
     assert.deepEqual(errors, [])
     console.log(backend, 'build, rotate, map, restore and recover OK')
