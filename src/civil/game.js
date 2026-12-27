@@ -1,3 +1,5 @@
+import { openOutlook } from './outlook-ui.js'
+import { issue } from './outlook.js'
 import { wards, station, townView, status, contribution } from './ward.js'
 import { field } from './atlas.js'
 import { device } from '../view/device.js'
@@ -27,6 +29,7 @@ const $ = (id) => document.querySelector(id),
   lab = q.has('inspect')
 const key = 'tiny.civil.6.'
 let g = create(),
+  study = null,
   notice = 0,
   speed = 1,
   tool = '',
@@ -39,7 +42,7 @@ let g = create(),
   backend = '',
   revision = 0
 function save() {
-  if (lab) return
+  if (lab || study) return
   try {
     const s = localStorage.getItem(key + 0)
     if (s) localStorage.setItem(key + 1, s)
@@ -77,7 +80,7 @@ const stamp = (i) => {
     '<path fill="#123444" d="M0 37Q25 35 47 39T92 35V44H0Z"/></svg>'
   )
 }
-const camera = () => (g.drone ? g.d : g.p)
+const camera = () => study?.d || (g.drone ? g.d : g.p)
 const targets = [
   ...sites,
   ...towns,
@@ -104,7 +107,34 @@ function close() {
   relay = false
   menu.hidden = true
 }
+function finishStudy(choice) {
+  if (!study) return
+  study.dispose()
+  study = null
+  resetInputs()
+  $('#hud').hidden = false
+  revision++
+  if (choice) {
+    const msg = issue(g, choice)
+    if (!msg) {
+      close()
+      tell(choice.build ? '施工蜂群已出发' : choice.title + ' · 已执行')
+      save()
+    } else tell(msg)
+  }
+  ui()
+}
 function action(id) {
+  if (study) return
+  if (id === 'study' || id === 'model') {
+    resetInputs()
+    const j = choose()
+    study = openOutlook(g, j, finishStudy)
+    revision++
+    menu.hidden = true
+    $('#hud').hidden = true
+    return
+  }
   if (!menu.hidden && id !== 'more') menu.hidden = true
   let msg = ''
   if (id === 'fly') {
@@ -182,6 +212,7 @@ function action(id) {
       put(
         '#menu',
         '<strong>裂谷星　/　航图</strong><small>已暂停 · 点地名俯瞰，选好再启动</small>' +
+          '<button class="projection" data-id="study"><b>洪水预演</b><span>先看哪里会被淹　›</span></button>' +
           '<div class="wards"><small>三镇协作　·　' +
           (g.relay ? status(g) : '每汛一枚核心') +
           '</small><div>' +
@@ -258,6 +289,7 @@ function action(id) {
   if (id !== 'more') save()
 }
 function ui() {
+  if (study) return
   const j = choose(),
     w = g.job
   const net = logistics(g)
@@ -367,6 +399,7 @@ function ui() {
       actions = B('list', '新建工程', true)
     }
     if (!tool && (g.wall || g.works.some((w) => w.type === 'cut'))) tools = B('gate', gates[g.gate])
+    if ((j && !check(g, j)) || (!tool && (g.mine || g.scan))) tools += B('model', '预演')
     if (!tool) actions += B('fly', townView(g) >= 0 ? '回原地' : '落地')
   }
   let dispatch = ''
@@ -400,13 +433,21 @@ let dx = 0,
   jetId
 const zoom = (r) => {
   const p = camera()
-  p.range = clamp(p.range * r, g.drone ? 78 : 3, g.drone ? 1150 : 16)
+  p.range = clamp(p.range * r, study?.boat ? 18 : g.drone || study ? 78 : 3, g.drone || study ? 1150 : 16)
 }
 $('#back').onclick = () => {
   $('#hud').hidden = false
   $('#back').hidden = true
 }
 window.onkeydown = (e) => {
+  if (study) {
+    if (e.code === 'Escape') finishStudy()
+    return
+  }
+  if (e.code === 'KeyR' && !e.repeat && !$('#hud').hidden) {
+    action('study')
+    return
+  }
   if (e.code === 'Tab' || e.code === 'Space') e.preventDefault()
   if (e.repeat) return
   keys.add(e.code)
@@ -462,6 +503,7 @@ canvas.onpointerdown = (e) => {
   }
   canvas.setPointerCapture(e.pointerId)
   const shape =
+    !study &&
     (tool === 'dam' || tool === 'cut') &&
     Math.abs(e.clientX - innerWidth / 2) < innerWidth * 0.28 &&
     Math.abs(e.clientY - innerHeight / 2) < innerHeight * 0.25
@@ -489,7 +531,7 @@ canvas.onpointermove = (e) => {
     if (a.size !== size || a.z !== pos.z) ui()
   } else if (touch.size === 1) {
     p.yaw -= (x - a.x) * 0.005
-    p.pitch = clamp(p.pitch + (y - a.y) * 0.004, g.drone ? 0.36 : -0.58, 1.49)
+    p.pitch = clamp(p.pitch + (y - a.y) * 0.004, study?.boat ? 0.175 : g.drone || study ? 0.36 : -0.58, 1.49)
   } else {
     const b = [...touch.values()].find((b) => a !== b)
     zoom(Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, Math.hypot(b.x - x, b.y - y)))
@@ -508,7 +550,7 @@ window.onpointerup = window.onpointercancel = (e) => {
     $('#stick i').style.transform = ''
   }
   if (jetId === i) flying = false
-  if (e.type === 'pointerup' && a && g.drone && a.drift < 9 && stats) {
+  if (!study && e.type === 'pointerup' && a && g.drone && a.drift < 9 && stats) {
     const pt = stats.pick((a.x * canvas.width) / innerWidth, (a.y * canvas.height) / innerHeight)
     if (pt && choose()) {
       if (relay) {
@@ -520,18 +562,25 @@ window.onpointerup = window.onpointercancel = (e) => {
   }
   touch.delete(i)
 }
-function reset() {
+function resetInputs() {
   keys.clear()
   flying = jump = false
   touch.clear()
   dx = dz = 0
   stickId = null
   $('#stick i').style.transform = ''
+}
+function reset() {
+  resetInputs()
   save()
 }
 window.onblur = reset
 window.onpagehide = reset
 function update() {
+  if (study) {
+    study.step()
+    return
+  }
   const v = {
     x: dx + keys.has('KeyD') - keys.has('KeyA'),
     z: dz + keys.has('KeyW') - keys.has('KeyS'),
@@ -576,6 +625,7 @@ async function main() {
   const dev = await device(canvas, q.get('backend'), fail, field())
   backend = dev.name
   const render = renderer(dev)
+  const steady = matchMedia('(prefers-reduced-motion: reduce)')
   function draw() {
     const r = Math.min(devicePixelRatio, 1.6, 1350 / Math.max(innerWidth, innerHeight)) * scale
     const w = Math.round(innerWidth * r),
@@ -584,10 +634,17 @@ async function main() {
       canvas.width = w
       canvas.height = h
     }
-    const preview = choose()
-    stats = render(g, w, h, { key: revision + ':' + g.key, preview, invalid: preview && check(g, preview) })
+    const preview = study ? null : choose()
+    const scene = study ? study.scene() : g
+    stats = render(scene, w, h, {
+      key: [revision, study?.index, scene.key].join(':'),
+      steady: steady.matches || speed > 1 || !!study,
+      fixedAim: study?.aimHeight,
+      preview,
+      invalid: preview && check(g, preview),
+    })
     let pins = ''
-    if (g.drone && g.scan) {
+    if (!study && g.drone && g.scan) {
       const used = []
       for (const p of g.mine ? [...towns, ...sites.slice(0, 1), sites[2], wreck, g.mine] : quarry) {
         const a = stats.project(p.x, Math.max(land(p.x, p.z) + 24, p.type === 'dam' ? 65 : 18), p.z)
@@ -629,7 +686,8 @@ async function main() {
     debt = 0,
     avg = 25,
     start = 0,
-    auto = 0
+    auto = 0,
+    frozen = ''
   function loop(now) {
     requestAnimationFrame(loop)
     if (document.hidden || !menu.hidden) {
@@ -644,11 +702,31 @@ async function main() {
       update()
       debt -= 50
     }
+    if (study && !study.playing) {
+      const { yaw, pitch, x, z, range } = study.d
+      const tag = [
+        revision,
+        study.index,
+        study.scene().tick,
+        x,
+        z,
+        yaw,
+        pitch,
+        range,
+        innerWidth,
+        innerHeight,
+        devicePixelRatio,
+      ].join('/')
+      if (frozen !== tag) draw()
+      frozen = tag
+      return
+    }
+    frozen = ''
     if (now - last > 165) {
       ui()
       last = now
     }
-    if (now - auto > 9000) {
+    if (!study && now - auto > 9000) {
       save()
       auto = now
     }

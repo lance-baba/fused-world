@@ -15,7 +15,7 @@ ${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? poseVertex : ''}
      ? `
  if(kind==23.125 || kind==23.25){
    float tug=sin(t*2.36+point.x*.82+point.z*.758)+.46*cos(t*4.89+point.x*1.26);
-   if(kind==23.25){pos+=vec3(.164,.039,-.15)*tug;}
+   if(kind==23.25){pos+=vec3(.164,.039,-.15)*tug*(1.0+u.beacon.y*1.43);}
    surface=4.0;
  }
  if(kind==27.25 || kind==27.5){
@@ -49,6 +49,10 @@ ${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? poseVertex : ''}
    surface=20.0;
    float swing=sin(dot(point,vec3(.87,.31,.59))+t*1.85)+.34*sin(4.72*t+point.x);
    pos+=vec3(.072,.03,.019)*swing*fract(kind);
+   if(u.beacon.y>.0){
+     float gustFront=sin(point.x*.132+point.z*.18-t*3.4);
+     pos+=vec3(.246,-.073,.115)*fract(kind)*u.beacon.y*(.67+gustFront+.31*swing);
+   }
  }`
      : ''
  }

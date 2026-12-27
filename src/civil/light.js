@@ -1,3 +1,4 @@
+import { rapids, stormSky, precipitation } from './squall.js'
 import { skydome, tailoring } from '../view/coastal-light.js'
 // Surface units stay in local metres even on the far side of the basin.
 // lamp = dam axis, current crown elevation, flow and excavation fraction.
@@ -21,6 +22,9 @@ export const valleyLight = `
  vec3 color=paint;
  float dist=length(u.eye.xyz-p);
  float rain=u.light.w;
+ float storm=u.beacon.y;
+ float flash=u.beacon.z;
+ float clearing=u.beacon.w;
  if(k!=11.0){
  float leaf=1.0;
  float detailed=1.0;
@@ -85,13 +89,15 @@ export const valleyLight = `
  float opening=smoothstep(-41.0,111.0,sunCorridor+44.0*(clouds.g-.49));
  float gloss=(.85+.29*opening)*(1.0-.49*smoothstep(.46,.77,clouds.b+rain*.04));
  float wet=rain*(.23+.77*skyAccess);
- float sun=gloss*light;
+ float overcast=storm*clamp(.68+.46*clouds.b,.0,1.0);
+ float sun=gloss*light*(1.0-.954*overcast)*(.999+clearing*.19);
  vec3 ambient=mix(vec3(.299,.323,.384),vec3(.511,.585,.708),clamp(.45+N.y*.54,0.0,1.0));
  ambient*=skyAccess;
- vec3 lampGlow=vec3(.392,.197,.064)*lamplight*(1.0-.44*sun);
+ ambient*=mix(vec3(1.0),vec3(.591,.744,.882),storm)+vec3(.36,.43,.52)*flash;
+ vec3 lampGlow=vec3(.392,.197,.064)*lamplight*(1.0-.44*sun)*(1.0+storm*.59);
  ambient+=vec3(.059,.044,.012)*opening*(1.0-max(.0,N.y))*(1.0-skyAccess*.48);
  ambient+=lampGlow;
- vec3 key=vec3(1.23,.989,.673)*sun;
+ vec3 key=mix(vec3(1.23,.989,.673),vec3(1.41,.927,.488),clearing)*sun;
  vec3 base=paint;
  float faceSun=max(.0,dot(N,L));
  float breeze=dot(-V,L);
@@ -418,61 +424,13 @@ export const valleyLight = `
     lightColor=paint*(.19+.61*sunlit+.41*harvest+.21*furrow)*(ambient+key*.71);
     lightColor+=vec3(.27,.21,.081)*smoothstep(.58,.83,sunlit)*sun;
  }
- if(k==21.0){
-    vec4 spray=grainAt(world*.131+vec2(alt*.04,t*.49),mip*.5);
-    lightColor=mix(vec3(.37,.565,.608),vec3(1.08,1.1,1.05),smoothstep(.17,.68,spray.r))*(.88+.25*N.x);
- }
- if(k==1.0){
-   vec4 roll=grainAt(world*.008+vec2(.0,t*.008),mip*.37);
-   vec4 rip=grainAt(world*vec2(.019,.076)+roll.rg*.103+vec2(t*.004,t*.064),mip*.69);
-   vec4 grain=grainAt(world*vec2(.144,.292)+vec2(.0,t*.136)+rip.rg*.023,mip+.32);
-   vec3 wn=normalize(vec3((rip.r+grain.r-1.0)*.32,1.0,(roll.g+rip.g+grain.g-1.5)*.31));
-   float view=clamp(dot(wn,V),0.0,1.0);
-   float depth=mix(11.0,max(.0,alt-soil),inside);
-   float foam=(1.0-smoothstep(.05,1.61,depth+(grain.b-.5)*2.75+roll.r-.42))*smoothstep(.27,.66,rip.b);
-   float spec=pow(max(.0,dot(normalize(V+L),wn)),139.0);
-   vec3 river=mix(vec3(.215,.544,.417),vec3(.087,.328,.329),smoothstep(.4,9.0,depth+roll.b*3.8-1.6));
-   river+=vec3(.04,.13,.12)*(rip.b+grain.g-.64);
-   vec3 reflected=mix(vec3(.125,.242,.266),vec3(.69,.82,.891),smoothstep(.21,.68,roll.b+wn.z));
-   float offset=u.lamp.x+17.0-world.y;
-   float mirrorV=offset*(V.y+wn.z*.59)/max(.01,V.z);
-   float mirrorU=world.x-offset*(V.x+wn.x*.56)/max(.01,V.z);
-   if(u.lamp.y>0.0 && offset>0.0 && V.z>.0 && abs(mirrorU)<92.0 && mirrorV<u.lamp.y){
-     reflected=vec3(.575,.546,.47)*(.68+.33*sin(mirrorU*.786));
-   }
-   float trail=length(vec2(abs(world.x)-12.0,(offset-43.0)*.64));
-   float wake=(1.0-smoothstep(2.0,21.0,trail))*smoothstep(.1,2.0,u.lamp.z);
-   foam=max(foam,wake*(.52+.89*rip.b));
-   foam=max(foam,.42*smoothstep(.66,.81,rip.g+.19*grain.g));
-   lightColor=mix(river,reflected,.16+.68*pow(1.0-view,2.8))*(.54+.46*sun);
-   float glitter=smoothstep(.564,.752,rip.g*.65+grain.g*.35+.13*wn.z);
-   lightColor+=vec3(.68,.72,.71)*glitter*glitter*(.31+.69*sun);
-   lightColor=mix(lightColor,vec3(.89,.963,.93),clamp(foam*(.37+grain.r),0.0,1.0));
-   lightColor+=vec3(1.0,.93,.75)*spec*sun;
- }
- if(k==29.0||k==30.0){
-   vec4 waterFilm=grainAt(world*.081,mip*.78);
-   float film=smoothstep(.356,.685,waterFilm.b+waterFilm.g*.38)*wet;
-   float fresnel=1.0-clamp(dot(N,V),.0,1.0);
-   vec3 highlightSky=vec3(.361,.541,.714)*skyAccess;
-   float amount=film*fresnel*fresnel;
-   lightColor=mix(lightColor,highlightSky,.34*amount);
-   lightColor+=lampGlow*amount*1.63;
- }
- if(u.lamp.z>.2){
-   vec3 sprayPos=vec3(0.0,u.actor.w+4.0,-u.lamp.x+25.0);
-   vec3 mistDelta=sprayPos-u.eye.xyz;
-   float along=dot(-V,mistDelta);
-   vec3 plume=(u.eye.xyz-V*clamp(along,0.0,dist)-sprayPos)*vec3(.020,.070,.043);
-   if(dot(plume,plume)<1.0){
-     float cloud=grainAt(plume.xy*.53+vec2(t*.018,-t*.13),.94).b;
-     float alpha=clamp((1.0-dot(plume,plume))*(cloud+.045),0.0,.68);
-     lightColor=mix(lightColor,vec3(.85,.91,.92),alpha*smoothstep(.2,2.1,u.lamp.z));
-   }
- }
- float air=1.0-exp(-dist*(.00093+.00014*rain)*smoothstep(6.0,417.0,dist));
+ ${rapids}
+ float air=1.0-exp(-dist*(.00093+.00072*rain+.00016*storm)*smoothstep(6.0,417.0,dist));
  vec3 haze=mix(vec3(.389,.549,.683),vec3(.837,.845,.802),pow(max(.0,breeze),4.0));
  haze=mix(haze,vec3(.752,.831,.876),smoothstep(975.0,2345.0,dist));
+ vec3 galeHaze=mix(vec3(.128,.248,.317),vec3(.348,.47,.575),smoothstep(324.0,1516.0,dist));
+ haze=mix(haze,galeHaze,storm)+vec3(.18,.258,.341)*flash;
+ haze=mix(haze,vec3(.904,.709,.482),clearing*.54);
  vec3 raw=max(vec3(.0),lightColor*1.085-vec3(.025,.019,.012));
  vec3 highlight=max(vec3(.0),raw-vec3(.69));
  raw-=highlight*highlight/(highlight+vec3(.36));
@@ -481,10 +439,10 @@ export const valleyLight = `
  float scatter=smoothstep(.42,.77,beam)*smoothstep(53.0,287.0,dist);
  float bandFog=.24*(1.0-smoothstep(2.0,81.0,alt))*smoothstep(151.0,480.0,dist);
  color=mix(raw,haze,air+(1.0-air)*bandFog);
- color=mix(color,vec3(1.0,.904,.718),scatter*.188);
+ color=mix(color,vec3(1.0,.904,.718),scatter*(.188+clearing*.128)*(1.0-storm));
  // Warm reflected light on the east bank, blue shade in the cut.
  float gap=opening*smoothstep(22.0,166.0,dist);
- color=mix(color,vec3(.975,.832,.64),gap*.061*(1.0-air));
+ color=mix(color,vec3(.975,.832,.64),gap*.061*(1.0-storm)*(1.0-air));
  // Integrate a pair of light shafts across the camera ray. The portals
  // follow the sun axis, so crossing the valley changes their apparent width.
  if(dist>47.0 && air<.91){
@@ -501,7 +459,7 @@ export const valleyLight = `
    float scatterLight=1.0-smoothstep(7.0,61.0,length(intercept));
    float veil=1.0-smoothstep(.0,9.0,abs(intercept.y-9.0));
    float shaftLight=(scatterLight*.148+veil*.043)*smoothstep(47.0,164.0,closest);
-   color=mix(color,vec3(1.0,.89,.667),shaftLight*(1.0-.23*rain));
+   color=mix(color,vec3(1.0,.89,.667),shaftLight*(1.0-storm)*(.999+clearing*1.35));
  }
  if(district>.0 && dist<49.0){
    float along=clamp(floor(townPos.x/11.0+.5),-4.0,4.0);
@@ -510,7 +468,7 @@ export const valleyLight = `
    color+=vec3(.336,.155,.031)*glow*glow;
  }
  color=clamp((color-vec3(.36))*(vec3(1.047,1.042,1.052))+vec3(.372,.37,.368),vec3(.0),vec3(1.0));
- color+=vec3(.041,.028,.009)*pow(max(.0,breeze),4.0);
+ color+=vec3(.041,.028,.009)*(1.0-storm)*pow(max(.0,breeze),4.0);
  }
  ${skydome}
  if(k==11.0){
@@ -532,5 +490,7 @@ export const valleyLight = `
    color=mix(color,cloudColor,mask);
    float drizzle=grainAt(vec2(raySky.x*2.81+elevation*.59+t*.002,elevation*.19),.58).r;
    color=mix(color,vec3(.347,.426,.53),front*rain*.48*drizzle);
+   ${stormSky}
  }
+ ${precipitation}
 `

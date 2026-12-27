@@ -321,6 +321,240 @@
           top: 28%;
         }
       }
+      #menu .projection {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: linear-gradient(108deg, #0e5361, #173d4c);
+        width: 100%;
+        border-color: #64c3c775;
+        margin: 10px 0 5px;
+        padding: 10px 12px;
+      }
+      .projection b {
+        color: #93efe3;
+      }
+      .projection span {
+        font-size: 12px;
+      }
+      #outlook {
+        position: fixed;
+        inset: var(--head) var(--pad) var(--foot);
+        pointer-events: none;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      #outlook header,
+      #outlook footer,
+      .cases,
+      #outcome,
+      #reading {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      #outlook header {
+        justify-content: space-between;
+      }
+      #outlook header button[data-study='cycle'],
+      #outlook section {
+        border: 1px solid #acdfeb55;
+        border-radius: 16px;
+        padding: 10px 12px;
+        background: linear-gradient(128deg, #092431f5, #103542f2);
+        box-shadow: 0 8px 22px #041a2526;
+      }
+      #outlook header button[data-study='cycle'] {
+        margin-right: auto;
+        line-height: 1.4;
+      }
+      #outlook header span {
+        color: #bad2d7;
+        display: block;
+        font-size: 12px;
+      }
+      #outlook header b {
+        color: #fff0c1;
+        letter-spacing: 0.03em;
+      }
+      #outlook section {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(100%, 526px);
+        pointer-events: auto;
+      }
+      #outlook button {
+        font-size: inherit;
+        padding: 8px;
+        min-height: 42px;
+        border-radius: 12px;
+        white-space: nowrap;
+      }
+      .cases button,
+      #outlook footer button {
+        flex: 1;
+        color: #effdfa;
+        background: #ffffff08;
+        border-color: #9ed4e133;
+        box-shadow: none;
+      }
+      .cases button[aria-pressed='true'] {
+        background: #1a5d63;
+        border-color: #8df8e1;
+        color: #a9ffe4;
+      }
+      #outlook button:disabled {
+        opacity: 0.38;
+      }
+      #outlook button[data-study='apply'] {
+        background: var(--sun);
+        color: #132933;
+      }
+      #outcome,
+      #reading {
+        justify-content: space-between;
+        margin: 9px 1px;
+        font-size: 13px;
+      }
+      #outcome em {
+        font-style: normal;
+        font-weight: 650;
+      }
+      #outcome .good {
+        color: #81ead2;
+      }
+      #outcome .bad {
+        color: #ffab78;
+      }
+      #reading {
+        color: #c2dce0;
+      }
+      #reading b {
+        color: var(--sun);
+      }
+      #profile {
+        position: relative;
+        height: 48px;
+        background: #03131c6e;
+        border-radius: 7px;
+        margin: 0 4px;
+      }
+      #profile svg {
+        width: 100%;
+        height: 100%;
+      }
+      #profile small {
+        position: absolute;
+        left: 5px;
+        top: 0;
+        color: #cde6ea;
+        font-size: 10px;
+        text-shadow: 0 1px 2px #0f2f30;
+      }
+      #profile label {
+        position: absolute;
+        left: 3px;
+        transform: translateY(-50%);
+        font-size: 10px;
+        color: #ffca83;
+        padding: 1px 3px;
+        border-radius: 3px;
+        background: #183743d6;
+      }
+      #profile i {
+        position: absolute;
+        top: 0;
+        width: 2px;
+        height: 100%;
+        background: #ffdb90;
+      }
+      #profile i:after {
+        display: block;
+        content: '';
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #ffdb90;
+        margin: -2px 0 0 -3.5px;
+        box-shadow: 0 0 6px #ffe1aa;
+      }
+      #profile input {
+        position: absolute;
+        inset: 0 -8px;
+        margin: 0;
+        height: 100%;
+        width: calc(100% + 16px);
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: none;
+      }
+      #profile:focus-within {
+        outline: 1px solid #8df8e1;
+      }
+      @media (max-height: 500px) {
+        #outlook section {
+          width: min(100%, 680px);
+          padding: 7px 10px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 4px 16px;
+          align-items: center;
+        }
+        #profile {
+          grid-column: 1;
+          grid-row: 1;
+          height: 41px;
+        }
+        #reading {
+          grid-column: 1;
+          grid-row: 2;
+        }
+        #outcome {
+          grid-column: 2;
+          grid-row: 2;
+        }
+        #outlook footer {
+          grid-column: 1/-1;
+        }
+        #outcome,
+        #reading {
+          margin: 2px;
+          font-size: 12px;
+        }
+        #outlook header button[data-study='cycle'] {
+          padding: 5px 10px;
+        }
+      }
+      @media (max-width: 670px) {
+        #outlook {
+          font-size: 13px;
+        }
+        #outlook section {
+          padding: 9px;
+        }
+        #outlook button {
+          padding: 6px;
+        }
+      }
+      @media (max-width: 370px) {
+        #outlook,
+        #outcome,
+        #reading {
+          font-size: 12px;
+        }
+        #outlook section {
+          padding: 7px;
+        }
+        #outlook button {
+          padding: 4px;
+        }
+        #outlook footer,
+        .cases {
+          gap: 3px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -342,6 +576,7 @@
       </div>
       <div id="menu" hidden></div>
     </div>
+    <div id="outlook" hidden></div>
     <script>
       /*game*/
     </script>

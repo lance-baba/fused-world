@@ -1,5 +1,8 @@
+import { boats } from './cutter.js'
+import { weather, stormEffects } from './tempest.js'
 import { Matrix4 } from 'three/src/math/Matrix4.js'
 import { Vector3 } from 'three/src/math/Vector3.js'
+import { basinFill } from './sim.js'
 import { camera } from '../view/lens.js'
 import { Mesh, unit, clamp, rng, plus, mul } from '../view/mesh.js'
 import { bounds, inView } from '../landing/horizon.js'
@@ -191,7 +194,7 @@ export function renderer(dev) {
   set('sky', (m) => m.rect(0, 0, 0, 2, 2, 2, 0, 11))
   return (g, w, h, v) => {
     world = g
-    const { eye, aim } = lens(g, w / h),
+    const { eye, aim } = lens(g, w / h, v.fixedAim),
       p = g.p,
       t = g.tick / 20
     const b = clamp((g.drone ? 0.6 : 0.515) / Math.sqrt(w / h), g.drone ? 0.444 : 0.375, 0.82),
@@ -206,13 +209,29 @@ export function renderer(dev) {
       aim,
       [0, 0, -1],
     )
-    const dark = 0.03 + g.rain * 0.08
+    const climate = weather(g, v.steady)
     u.set(vp.elements)
     u.set(shadow.elements, 16)
     u.set(
-      [...eye, t, ...sun, g.rain, 1 - dark, 1, 0.93, dark, g.wall?.z || 0, g.wall?.h || 0, g.flow, g.dig],
+      [
+        ...eye,
+        t,
+        ...sun,
+        climate.rain,
+        g.channel || 0,
+        1,
+        0.93,
+        0.03 + g.rain * 0.08,
+        g.wall?.z || 0,
+        g.wall?.h || 0,
+        climate.flow,
+        g.dig,
+      ],
       32,
     )
+    // P6 has no orbital lift mesh (kind 25). Use coastZ.w for the lock
+    // meter, leaving info.w exclusively for the sky's dusk lighting.
+    u[55] = basinFill(g)
     u.set([...at(p.x, p.y, p.z), R], 56)
     const list = [],
       cast = []
@@ -330,6 +349,8 @@ export function renderer(dev) {
     const town = towns.findIndex((b) => hypot(b.x - eye[0], b.z + eye[2], land(b.x, b.z) + R - eye[1]) < 235)
     const crowd = residents(g, town)
     const m = g.drone ? new Mesh() : kit(character(g, crowd), t, u, list, cast, false, vp.elements)
+    u.set([climate.shadow, climate.bolt, climate.dawn], 1857)
+    u.set([climate.stain, g.spill, g.level], 1864)
     u[1863] = 0
     u[1867] = flotation(g)
     if (town >= 0) {
@@ -366,9 +387,19 @@ export function renderer(dev) {
       m.ball(x, y, 0.325, 0.064, 0.062, 0.051, 0x31eafa, 5, 17)
     }
     effects(m, g, v, t)
-    dev.set('live', m)
-    list.push('live', 'sky')
-    cast.push('live')
+    const solid = m.v.length / 10
+    const wall = g.wall
+    const visible = wall && ahead(vp.elements, [-88, R - 10, -wall.z - 26, 88, R + wall.h + 21, 88 - wall.z])
+    stormEffects(m, g, t, climate, !!visible)
+    boats(m, g, t, eye, (box) => ahead(vp.elements, box))
+    // A high, empty drone view can cull both the boat and the dam.
+    // Don't upload a zero-sized vertex buffer or submit the previous frame.
+    if (m.v.length) {
+      dev.set('live', m)
+      list.push('live')
+      if (solid) cast.push({ key: 'live', first: 0, count: solid })
+    }
+    list.push('sky')
     const stats = dev.draw(u, list, cast)
     const project = (x, y, z) => {
       const p = new Vector3(...at(x, y, z)).applyMatrix4(vp)

@@ -1,4 +1,5 @@
 import { deck, land, at, start, edge, blocked, bridge, arch, oldRoad } from './land.js'
+import { lockFloor } from './lock.js'
 import { streetFloor, fixture } from './ward.js'
 import { clamp, sin, cos, PI } from '../view/mesh.js'
 const { min, max, abs, hypot, atan2 } = Math
@@ -26,7 +27,7 @@ export function floor(g, x, z) {
   if (oldRoad(x, z)) y = max(8, y)
   if (bridge(z) && abs(x) < 63) y = max(y, 7 + 6.2 * cos((Math.round(x / 6) * PI) / 21))
   if (g.wall && abs(x) < 115 && abs(z - arch(x, g.wall.z)) < 5) y = max(y, g.wall.h)
-  return y
+  return g.dig === 1 ? lockFloor(x, z, y) : y
 }
 export function fly(g) {
   if (!g.drone) Object.assign(g.d, { x: g.p.x, z: g.p.z, yaw: g.p.yaw })
@@ -77,7 +78,7 @@ export function move(g, v, water) {
     p.vy = 0
   }
 }
-export function lens(g, aspect = 1) {
+export function lens(g, aspect = 1, fixedAim) {
   const p = g.drone ? g.d : g.p
   let r = p.range
   const shoulder = Math.min(0.447, aspect * 0.255)
@@ -95,7 +96,7 @@ export function lens(g, aspect = 1) {
   const shift = g.drone ? 0 : r * shoulder
   const aim = at(
     p.x + cos(p.yaw) * shift,
-    g.drone ? Math.max(g.level, land(p.x, p.z, g.dig)) : p.y + 1.31 + Math.min(1.1, r * 0.123),
+    g.drone ? (fixedAim ?? Math.max(g.level, land(p.x, p.z, g.dig))) : p.y + 1.31 + Math.min(1.1, r * 0.123),
     p.z - sin(p.yaw) * shift,
   )
   return {

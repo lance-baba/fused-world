@@ -1,3 +1,4 @@
+import { divideX } from './lock.js'
 import { connect, townView, online, raised, fixture, streetFloor } from './ward.js'
 import { pilot, move, fly, dt, floor } from './pilot.js'
 import { edge, land, bowl, arch, sites, quarry, blocked, waterway, towns, buildings, bridge } from './land.js'
@@ -48,8 +49,14 @@ export function create() {
     log: [],
   }
 }
+export const basinLimit = (cut) => (6 + cut.size * 3) * 60
+export function basinFill(g) {
+  if (!g.retained) return 0
+  const cut = g.works.find((w) => w.type === 'cut')
+  return cut ? g.retained / basinLimit(cut) : 0
+}
 export function water(g, x, z) {
-  if (x < -154 && bowl(x, z) < 1.23) return g.lake
+  if (x < divideX && bowl(x, z) < 1.23) return g.lake
   if (g.wall && abs(x) < 113 && z >= arch(x, g.wall.z) && z < 420) return g.pool
   return g.level
 }
@@ -220,7 +227,8 @@ function construct(g) {
     g.job = null
   }
 }
-export const warning = (g) => max(0, max(68, 150 - (g.wave - 1) * 8) - g.clock)
+export const onset = (g) => max(68, 150 - (g.wave - 1) * 8)
+export const warning = (g) => max(0, onset(g) - g.clock)
 const tent = (x, w) => max(0, 1 - abs(x) / w)
 export const crest = (g) => min(18, 11 + (g.wave - 1) * 1.35)
 const tenth = (x) => round(x * 10) / 10
@@ -229,12 +237,24 @@ export const logistics = (g) => ({
   ferry: g.lake >= 3,
   rail: !g.evac && (g.charge > 0 || g.flow * g.pool > 16),
 })
+// Footings are stationary. Excavation is the only runtime edit to the
+// height field. A weak key keeps this cache out of saves and discarded runs.
+const footing = new WeakMap()
+function foundation(w, dig) {
+  let point = footing.get(w)
+  if (!point || point.dig !== dig || point.x !== w.x || point.z !== w.z) {
+    point = { x: w.x, z: w.z, dig, y: land(w.x, w.z, dig) }
+    footing.set(w, point)
+  }
+  return point.y
+}
 export function economy(g) {
   let panels = 0,
     pumps = 0,
     farms = 0
   for (const w of g.works) {
-    if (land(w.x, w.z, g.dig) < water(g, w.x, w.z)) continue
+    if (w.type === 'dam' || w.type === 'cut') continue
+    if (foundation(w, g.dig) < water(g, w.x, w.z)) continue
     if (w.type === 'solar') panels++
     if (w.type === 'pump' && dist(towns[0], w) < 175) pumps++
     if (w.type === 'farm') farms++
@@ -242,13 +262,28 @@ export function economy(g) {
   const power = 1 + (online(g, 2) ? 1.25 : 0) + panels * (1 - g.rain * 0.55) + min(2, (g.flow * g.pool) / 56)
   return { power, panels, pumps, farms }
 }
-const port = buildings.filter((w) => !w.town)
+// The port is outside the excavation. Resolve its immutable thresholds
+// once, keeping the same strict inequality even at matching water levels.
+const sills = buildings
+  .filter((w) => !w.town)
+  .map((w) => land(w.x, w.z))
+  .sort((a, b) => a - b)
+function relocations(stage) {
+  let lo = 0,
+    hi = sills.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (sills[mid] < stage) lo = mid + 1
+    else hi = mid
+  }
+  return lo
+}
 export function tick(g, v = {}) {
   g.tick++
   if (v) move(g, { x: 0, z: 0, ...v }, water)
   if (!g.mine) return
   g.clock += dt
-  const time = g.clock - max(68, 150 - (g.wave - 1) * 8)
+  const time = g.clock - onset(g)
   const input = crest(g) * (tent(time - 20, 20) * 0.77 + tent(time - 61, 26))
   g.rain = clamp((time + 18) / 18) * clamp((94 - time) / 12)
   const { power, pumps, farms } = economy(g)
@@ -276,7 +311,7 @@ export function tick(g, v = {}) {
   const cut = g.works.find((w) => w.type === 'cut')
   const divide =
     cut && g.gate !== 2
-      ? min(max(0, out - 1), 6 + cut.size * 2, max(0, ((6 + cut.size * 3) * 60 - (g.retained || 0)) / dt))
+      ? min(max(0, out - 1), 6 + cut.size * 2, max(0, (basinLimit(cut) - (g.retained || 0)) / dt))
       : 0
   g.channel = divide
   out -= divide
@@ -288,7 +323,7 @@ export function tick(g, v = {}) {
   g.waterKey = [g.level, g.pool, g.lake, g.wall?.z].join()
   g.peak = max(g.peak, g.level)
   const street = g.level - (g.charge > 0 ? min(5, pumps * 2.3) : 0)
-  g.evac = port.reduce((n, h) => n + Number(land(h.x, h.z) < street), 0)
+  g.evac = relocations(street)
   g.restore = max(g.restore || 0, g.evac)
   g.food +=
     (farms * (g.charge > 0 ? 0.09 : 0.018) + (supply.rail ? 0.014 : 0) + (supply.ferry ? 0 : 0.01)) * dt

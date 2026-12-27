@@ -1,6 +1,7 @@
 import { sin, cos, PI, TAU, mix } from '../view/mesh.js'
-import { at, land, deck, arch, waterway, up, bowl, river } from './land.js'
+import { at, land, deck, arch, waterway, up, bowl } from './land.js'
 import { local, slate, iron, ivory, amber, brass, teal, rail, dome } from './vista.js'
+import { headworks, divideX } from './lock.js'
 import { truck, route, water, logistics } from './sim.js'
 const cyan = 0x75faff,
   stone = 0xb4afa3
@@ -11,8 +12,12 @@ export function waterMesh(m, g) {
   patch(-4200, -4200, 4200, -81, g.level)
   patch(-4200, 177, 4200, 4200, g.level)
   patch(-4200, -81, -441, 177, g.level)
-  patch(-154, -81, 4200, 177, g.level)
-  patch(-441, -81, -154, 177, g.lake)
+  patch(divideX + 3, -81, 4200, 177, g.level)
+  patch(-441, -81, divideX - 3, 177, g.lake)
+  // Close the eastern rim under the pump house. Before completion this
+  // also keeps a partially excavated trench from exposing a vertical gap.
+  const rim = (side, z) => at(divideX + 3 * side, side < 0 ? g.lake : g.level, z)
+  m.quad(rim(-1, -81), rim(1, -81), rim(1, 177), rim(-1, 177), 0x208ba1, 1, up)
   if (g.wall && g.pool > g.level)
     for (let x = -110; x < 110; x += 5) {
       const p = (u, z) => at(u, g.pool, z)
@@ -178,6 +183,7 @@ export function hulls(m, g) {
       job: g.job,
       works: g.works.filter((w) => w.type === 'cut'),
       craneHeight: g.wall?.h,
+      shadow: true,
     })
   }
 }
@@ -206,16 +212,7 @@ export function structures(m, g, distant = false) {
     const { x, z, type } = w,
       y = deck(x, z, land(x, z))
     if (type === 'cut') {
-      for (let a = -222; a < -34; a += 9) {
-        local(m, a, 0, waterway(a), -Math.atan(0.31 * cos(a / 42)))
-        for (const b of [-1, 1]) {
-          m.rect(0, 1, 13.3 * b, 10, 10, 2, stone, 26)
-          m.rect(0, 6, 13.3 * b, 10, 0.52, 2.2, brass)
-        }
-      }
-      local(m, -62, 5, waterway(-62))
-      m.rect(0, 5, 0, 6, 2, 30, slate)
-      for (let j = -1; j <= 1; j++) m.rect(0, 0, j * 12, 4, 14, 2, stone)
+      headworks(m, g.shadow)
     } else if (type === 'farm') {
       local(m, x, y, z)
       m.cone(0, -5, 0, 11, 6, slate, 10, 11)
@@ -259,55 +256,6 @@ export function effects(m, g, v, t) {
         m.rect(1.91 * s, 2.39, 0, 0.08, 1.48, 0.16, ivory)
         if (!i) m.ball(s * 0.92, 1.57, -3.25, 0.36, 0.36, 0.35, 0xffda94, 5, 17)
       }
-    }
-  const boat = logistics(g).ferry
-  const z = boat ? 48 + sin(t * 0.12) * 28 : -236 + cos(t * 0.14) * 101
-  local(m, boat ? -288 + cos(t * 0.12) * 48 : river(z), boat ? g.lake : g.level, z, boat ? -t * 0.12 : 0)
-  m.rect(0, 0.5, 0, 5, 2.4, 14, slate)
-  m.rect(0, 2, -1, 4, 2, 6, ivory)
-  m.rect(0, 3.2, -1, 5, 0.52, 7, brass)
-  if (g.wall && g.flow > 0.2) {
-    const { z, h } = g.wall
-    local(m, 0, 0, z + 17)
-    for (const s of [-1, 1]) {
-      const jet = (u) => [
-        s * (16 - u * 4),
-        h * (g.spill > 0.1 ? 1 : 0.65) * (1 - u * u) + g.level * u * u,
-        -9 - u * 33,
-      ]
-      for (let j = 0; j < 10; j++)
-        m.rod(
-          jet(j / 10),
-          jet((j + 1) / 10),
-          min(3.32, 1.16 + g.flow * 0.54),
-          j % 2 ? 0xb9f5f7 : 0xe1fffe,
-          6,
-          21,
-        )
-      for (let i = 0; i < 13; i++) {
-        const u = (t * 0.95 + i * 0.269) % 1
-        const f = (t * 0.79 + i * 0.091) % 1,
-          p = jet(f)
-        m.ball(p[0] + 3 * sin(i * 8.2), p[1], p[2] - 2, 0.88, 1.3, 1.39, 0xdaf5ee, 4, 21)
-        m.ball(
-          s * 12 + sin(i * 11) * 6,
-          g.level + u * (1 - u) * (6 + (i % 5)),
-          -42 - u * 9 + cos(i) * 4,
-          2 + u * 2,
-          1.4,
-          3.3,
-          ivory,
-          4,
-          21,
-        )
-      }
-    }
-  }
-  if (g.channel > 0.25)
-    for (let i = 0; i < 19; i++) {
-      const x = -33 - ((t * 16 + i * 10) % 190)
-      local(m, x, x < -154 ? g.lake : g.level, waterway(x))
-      m.rect(0, 0.18, sin(i * 72) * 7, 3, 0.26, 0.6, 0xe1ffff, 21)
     }
   if (g.freight) {
     const [x, z] = truck(g),

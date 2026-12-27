@@ -1,3 +1,4 @@
+import { passage } from '../src/civil/cutter.js'
 import { renderer } from '../src/civil/render.js'
 import { create, plan, command, tick, check } from '../src/civil/sim.js'
 import { plot } from '../src/civil/district.js'
@@ -43,11 +44,17 @@ const g = create()
 command(g, 'fly')
 command(g, 'scan')
 command(g, 'mine', 0)
-command(g, 'build', plan('dam', sites[0]))
+const overflow = Boolean(process.env.OVERTOP)
+command(g, 'build', overflow ? plan('dam', sites[1], 0) : plan('dam', sites[0]))
 for (let i = 0; i < 4230; i++) {
+  if (i === 2760 && overflow) {
+    command(g, 'gate')
+    command(g, 'gate')
+  }
   if (i === 1900) command(g, 'build', plan('cut', sites[2]))
   tick(g, null)
 }
+if (overflow) assert.ok(g.spill > 0 && g.flow === g.spill)
 if (process.env.FULL) {
   for (let z = -215; z <= 170; z += 28)
     for (let x = -330; x <= 225; x += 28) {
@@ -111,7 +118,16 @@ for (const drone of [false, true]) {
           : []),
       ].map(([u, v]) => ({ x: t.x + u, z: t.z + v, town: i })),
     ])
-  for (const { x, z, town } of stations ||
+  const watch = process.env.PATROL && [
+    { ...passage(g), range: 24 },
+    { x: 33, z: 24, range: 343 },
+    { x: 106, z: -50, range: 124 },
+    { x: 0, z: g.wall.z + 3, range: 131 },
+    { x: -136, z: 52, range: 224 },
+    { x: -154, z: 61, range: 72 },
+  ]
+  for (const { x, z, town, range } of watch ||
+    stations ||
     fronts ||
     (process.env.STREETS
       ? streets
@@ -131,6 +147,7 @@ for (const drone of [false, true]) {
                 { x: -edge, z: edge },
               ]),
         ])) {
+    if (watch && drone) Object.assign(p, { range, pitch: range < 30 ? 0.28 : 0.43 })
     if (stations) g.relay = { town, start: 0, output: 0 }
     Object.assign(p, { x, z, y: floor(g, x, z) })
     for (let i = 0; i < 8; i++)

@@ -1,18 +1,18 @@
 # 一粒星球 · 最后的陆地
 
-## 文明重建 · P6.9 三镇灯火
+## 文明重建 · P6.10 天灾奇观
 
-母舰只剩一枚备用核心。第一场洪水要来了，你会先把它交给谁？
+**水从哪儿来，关闸以后又会去哪儿？** 在山谷上空，把同一场洪水试上三遍。
 
-打开右上角的**航图**，选一座镇。可以直接让无人机接通工程，也能选**到街上**，走近金色晶体，点亮协作台。桥西港用浮仓保粮，潮汐港用索道运石，雪线驿靠风轮送电。每汛可以重新选择一次。
+[下载文明重建 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [游戏截图对照、玩法与验收](docs/P6.10.md) · [三镇灯火](docs/P6.9.md) · [水工操作说明](docs/P6.md)
 
-![从果市灯廊走向钟楼，游戏内 WebGPU 截图](docs/views/p69-cloister.jpg)
+![从落地山脊看北峡双闸泄洪，游戏内 WebGPU 画面](docs/views/p610-deluge.jpg)
 
-部署矿机后，洪水倒计时才开始。北峡的水坝会淹掉旧矿道，西洼的分洪渠会把农田变成航线。采石、运料和施工都由机器完成。
+1. 打开 **航图 → 洪水预演**。第一回用东矿举例，现场暂停。点右上角「全谷 ↻」切到桥西港，看钟楼下的街道。
+2. 保持在主峰，轮流点「维持现状」「下坝」「开渠」。点左上角「看下汛」，看看开渠之后西洼还剩多少空间。点右上角切到「泵闸」，观察桥下灯带何时变红。拖动曲线能回看初浪，点播放可以跟着巡航艇看涨落。
+3. 返回现场，升无人机、扫描、选矿点。选工程、位置和规模，点「预演」看自己的方案。只有确认才会下令。开工后可以回到山脊看施工。
 
-[下载文明重建 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [玩法、同机位对照和验收记录](docs/P6.9.md) · [上版三镇新颜](docs/P6.8.md) · [水工操作说明](docs/P6.md)
-
-第一次建议选东矿、下坝址和中型坝。开工后返回地面，在同一座山脊看工程合龙。点右上角倍速可加快施工和涨水。P6.9 沿用 P6 存档，旧章节保留在下方。
+同一枚核心可以交给桥西港护粮、潮汐港运石，或雪线驿供电。开矿后才开始倒计时。分洪能保住眼前的港区，西洼下次还有多少地方装水？保留的 P6 存档可直接续玩。
 
 ## 桥西最后一车谷种 · P5 两阶段合并试玩版
 

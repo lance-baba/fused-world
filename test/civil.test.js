@@ -1,10 +1,25 @@
 import test from 'node:test'
+import { forecast, scenarios, issue, continuation } from '../src/civil/outlook.js'
+import { weather, jetProfile, stormEffects } from '../src/civil/tempest.js'
+import { Mesh } from '../src/view/mesh.js'
+import { boats, passage } from '../src/civil/cutter.js'
 import assert from 'node:assert/strict'
 import { create, command, plan, water, tick, restore, check, truck, economy } from '../src/civil/sim.js'
 import { fixture, online, raised, station, jettyY, flotation, wards } from '../src/civil/ward.js'
 import { resident } from '../src/civil/crowd.js'
-import { towns, blocked, edge, trips, land, sites, Stream, waterway, buildings } from '../src/civil/land.js'
-import { floor } from '../src/civil/pilot.js'
+import {
+  towns,
+  blocked,
+  edge,
+  trips,
+  land,
+  sites,
+  Stream,
+  waterway,
+  buildings,
+  R,
+} from '../src/civil/land.js'
+import { floor, lens } from '../src/civil/pilot.js'
 const advance = (g, n, v = null) => {
   for (let i = 0; i < n; i++) tick(g, v)
 }
@@ -681,4 +696,308 @@ test('P6.9 | the roof, grain and pontoon rise together even at maximum water', a
     live.push(y - flotation(g))
   }
   assert.ok(live.every((y) => Math.abs(y - live[0]) < 1e-5))
+})
+
+test('P6.10 | one unmined outlook, three complete branches and no deployment on return', () => {
+  const g = create(),
+    saved = JSON.stringify(g)
+  const cases = scenarios(g)
+  assert.equal(cases.length, 3)
+  const [bare, dam, cut] = cases.map((o) => forecast(g, o))
+  assert.equal(JSON.stringify(g), saved)
+  assert.ok(issue(g, cases[1]))
+  assert.equal(JSON.stringify(g), saved)
+  assert.deepEqual(
+    [bare, dam, cut].map((p) => [p.report.peak, p.report.evac, p.report.loss]),
+    [
+      [10.5, 16, 32],
+      [3.4, 0, 0],
+      [2.5, 0, 0],
+    ],
+  )
+  assert.ok(dam.road && !cut.road && cut.frames[cut.second].lake > 3)
+  assert.ok(bare.frames[bare.first].level > 6 && bare.frames[bare.second].level > 10)
+  assert.ok(bare.frames[bare.first + 11].level < bare.frames[bare.first].level)
+  assert.equal(bare.frames[0].works.length, 0)
+  assert.equal(dam.frames[0].job.done, 0)
+  assert.equal(dam.frames[dam.second].works.length, 1)
+  assert.equal(dam.frames[dam.second].report.length, 0)
+  assert.equal(dam.frames[dam.second].tick, cut.frames[cut.second].tick)
+  assert.deepEqual(lens(bare.frames[bare.second], 1, 10), lens(dam.frames[dam.second], 1, 10))
+})
+test('P6.10 | actual commands reproduce the whole projected report, including placed works, relays and later waves', () => {
+  for (const town of [0, 1, 2]) {
+    const g = deploy(town % 2)
+    surveyTown(g, town)
+    assert.equal(command(g, 'relay', town), '')
+    advance(g, 1797)
+    const project =
+      town === 0
+        ? plan('dam', sites[1], 0)
+        : town === 1
+          ? plan('dam', sites[0], 2, { x: -96, z: 71 })
+          : plan('cut', sites[2], 0)
+    const choice = scenarios(g, project)[1]
+    const before = JSON.stringify(g)
+    const path = forecast(g, choice)
+    assert.equal(JSON.stringify(g), before)
+    assert.equal(issue(g, choice), '')
+    assert.deepEqual(g.job, project)
+    for (const point of path.frames) {
+      advance(g, point.tick - g.tick)
+      for (const key of [
+        'gate',
+        'level',
+        'lake',
+        'pool',
+        'stock',
+        'charge',
+        'stores',
+        'evac',
+        'relay',
+        'wall',
+        'job',
+        'freight',
+        'works',
+      ])
+        assert.deepEqual(point[key], g[key], key)
+    }
+    advance(g, path.end - g.tick)
+    assert.deepEqual(g.report[0], path.report)
+    assert.equal(g.wave, 2)
+    advance(g, 2185)
+    const stage = restore(JSON.stringify(g))
+    const view = forecast(stage, scenarios(stage)[1])
+    assert.equal(issue(g, scenarios(g)[1]), '')
+    advance(g, view.end - g.tick)
+    assert.deepEqual(view.report, g.report[0])
+  }
+})
+test('P6.10 | paused freight, spot resume, and last partial second can be inspected safely', () => {
+  const g = deploy()
+  build(g, 'dam')
+  advance(g, 100)
+  assert.ok(g.freight)
+  assert.equal(command(g, 'pause'), '')
+  const [idle, start] = scenarios(g)
+  const still = forecast(g, idle)
+  const resumed = forecast(g, start)
+  assert.equal(still.frames.at(-1).job.done, 0)
+  assert.ok(resumed.frames.at(-1).wall)
+  assert.ok(g.pause)
+  assert.equal(issue(g, start), '')
+  advance(g, resumed.end - g.tick - 2)
+  const close = forecast(g, scenarios(g)[g.gate])
+  assert.equal(close.frames.length, 1)
+  assert.equal(close.second, 0)
+  advance(g, 2)
+  assert.deepEqual(g.report[0], close.report)
+})
+test('P6.10 | a full reservoir with sealed outlets spills over the crest only', () => {
+  const g = deploy(1)
+  build(g, 'dam', sites[1], 0)
+  advance(g, 2760)
+  const before = JSON.stringify(g)
+  for (const option of scenarios(g)) {
+    const view = forecast(g, option)
+    assert.equal(JSON.stringify(g), before)
+    const copy = restore(before)
+    assert.equal(issue(copy, option), '')
+    assert.equal(copy.gate, option.gate)
+    advance(copy, view.end - copy.tick)
+    assert.deepEqual(copy.report[0], view.report)
+    if (option.gate === 2) {
+      assert.ok(view.spill > 0 && view.firstSpill !== null)
+      const crest = view.frames[view.second]
+      assert.equal(weather(crest).flow, 0)
+      assert.ok(crest.spill > 0)
+      const mesh = new Mesh()
+      stormEffects(mesh, crest, crest.tick / 20, weather(crest))
+      let points = 0
+      for (let i = 9; i < mesh.v.length; i += 10) {
+        if (mesh.v[i] === 21) {
+          points++
+          assert.equal(mesh.v[i - 1], 1)
+        }
+        assert.notEqual(mesh.v[i], 21.25)
+      }
+      assert.ok(points > 0)
+      assert.ok(mesh.v.every(Number.isFinite))
+    }
+  }
+  const regular = forecast(g, scenarios(g)[0])
+  const q = jetProfile(regular.frames[regular.first])
+  assert.ok(q.through > 0 && q.impact < q.z)
+  assert.equal(q.spill, 0)
+})
+test('P6.10 | weather is reproducible, follows both pulses, supports steady mode and carries the high water line across reset', () => {
+  const g = deploy()
+  const at = (n) => {
+    advance(g, n - g.tick)
+    return weather(g)
+  }
+  assert.equal(at(800).shadow, 0)
+  const wall = at(2840)
+  assert.ok(wall.shadow > 0 && wall.rain > 0)
+  const first = at(3384)
+  assert.ok(first.bolt > 0.9)
+  assert.equal(weather(g, true).bolt, 0)
+  const save = JSON.stringify(g)
+  assert.deepEqual(weather(restore(save)), first)
+  const a = new Mesh(),
+    b = new Mesh()
+  stormEffects(a, g, g.tick / 20, first)
+  stormEffects(b, restore(save), g.tick / 20, first)
+  assert.ok(a.v.length > 0)
+  assert.deepEqual(a.v, b.v)
+  assert.equal(JSON.stringify(g), save)
+  const lull = at(3640)
+  const peak = at(4220)
+  assert.ok(lull.rain < first.rain && first.rain < peak.rain && peak.shadow > first.shadow)
+  const dry = at(5040),
+    newWave = at(5061)
+  assert.equal(dry.rain, 0)
+  assert.equal(dry.shadow, 0)
+  assert.ok(dry.dawn > 0.99 && newWave.dawn > 0.99 && newWave.stain > 10)
+  assert.equal(at(5720).stain, 0)
+})
+
+test('P6.10 | patrol clears the bridge and the two hulls stay over navigable water at minimum stage', () => {
+  const g = deploy(1)
+  g.lake = 3
+  g.rain = 1
+  for (const west of [false, true]) {
+    let last
+    for (let tick = 0; tick <= 1260; tick += 3) {
+      g.tick = tick
+      const { x, z, yaw, water } = passage(g, west)
+      if (last) assert.ok(Math.hypot(last.x - x, last.z - z) < 0.94)
+      last = { x, z }
+      for (const u of [-2, 0, 2])
+        for (const w of [-6, 0, 6]) {
+          const a = x + Math.cos(yaw) * u + Math.sin(yaw) * w
+          const b = z - Math.sin(yaw) * u + Math.cos(yaw) * w
+          assert.ok(b > -92)
+          assert.ok(land(a, b, west ? 1 : 0) < water - 1)
+        }
+    }
+  }
+  const draw = (eye, visible) => {
+    const m = new Mesh()
+    boats(m, g, g.tick / 20, eye, () => visible)
+    return m.v
+  }
+  const { x, z } = passage(g)
+  const near = draw([x, R + 5, -z], true)
+  assert.ok(near.length > draw([x, R + 208, -z], true).length)
+  assert.equal(draw([x, R + 5, -z], false).length, 0)
+  assert.equal(draw([x, R + 1008, -z], true).length, 0)
+  assert.ok(near.every(Number.isFinite))
+  assert.deepEqual(draw([x, R + 5, -z], true), near)
+})
+
+test('P6.10 | the next crest inherits the lake and remaining stores without a second build order', () => {
+  for (const [i, choice] of scenarios(create()).entries()) {
+    const g = deploy(1)
+    const now = forecast(g, choice)
+    const frozen = JSON.stringify(now.nextState)
+    const later = continuation(now)
+    assert.equal(JSON.stringify(now.nextState), frozen)
+    assert.equal(later.frames[0].wave, 2)
+    assert.equal(later.frames[0].tick, now.end)
+    assert.equal(later.frames[0].stores, now.nextState.stores)
+    assert.equal(later.frames[0].log.filter((c) => c[1] === 'build').length, i === 0 ? 0 : 1)
+    assert.equal(issue(g, choice), '')
+    advance(g, later.end - g.tick)
+    assert.deepEqual(g.report[0], later.report)
+    assert.equal(later.priorLoss + later.report.loss, [42, 0, 32][i])
+    assert.equal(later.report.peak, [11.8, 3.4, 8.5][i])
+    if (i === 2) {
+      assert.ok(later.frames[0].lake > 0)
+      assert.equal(later.frames[later.second].level, Math.max(...later.frames.map((f) => f.level)))
+      assert.ok(later.second > 205)
+    }
+  }
+})
+
+test('P6.10 | the headworks span the canal, carry the pilot and signal the exact tick the basin fills', async () => {
+  const { divideX, headworks } = await import('../src/civil/lock.js')
+  const { basinFill, basinLimit } = await import('../src/civil/sim.js')
+  const { waterMesh } = await import('../src/civil/works.js')
+  const g = deploy(1)
+  const cut = forecast(g, scenarios(create())[2])
+  const lake = continuation(cut)
+  const flow = cut.frames[cut.second]
+  const full = lake.frames[lake.second]
+  const z = waterway(divideX)
+  assert.equal(cut.lakeFull, null)
+  assert.equal(lake.lakeFull, 9200)
+  assert.equal(basinFill(g), 0)
+  assert.ok(flow.channel > 0 && basinFill(flow) > 0 && basinFill(flow) < 0.5)
+  assert.equal(full.retained, basinLimit(full.works.find((w) => w.type === 'cut')))
+  assert.equal(basinFill(full), 1)
+  assert.equal(full.channel, 0)
+  const almost = structuredClone(cut.nextState)
+  advance(almost, lake.lakeFull - 1 - almost.tick)
+  assert.ok(basinFill(almost) < 1)
+  tick(almost, null)
+  assert.equal(basinFill(almost), 1)
+
+  const deck = floor(full, divideX, z)
+  assert.ok(floor(g, divideX, z) < deck)
+  assert.ok(deck > full.level && deck > full.lake)
+  for (const frame of [flow, full]) {
+    const surface = new Mesh()
+    waterMesh(surface, frame)
+    const ramp = surface.v.slice(-60)
+    for (let i = 0; i < ramp.length; i += 10) {
+      const x = ramp[i]
+      assert.equal(Math.abs(x - divideX), 3)
+      assert.equal(ramp[i + 1], R + water(frame, x, z))
+      assert.ok(floor(frame, x, z) > ramp[i + 1] - R)
+    }
+    const pilot = structuredClone(frame)
+    pilot.drone = false
+    Object.assign(pilot.p, { x: divideX, z, y: deck + 1, vy: 0, vx: 0, vz: 0 })
+    advance(pilot, 30, {})
+    assert.ok(pilot.p.grounded && !pilot.p.swim)
+    assert.equal(pilot.p.y, deck)
+  }
+  const station = new Mesh(), silhouette = new Mesh()
+  headworks(station)
+  headworks(silhouette, true)
+  assert.ok(station.v.every(Number.isFinite) && silhouette.v.every(Number.isFinite))
+  assert.ok(silhouette.v.length < station.v.length / 2)
+  assert.equal(station.v.filter((n, i) => i % 10 === 9 && n === 21.375).length, 4 * 6)
+  assert.equal(silhouette.v.filter((n, i) => i % 10 === 9 && n === 21.375).length, 0)
+})
+
+test('P6.10 | cached heights match direct terrain queries as pumps, flood stage and excavation change', () => {
+  const g = deploy(1)
+  const homes = buildings.filter((w) => !w.town)
+  build(g, 'cut')
+  const crop = { type: 'farm', x: -132, z: waterway(-132) }
+  const panel = { type: 'solar', x: 134, z: -157 }
+  const pump = { type: 'pump', x: 170, z: -152 }
+  // Deliberately place a test probe inside the cut, then move the same
+  // object to dry ground. A stale height survives neither change.
+  g.works.push(crop, panel, pump)
+  const dry = (w) => Number(land(w.x, w.z, g.dig) >= water(g, w.x, w.z))
+  const seen = new Set()
+  for (let i = 0; i < 10100; i++) {
+    if (i === 4260) Object.assign(crop, { x: 168, z: -167 })
+    const e = economy(g)
+    assert.equal(e.farms, dry(crop))
+    assert.equal(e.panels, dry(panel))
+    assert.equal(e.pumps, dry(pump))
+    seen.add(e.farms)
+    const wave = g.wave
+    tick(g, null)
+    if (wave === g.wave) {
+      const stage = g.level - (g.charge > 0 ? 2.3 * e.pumps : 0)
+      assert.equal(g.evac, homes.filter((h) => land(h.x, h.z) < stage).length)
+    }
+  }
+  assert.equal(seen.size, 2)
+  assert.equal(g.dig, 1)
 })
