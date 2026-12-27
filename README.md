@@ -1,6 +1,16 @@
 # 一粒星球 · 最后的陆地
 
-**桥西最后一车谷种 · P5 两阶段合并试玩版**
+## 文明重建 · P6.0 至 P6.4
+
+![裂谷星第一汛，游戏内 WebGPU 截图](docs/views/p6-vista.jpg)
+
+母舰坠毁，第一场洪水将至。让无人机扫描山谷，再决定要不要拦住河水。北峡的水坝会淹掉旧矿道，西洼的分洪渠会把农田变成航线。采石、运料和施工都由机器完成。
+
+[下载文明重建 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [玩法、对照截图与验收边界](docs/P6.md)
+
+第一次建议选东矿、下坝址和中型坝。开工后返回地面，在同一座山脊看工程合龙。点右上角倍速可加快施工和涨水。新入口独立存档，旧章节保留在下方。
+
+## 桥西最后一车谷种 · P5 两阶段合并试玩版
 
 ![西粮市的推车](docs/views/p5b-cart.jpg)
 

@@ -1319,6 +1319,19 @@ export function tailor(role = 0, world = identity()) {
   }
   const satchel = joint(body, 0, 0.155, 0.151)
   if (!role) {
+    if(typeof CIVIL!=='undefined'&&CIVIL){
+     // Articulated field rig on the upper spine. The suit still bears impact damage.
+     form(body,0x10253a,0,.31,.212,.182,.236,.093)
+     form(body,0xebe7cb,0,.35,.25,.155,.176,.072)
+     form(body,0x15354a,0,.36,.31,.086,.095,.025)
+     form(body,0x46f8f2,0,.36,.333,.052,.056,.012)
+     for(const side of [-1,1]){
+      form(body,0xe5e3ce,side*.165,.34,.23,.047,.204,.051)
+      form(body,0xd5521a,side*.165,.26,.231,.052,.062,.055)
+      form(body,0x132c39,side*.165,.535,.222,.043,.047,.044)
+      form(body,0x48e4fb,side*.165,.46,.269,.022,.017,.011)
+     }
+    }
     // An open, scorched rescue jacket over a dark stretch-knit base.
     // The original pressure shell and paired cylinders were lost on impact.
     const shell = (side, u, v, pad = 0) => {

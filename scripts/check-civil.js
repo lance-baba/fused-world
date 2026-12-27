@@ -1,0 +1,103 @@
+import { chromium } from 'playwright-core'
+import { readFileSync, mkdirSync } from 'node:fs'
+import assert from 'node:assert/strict'
+const out = 'local/p6'
+mkdirSync(out, { recursive: true })
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
+  args: process.env.SOFTWARE
+    ? [
+        '--enable-unsafe-webgpu',
+        '--enable-unsafe-swiftshader',
+        '--use-angle=swiftshader',
+        '--use-vulkan=swiftshader',
+        '--enable-features=Vulkan',
+        '--disable-gpu-watchdog',
+      ]
+    : [],
+})
+try {
+  for (const backend of process.env.ONLY ? [process.env.ONLY] : ['webgl2', 'webgpu']) {
+    const page = await browser.newPage({ viewport: { width: 960, height: 540 }, hasTouch: true })
+    const errors = []
+    page.on('pageerror', (e) => {
+      console.log(e)
+      errors.push(e)
+    })
+    page.on('console', (m) => {
+      if (m.type() === 'error' || m.type() === 'warning') console.log(m.text().slice(0, 350))
+      if (m.type() === 'error') errors.push(m.text())
+    })
+    await page.route('**/*', (r) =>
+      r.fulfill({ contentType: 'text/html', body: readFileSync('Civilization.html') }),
+    )
+    await page.goto('http://127.0.0.1/?inspect&backend=' + backend)
+    await page.waitForFunction(() => window.lab, undefined, { timeout: 15000 })
+    const shot = async (name, steps = 0) => {
+      const a = await page.evaluate((steps) => {
+        lab.advance(steps)
+        if (steps) document.querySelector('#result').textContent = ''
+        return lab.draw()
+      }, steps)
+      console.log(name, a)
+      assert.equal(a.backend.toLowerCase(), backend)
+      assert.ok(a.calls <= 46 && a.triangles < 190000 && a.tiles <= 16)
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+      await page.screenshot({ path: 'local/p6/' + backend + '-' + name + '.jpg', quality: 92 })
+    }
+    const press = async (id) => page.locator('[data-id="' + id + '"]').tap()
+    await shot('land')
+    await press('fly')
+    await press('scan')
+    await shot('scan')
+    await press('mine1')
+    await press('dam')
+    await shot('preview')
+    await press('ok')
+    await shot('works', 860)
+    await press('fly')
+    await shot('sun', 1600)
+    await shot('dam', 1790)
+    assert.ok(await page.evaluate(() => lab.g.wall?.h === 44 && lab.g.pool > 8 && lab.g.evac === 0))
+    await page.evaluate(() => (document.querySelector('#hud').hidden = true))
+    await shot('vista')
+    await page.evaluate(() => (document.querySelector('#hud').hidden = false))
+    if (process.env.FAST) {
+      await page.close()
+      continue
+    }
+    await press('fly')
+    await shot('high')
+    await page.evaluate(() => lab.action('go0'))
+    await shot('lake')
+    await shot('after', 830)
+    assert.equal(await page.evaluate(() => lab.g.report[0].evac), 0)
+    await page.setViewportSize({ width: 393, height: 852 })
+    await shot('phone')
+    await page.evaluate(() => {
+      lab.action('restart')
+      for (const id of ['fly', 'scan', 'mine0', 'cut', 'ok']) lab.action(id)
+    })
+    await shot('canal', 4250)
+    assert.ok(await page.evaluate(() => lab.g.dig === 1 && lab.g.lake > 3 && lab.g.evac === 0))
+    await page.evaluate(() => lab.action('go3'))
+    await shot('town')
+    await page.evaluate(() => lab.action('restart'))
+    for (const id of ['fly', 'scan', 'mine0', 'farm']) await press(id)
+    await shot('farm')
+    await press('ok')
+    await page.evaluate(() => lab.advance(900))
+    assert.equal(await page.evaluate(() => lab.g.works[0]?.type), 'farm')
+    if (backend === 'webgl2') {
+      await page.goto('http://127.0.0.1/?backend=webgl2')
+      for (const id of ['fly', 'scan', 'mine1', 'dam', 'ok']) await press(id)
+      await page.reload()
+      await page.locator('[data-id="pause"]').waitFor({ timeout: 20000 })
+      assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('tiny.civil.6.0')).job.cost === 76))
+    }
+    await page.close()
+    assert.deepEqual(errors, [])
+  }
+} finally {
+  await browser.close()
+}

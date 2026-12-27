@@ -56,7 +56,7 @@ export const poseVertex = `
    float reach=clamp((dot(pos,u.coastX.xyz)+2.22)*0.335,0.0,1.0);
    pos+=reach*(u.coastZ.xyz*0.38*sin(t*3.85-7.5*reach)+u.pole.xyz*0.118*sin(t*4.82-8.1*reach));
  }
- if(kind==11.0){pos=u.eye.xyz+point*370.0;}
+ if(kind==11.0){pos=u.eye.xyz+point*${typeof CIVIL!=="undefined"&&CIVIL?"2500.0":"370.0"};}
  if((kind>5.0 && kind<6.0) || (kind>=10.0 && kind<11.0) || (kind>=19.0 && kind<20.0)){
    surface=floor(kind);
    float gust=sin(dot(pos,vec3(0.66,0.41,-0.69))+t*2.17)+0.46*sin(dot(pos,vec3(1.12,-1.89,1.94))+t*3.22);
@@ -196,6 +196,20 @@ export const coastalLight = `
        lightColor=(lightColor+vec3(.19,.121,.081)*gleam*shadow)*strands;
      }
    }
+   ${typeof CIVIL!=='undefined'&&CIVIL?`
+   if(k==18.0 || k==28.0){
+    vec4 grains=grainAt(world*.035+vec2(.0,alt*.027),mip*.59);
+    vec4 strata=grainAt((world+vec2(alt*.43,alt*.64))*.008+.15*grains.rg,mip*.28);
+    lightColor*=.51+.47*strata.g+.26*strata.r+.34*grains.b;
+    if(k==28.0){lightColor=mix(lightColor,vec3(.08,.26,.155),.44*smoothstep(.48,.72,strata.b));}
+    if(k==18.0){lightColor*=.94+.03*sin(alt*1.83+strata.b*16.0+grains.r*18.0)+.12*grains.g;
+    lightColor=mix(lightColor,vec3(.13,.22,.12),smoothstep(.60,.81,strata.b+grains.r*.12)*.67*(1.0-smoothstep(105.0,142.0,alt)));}
+   }
+   if(k==26.0){
+    float seam=fract((world.x+world.y)*.6+alt*.11);
+    lightColor*=mix(.72,1.0,smoothstep(.0,.095,seam)+.0);
+   }
+   `:''}
    if(k==17.0){lightColor=base*1.32;}
    if(k==1.0||k==2.0){
      vec4 rolling=grainAt(plane*0.061+vec2(t*0.018,t*0.009),mip);
@@ -212,10 +226,20 @@ export const coastalLight = `
      float wake=(1.0-smoothstep(0.46,1.51,rings))*smoothstep(0.52,0.98,sin(13.0*rings-3.7*t+rolling.b*6.0));
      float foam=clamp(wake*.36+nearBank*.38*smoothstep(.27,.72,rolling.g)+.32*smoothstep(.91,.99,drift)*smoothstep(.4,.73,ripple.r),0.,.74);
      lightColor=mix(lightColor,vec3(0.8,1.0,0.98),foam/(1.0+dist*.028));` : ''}
+     ${typeof CIVIL !== 'undefined' && CIVIL ? `
+     vec4 current=grainAt(world*vec2(.008,.015)+vec2(.0,t*.015),.35*mip);
+     vec4 riffles=grainAt(world*vec2(.022,.098)+.08*current.rg+vec2(t*.008,t*.072),.57*mip);
+     float swell=current.r*.53+current.b*.47;
+     float crest=smoothstep(.62,.77,riffles.r+.15*(current.b-.5));
+     float sheen=clamp(.21+dot(V,R)*.23,0.0,.5);
+     lightColor=mix(lightColor,vec3(.029,.235,.251),.64*smoothstep(.43,.70,swell));
+     lightColor+=vec3(.08,.22,.18)*smoothstep(.47,.68,current.g);
+     lightColor=mix(lightColor,sky+vec3(.18,.152,.06),crest*sheen);
+     ` : ''}
    }
    if(k!=7.0&&k!=6.0&&k!=4.0&&k!=3.0){
      float highAir=smoothstep(9.0,26.0,length(u.eye.xyz)-max(100.0,u.actor.w));
-     float air=1.0-exp(-dist*dist*${typeof BASIN !== 'undefined' && BASIN ? '0.000067' : 'mix(0.00042,0.000038,highAir)'});
+     float air=1.0-exp(-dist*dist*${typeof CIVIL!=='undefined'&&CIVIL?'0.0000036':typeof BASIN !== 'undefined' && BASIN ? '0.000067' : 'mix(0.00042,0.000038,highAir)'});
      sky=mix(sky,vec3(0.274,0.613,0.856),highAir*0.49);
      lightColor=mix(lightColor,sky+vec3(0.14,0.085,0.015)*back,air*0.89);
      color=mix(color,lightColor,closeView);
@@ -255,7 +279,7 @@ export const skydome = `
    blue+=vec3(0.84,0.93,1.0)*smoothstep(0.898,1.0,grainAt(fract(space*2.08)*vec2(1.0,0.48)+vec2(0.0,0.51),0.0).a)*dark*smoothstep(0.012,0.26,y);
    // A banded primary seen from the surface. Resolve the near and far
    // arcs on opposite sides of the sphere, then lay the atmosphere over it.
-   vec3 primary=normalize(u.coastZ.xyz+u.coastX.xyz*.202+cross(u.coastX.xyz,u.coastZ.xyz)*.115);
+   vec3 primary=normalize(u.coastZ.xyz+u.coastX.xyz*${typeof CIVIL!=='undefined'&&CIVIL?'.375':'.202'}+cross(u.coastX.xyz,u.coastZ.xyz)*${typeof CIVIL!=='undefined'&&CIVIL?'.266':'.115'});
    if(dot(ray,primary)>.951){
      vec3 sideAxis=normalize(cross(primary,cross(u.coastX.xyz,u.coastZ.xyz)));
      vec3 axisUp=cross(sideAxis,primary);
@@ -278,6 +302,6 @@ export const skydome = `
      arcVis*=grainBand*(1.0-gap)*max(smoothstep(.98,1.01,rad),1.0-smoothstep(-.01,.01,orb.y));
      blue=mix(blue,vec3(1.0,.928,.819),arcVis*(.45+.48*altitude));
    }
-   color=mix(blue,mist,cover*.91);
+   color=mix(blue,mist,cover*${typeof CIVIL!=='undefined'&&CIVIL?'.63':'.91'});
  }
 `

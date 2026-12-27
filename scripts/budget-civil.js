@@ -1,0 +1,86 @@
+import { renderer } from '../src/civil/render.js'
+import { create, plan, command, tick, check } from '../src/civil/sim.js'
+import { towns, sites, start, wreck, quarry } from '../src/civil/land.js'
+import { floor } from '../src/civil/pilot.js'
+import assert from 'node:assert/strict'
+const counts = {},
+  resident = {},
+  times = []
+let bytes = 0
+const draw = renderer({
+  set(k, m) {
+    const a = m.vertices ?? m.v
+    if (!counts[k]) assert.ok(a.every(Number.isFinite), k)
+    bytes += a.length * 4 + (m.index?.byteLength ?? 0)
+    resident[k] = a.length * 4 + (m.index?.byteLength ?? 0)
+    counts[k] = (m.count ?? a.length / 10) / 3
+  },
+  drop(k) {
+    delete resident[k]
+  },
+  draw(u, l, s) {
+    assert.ok(u.every(Number.isFinite))
+    return { calls: l.length + s.length, triangles: [...l, ...s].reduce((sum, k) => sum + counts[k], 0) }
+  },
+})
+const g = create()
+command(g, 'fly')
+command(g, 'scan')
+command(g, 'mine', 0)
+command(g, 'build', plan('dam', sites[0]))
+for (let i = 0; i < 4230; i++) {
+  if (i === 1900) command(g, 'build', plan('cut', sites[2]))
+  tick(g, null)
+}
+if (process.env.FULL) {
+  for (let z = -215; z <= 170; z += 28)
+    for (let x = -330; x <= 225; x += 28) {
+      const j = plan('farm', { x, z })
+      if (!check(g, j)) g.works.push({ ...j, done: j.cost })
+    }
+  assert.equal(g.works.length, 24)
+}
+let peak = 0,
+  triangles = 0,
+  calls = 0,
+  tiles = 0,
+  view
+for (const drone of [false, true]) {
+  g.drone = drone
+  const p = drone ? g.d : g.p
+  for (const { x, z } of [start, ...towns, wreck, ...sites, ...quarry]) {
+    Object.assign(p, { x, z, y: floor(g, x, z) })
+    for (let i = 0; i < 8; i++)
+      for (const [w, h] of [
+        [393, 852],
+        [852, 393],
+      ]) {
+        p.yaw = (i * Math.PI) / 4
+        const then = performance.now()
+        const a = draw(g, w, h, { key: g.key })
+        times.push(performance.now() - then)
+        peak = Math.max(
+          peak,
+          Object.values(resident).reduce((s, v) => s + v, 0),
+        )
+        if (a.triangles > triangles) {
+          triangles = a.triangles
+          view = [x, z, i, w, drone]
+        }
+        calls = Math.max(calls, a.calls)
+        tiles = Math.max(tiles, a.tiles)
+      }
+  }
+}
+times.sort((a, b) => a - b)
+console.log({
+  frames: times.length,
+  triangles,
+  calls,
+  view,
+  tiles,
+  peakMiB: peak / 1048576,
+  p95: times[Math.floor(0.95 * times.length)],
+})
+if (process.env.VERBOSE) console.log(counts)
+assert.ok(tiles <= 16 && triangles <= 190000 && calls <= 46 && peak < 48 * 1048576)

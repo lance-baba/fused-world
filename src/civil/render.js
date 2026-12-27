@@ -1,0 +1,216 @@
+import { Matrix4 } from 'three/src/math/Matrix4.js'
+import { Vector3 } from 'three/src/math/Vector3.js'
+import { camera } from '../view/lens.js'
+import { Mesh, unit, clamp, rng, plus, mul } from '../view/mesh.js'
+import { bounds, inView } from '../landing/horizon.js'
+import { ensemble } from '../landing/hero.js'
+import { identity } from '../landing/identity.js'
+import { land, Stream, R, at, up, towns, sites, waterway } from './land.js'
+import {
+  terrain,
+  horizon,
+  grass,
+  trees,
+  distant,
+  shade,
+  quarter,
+  landmarks,
+  local,
+  rail,
+  slate,
+  amber,
+  ivory,
+  teal,
+} from './vista.js'
+import { lens, floor } from './pilot.js'
+import { structures, waterMesh, effects, contour } from './works.js'
+const { min, max, round, floor: down, sin, cos, hypot, atan2 } = Math
+function citizen(g, i) {
+  const { x, z } = towns[0],
+    a = g.tick * 0.019 + i * 2.09
+  const u = x + sin(a) * 39,
+    v = z + 2.8 * i - 3,
+    y = floor(g, u, v)
+  return {
+    i: i - 1,
+    f: [cos(a) > 0 ? 1 : -1, 0, 0],
+    n: unit(at(u, y, v)),
+    phase: 'moving',
+    key: 'crew' + i,
+    walk: true,
+    travel: 39 * sin(a),
+    home: i,
+  }
+}
+function character(g) {
+  const p = g.p,
+    P = at(p.x, p.y, p.z)
+  return {
+    ...p,
+    n: unit(P),
+    r: hypot(...P),
+    f: [0, 0, -1],
+    tick: g.tick * 3 + 330,
+    stride: p.step,
+    v: p.vy,
+    radius: R,
+    night: {
+      axe: false,
+      vale: { worker: citizen(g, 0) },
+      district: { homes: [citizen(g, 1), citizen(g, 2)] },
+    },
+  }
+}
+export function renderer(dev) {
+  let world, rev, dig, waterKey, sector, contourKey, outline
+  const kit = ensemble(dev, {
+    identity: identity(42),
+    radius: R,
+    f: [0, 0, -1],
+    sample(n) {
+      let r = R
+      for (let i = 0; i < 3; i++) r = (R + floor(world, n[0] * r, -n[2] * r)) / n[1]
+      return { ground: r }
+    },
+  })
+  const grasses = new Stream(dev, 16)
+  const u = new Float32Array(1868),
+    sets = []
+  u.set([1, 0, 0, 0, 0, 0, -1, 0], 48)
+  u.set(up, 60)
+  function set(name, fn, shadow = false) {
+    const m = new Mesh()
+    fn(m)
+    if (!m.v.length) return
+    dev.set(name, m)
+    return { name, box: bounds(m.v), shadow }
+  }
+  function rebuild(i) {
+    sets[i] = set('ground' + i, (m) => {
+      terrain(m, i, dig || 0)
+      trees(m, i)
+    })
+  }
+  for (let i = 0; i < 16; i++) rebuild(i)
+  set('civicShade', shade)
+  sets.push(set('walls', horizon), set('civic', landmarks, true))
+  for (let i = 0; i < 3; i++) {
+    set('low' + i, (m) => distant(m, i))
+    sets.push({ ...set('town' + i, (m) => quarter(m, i), true), i })
+  }
+  set('sky', (m) => m.rect(0, 0, 0, 2, 2, 2, 0, 11))
+  return (g, w, h, v) => {
+    world = g
+    const { eye, aim } = lens(g, w / h),
+      p = g.p,
+      t = g.tick / 20
+    const b = clamp(0.6 / Math.sqrt(w / h), 0.444, 0.82),
+      a = (b * w) / h,
+      n = g.drone ? 2 : 0.15
+    const vp = camera(new Matrix4().makePerspective(-a * n, a * n, b * n, -b * n, n, 4900), eye, aim)
+    const sun = unit([-0.62, 0.85, 0.44]),
+      s = g.drone ? 240 : 39
+    const shadow = camera(
+      new Matrix4().makeOrthographic(-s, s, s, -s, 1, 980),
+      plus(aim, mul(sun, 480)),
+      aim,
+      [0, 0, -1],
+    )
+    const dark = 0.03 + g.rain * 0.08
+    u.set(vp.elements)
+    u.set(shadow.elements, 16)
+    u.set([...eye, t, ...sun, 0, 1 - dark, 1, 0.93, dark, 0, 0, 0, 0], 32)
+    u.set([...at(p.x, p.y, p.z), R], 56)
+    const list = [],
+      cast = []
+    if ((dig ?? 0) !== g.dig) {
+      dig = g.dig
+      rebuild(9)
+    }
+    if (rev !== v.key) {
+      rev = v.key
+      sector = set('site', (m) => structures(m, g, v), true)
+    }
+    for (const o of [...sets, sector]) {
+      if (!o) continue
+      const far = o.i != null && hypot(towns[o.i].x - eye[0], towns[o.i].z + eye[2], eye[1] - R) > 392
+      if (inView(vp.elements, o.box)) list.push(far ? 'low' + o.i : o.name)
+      if (o.shadow && inView(shadow.elements, o.box))
+        cast.push(o.name === 'civic' ? 'civicShade' : o.i != null ? 'low' + o.i : o.name)
+    }
+    if (g.waterKey !== waterKey) {
+      waterKey = g.waterKey
+      set('water', (m) => waterMesh(m, g))
+    }
+    list.push('water')
+    const j = v.preview
+    if (g.drone && j && (j.type === 'dam' || j.type === 'cut')) {
+      const id = [j.type, j.z, j.size].join()
+      if (id !== contourKey) {
+        outline = set('survey', (m) => contour(m, j))
+        contourKey = id
+      }
+      if (outline) list.push('survey')
+    }
+    if (!g.drone) {
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++) {
+          const x = down(p.x / 32) + i,
+            z = down(p.z / 32) + j
+          const id = 'grass' + x + '_' + z + '_' + (z >= 0 && z < 3 && x < 0 && x >= -8 ? dig : 0)
+          if (
+            grasses.load(id, () => {
+              const m = new Mesh()
+              grass(m, x, z, dig)
+              return m
+            })
+          )
+            list.push(id)
+        }
+    }
+    const m = g.drone ? new Mesh() : kit(character(g), t, u, list, cast, false, vp.elements)
+    if (!g.drone) {
+      local(m, p.x, p.y, p.z, p.angle)
+      if (p.vy > 1 && !p.grounded)
+        for (const s of [-1, 1]) {
+          m.cone(0.2 * s, 0.28, -0.21, 0.017, 0.66, 0x66deff, 5, 0.061, 17)
+        }
+      const x = -1.35,
+        y = 1.53 + sin(t * 2.4) * 0.094
+      m.ball(x, y, 0.46, 0.195, 0.14, 0.15, ivory, 7)
+      for (const a of [-1, 1]) {
+        m.rect(x + a * 0.205, y, 0.46, 0.135, 0.104, 0.21, slate)
+        m.cone(x + a * 0.21, y - 0.08, 0.46, 0.055, 0.058, 0x56eeff, 6, 0.065, 17)
+        m.rod(
+          [x + a * 0.21 + 0.16 * cos(t * 22), y + 0.07, 0.46 + 0.16 * sin(t * 22)],
+          [x + a * 0.21 - 0.16 * cos(t * 22), y + 0.07, 0.46 - 0.16 * sin(t * 22)],
+          0.014,
+          amber,
+          4,
+        )
+      }
+      m.ball(x, y, 0.325, 0.064, 0.062, 0.051, 0x31eafa, 5, 17)
+    }
+    effects(m, g, v, t)
+    dev.set('live', m)
+    list.push('live', 'sky')
+    cast.push('live')
+    const stats = dev.draw(u, list, cast)
+    const project = (x, y, z) => {
+      const p = new Vector3(...at(x, y, z)).applyMatrix4(vp)
+      return p.z > 1 || p.z < -1 ? null : [((p.x + 1) * w) / 2, ((1 - p.y) * h) / 2]
+    }
+    const pick = (x, y) => {
+      const d = new Vector3((2 * x) / w - 1, 1 - (2 * y) / h, 0.2)
+        .applyMatrix4(vp.clone().invert())
+        .sub(new Vector3(...eye))
+        .normalize()
+      for (let i = n; i < 1900; i += 1.4) {
+        const a = eye[0] + i * d.x,
+          c = -eye[2] - i * d.z
+        if (eye[1] + i * d.y - R <= max(0, land(a, c, g.dig))) return { x: a, z: c }
+      }
+    }
+    return { ...stats, backend: dev.name, project, pick, tiles: grasses.pool.size }
+  }
+}

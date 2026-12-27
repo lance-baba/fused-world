@@ -1,0 +1,288 @@
+import { pilot, move, fly, dt } from './pilot.js'
+import { land, bowl, arch, sites, quarry, blocked, waterway, towns, buildings, bridge } from './land.js'
+import { clamp } from '../view/mesh.js'
+const { abs, hypot, min, max, round, sin, PI } = Math
+export const labels = {
+  dam: '弧形水坝',
+  cut: '西洼分洪渠',
+  solar: '光伏阵列',
+  farm: '水培温室',
+  pump: '排涝站',
+}
+export const gates = ['智能调蓄', '完全开闸', '闭闸蓄水']
+export const dist = (a, b) => hypot(a.x - b.x, a.z - b.z)
+export function create() {
+  return {
+    ...pilot(),
+    version: 6,
+    tick: 0,
+    rain: 0,
+    waterKey: '0',
+    level: 0,
+    pool: 0,
+    lake: 0,
+    wall: null,
+    dig: 0,
+    scan: false,
+    mine: null,
+    works: [],
+    job: null,
+    freight: null,
+    stock: 0,
+    pause: false,
+    gate: 0,
+    flow: 0,
+    spill: 0,
+    channel: 0,
+    clock: 0,
+    wave: 1,
+    peak: 0,
+    evac: 0,
+    stores: 32,
+    food: 0,
+    charge: 30,
+    restore: 0,
+    report: [],
+    key: 0,
+    log: [],
+  }
+}
+export function water(g, x, z) {
+  if (x < -154 && bowl(x, z) < 1.23) return g.lake
+  if (g.wall && abs(x) < 113 && z >= arch(x, g.wall.z) && z < 420) return g.pool
+  return g.level
+}
+export function plan(type, pos, size = 1, via = null) {
+  if (type === 'dam') pos = sites[Number(pos.z > 178)]
+  if (type === 'cut') pos = sites[2]
+  const { x, z } = pos,
+    h = type === 'dam' ? 32 + size * 12 : 0
+  const cost =
+    type === 'dam'
+      ? (z === 144 ? 56 : 36) + 20 * size
+      : type === 'cut'
+        ? 32 + 12 * size
+        : { solar: 12, farm: 16, pump: 24 }[type]
+  return { x, z, type, size, h, cost, via, done: 0 }
+}
+export function check(g, j) {
+  if (!g.mine) return '请先部署采矿蜂群'
+  if (g.job) return '施工队正在作业'
+  if (
+    !j ||
+    !Object.hasOwn(labels, j.type) ||
+    ![0, 1, 2].includes(j.size) ||
+    !(abs(j.x) < 740 && abs(j.z) < 740)
+  )
+    return '请在谷地内选址'
+  if (j.via && !(abs(j.via.x) < 740 && abs(j.via.z) < 740)) return '中转点越界'
+  if (g.works.length >= 24) return '已达本区建设上限'
+  if (j.type === 'dam' || j.type === 'cut') {
+    if (g.works.some((w) => w.type === j.type)) return '已有该工程'
+    return ''
+  }
+  if (g.works.some((w) => dist(j, w) < 26) || quarry.some((w) => dist(j, w) < 20) || dist(j, g.p) < 13)
+    return '太靠近设施或降落点'
+  const { x, z } = j,
+    y = land(x, z, g.dig)
+  if (
+    (x > 110 && x < 229 && z > 37 && z < 125) ||
+    (abs(x) < 124 && z > 113 && z < 260) ||
+    (x < 0 && x > -250 && abs(z - waterway(x)) < 32) ||
+    (bridge(z) && abs(x) < 80) ||
+    towns.some((t) => dist(j, t) < 79)
+  )
+    return '请避开街区和水工走廊'
+  for (let i = 0; i < 8; i++) {
+    const u = x + 11 * sin((i * PI) / 4),
+      v = z + 11 * Math.cos((i * PI) / 4),
+      a = land(u, v, g.dig)
+    if (a <= water(g, u, v) || abs(a - y) > 5 || blocked(u, v)) return '请选平缓干燥的地面'
+  }
+  return ''
+}
+export function command(g, action, arg) {
+  switch (action) {
+    case 'fly':
+      fly(g)
+      break
+    case 'scan':
+      if (!g.drone) return '请先升起无人机'
+      g.scan = true
+      break
+    case 'mine':
+      if (!g.scan || g.mine || !quarry[arg]) return '需先勘测矿脉'
+      g.mine = quarry[arg]
+      g.key++
+      break
+    case 'build': {
+      const msg = check(g, arg)
+      if (msg) return msg
+      g.pause = false
+      g.job = plan(arg.type, arg, arg.size, arg.via)
+      g.key++
+      break
+    }
+    case 'pause':
+      g.pause = !g.pause
+      break
+    case 'gate':
+      if (!g.wall && !g.dig) return '尚未接入闸门'
+      g.gate = (g.gate + 1) % 3
+      break
+    case 'cancel':
+      if (!g.job) return '暂无施工'
+      if (g.volume && g.job.type === 'dam') return '请完全开闸排空水库再撤建'
+      g.stock = min(100, g.stock + (g.freight?.load || 0))
+      g.pause = false
+      g.job = g.freight = null
+      if (!g.works.some((w) => w.type === 'dam')) g.wall = null
+      if (!g.works.some((w) => w.type === 'cut')) g.dig = 0
+      g.key++
+      break
+    default:
+      return '未知指令'
+  }
+  g.log.push([g.tick, action, arg ?? null])
+  if (g.log.length > 128) g.log.shift()
+  return ''
+}
+export function route(g, j) {
+  const p = [g.mine, ...(j.via ? [j.via] : []), j]
+  return { p, len: p.slice(1).reduce((s, a, i) => s + dist(a, p[i]), 0) }
+}
+export function truck(g) {
+  const { p, len } = route(g, g.job)
+  let d = len * g.freight.t
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1],
+      b = p[i],
+      l = dist(a, b)
+    if (d <= l || i === p.length - 1) {
+      const f = clamp(d / max(0.01, l))
+      return [a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f]
+    }
+    d -= l
+  }
+}
+function construct(g) {
+  const j = g.job
+  if (!j || g.pause) return
+  if (!g.freight) {
+    const load = min(4, j.cost - j.done)
+    if (g.stock < load) return
+    g.stock -= load
+    g.freight = { load, t: 0, len: route(g, j).len }
+  }
+  const f = g.freight
+  f.t += dt / (1.2 + f.len / 98)
+  if (f.t < 1) return
+  j.done += f.load
+  g.freight = null
+  g.key++
+  if (j.type === 'dam') g.wall = { z: j.z, h: (j.h * j.done) / j.cost }
+  if (j.type === 'cut') g.dig = j.done / j.cost
+  if (j.done >= j.cost) {
+    g.works.push(j)
+    g.job = null
+  }
+}
+export const warning = (g) => max(0, max(68, 150 - (g.wave - 1) * 8) - g.clock)
+const tent = (x, w) => max(0, 1 - abs(x) / w)
+export const crest = (g) => min(18, 11 + (g.wave - 1) * 1.35)
+const tenth = (x) => round(x * 10) / 10
+export const logistics = (g) => ({
+  oldRoad: g.pool < 8,
+  ferry: g.lake >= 3,
+  rail: !g.evac && (g.charge > 0 || g.flow * g.pool > 16),
+})
+export function economy(g) {
+  let panels = 0,
+    pumps = 0,
+    farms = 0
+  for (const w of g.works) {
+    if (land(w.x, w.z, g.dig) < water(g, w.x, w.z)) continue
+    if (w.type === 'solar') panels++
+    if (w.type === 'pump' && dist(towns[0], w) < 175) pumps++
+    if (w.type === 'farm') farms++
+  }
+  const power = 1 + panels * (1 - g.rain * 0.55) + min(2, (g.flow * g.pool) / 56)
+  return { power, panels, pumps, farms }
+}
+const port = buildings.filter((w) => !w.town)
+export function tick(g, v = {}) {
+  g.tick++
+  if (v) move(g, { x: 0, z: 0, ...v }, water)
+  if (!g.mine) return
+  g.clock += dt
+  const time = g.clock - max(68, 150 - (g.wave - 1) * 8)
+  const input = crest(g) * (tent(time - 20, 20) * 0.77 + tent(time - 61, 26))
+  g.rain = clamp((time + 18) / 18) * clamp((94 - time) / 12)
+  const { power, pumps, farms } = economy(g)
+  g.charge = clamp(g.charge + (power - 1 - (g.level > 4 ? pumps * 1.25 : 0) - farms * 0.18) * dt, 0, 120)
+  const supply = logistics(g)
+  const haul = (supply.oldRoad ? 1 : 0.62) + (supply.ferry ? 0.36 : 0)
+  g.stock = min(100, g.stock + dt * min(2.8, (g.mine.x < 0 ? 1 : 1.24) * power * haul))
+  construct(g)
+  // Flows in equivalent downstream stage units. Integrate volumes before rounding for rendering.
+  let out = input
+  g.spill = 0
+  const cap = g.wall ? g.wall.h * (g.wall.z === 144 ? 13 : 8) : 0
+  if (cap || g.volume) {
+    const stored = g.volume || 0
+    const release = g.gate === 2 ? 0 : g.gate === 1 ? 16 : time < 0 || time > 87 ? 1.6 : 3.4
+    const pass = min(stored / dt + input, release)
+    const next = stored + (input - pass) * dt
+    g.spill = max(0, next - cap) / dt
+    g.volume = next < 0.001 ? 0 : clamp(next, 0, cap)
+    out = pass + g.spill
+    g.pool = tenth(g.volume / (g.wall?.z === 144 ? 13 : 8))
+  }
+  g.flow = g.wall ? out : 0
+  const cut = g.works.find((w) => w.type === 'cut')
+  const divide =
+    cut && g.gate !== 2
+      ? min(max(0, out - 1), 6 + cut.size * 2, max(0, ((6 + cut.size * 3) * 60 - (g.retained || 0)) / dt))
+      : 0
+  g.channel = divide
+  out -= divide
+  g.retained = max(0, (g.retained || 0) + (divide - (time < 0 || time > 90 ? 0.85 : 0)) * dt)
+  g.lake = tenth(g.retained / 60)
+  g.stage = (g.stage || 0) + (out - (g.stage || 0)) * dt * 0.55
+  g.level = tenth(g.stage)
+  g.pool = g.wall ? max(g.level, g.pool) : 0
+  g.waterKey = [g.level, g.pool, g.lake, g.wall?.z].join()
+  g.peak = max(g.peak, g.level)
+  const street = g.level - (g.charge > 0 ? min(5, pumps * 2.3) : 0)
+  g.evac = port.reduce((n, h) => n + Number(land(h.x, h.z) < street), 0)
+  g.restore = max(g.restore || 0, g.evac)
+  g.food +=
+    (farms * (g.charge > 0 ? 0.09 : 0.018) + (supply.rail ? 0.014 : 0) + (supply.ferry ? 0 : 0.01)) * dt
+  while (g.food >= 1) {
+    g.food--
+    g.stores++
+  }
+  if (time >= 103) {
+    const loss = min(g.stores, g.restore * 2)
+    g.stores -= loss
+    g.report.unshift({ wave: g.wave, peak: g.peak, evac: g.restore, loss })
+    g.report.length = min(8, g.report.length)
+    g.wave++
+    g.clock = g.peak = g.restore = 0
+  }
+}
+export function restore(data) {
+  const g = JSON.parse(data)
+  if (
+    g?.version !== 6 ||
+    !Array.isArray(g.works) ||
+    g.works.length > 24 ||
+    !Array.isArray(g.report) ||
+    !Number.isSafeInteger(g.tick) ||
+    !Array.isArray(g.log)
+  )
+    throw Error('存档格式不符')
+  for (const o of [g.p, g.d, ...g.works, ...(g.job ? [g.job] : [])])
+    if (!(abs(o.x) <= 756 && abs(o.z) <= 756)) throw Error('坐标错误')
+  return g
+}

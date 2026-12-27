@@ -1,0 +1,107 @@
+import { land, at, start, edge, blocked, bridge, arch, oldRoad } from './land.js'
+import { clamp, sin, cos, PI } from '../view/mesh.js'
+const { min, max, abs, hypot, atan2 } = Math
+export const dt = 1 / 20
+export function pilot() {
+  const p = {
+    ...start,
+    y: land(start.x, start.z),
+    yaw: 0.411,
+    pitch: 0.085,
+    range: 9.4,
+    vx: 0,
+    vz: 0,
+    vy: 0,
+    angle: 0.41,
+    grounded: true,
+    impact: 0,
+    step: 0,
+    swim: false,
+  }
+  return { p, d: { ...p, yaw: 0.17, pitch: 0.76, range: 315 }, drone: false, boost: 100 }
+}
+export function floor(g, x, z) {
+  let y = land(x, z, g.dig)
+  if (oldRoad(x, z)) y = max(8, y)
+  if (bridge(z) && abs(x) < 63) y = max(y, 7 + 6.2 * cos((Math.round(x / 6) * PI) / 21))
+  if (g.wall && abs(x) < 115 && abs(z - arch(x, g.wall.z)) < 5) y = max(y, g.wall.h)
+  return y
+}
+export function fly(g) {
+  if (!g.drone) Object.assign(g.d, { x: g.p.x, z: g.p.z, yaw: g.p.yaw })
+  g.drone = !g.drone
+}
+export function move(g, v, water) {
+  const p = g.drone ? g.d : g.p
+  const length = max(1, hypot(v.x, v.z)),
+    air = v.fly && g.boost > 0
+  const speed = (g.drone ? clamp(p.range * 0.61, 40, 200) : air ? 29 : p.swim ? 5 : v.run ? 10 : 4.8) / length
+  const ux = (cos(p.yaw) * v.x + sin(p.yaw) * v.z) * speed,
+    uz = (-sin(p.yaw) * v.x + cos(p.yaw) * v.z) * speed
+  p.vx += (ux - p.vx) * 0.54
+  p.vz += (uz - p.vz) * 0.54
+  const x = clamp(p.x + p.vx * dt, -edge, edge),
+    z = clamp(p.z + p.vz * dt, -edge, edge)
+  if (g.drone) {
+    p.x = x
+    p.z = z
+    return
+  }
+  if (hypot(ux, uz) > 0.1) {
+    const a = atan2(ux, uz) - p.angle
+    p.angle += atan2(sin(a), cos(a)) * 0.54
+  }
+  const valid = (x, z) => !blocked(x, z) && floor(g, x, z) < max(p.y, water(g, x, z)) + (air ? 3.2 : 1.1)
+  const oldX = p.x,
+    oldZ = p.z
+  if (valid(x, p.z)) p.x = x
+  if (valid(p.x, z)) p.z = z
+  p.step += hypot(p.x - oldX, p.z - oldZ) * (v.run ? 2.8 : 4.1)
+  if (v.jump && (p.grounded || p.swim)) p.vy = 8
+  if (air) {
+    p.vy += (18 - p.vy) * 0.24
+    g.boost = max(0, g.boost - 5 * dt)
+  } else if (p.grounded || p.swim) g.boost = min(100, g.boost + 12 * dt)
+  p.vy = max(-18, p.vy - 18 * dt)
+  p.y += p.vy * dt
+  const ground = floor(g, p.x, p.z),
+    h = water(g, p.x, p.z)
+  p.swim = h > ground + 1.1 && p.y <= h - 0.8
+  p.grounded = !p.swim && p.y <= ground
+  p.impact = max(0, p.impact - 0.16)
+  if (p.swim || p.grounded) {
+    if (p.vy < -6) p.impact = 1
+    p.y = max(ground, h - 0.8)
+    p.vy = 0
+  }
+}
+export function lens(g, aspect = 1) {
+  const p = g.drone ? g.d : g.p
+  let r = p.range
+  const shoulder = Math.min(0.348, aspect * 0.23)
+  if (!g.drone) {
+    for (let t = 0.4; t < r; t += 0.24) {
+      const x = p.x - sin(p.yaw) * cos(p.pitch) * t + cos(p.yaw) * shoulder * t
+      const z = p.z - cos(p.yaw) * cos(p.pitch) * t - sin(p.yaw) * shoulder * t
+      const y = p.y + 1.35 + 0.147 * t + sin(p.pitch) * t
+      if (y < floor(g, x, z) + 0.24 || blocked(x, z)) {
+        r = max(0.55, t - 0.29)
+        break
+      }
+    }
+  }
+  const shift = g.drone ? 0 : r * shoulder
+  const aim = at(
+    p.x + cos(p.yaw) * shift,
+    g.drone ? Math.max(g.level, land(p.x, p.z, g.dig)) : p.y + 1.35 + Math.min(1.38, r * 0.147),
+    p.z - sin(p.yaw) * shift,
+  )
+  return {
+    aim,
+    eye: [
+      aim[0] - r * sin(p.yaw) * cos(p.pitch),
+      aim[1] + r * sin(p.pitch),
+      aim[2] + r * cos(p.yaw) * cos(p.pitch),
+    ],
+  }
+}
