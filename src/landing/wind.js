@@ -252,6 +252,12 @@ export function advanceWind(p, emit) {
     w.lift = 0
     return
   }
+  if (s.haven?.outpost?.key === 'cistern' && s.haven.dew >= 30 * HZ && w.water < 2) {
+    w.water++
+    w.replenished++
+    s.haven.dew = 0
+    emit(p, 'dewFill', { location: 'field' })
+  }
   if (!w.water || s.work?.target.key === 'field') return
   w.turning = true
   w.crankAngle += drive * 0.013

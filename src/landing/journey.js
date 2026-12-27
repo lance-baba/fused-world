@@ -7,7 +7,27 @@ import { firstNight, survive, dawnVisitor } from './night.js'
 import { clamp } from '../view/mesh.js'
 
 const FORMAT = 'tiny.trail/1'
-const limit = HZ * 3600
+// Portable trails keep the old flat input format. Long runs also carry
+// quarter-hour replay boundaries. No imported world state is trusted.
+const block = 900 * HZ
+function boundaries(t) {
+  if (t.end <= block * 4) return
+  let i = 0,
+    j = 0
+  const pages = []
+  for (let end = block; end < t.end; end += block) {
+    while (t.track[i]?.tick < end) i++
+    while (t.events[j]?.tick < end) j++
+    pages.push([end, i, j])
+  }
+  return pages
+}
+function packed(t) {
+  const pages = boundaries(t)
+  if (pages) t.pages = pages
+  else delete t.pages
+  return t
+}
 const quant = (v) => Math.round(v * 10000) / 10000
 export const closest = 0.74
 export const rest = () => ({ x: 0, z: 0, yaw: 0, pitch: 0.25, range: 4.65, run: false, jump: false })
@@ -27,7 +47,11 @@ function normal(input) {
   }
 }
 const same = (a, b) =>
-  a && !!a.build === !!b.build && !!a.use === !!b.use && Object.keys(b).every((k) => a[k] === b[k])
+  a &&
+  !!a.extra === !!b.extra &&
+  !!a.build === !!b.build &&
+  !!a.use === !!b.use &&
+  Object.keys(b).every((k) => a[k] === b[k])
 export class Journey {
   constructor(
     site,
@@ -42,7 +66,9 @@ export class Journey {
     ironAt = null,
     gridAt = null,
     arkAt = null,
+    havenAt = null,
   ) {
+    this.havenAt = havenAt
     this.arkAt = arkAt
     this.gridAt = gridAt
     this.ironAt = ironAt
@@ -62,7 +88,11 @@ export class Journey {
     if (tideAt === 0) firstTide(this.p, site, map, seed)
     if (tideAt === 0) settle(site, map, this.p.night)
   }
-  upgrade(households = false, wind = false, iron = false, grid = false, ark = false) {
+  upgrade(households = false, wind = false, iron = false, grid = false, ark = false, haven = false) {
+    if (haven && this.site.radius === LARGE) {
+      this.havenAt ??= this.p.tick
+      ark = true
+    }
     if (ark && this.site.radius === LARGE) {
       this.arkAt ??= this.p.tick
       grid = true
@@ -93,8 +123,12 @@ export class Journey {
     if (this.tideAt !== null && this.p.tick >= this.tideAt) firstTide(this.p, this.site, this.map, this.seed)
   }
   advance(raw) {
-    if (this.p.tick >= limit) throw Error('请先导出这一小时的足迹')
     const input = normal(raw)
+    if (this.havenAt !== null && this.p.tick >= this.havenAt) {
+      const s = this.p.night
+      if (!s.haven) s.haven = { start: this.p.tick }
+      if (raw.extra) input.extra = true
+    }
     if (input.build && !this.p.night?.vale) throw Error('这份足迹不支持建村')
     if (!this.p.night && input.use) throw Error('旧足迹不含求生操作')
     if (!same(this.input, input)) this.track.push({ tick: this.p.tick, ...input })
@@ -126,7 +160,7 @@ export class Journey {
     follow(this.p, job, angle, origin)
   }
   export() {
-    return {
+    return packed({
       format: FORMAT,
       version:
         this.nightAt === null
@@ -148,8 +182,11 @@ export class Journey {
                           ? 'iron-1'
                           : this.arkAt === null
                             ? 'grid-1'
-                            : 'ark-1'
+                            : this.havenAt === null
+                              ? 'ark-1'
+                              : 'haven-1'
                 : 'flood-1',
+      ...(this.havenAt === null ? {} : { havenAt: this.havenAt }),
       ...(this.arkAt === null ? {} : { arkAt: this.arkAt }),
       ...(this.gridAt === null ? {} : { gridAt: this.gridAt }),
       ...(this.ironAt === null ? {} : { ironAt: this.ironAt }),
@@ -164,21 +201,66 @@ export class Journey {
       end: this.p.tick,
       track: structuredClone(this.track),
       events: structuredClone(this.p.events),
-    }
+    })
   }
   // Rewind to just before the chosen tide, using the same recording and
   // validation boundary as a file import. Keep work from the preparation.
+  // Rewind by slicing only recorded inputs. If an old version was taken
+  // over later, defer its new rules until the exact point of the fork.
+  decisions() {
+    const names = [
+      [['patch', 'pitch'], '第一夜 · 换个落脚处'],
+      [['rings', 'shell'], '初潮 · 留种与远行'],
+      [['raise'], '仓田 · 重新选址'],
+      [['makePick', 'edgeAxe', 'gearFirst'], '炉火 · 改走另一条工艺'],
+      [['decode'], '造船 · 多做些准备'],
+    ]
+    return names.flatMap(([types, label]) => {
+      const event = this.p.events.find((e) => e.type === 'begin' && types.includes(e.action))
+      if (!event) return []
+      const cmd = this.track.findLast((c) => c.tick <= event.tick && (c.use || c.build || c.extra))
+      return cmd ? [{ tick: cmd.tick, label }] : []
+    })
+  }
+  forkAt(t) {
+    if (!this.decisions().some((d) => d.tick === t)) throw Error('没有到过这个时刻')
+    const data = this.export()
+    for (const k of ['surgeAt', 'districtAt', 'windAt', 'ironAt', 'gridAt', 'arkAt', 'havenAt'])
+      if (data[k] > t) data[k] = t
+    data.end = t
+    data.track = data.track.filter((c) => c.tick < t)
+    data.events = data.events.filter((e) => e.tick < t)
+    return packed(data)
+  }
   beforeDeparture() {
     const t = this.p.night?.launch?.anchor
     if (t == null) throw Error('还没有启动撤离')
     const data = this.export()
     data.end = t
+    if (data.havenAt > t) data.havenAt = t
     data.track = data.track.filter((c) => c.tick < t)
     data.events.length = this.p.night.launch.prefix
-    return data
+    return packed(data)
   }
-  static read(data, site, map, seed) {
-    const ark = data?.version === 'ark-1'
+  static read(...args) {
+    const steps = Journey.replay(...args)
+    let result = steps.next()
+    while (!result.done) result = steps.next()
+    return result.value
+  }
+  static async restore(data, site, map, seed, onProgress) {
+    const steps = Journey.replay(data, site, map, seed)
+    let result = steps.next()
+    while (!result.done) {
+      onProgress?.(result.value)
+      await new Promise((done) => setTimeout(done, 0))
+      result = steps.next()
+    }
+    return result.value
+  }
+  static *replay(data, site, map, seed) {
+    const haven = data?.version === 'haven-1'
+    const ark = haven || data?.version === 'ark-1'
     const grid = ark || data?.version === 'grid-1'
     const iron = grid || data?.version === 'iron-1'
     const wind = iron || data?.version === 'wind-1'
@@ -188,6 +270,9 @@ export class Journey {
     const hasFlood = wide || data?.version === 'flood-1'
     if (
       data?.format !== FORMAT ||
+      (haven
+        ? !Number.isInteger(data.havenAt) || data.havenAt < data.arkAt || data.havenAt > data.end
+        : data.havenAt !== undefined) ||
       (ark
         ? !Number.isInteger(data.arkAt) || data.arkAt < data.gridAt || data.arkAt > data.end
         : data.arkAt !== undefined) ||
@@ -219,6 +304,7 @@ export class Journey {
         'iron-1',
         'grid-1',
         'ark-1',
+        'haven-1',
       ].includes(data.version) ||
       (hasFlood
         ? !Number.isInteger(data.tideAt) || data.tideAt < data.meetingAt || data.tideAt > data.end
@@ -232,12 +318,15 @@ export class Journey {
       data.seed !== seed ||
       !Number.isInteger(data.end) ||
       data.end < 0 ||
-      data.end > limit ||
+      !Number.isSafeInteger(data.end) ||
+      (data.end > 4 * block &&
+        (!Array.isArray(data.pages) || data.pages.length !== Math.floor((data.end - 1) / block))) ||
       !Array.isArray(data.track) ||
       data.track.length > data.end ||
       !Array.isArray(data.events)
     )
       throw Error('足迹版本、星球或时间不符')
+    if (JSON.stringify(data.pages) !== JSON.stringify(boundaries(data))) throw Error('足迹分段与复算不符')
     if ((site.radius === LARGE) !== wide) site = landfall(map, wide ? LARGE : 100)
     const copy = new Journey(
       site,
@@ -252,11 +341,13 @@ export class Journey {
       data.ironAt ?? null,
       data.gridAt ?? null,
       data.arkAt ?? null,
+      data.havenAt ?? null,
     )
     let i = 0
     while (copy.p.tick < data.end) {
       const cmd = data.track[i]
       copy.advance(cmd?.tick === copy.p.tick ? data.track[i++] : copy.input)
+      if (copy.p.tick % 12000 === 0) yield Math.floor((100 * copy.p.tick) / data.end)
     }
     if (
       i !== data.track.length ||

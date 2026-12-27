@@ -22,7 +22,7 @@
           <path d="M11 22 Q20 17 22 22 T33 30 M21 11 Q21 17 27 17 T36 23 M42 1V11M37 6H47" />
         </svg>
         <div>
-          <small>一粒星球　/　P4.8</small>
+          <small>一粒星球　/　P4.8.9</small>
           <h1>最后的陆地</h1>
         </div>
       </div>
@@ -34,7 +34,7 @@
         <button id="continue" hidden>继续探索</button
         ><button class="gold" id="drop" disabled>降落星球</button>
       </div>
-      <button id="readTrail">载入足迹</button
+      <button id="restoreTrail" hidden>上次备份</button><button id="readTrail">载入足迹</button
       ><input id="trailFile" hidden type="file" accept=".json,application/json" />
     </section>
     <button id="lab">星球实验室</button>
@@ -46,6 +46,7 @@
         <small id="lastLabel"></small>
         <strong id="lastTitle"></strong>
         <p id="manifest"></p>
+        <select id="fork" aria-label="回到哪个选择"></select>
         <button id="again" class="gold">回到撤离前</button>
         <button id="lastExit">回到星球页</button>
       </section>
@@ -59,8 +60,10 @@
           <button id="choose" hidden aria-label="切换目的地"></button>
           <button id="build" hidden>建仓</button>
           <span id="pack" hidden></span>
+          <button id="watchTime" hidden></button>
           <span id="cold" hidden></span>
         </div>
+        <button id="extra" hidden></button>
         <button id="use" hidden>
           <strong id="verb"></strong><span id="stepHint"></span><i id="taskLine"></i>
         </button>
@@ -72,13 +75,14 @@
     <dialog id="trailBook">
       <small>一粒星球　/　足迹</small>
       <h2 id="period">第一夜</h2>
-      <p id="memo"></p>
+      <button id="guideMode">路标 · 开</button>
+      <p id="memo"></p><p id="fieldNotes"></p>
       <p id="bag"></p>
-      <p id="visited"></p>
+      <p id="visited"></p><p id="savedState" role="status"></p>
       <p>左手推摇杆，右手环视，双指缩放。把摇杆推远或按住疾跑加速，跳跃可越过低矮障碍。入深水会自动浮游。</p>
       <p>
         键盘 WASD 移动，Shift 疾跑，空格跳跃，E
-        互动，B 建造或加固。走开或跳跃可取消手头的活。暂停和离开时尝试在本机保存，请导出足迹留底。
+        互动，B 建造或加固，F 使用绿色动作，R 等到下一个时刻。移动或再点一次可中断等待。走开或跳跃可取消手头的活。暂停和离开时尝试在本机保存，请导出足迹留底。
       </p>
       <div class="bar">
         <button id="resume" class="gold">继续探索</button><button id="sound">声音 · 开</button>

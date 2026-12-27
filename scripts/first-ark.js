@@ -22,12 +22,22 @@ export function until(t, sec) {
   if (d < 0) throw Error('late by ' + -d)
   wait(t, d, t.input)
 }
-export function arkRun(key) {
+import { extraJob } from '../src/landing/haven.js'
+export function special(t, name) {
+  const cmd = t.input,
+    job = extraJob(t.p)
+  if (job?.type !== name || job.reason)
+    throw Error('wanted ' + name + ' got ' + job?.type + '/' + job?.reason)
+  wait(t, 1, { ...cmd, extra: true })
+  while (t.p.night.work) wait(t, 1, cmd)
+  if (!t.p.events.slice(-6).some((e) => e.type === name)) throw Error('cancelled ' + name)
+}
+export function arkRun(key, modern = false) {
   const t = gridRun('win'),
     s = t.p.night,
     v = s.vale,
     at = t.site.at
-  t.upgrade(true, true, true, true, true)
+  t.upgrade(true, true, true, true, true, modern)
   wait(t, 4, t.input)
   const a = s.launch
   const point = (x, z) => walk(t, at(x, z))
@@ -76,7 +86,9 @@ export function arkRun(key) {
   wait(t, 9 * HZ, t.input)
   for (let i = 0; i < 60 * 45 && nearbyAction(t.p, t.map)?.reason; i++) wait(t, 1, t.input)
   if (key === 'ready') return t
-  const fast = ['fast', 'surge', 'late', 'lost', 'adrift', 'orbit', 'fire'].includes(key)
+  if (modern && ['storm', 'flag', 'window', 'crew'].includes(key)) special(t, 'bindFlag')
+  if (key === 'flag') return t
+  const fast = ['storm', 'fast', 'surge', 'late', 'lost', 'adrift', 'orbit', 'fire'].includes(key)
   act(t, fast ? 'tempest' : 'departure', fast)
   if (key === 'alarm') return t
   if (key === 'lost') {
@@ -85,7 +97,7 @@ export function arkRun(key) {
     return t
   }
   if (key !== 'alone') {
-    if (key !== 'early') {
+    if (!s.haven?.flag && key !== 'early') {
       point(7.2, -7.9)
       visit(a.people[0], 1.94)
       if (key === 'adrift') {
@@ -108,6 +120,12 @@ export function arkRun(key) {
     if (a.age < a.close + HZ) until(t, a.close / HZ + 1)
     if (key === 'surge') return t
     act(t, 'expand', true)
+    if (a.moor) {
+      until(t, (a.close + 5 * HZ) / HZ)
+      if (key === 'storm') return t
+      until(t, (a.late - 5 * HZ) / HZ)
+      special(t, 'pumpDeck')
+    }
     until(t, a.late / HZ + 1)
   } else until(t, a.open / HZ + 2)
   if (key === 'fast' || key === 'window') return t

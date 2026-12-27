@@ -25,7 +25,7 @@ function interact(g, key) {
   approach(g, key)
   use(g)
 }
-export function valeRun(key = 'delivery') {
+export function valeRun(key = 'delivery', extra = null) {
   const g = complete(trip(42, true), 'pod'),
     s = g.p.night,
     v = s.vale
@@ -41,6 +41,11 @@ export function valeRun(key = 'delivery') {
   interact(g, 'ridge')
   wait(g, 1080)
   interact(g, 'ridge')
+  if (extra) {
+    g.upgrade(true, true, true, true, true, true)
+    wait(g, 1, g.input)
+    extra(g, 'shellChart')
+  }
   walk(g, at(3, -1.4))
   face(g, at(-3, -2))
   if (key === 'survey') return g
@@ -76,11 +81,13 @@ export function valeRun(key = 'delivery') {
   use(g)
   walk(g, v.lodge.n, v.lodge.r + 0.8)
   face(g, v.lodge.n)
+  if (extra) extra(g, 'ropeCache')
   if (key === 'lodge') return g
   use(g)
   walk(g, v.mill.n, key === 'hills' ? 10 : v.mill.r + 0.8)
   if (key === 'hills') walk(g, at(80, -122))
   face(g, v.mill.n, { pitch: key === 'hills' ? -0.128 : -0.118, range: 7.99 })
+  if (extra) extra(g, 'millCache')
   if (key === 'hills' || key === 'mill') return g
   use(g)
   return g

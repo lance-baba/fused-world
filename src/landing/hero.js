@@ -198,6 +198,10 @@ function walk(a, p, site, t, u, m) {
   const weight = release ? ease(release.until - p.tick, 0, 15) : 1
   const give = act === 'share' || act === 'preserve'
   const axe = [
+    'cistern',
+    'winchPost',
+    'gearFirst',
+    'forgeCell',
     ...arkStrikes,
     ...gridStrikes,
     ...smithStrikes,
@@ -431,6 +435,7 @@ function walk(a, p, site, t, u, m) {
       act === 'stoke' ||
       act === 'hoist' ||
       act === 'crank' ||
+      act === 'pumpDeck' ||
       act === 'helpSail'
     ) {
       arm.rotation.x += reach * (1.11 + side * 0.48 * sin(4 * PI * k))
@@ -466,9 +471,19 @@ function walk(a, p, site, t, u, m) {
         0.35 - 0.5 * strike,
         act === 'dig'
           ? 'pick'
-          : [...arkStrikes, ...gridStrikes, 'edgeAxe', 'makePick', 'cog', 'mountCog', 'stackKiln'].includes(
-                act,
-              )
+          : [
+                'cistern',
+                'winchPost',
+                'gearFirst',
+                'forgeCell',
+                ...arkStrikes,
+                ...gridStrikes,
+                'edgeAxe',
+                'makePick',
+                'cog',
+                'mountCog',
+                'stackKiln',
+              ].includes(act)
             ? 'hammer'
             : p.night?.smith?.edge
               ? 'steel'

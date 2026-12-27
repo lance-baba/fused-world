@@ -174,7 +174,7 @@ function basket(m, s, site) {
   const g = s.grid
   if (!g.lift) return
   const [field, store] = ends(site, s)
-  const t = g.cargo ? 1 - g.cargo / crossing : g.back ? g.back / crossing : 0
+  const t = g.cargo ? 1 - g.cargo / (g.tripTime || crossing) : g.back ? g.back / crossing : 0
   const pt = cablePoint(store, field, t),
     n = unit(pt)
 

@@ -1,3 +1,4 @@
+import { havenRun } from './first-haven.js'
 import { arkRun, act } from './first-ark.js'
 import { gridRun } from './first-grid.js'
 import { ironRun } from './first-iron.js'
@@ -274,5 +275,13 @@ for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
         }
       }
     }
+  if (seed === 42 && g.site.groves) {
+    for (const key of ['chart', 'plot', 'rain', 'post', 'forge', 'ready', 'flag', 'storm', 'window']) {
+      g = havenRun(key)
+      const recorded = g.p.tick / 60 + TOUCHDOWN
+      for (let j = 0; j < 15; j++) frame(recorded + j / 60)
+      if (pan) sweep('haven-' + key, recorded + 0.5, 1056, 604, g.input.pitch, g.input.range)
+    }
+  }
   console.log({ seed, first, peak, calls })
 }

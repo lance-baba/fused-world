@@ -131,6 +131,13 @@ function preview(p, site, map, yaw) {
   if (v.ghost?.key === key && metres(n, v.ghost.n) < 0.002) return
   const f = tangent(n, v.barn ? sub(n, v.barn.n) : sub(n, p.n))
   const o = (v.ghost = { key, n, r, f })
+  if (s.haven)
+    o.hint =
+      (v.barn
+        ? '距仓 ' + Math.round(metres(v.barn.n, n)) + '米'
+        : '海拔 ' + (site.sample(n).ground - LARGE).toFixed(1) + '米') +
+      ' · ' +
+      (site.sample(n, s.tide.peak + 1.3).water > site.sample(n).ground + 0.46 ? '低洼' : '高地')
   o.reason = !ground(site, n, f, r)
     ? '找块干燥平地'
     : !clear(s, n, r + 0.74, nearbyObstacles(site, map, n)) ||
@@ -301,7 +308,9 @@ function work(p, v, emit) {
   }
   const target = w.phase === 'joining' ? w.path[0] : w.phase === 'out' ? v.edge : v.door
   const d = metres(w.n, target),
-    pace = 1.62 / HZ
+    pace =
+      (1.62 / HZ) *
+      (p.night.haven?.outpost?.key === 'winchPost' ? 1.25 + 0.34 * p.night.haven.outpost.rate : 1)
   if (d > pace) {
     w.walk = true
     w.f = tangent(w.n, target)

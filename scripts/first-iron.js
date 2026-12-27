@@ -63,6 +63,7 @@ export function ironRun(key) {
   atKiln()
   action(g, 'fireOre')
   runUntil(g, () => m.hot)
+  if (key === 'second') return g
   action(g, 'edgeAxe')
   if (key === 'pair') return g
   go(m.goal.n, 1.81)

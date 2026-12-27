@@ -12,6 +12,7 @@ import { moveRun } from './first-homes.js'
 import { windRun } from './first-wind.js'
 import { ironRun } from './first-iron.js'
 import { gridRun } from './first-grid.js'
+const haven = process.argv.includes('--haven')
 const launch = process.argv.includes('--launch'),
   ark = launch || process.argv.includes('--ark')
 const sample = process.argv.includes('--sampler')
@@ -23,28 +24,36 @@ const surge = process.argv.includes('--surge')
 const extended = process.argv.includes('--survivor')
 const vale = process.argv.includes('--vale')
 const tide = process.argv.includes('--tide')
-const dir = ark
-  ? 'local/p48/live'
-  : grid
-    ? 'local/p475/live'
-    : iron
-      ? 'local/p471/live'
-      : wind
-        ? 'local/p47/live'
-        : homes
-          ? 'local/p461/live'
-          : surge
-            ? 'local/p46/live'
-            : vale
-              ? 'local/p45/live'
-              : tide
-                ? 'local/p44/live'
-                : extended
-                  ? 'local/p433/real'
-                  : 'local/p43'
+const dir = haven
+  ? 'local/p489/live'
+  : ark
+    ? 'local/p48/live'
+    : grid
+      ? 'local/p475/live'
+      : iron
+        ? 'local/p471/live'
+        : wind
+          ? 'local/p47/live'
+          : homes
+            ? 'local/p461/live'
+            : surge
+              ? 'local/p46/live'
+              : vale
+                ? 'local/p45/live'
+                : tide
+                  ? 'local/p44/live'
+                  : extended
+                    ? 'local/p433/real'
+                    : 'local/p43'
 mkdirSync(dir, { recursive: true })
 const html = readFileSync(
-  launch ? 'examples/p48/Launch.html' : sample ? 'examples/p475/Watch.html' : 'LastLand.html',
+  haven
+    ? 'examples/p489/Harbor.html'
+    : launch
+      ? 'examples/p48/Launch.html'
+      : sample
+        ? 'examples/p475/Watch.html'
+        : 'LastLand.html',
 )
 const { maxTriangles, maxCalls } = JSON.parse(readFileSync('plan.json')).opening
 const browser = await chromium.launch({
@@ -73,6 +82,7 @@ try {
       hasTouch: true,
       viewport: phone ? { width: 393, height: 852 } : { width: 852, height: 393 },
     })
+    if (ark) page.setDefaultTimeout(180000)
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => {
@@ -80,10 +90,70 @@ try {
     })
     await page.route('**/*', (r) => r.fulfill({ body: html, contentType: 'text/html; charset=utf-8' }))
     const goto = () => page.goto('http://127.0.0.1/?inspect&backend=' + backend + '&seed=' + seed)
-    const wait = (expr) => page.waitForFunction(expr, null, { timeout: ark ? 360000 : 75000 })
+    const wait = (expr) => page.waitForFunction(expr, null, { timeout: ark || haven ? 360000 : 75000 })
     await goto()
     await wait('window.land?.metrics.calls')
     assert.equal((await page.evaluate(() => land.metrics.backend)).toLowerCase(), backend)
+    if (haven) {
+      page.setDefaultTimeout(180000)
+      const menu = page.locator('#chapters')
+      assert.equal(await menu.locator('option').count(), 6)
+      await menu.selectOption({ index: phone ? 3 : 4 })
+      await page.locator('#drop').tap()
+      await wait('window.trail?.night?.haven&&trail.metrics.calls')
+      const special = page.locator('#extra')
+      assert.match(await special.textContent(), phone ? /先造铁轮/ : /摇柄排水/)
+      await page.screenshot({ path: dir + '/' + backend + '.png' })
+      await special.tap()
+      const check = phone ? 'window.trail?.night?.haven?.rush' : 'window.trail?.night?.launch?.moor?.pumps'
+      await wait(check)
+      await page.locator('#pauseTrail').tap()
+      await wait('document.getElementById("savedState").textContent.includes("保存在本机")')
+      const data = await page.evaluate(() => {
+        if (
+          ['tiny.trail.v1.42', 'tiny.sample.p48.42', 'tiny.sample.p475.42'].some((k) =>
+            localStorage.getItem(k),
+          )
+        )
+          throw Error('wrong slot')
+        return JSON.parse(localStorage.getItem('tiny.sample.p489.42'))
+      })
+      const ref = trip(42, true)
+      assert.equal(data.version, 'haven-1')
+      const s = Journey.read(data, ref.site, ref.map, 42).p.night
+      assert(phone ? s.haven.rush : s.launch.moor.pumps)
+      const m = await page.evaluate(() => trail.metrics)
+      assert(m.triangles <= maxTriangles && m.calls <= maxCalls)
+      await page.reload()
+      await page.locator('#continue').tap()
+      await wait(check)
+      if (phone) {
+        await page.locator('#pauseTrail').tap()
+        await page.locator('#mapExit').tap()
+        await page.locator('#trailFile').setInputFiles('examples/p489/crew.json')
+        await wait("!document.getElementById('homeward').hidden")
+        assert.equal(await page.locator('#fork option').count(), 6)
+        await page.screenshot({ path: dir + '/ending.png' })
+        await page.locator('#fork').selectOption({ index: 2 })
+        await page.locator('#again').tap()
+        await wait('window.trail?.night?.smith?.hot&&!trail.night.launch')
+        await page.locator('#pauseTrail').tap()
+        await page.locator('#mapExit').tap()
+        await page.locator('#restoreTrail').tap()
+        await wait("trail.night?.launch?.result?.kind==='seed'&&!document.getElementById('homeward').hidden")
+        console.log('crew manifest, return to forge, restore original ending OK')
+      }
+      assert.deepEqual(errors, [])
+      console.log(
+        backend,
+        phone ? 'forge' : 'pump',
+        'tap, isolated save, replay, reload OK',
+        m.triangles,
+        m.calls,
+      )
+      await page.close()
+      continue
+    }
     if (ark) {
       const key = launch ? (phone ? 'fast' : 'surge') : phone ? 'lost' : 'ready'
       if (launch) {

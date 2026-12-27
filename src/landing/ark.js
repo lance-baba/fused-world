@@ -25,6 +25,12 @@ export const arkTasks = {
 }
 export const arkStrikes = ['recoverCore', 'anneal', 'slipway', 'expand']
 export const arkNotes = {
+  stress: '横浪压上浮台。看信号灯，红灯亮起前摇柄收缆。',
+  jammed: '浮台进水，备用机受损。先在台边摇柄排水，仍能起飞！',
+  weaveCall: '织娘挂起了信旗。这次敲钟，采花人也能听见。',
+  carpentry: '木匠赶到浮台，替你撑住了八秒。',
+  keeper: '采花人把留下的麦种封进了罐子。',
+
   skyMail: '风舟捎来了星图。到山坡风标读一读，村里还能继续守夜。',
   decode: '星图上有两次离开的机会。回坠落舱取出返航芯。',
   recoverCore: '返航芯还在。带它去石炉，把舱壳压成耐热板。',
@@ -135,6 +141,28 @@ export function boardingRoute(s, site, map, start, pad) {
   // A flooded or isolated shore may have no walkable path. Use the rescue sling.
   return [start, offset(pad.n, tangent(pad.n, start), 0, -2, r)]
 }
+function seedSource(s, spare = false) {
+  const h = s.haven,
+    q = s.tide,
+    v = s.vale
+  if (!h) return '带上保种罐'
+  if (h.heirloom && !h.usedSeed) return '耐盐麦'
+  if (q.stock && !q.wet) return '木桩屋余粮'
+  if (q.grain > v.spent) return '苗圃金穗'
+  if (!spare && v.stock >= 2) return '仓麦两捆'
+  return ''
+}
+function sealSeed(s, source) {
+  const a = s.launch
+  if (!source || a.seed) return
+  a.seed = true
+  if (!s.haven) return
+  a.seedSource = source
+  if (source === '耐盐麦') s.haven.usedSeed = true
+  if (source === '仓麦两捆') s.vale.stock -= 2
+  if (source === '木桩屋余粮') s.tide.stock--
+  if (source === '苗圃金穗') s.vale.spent++
+}
 export function arkJob(p, alt = false) {
   const s = p.night,
     a = s?.launch
@@ -167,12 +195,22 @@ export function arkJob(p, alt = false) {
       return ask(
         'ignite',
         a.pad,
-        n ? '带走 ' + n + ' 人' : '独自离开',
-        !k
-          ? '还有 ' + secs((a.age < a.open ? a.open : a.late) - a.age) + ' 秒开窗'
-          : until - a.age <= arkTasks.ignite[1]
-            ? '来不及点火了'
-            : '',
+        n
+          ? '带走 ' +
+              (a.moor
+                ? a.people
+                    .filter((c) => c.boarded)
+                    .map((c) => crewNames[c.index])
+                    .join('、')
+                : n + ' 人')
+          : '独自离开',
+        a.moor?.blocked
+          ? '先摇柄排水'
+          : !k
+            ? '还有 ' + secs((a.age < a.open ? a.open : a.late) - a.age) + ' 秒开窗'
+            : until - a.age <= arkTasks.ignite[1]
+              ? '来不及点火了'
+              : '',
       )
     }
     const bell = close(p, s.storm.haven) && a.people.slice(1).some((c) => !c.called)
@@ -218,14 +256,16 @@ export function arkJob(p, alt = false) {
       )
     if (a.food < 3 && w.bags) return ask('stow', v.field, '干粮 × ' + Math.min(3 - a.food, w.bags))
   }
-  if (a.core && !a.seed && close(p, s.tide.store)) return ask('seedCase', s.tide.store, '带上保种罐')
+  if (a.core && !a.seed && close(p, s.tide.store))
+    return ask('seedCase', s.tide.store, seedSource(s), seedSource(s) ? '' : '先留两捆仓麦或找耐盐麦')
   if (byPad && !a.hull) return ask('slipway', a.pad, '安装回收件', !a.fuel ? '先备好燃料' : '')
 }
 export const arkLocked = (s) => s?.launch?.active || s?.launch?.result
 export function arkAllowed(s, type) {
   const a = s.launch
   if (a.result) return false
-  if (type === 'ignite') return windowAt(a) !== 0
+  if (type === 'seedCase') return !!seedSource(s)
+  if (type === 'ignite') return windowAt(a) !== 0 && !a.moor?.blocked
   if (type === 'departure' || type === 'tempest')
     return !s.grid.cargo && !s.grid.parcel && (!s.vale.worker || s.vale.worker.phase === 'waiting')
   return true
@@ -263,6 +303,12 @@ function begin(s, a, site, map, extreme) {
       path: boardingRoute(s, site, map, o.n, a.pad),
     })),
   })
+  if (s.haven) {
+    const h = s.haven
+    // A longer trip to the forest can replace the second pumping stop.
+    const bonus = (h.rope ? 16 : 0) + (h.outpost?.key === 'winchPost' ? 8 : 0) + s.storm.tier * 3
+    a.moor = { limit: a.late - a.close - (extreme ? 12 : 10) * HZ + bonus * HZ, wear: 0, pumps: 0, bonus }
+  }
   s.storm.stop = true
   s.tide.global = Math.ceil(a.summit * 10)
   charge(s.grid, 12 * HZ)
@@ -296,6 +342,14 @@ function settle(p, emit, missed) {
     food: a.food - saved.length,
     extreme: a.extreme,
   }
+  if (a.moor)
+    Object.assign(a.result, {
+      source: !missed && a.seed ? a.seedSource || '旧种罐' : '',
+      gear: missed ? '' : a.moor.damaged ? '备用机进水' : a.expanded ? '备用机已用于展舱' : '备用机完好',
+      repairs: a.moor.pumps,
+      help: !!a.moor.braced,
+      waiting: a.people.filter((c) => c.arrived && !c.boarded).map((c) => crewNames[c.index]),
+    })
   a.scene = 0
   a.active = false
   s.work = null
@@ -343,7 +397,8 @@ export function finishArk(p, site, map, job, emit) {
       break
     }
     case 'seedCase':
-      a.seed = true
+      sealSeed(s, seedSource(s))
+      if (a.seedSource) detail.source = a.seedSource
       break
     case 'slipway':
       a.hull = true
@@ -362,6 +417,10 @@ export function finishArk(p, site, map, job, emit) {
       break
     case 'callCrew':
       a.people.slice(1).forEach((c) => call(a, c))
+      if (s.haven?.flag && !a.people[0].called) {
+        call(a, a.people[0])
+        emit(p, 'weaveCall')
+      }
       break
     case 'expand':
       charge(g, dockCost)
@@ -388,11 +447,16 @@ function board(p, a, emit) {
   const n = onboard(a)
   if (n >= berths(a)) return
   const next = a.people
-    .filter((c) => c.arrived && !c.boarded)
+    .filter((c) => c.arrived && !c.boarded && (n || a.priority == null || a.priority === c.index))
     .sort((x, y) => x.arrival - y.arrival || x.order - y.order)[0]
   if (next) {
     next.boarded = true
     next.seat = n
+    const s = p.night
+    if (a.moor && s.flower && next.index === 0 && !a.seed && seedSource(s, true)) {
+      sealSeed(s, seedSource(s, true))
+      emit(p, 'keeper', { source: a.seedSource })
+    }
     emit(p, 'embarked', { name: crewNames[next.index], count: n + 1 })
   }
 }
@@ -418,6 +482,19 @@ export function advanceArk(p, site, map, emit) {
   if (!a.active) return
   a.age++
   liftSea(s, site, a)
+  const u = a.moor
+  if (u && a.age >= a.close) {
+    if (a.age === a.close) emit(p, 'stress')
+    if (!u.braced && a.people[1].arrived && s.district.homes[0]?.helped) {
+      u.braced = true
+      u.limit += 8 * HZ
+      emit(p, 'carpentry')
+    }
+    if (!u.blocked && ++u.wear >= u.limit) {
+      u.damaged = u.blocked = true
+      emit(p, 'jammed')
+    }
+  }
   if (a.age === a.deadline) {
     settle(p, emit, true)
     return
@@ -454,7 +531,7 @@ export function arkStop(s) {
   if (!a.active) return 'pad'
   if (a.food === 1 && a.people.some((c) => c.called)) return 'pad'
   if (a.age >= a.late || (a.food > 1 && a.age >= a.close && !a.expanded)) return 'pad'
-  if (!a.people[0].called) return 'picker'
+  if (!a.people[0].called && !s.haven?.flag) return 'picker'
   if (a.people.slice(1).some((c) => !c.called)) return 'haven'
   return 'pad'
 }
@@ -464,6 +541,7 @@ export function arkLine(s) {
   if (!a.chart) return '风舟带回了星图'
   if (a.result) return endTitles[a.result.kind]
   if (a.active) {
+    if (a.moor?.blocked) return '浮台进水 · 摇柄 · 剩 ' + secs(a.deadline - a.age) + '秒'
     if (a.food > 1 && !a.expanded && a.age >= a.close && a.age < a.late)
       return '登船' + onboard(a) + '/1 · 展舱 · ' + secs(a.late - a.age) + '秒后开窗'
     const k = windowAt(a),
@@ -473,6 +551,7 @@ export function arkLine(s) {
       onboard(a) +
       '/' +
       berths(a) +
+      (a.moor && a.age >= a.close ? ' · 稳台' + secs(a.moor.limit - a.moor.wear) + '秒' : '') +
       ' · ' +
       (k ? '可起飞 ' : '等云隙 ') +
       secs(target - a.age) +
@@ -500,8 +579,12 @@ export function arkMemo(s) {
     )
     .join('，')
   return (
+    (a.moor
+      ? '第一班能保住备用机。等末班可多救两人，展舱要拆机。首班过后每次摇柄能再稳住浮台二十秒。提前带缆、建索站或加固仓库都能争取时间。'
+      : '') +
     (manifest ? manifest + '。' : '') +
-    '回坠落舱拆芯，在石炉压壳，田边用井水和风电制燃料。每位乘客要一袋干粮，木桩屋能带走种穗。启动前去山坡可暂时收起星图。第一道云隙只能带一人，等它合上后到台边按第二个动作展舱。敲钟能叫两家人，采花人要亲自去接。' +
+    '回坠落舱拆芯，在石炉压壳，田边用井水和风电制燃料。每位乘客要一袋干粮，木桩屋能带走种穗。启动前去山坡可暂时收起星图。第一道云隙只能带一人，等它合上后到台边按第二个动作展舱。敲钟能叫两家人。' +
+    (s.haven?.flag ? '信旗会通知采花人。' : '采花人要亲自去接。') +
     (a.extreme ? '急潮第 14 至 30 秒和第 50 至 76 秒能起飞。' : '通常第 23 至 45 秒和第 77 至 115 秒能起飞。')
   )
 }

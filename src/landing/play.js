@@ -1,3 +1,6 @@
+import { extraJob, dispatch } from './haven.js'
+import { waitFor } from './watch.js'
+import { TrailVault } from './vault.js'
 import { chapters } from './chapters.js'
 import { arkNotes, arkLine, endTitles } from './ark.js'
 import { gridNotes, gridLine, gridStop } from './grid.js'
@@ -30,10 +33,16 @@ export function playLanding(seed, view, inspect) {
   const sampler = typeof CHAPTERS !== 'undefined' && seed === 42
   const trailKey =
     (sampler
-      ? typeof ARK_SAMPLE !== 'undefined' && ARK_SAMPLE
-        ? 'tiny.sample.p48.'
-        : 'tiny.sample.p475.'
+      ? typeof HAVEN_SAMPLE !== 'undefined' && HAVEN_SAMPLE
+        ? 'tiny.sample.p489.'
+        : typeof ARK_SAMPLE !== 'undefined' && ARK_SAMPLE
+          ? 'tiny.sample.p48.'
+          : 'tiny.sample.p475.'
       : 'tiny.trail.v1.') + seed
+  const vault = new TrailVault(trailKey)
+  let restoring = false,
+    rotate = false,
+    savedAt = -1
   const audio = soundscape()
   const hud = nightHud(title)
   const pause = $('#trailBook')
@@ -54,11 +63,32 @@ export function playLanding(seed, view, inspect) {
     lastMotion = 0,
     previousLook = ''
   const input = controls($('#globe'), () => flying && time >= TOUCHDOWN && !paused)
+  let waiting = ''
+  const restButton = $('#watchTime')
+  function watch() {
+    if (!flying || paused || restoring || time < TOUCHDOWN) return
+    waiting = waiting ? '' : waitFor(game.p)
+    input.neutral()
+  }
+  restButton.onclick = watch
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyR' && !e.repeat) watch()
+  })
   function save() {
-    if (game?.p.tick)
-      try {
-        localStorage.setItem(trailKey, JSON.stringify(game.export()))
-      } catch {}
+    if (!game?.p.tick || savedAt === game.p.tick || restoring) return
+    const data = game.export()
+    savedAt = data.end
+    const owner = game
+    vault.write(data, rotate).then((ok) => {
+      if (owner !== game) return
+      if (!ok) {
+        savedAt = -1
+        title('本机存储不足，暂停后请导出足迹')
+      }
+      $('#savedState').textContent = ok ? '进度已保存在本机' : '保存失败，请先导出足迹'
+      $('#restoreTrail').hidden = !vault.previous()
+    })
+    rotate = false
   }
   function cover() {
     document.body.dataset.screen = 'orbit'
@@ -75,8 +105,12 @@ export function playLanding(seed, view, inspect) {
     if (a.result) return endTitles[a.result.kind]
     if (!a.chart) return '去山坡风标，查看回家的路'
     if (a.active) {
+      if (a.moor?.blocked) return '回到台边摇柄排水'
+      if (s.haven?.flag && !a.people[0].called) return '避难台敲钟，信旗会通知全村'
       if (!a.people[0].called) return a.people[0].lift ? '靠近采花人，放下救生索' : '先接采花人，再去塔边敲钟'
       if (a.food > 1 && !a.expanded && a.age >= a.close) return '在发射台边展开双舱'
+      if (a.moor && a.age >= a.close && a.age < a.late && a.moor.limit - a.moor.wear <= a.late - a.age + 120)
+        return '浮台撑不到开窗，趁现在摇柄排水'
       if (a.people.every((c) => c.boarded)) return '人齐了。趁云层散开，点火升空'
       return '钟能叫来木匠和织娘'
     }
@@ -87,7 +121,17 @@ export function playLanding(seed, view, inspect) {
     if (a.hull) return '选好潮速再动手。启动后海水会一直涨'
     return '带着零件到发射台铆合飞船'
   }
-  function start(resume = false, data = null) {
+  async function start(resume = false, data = null) {
+    if (restoring) return
+    restoring = true
+    const text = $('#brief').textContent
+    const original = data
+    if (data === true) data = await vault.read(true)
+    if (original === true && !data) {
+      restoring = false
+      $('#brief').textContent = '备份暂时无法读取'
+      return
+    }
     input.neutral()
     try {
       audio.start()
@@ -97,17 +141,34 @@ export function playLanding(seed, view, inspect) {
     let next
     try {
       next = resume
-        ? Journey.read(data || latest, scene.site, scene.map, seed)
+        ? await Journey.restore(data || latest, scene.site, scene.map, seed, (n) => {
+            $('#brief').textContent = '还原旅程 · ' + n + '%'
+          })
         : new Journey(scene.site, scene.map, seed)
     } catch (e) {
+      restoring = false
       $('#brief').textContent = e.message
       return
     }
+    restoring = false
+    $('#brief').textContent = text
+    rotate = !!data || !resume
+    savedAt = -1
     game = next
-    game.upgrade(true, true, true, true, true)
+    $('#savedState').textContent = ''
+    waiting = ''
+    game.upgrade(true, true, true, true, true, true)
     hud.reset(game.p.night)
     shown = game.p.events.length
-    Object.assign(input.live, game.input, { x: 0, z: 0, run: false, jump: false, use: false, build: false })
+    Object.assign(input.live, game.input, {
+      x: 0,
+      z: 0,
+      run: false,
+      jump: false,
+      use: false,
+      build: false,
+      extra: false,
+    })
     previousDraw = -1
     lastMotion = 0
     previousLook = ''
@@ -174,6 +235,7 @@ export function playLanding(seed, view, inspect) {
   }
   function menu() {
     if (!flying || pause.open) return
+    waiting = ''
     paused = true
     input.neutral()
     audio.on(false)
@@ -201,8 +263,13 @@ export function playLanding(seed, view, inspect) {
     $('#pad').hidden = false
     title('拖动左侧摇杆，右侧环视')
   }
-  $('#again').onclick = () => {
-    start(true, game.beforeDeparture())
+  const fork = $('#fork')
+  fork.onchange = () => {
+    $('#again').textContent = fork.value ? '重走这段路' : '回到撤离前'
+  }
+  $('#again').onclick = async () => {
+    if (restoring) return
+    await start(true, fork.value ? game.forkAt(Number(fork.value)) : game.beforeDeparture())
     save()
   }
   $('#lastExit').onclick = stop
@@ -221,10 +288,36 @@ export function playLanding(seed, view, inspect) {
       : (e.saved.length ? '同船的有' + e.saved.join('、') + '。' : '只有你登上了飞船。') +
         (e.left.length ? e.left.join('、') + '留在了原来的星球。' : '') +
         (e.seed ? '一罐麦种也穿过了云层。' : '')
+    if (e.gear)
+      $('#manifest').textContent +=
+        ' 带走余粮 ' + e.food + ' 袋。' + (e.source ? '种源为' + e.source + '。' : '') + e.gear + '。'
+    if (e.waiting?.length) $('#manifest').textContent += ' ' + e.waiting.join('、') + '已到舷梯，未能上船。'
+    if (e.help) $('#manifest').textContent += ' 木匠争取了八秒。'
+    fork.replaceChildren(new Option('撤离前 · 改选另一班船', ''))
+    for (const { tick, label } of game.decisions().reverse()) fork.add(new Option(label, String(tick)))
+    fork.onchange()
+    const record = trailKey + '.routes'
+    try {
+      const prior = JSON.parse(localStorage.getItem(record) || '{}')
+      const lines = [
+        ['保住备用机', e.window === 1 && !!e.saved.length],
+        ['不落一人', e.saved.length === 3],
+        ['急潮护种', e.seed && e.extreme && e.saved.length === 3],
+        ['带走耐盐麦', e.source === '耐盐麦'],
+      ]
+      const earned = lines.filter(([k, hit]) => hit && !prior[k]).map(([k]) => k)
+      for (const k of earned) prior[k] = true
+      localStorage.setItem(record, JSON.stringify(prior))
+      const challenge = lines.find(([k]) => !prior[k])
+      $('#manifest').textContent +=
+        (earned.length ? ' 初次达成「' + earned.join('」「') + '」。' : '') +
+        (challenge ? ' 下次试试「' + challenge[0] + '」。' : ' 四条航记已集齐。')
+    } catch {}
     $('#homeward').hidden = false
     save()
   }
   $('#drop').onclick = () => start()
+  $('#restoreTrail').onclick = () => start(true, true)
   $('#continue').onclick = () => start(true)
   if (typeof CHAPTERS !== 'undefined' && sampler) chapters(CHAPTERS, start)
   $('#exportTrail').onclick = () => {
@@ -240,7 +333,7 @@ export function playLanding(seed, view, inspect) {
     if (!f) return
     e.target.value = ''
     try {
-      if (f.size > 32 * 1024 * 1024) throw Error()
+      if (f.size > 256 * 1024 * 1024) throw Error()
       start(true, JSON.parse(await f.text()))
     } catch {
       $('#brief').textContent = '无法读取足迹文件'
@@ -257,7 +350,7 @@ export function playLanding(seed, view, inspect) {
     if (document.hidden) menu()
   })
   function tick(now) {
-    if (!flying || paused) return
+    if (!flying || paused || restoring) return
     const dt = last == null ? 0 : Math.min(0.1, (now - last) * 0.001)
     last = now
     clock += dt
@@ -270,29 +363,44 @@ export function playLanding(seed, view, inspect) {
       $('#pad').hidden = false
       title(
         matchMedia('(pointer:coarse)').matches
-          ? '左侧移动　·　右侧环视'
+          ? '左手移动 · 靠近坠落舱，点金色动作'
           : 'WASD 移动　·　拖动环视　·　空格跳跃',
       )
     }
     if (time >= TOUCHDOWN) {
-      acc += dt * HZ
+      acc += Math.min(24, dt * HZ * (waiting ? 10 : 1))
       while (acc >= 1) {
         if (p.night.launch?.scene >= 13 * HZ) {
           acc = 0
           break
         }
-        if (p.tick >= 3600 * HZ) {
-          menu()
-          return
-        }
         const cmd = input.sample()
-        if (cmd.use || cmd.build) {
-          const action = cmd.build ? secondaryAction(p, game.map) : nearbyAction(p, game.map)
+        if (
+          waiting &&
+          (cmd.x || cmd.z || cmd.use || cmd.extra || cmd.jump || cmd.build || waitFor(p) !== waiting)
+        ) {
+          waiting = ''
+          acc = Math.min(acc, 1)
+        }
+        if (cmd.use || cmd.build || cmd.extra) {
+          const action = cmd.extra
+            ? extraJob(p)
+            : cmd.build
+              ? secondaryAction(p, game.map)
+              : nearbyAction(p, game.map)
           if (action?.reason) title(action.reason)
         }
         game.advance(cmd)
+        if (waiting && waitFor(p) !== waiting) {
+          waiting = ''
+          acc = 1
+        }
         acc--
       }
+      const target = waitFor(p)
+      restButton.hidden = !target
+      const caption = waiting ? '停止守候' : target ? '守候 · ' + target : ''
+      if (restButton.textContent !== caption) restButton.textContent = caption
       while (shown < p.events.length) {
         const event = p.events[shown++]
         if (
@@ -300,12 +408,19 @@ export function playLanding(seed, view, inspect) {
             (p.night.grid?.run && ['millReady', 'watered', 'groundMeal'].includes(event.type)) ||
             (event.type === 'millReady' && p.night.smith && !p.night.smith.installed)
           )
-        )
+        ) {
           hud.notify(event)
+          if ((event.type === 'departure' || event.type === 'tempest') && p.night.haven?.flag)
+            title('到避难台敲钟，信旗能同时通知三个人。')
+          if (event.type === 'callCrew' && p.night.haven?.flag)
+            title('信旗升起。等三个人走到舷梯，再决定哪一班走。')
+          if (event.type === 'reserve') title('粮仓保留 ' + p.night.haven.reserve + ' 捆，余粮交给吊篮。')
+        }
         audio.event(event)
         if (
           Object.hasOwn(stormNotes, event.type) ||
           Object.hasOwn(familyNotes, event.type) ||
+          Object.hasOwn(dispatch, event.type) ||
           Object.hasOwn(arkNotes, event.type) ||
           event.type === 'embarked' ||
           Object.hasOwn(gridNotes, event.type) ||
@@ -347,6 +462,7 @@ export function playLanding(seed, view, inspect) {
         }
         if (event.type === 'land' || event.type === 'splash') audio.touch()
       }
+      if (p.tick - Math.max(0, savedAt) > 60 * 45) save()
       if (p.night.launch?.result) homeward(p.night.launch)
       if (clock > notice && notice > 0) {
         notice = 0
@@ -397,9 +513,13 @@ export function playLanding(seed, view, inspect) {
       scene = { site: landfall(map, LARGE), map }
       if (!surface) view.set({ surface: map, sea: 0, probe: map.probe, reset: true })
       if (!ready) {
-        try {
-          latest = JSON.parse(localStorage.getItem(trailKey))
-        } catch {}
+        $('#restoreTrail').hidden = !vault.previous()
+        vault.read().then((t) => {
+          if (t && !game) {
+            latest = t
+            $('#continue').hidden = false
+          }
+        })
         ready = true
       }
       cover()

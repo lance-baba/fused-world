@@ -1,5 +1,15 @@
 # 一粒星球 · 最后的陆地
 
+**P4.8.9 · 第二次选择**　三个人已经上船。浮台只能再撑 11 秒，云层要等 15 秒才会散。你会怎么做？
+
+[六个起点试玩 Harbor.html](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p489/Harbor.html) · [完整离线包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p489/Harbor.zip) · [从坠落开局 LastLand.html](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/LastLand.html) · [玩法与验收](docs/P4.8.9.md)
+
+下载后在新版浏览器打开。先试「急潮 · 抢修浮台」，再从「整装待发」重走撤离。想慢慢建村，选「仓边」，试试同一片空地建雨棚或索站的不同影响。结局页能回到做过的选择，上一次旅程会留在备份里。
+
+![木匠的工棚旁，刚建好的集水雨棚](docs/views/p489-rain.jpg)
+
+## P4.8 旧版试玩
+
 **P4.8 · 最后一次发射**　第一道云隙开了。舱里只剩一个乘客位，山下还有两个人正往这里跑。现在点火，还是等水再涨一截，留下来把侧舱展开？
 
 [下载八个起点的试玩版 Launch.html](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p48/Launch.html) · [完整离线包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p48/Departure.zip) · [看升空短片](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p48/flight.mp4) · [玩法和验收记录](docs/P4.8.md)

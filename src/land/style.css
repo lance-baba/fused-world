@@ -702,3 +702,66 @@ body[data-screen='ground'] header {
     font-size: 24px;
   }
 }
+#journey #watchTime,
+#guideMode {
+  font-size: 13px;
+  color: #fff4cd;
+  background: #113542d9;
+  border: 1px solid #eac17bad;
+  padding: 7px 12px;
+  min-height: 36px;
+}
+#journey #extra {
+  position: fixed;
+  bottom: max(297px, calc(env(safe-area-inset-bottom) + 276px));
+  right: max(18px, env(safe-area-inset-right));
+  color: #cffff2;
+  border: 1px solid #8fdbbf;
+  background: #104847ee;
+  padding: 0 14px;
+  font-size: 13px;
+  min-height: 43px;
+}
+#fieldNotes {
+  color: #ebcf91;
+}
+@media (max-height: 590px) and (orientation: landscape) {
+  #journey #extra {
+    bottom: 270px;
+  }
+  #journey #build.braces {
+    bottom: 219px;
+  }
+}
+#homeward {
+  max-height: 100svh;
+  overflow: auto;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+#homeward #fork {
+  display: block;
+  pointer-events: auto;
+  background: #0c2435df;
+  color: #fff2c8;
+  border-radius: 18px;
+  font: inherit;
+  font-size: 16px;
+  padding: 9px 16px;
+  margin-bottom: 9px;
+  border: 1px solid #e8cf8c91;
+}
+#restoreTrail,
+#readTrail {
+  display: inline-block;
+  font-size: 13px;
+  background: none;
+  border: 0;
+  color: #d2e4e8;
+}
+@media (max-height: 500px) {
+  #homeward #fork {
+    display: inline-block;
+    margin-right: 8px;
+  }
+}

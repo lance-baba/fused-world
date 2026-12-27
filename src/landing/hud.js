@@ -1,3 +1,4 @@
+import { projects, extraJob, havenDiary } from './haven.js'
 import { arkTasks, arkLine, arkMemo, arkStop } from './ark.js'
 import { gridTasks, gridMemo, gridLine, gridStop } from './grid.js'
 import { smithTasks, smithMemo, smithLine, smithStop } from './forge.js'
@@ -96,6 +97,11 @@ export function nightHud(title) {
     settled = false,
     automatic = ''
   const build = $('build')
+  let showGuide = true
+  $('guideMode').onclick = () => {
+    showGuide = !showGuide
+    txt($('guideMode'), showGuide ? '路标 · 开' : '路标 · 关')
+  }
   let prefer = 'pod'
   const aim = $('guide'),
     direction = $('needle'),
@@ -122,6 +128,17 @@ export function nightHud(title) {
   function draw(p, map, yaw) {
     const s = p.night
     const job = s.work
+    const special = extraJob(p),
+      extra = $('extra')
+    hide(extra, !special)
+    if (special)
+      txt(
+        extra,
+        (key ? 'F　' : '') +
+          projects[special.type][0] +
+          (special.reason ? ' · ' + special.reason : special.hint ? ' · ' + special.hint : ''),
+      )
+
     const v = s.vale
     settled = openVale(s)
     const f = s.storm,
@@ -178,6 +195,7 @@ export function nightHud(title) {
           s.district?.homes.some((a) => a.key === k) ||
           s.nodes.some((o) => o.key === k && !s.empty[k]),
       )
+
       if (!destinations.includes(target)) target = ''
     }
     const near = nearbyAction(p, map)
@@ -232,7 +250,7 @@ export function nightHud(title) {
               ? { key: 'castaway', n: f.evac.n }
               : s.district?.homes.find((o) => o.key === dest) || s.nodes.find((o) => o.key === dest)
       : guide(p, prefer)
-    hide(aim, !goal || sleep)
+    hide(aim, !goal || sleep || !showGuide)
     if (goal && !sleep) {
       const d = Math.round(2 * p.radius * Math.asin(Math.min(1, distance(p.n, goal.n) / 2)))
       const a = bearing(p, goal.n) - yaw
@@ -307,6 +325,7 @@ export function nightHud(title) {
       $('pad').classList.remove('asleep')
     },
     pause(s) {
+      txt($('fieldNotes'), havenDiary(s))
       txt(
         $('period'),
         s.storm
@@ -367,6 +386,7 @@ export function nightHud(title) {
     notify(event) {
       const { type, location } = event
       if (
+        projects[type] ||
         arkTasks[type] ||
         type === 'skyMail' ||
         gridTasks[type] ||
@@ -378,6 +398,7 @@ export function nightHud(title) {
       )
         target = ''
       if (type === 'embarked') title(event.name + ' 登船了')
+      else if (type === 'reserve') title('调整了仓底留粮，暂停可查看')
       else if (type === 'mountCog') title('铁轮转起来了。再炼一块铁入架，就能做发电机。')
       else if (type === 'onDuty') title('织娘接到晚饭了。到山坡读风标，她能多守十二秒。')
       else if (type === 'priority') title('供电 · ' + event.mode)

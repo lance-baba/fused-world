@@ -18,6 +18,7 @@ export function controls(canvas, active) {
     extended = false
     joy = -1
     boost = -1
+    live.extra = false
     live.jump = false
     live.use = false
     live.build = false
@@ -57,6 +58,13 @@ export function controls(canvas, active) {
           nub.style.transform = ''
         }
       }
+  function extra() {
+    if (active() && !document.querySelector('#extra').hidden) {
+      neutral()
+      live.extra = true
+    }
+  }
+  document.querySelector('#extra').onclick = extra
   function interact() {
     if (!active() || document.querySelector('#use').hidden) return
     neutral()
@@ -96,6 +104,7 @@ export function controls(canvas, active) {
     if (
       !active() ||
       ![
+        'KeyF',
         'KeyE',
         'KeyB',
         'KeyW',
@@ -115,6 +124,10 @@ export function controls(canvas, active) {
     e.preventDefault()
     if (e.code === 'KeyB') {
       if (!e.repeat) build()
+      return
+    }
+    if (e.code === 'KeyF') {
+      if (!e.repeat) extra()
       return
     }
     if (e.code === 'KeyE') {
@@ -164,6 +177,7 @@ export function controls(canvas, active) {
       const x = dx + held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')
       const z = dz + held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')
       const cmd = { ...live, x, z, run: held('ShiftLeft', 'ShiftRight') || boost !== -1 || extended }
+      live.extra = false
       live.jump = false
       live.use = false
       live.build = false

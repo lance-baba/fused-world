@@ -126,6 +126,16 @@ export function observations(data) {
           ),
         ]
       : []),
+    ...(ending?.repairs != null
+      ? [
+          '浮台抢修 ' +
+            ending.repairs +
+            ' 次' +
+            (ending.help ? ' · 木匠加固' : '') +
+            (ending.source ? ' · ' + ending.source : '') +
+            (ending.gear ? ' · ' + ending.gear : ''),
+        ]
+      : []),
     ...(ending
       ? [
           '最后一次发射　' +

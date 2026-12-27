@@ -23,7 +23,7 @@ export function chapters(clips, start) {
       const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
       const take = await new Response(stream).json()
       brief.textContent = '试玩进度独立保存'
-      start(true, take)
+      await start(true, take)
     } catch {
       brief.textContent = '请使用新版浏览器，或在游戏里载入足迹'
     } finally {

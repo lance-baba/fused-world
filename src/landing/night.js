@@ -1,3 +1,4 @@
+import { lotJob, projects, dispatch, extraJob, updateHaven, finishProject } from './haven.js'
 import {
   arkTasks,
   arkNotes,
@@ -77,6 +78,7 @@ export const names = {
   visitor: '采花人',
 }
 export const tasks = {
+  ...projects,
   ...arkTasks,
   ...gridTasks,
   ...smithTasks,
@@ -100,6 +102,7 @@ export const tasks = {
   preserve: ['送她烤果酱', 99],
 }
 export const notes = {
+  ...dispatch,
   ...arkNotes,
   ...gridNotes,
   ...smithNotes,
@@ -318,6 +321,7 @@ export function receiving(p) {
 }
 // All interaction queries, including the HUD, resolve against the same local set.
 export function secondaryAction(p, map) {
+  if (p.night?.haven?.plan && !p.night.work) return lotJob(p, true)
   const direct = arkJob(p, true)
   if (direct || arkLocked(p.night)) return direct
   return defence(p) || windSwitch(p) || gridJob(p, true) || smithJob(p, map, true)
@@ -325,6 +329,7 @@ export function secondaryAction(p, map) {
 export function nearbyAction(p, map) {
   const s = p.night
   if (!s || s.work || receiving(p)) return null
+  if (s.haven?.plan) return lotJob(p, false)
   const take = arkJob(p)
   if (take || arkLocked(s)) return take || null
   const help = gridJob(p) || relief(p) || familyAction(p)
@@ -334,7 +339,7 @@ export function nearbyAction(p, map) {
   if (task) return task
   if (s.vale?.plan) {
     const type = s.vale.barn ? 'furrow' : 'raise'
-    return { type, target: s.vale.ghost, reason: missing(s, type) }
+    return { type, target: s.vale.ghost, reason: missing(s, type), hint: s.vale.ghost?.hint }
   }
   let candidate = null,
     best = Infinity
@@ -385,6 +390,11 @@ function finish(p, site, map, job) {
     { target, type } = job
   const location = target.key
   let amount
+  if (projects[type]) {
+    finishProject(p, job, emit)
+    s.work = null
+    return
+  }
   if (arkTasks[type]) {
     finishArk(p, site, map, job, emit)
     s.work = null
@@ -537,8 +547,13 @@ export function survive(
     p.tick++
     return
   }
-  if (!s.work && (input.use || (input.build && s.storm))) {
-    const near = input.build && s.storm ? secondaryAction(p, map) : nearbyAction(p, map)
+  if (s.haven) updateHaven(p, site, map, input, emit)
+  if (!s.work && (input.extra || input.use || (input.build && (s.storm || s.haven?.plan)))) {
+    const near = input.extra
+      ? extraJob(p)
+      : input.build && (s.storm || s.haven?.plan)
+        ? secondaryAction(p, map)
+        : nearbyAction(p, map)
     if (near && !near.reason) {
       const { type, target } = near
       s.work = { type, target, elapsed: 0, total: type === 'chop' && s.smith?.edge ? 54 : tasks[type][1] }
@@ -550,17 +565,20 @@ export function survive(
   if (
     s.work &&
     s.work.type !== 'sleep' &&
-    ((arkTasks[s.work.type]
-      ? !arkAllowed(s, s.work.type)
-      : gridTasks[s.work.type]
-        ? !gridAllowed(s, s.work)
-        : !windTasks[s.work.type] &&
-          (familyTasks[s.work.type] ? !familyAllowed(s, s.work) : !stormAllowed(s, s.work))) ||
+    ((projects[s.work.type]
+      ? false
+      : arkTasks[s.work.type]
+        ? !arkAllowed(s, s.work.type)
+        : gridTasks[s.work.type]
+          ? !gridAllowed(s, s.work)
+          : !windTasks[s.work.type] &&
+            (familyTasks[s.work.type] ? !familyAllowed(s, s.work) : !stormAllowed(s, s.work))) ||
       (s.tide &&
         ((tideTasks[s.work.type] && tideAction(s, s.work.target.key) !== s.work.type) ||
           (!familyTasks[s.work.type] &&
             !stormTasks[s.work.type] &&
             !arkTasks[s.work.type] &&
+            !s.launch?.active &&
             s.work.type !== 'bail' &&
             s.tide.level > 0 &&
             site.sample(p.n, s.tide.level).water - p.r > 0.8))) ||
@@ -587,6 +605,10 @@ export function survive(
     job.elapsed++
     if (
       [
+        'cistern',
+        'winchPost',
+        'gearFirst',
+        'forgeCell',
         ...arkStrikes,
         ...gridStrikes,
         ...smithStrikes,

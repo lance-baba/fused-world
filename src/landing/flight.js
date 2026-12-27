@@ -1,3 +1,4 @@
+import { drawHaven } from './haven-art.js'
 import { trajectory, tracking, drawArk } from './ark-art.js'
 import { gridLights } from './grid-art.js'
 import { village } from './vale-art.js'
@@ -442,6 +443,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     if (time >= 3.17) layers.push(...woodland)
     if (time >= IMPACT) {
       const props = motion(site, p, t, impact)
+      if (p.night?.haven) drawHaven(props, p, site)
       if (path) drawArk(props, p, site, path)
       dev.set('life', props)
       layers.push('life')

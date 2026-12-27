@@ -326,7 +326,8 @@ function freight(p, g, emit) {
     if (
       still(g) ||
       ['departure', 'tempest'].includes(s.work?.type) ||
-      v.stock < 4 ||
+      s.work?.type === 'seedCase' ||
+      v.stock < (s.haven?.reserve ?? 2) + 2 ||
       w.grinding ||
       w.bags >= 3 ||
       v.load ||
@@ -335,7 +336,11 @@ function freight(p, g, emit) {
     )
       return
     v.stock -= 2
-    g.cargo = crossing
+    g.cargo =
+      s.haven?.outpost?.key === 'winchPost'
+        ? Math.round(crossing / (1 + 0.42 * s.haven.outpost.rate))
+        : crossing
+    if (s.haven) g.tripTime = g.cargo
     g.sent++
     emit(p, 'dispatch', { location: 'barn', amount: 2 })
   } else if (!w.grinding && w.bags < 3 && --g.cargo === 0) {
