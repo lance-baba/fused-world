@@ -1,5 +1,5 @@
 import { sin, cos, PI, TAU, mix } from '../view/mesh.js'
-import { at, land, arch, waterway, up, bowl, river } from './land.js'
+import { at, land, deck, arch, waterway, up, bowl, river } from './land.js'
 import { local, slate, iron, ivory, amber, brass, teal, rail, dome } from './vista.js'
 import { truck, route, water, logistics } from './sim.js'
 const cyan = 0x75faff,
@@ -8,10 +8,10 @@ const { abs, atan2, max, min } = Math
 export function waterMesh(m, g) {
   const patch = (x, z, u, v, y) => m.quad(at(x, y, z), at(u, y, z), at(u, y, v), at(x, y, v), 0x208ba1, 1, up)
   // Independent water bodies. Keep the disconnected bowl dry until the diversion is open.
-  patch(-780, -1900, 780, -81, g.level)
-  patch(-780, 177, 780, 768, g.level)
-  patch(-780, -81, -441, 177, g.level)
-  patch(-154, -81, 780, 177, g.level)
+  patch(-4200, -4200, 4200, -81, g.level)
+  patch(-4200, 177, 4200, 4200, g.level)
+  patch(-4200, -81, -441, 177, g.level)
+  patch(-154, -81, 4200, 177, g.level)
   patch(-441, -81, -154, 177, g.lake)
   if (g.wall && g.pool > g.level)
     for (let x = -110; x < 110; x += 5) {
@@ -37,7 +37,14 @@ function dam(m, { z, h }) {
     for (let y = 4; y < h - 1; y += 9) m.rect(0, y, -5.58, 8.34, 0.21, 0.27, 0x917561)
     m.rect(0, h - 4.2, -5.75, 8.35, 0.62, 0.57, brass)
     m.rect(0, 1, -9, 7.98, 4, 9, stone)
-    m.rect(0, (h - 10) / 2, -6, 1.5, h + 6, 1.3, 0x978f7e)
+    m.rect(0, (h - 10) / 2, -6, 1.1, h + 6, 1.3, 0x978f7e)
+    m.rect(0, h - 2, -6.4, 8.44, 2.38, 1.17, 0x776857, 26)
+    m.rect(0, h - 4, -6.49, 6.8, 0.44, 0.78, 0xb8a37d)
+    for (let j = 0; j < 4; j++) m.rect(1.64 * j - 2.43, h - 2, -7.07, 1.18, 0.96, 0.24, 0x253339)
+    if (Math.abs(i) > 4) {
+      const s = Math.sign(i)
+      m.rod([0, h - 0.36, -7], [s * 6, 1, -13], 1.6, ivory, 5)
+    }
     m.rod([0, -4, -12], [0, h - 3, -5.6], 1.85, stone, 5)
     m.rect(0, h - 1, -0.4, 8.5, 2, 13.4, slate)
     for (const d of [-1, 1]) {
@@ -55,18 +62,32 @@ function dam(m, { z, h }) {
   }
   local(m, 0, h, z + 17)
   for (const s of [-1, 1]) {
-    for (const i of [1, 3, 5]) {
-      m.rect(i * s * 8, -h * 0.5, -7, 7, h, 6, slate)
+    for (const i of [3, 6]) {
+      m.rect(i * s * 8, -h * 0.5, -7, 4.5, h, 6, 0x978873, 26)
       m.rect(i * s * 8, -h * 0.5, -10.1, 1.2, h, 0.6, amber)
       m.rect(i * s * 8, 1, -6, 7.4, 4, 8.6, stone)
     }
-    m.rect(16 * s, -h * 0.35, -7, 9, 9, 5, iron)
+    m.rect(16 * s, -h * 0.35, -8, 11, 11, 7, slate)
+    m.rect(16 * s, -h * 0.35, -11.8, 8, 8, 1.4, iron)
+    m.rect(16 * s, -h * 0.35 + 5, -11, 12, 1, 4, ivory)
+    for (const x of [8, 16, 32]) {
+      m.rod([x * s, 2, 1], [x * s, 2, -5], 2.21, teal, 8)
+      m.rod([x * s, 2, -5], [x * s, 2, -6], 1.64, slate, 8)
+    }
+    if (h > 27) {
+      m.rect(53 * s, 5, 0, 2, 11, 2, brass)
+      m.rect(51 * s, 10, 0, 13, 1, 2, amber)
+      m.rect(55 * s, 9, 0, 4, 3, 2.6, brass)
+      m.rod([45 * s, 10, 0], [45 * s, 5, 0], 0.085, slate, 3)
+    }
   }
   if (h < 28) return
   const pt = (i, r, d) => [cos((PI * i) / 32) * r, sin((PI * i) / 32) * r, d]
   for (let i = 0; i < 32; i++) {
     m.rod(pt(i, 34, 0), pt(i + 1, 34, 0), 2.7, iron, 6)
-    m.rod(pt(i, 34, -2.21), pt(i + 1, 34, -2.21), 1.7, amber, 5, 17)
+    m.rod(pt(i, 34, -2.21), pt(i + 1, 34, -2.21), 1.65, i % 3 ? 0xff9412 : 0xffaf32, 5, 17)
+    m.rod(pt(i, 31, -2.68), pt(i, 36.52, -2.68), 0.24, iron, 4)
+    m.rod(pt(i, 36.54, 0), pt(i + 1, 36.54, 0), 0.34, slate, 5)
     m.rod(pt(i, 34, -1.6), pt(i + 1, 34, -1.6), 0.92, 0xffb62c, 5, 17)
     m.rod(pt(i, 31, -1.4), pt(i + 1, 31, -1.4), 0.33, amber, 4, 17)
     if (i % 2 === 0) m.rod(pt(i, 31, 0), pt(i, 37, 0), 0.41, stone, 4)
@@ -101,7 +122,7 @@ export function structures(m, g) {
   }
   for (const w of g.works) {
     const { x, z, type } = w,
-      y = land(x, z)
+      y = deck(x, z, land(x, z))
     if (type === 'cut') {
       for (let a = -222; a < -34; a += 9) {
         local(m, a, 0, waterway(a), -Math.atan(0.31 * cos(a / 42)))
@@ -150,6 +171,12 @@ export function effects(m, g, v, t) {
       local(m, x, y, z, atan2(a - x, b - z))
       m.rect(0, 2, 0, 3.7, 3.6, 2.84, i ? ivory : amber)
       m.rect(0, 2.4, 0, 3.8, 1.42, 2.93, iron)
+      m.rect(0, 3.7, 0, 3.26, 0.44, 2.9, 0xc99649)
+      if (!i) m.ball(0, 1.9, -1.6, 1.91, 1.75, 2.6, amber, 7)
+      for (let s of [-1, 1]) {
+        m.rect(1.91 * s, 2.39, 0, 0.08, 1.48, 0.16, ivory)
+        if (!i) m.ball(s * 0.92, 1.57, -3.25, 0.36, 0.36, 0.35, 0xffda94, 5, 17)
+      }
     }
   const boat = logistics(g).ferry
   const z = boat ? 48 + sin(t * 0.12) * 28 : -236 + cos(t * 0.14) * 101
@@ -167,16 +194,26 @@ export function effects(m, g, v, t) {
         -9 - u * 33,
       ]
       for (let j = 0; j < 10; j++)
-        m.rod(jet(j / 10), jet((j + 1) / 10), min(4, 1 + g.flow * 0.55), j % 2 ? 0xb9f5f7 : 0xe1fffe, 6, 21)
+        m.rod(
+          jet(j / 10),
+          jet((j + 1) / 10),
+          min(3.32, 1.16 + g.flow * 0.54),
+          j % 2 ? 0xb9f5f7 : 0xe1fffe,
+          6,
+          21,
+        )
       for (let i = 0; i < 13; i++) {
         const u = (t * 0.95 + i * 0.269) % 1
+        const f = (t * 0.79 + i * 0.091) % 1,
+          p = jet(f)
+        m.ball(p[0] + 3 * sin(i * 8.2), p[1], p[2] - 2, 0.88, 1.3, 1.39, 0xdaf5ee, 4, 21)
         m.ball(
           s * 12 + sin(i * 11) * 6,
           g.level + u * (1 - u) * (6 + (i % 5)),
           -42 - u * 9 + cos(i) * 4,
           2 + u * 2,
-          1.6,
-          3.9,
+          1.4,
+          3.3,
           ivory,
           4,
           21,

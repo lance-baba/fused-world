@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { create, command, plan, water, tick, restore, check, truck, economy } from '../src/civil/sim.js'
-import { edge, land, sites, Stream, waterway, buildings } from '../src/civil/land.js'
+import { edge, trips, land, sites, Stream, waterway, buildings } from '../src/civil/land.js'
 import { floor } from '../src/civil/pilot.js'
 const advance = (g, n, v = null) => {
   for (let i = 0; i < n; i++) tick(g, v)
@@ -17,7 +17,7 @@ function build(g, type, pos = sites[0], size = 1, via = null) {
   assert.equal(command(g, 'build', plan(type, pos, size, via)), '')
 }
 test('P6.0 | sector edges, LRU disposal, no upload on barren ground', () => {
-  assert.equal(edge * 2, 1512)
+  assert.ok(Math.abs((edge / 756) ** 2 - 10) < 1e-9)
   const evicted = [],
     s = new Stream(
       {
@@ -44,7 +44,7 @@ test('P6.1–2 | walking, hovering, bounded range, surveying leaves the pilot in
   assert.ok(g.p.y > 63 && g.boost < 100)
   const pos = { ...g.p }
   command(g, 'fly')
-  advance(g, 400, { z: 1 })
+  advance(g, 700, { z: 1 })
   assert.deepEqual(g.p, pos)
   assert.equal(g.d.z, edge)
   assert.equal(g.clock, 0)
@@ -159,4 +159,64 @@ test('P6.4 | powered pump on high ground protects port while submerged lowlands 
   advance(a, 1350)
   advance(b, 1350)
   assert.ok(a.restore < b.restore)
+})
+
+test('P6.5 | tenfold footprint, traversable outer seams, all four survey destinations persist', () => {
+  const g = deploy()
+  for (const d of [-768, 768])
+    for (let u = -edge; u <= edge; u += 7) {
+      assert.ok(Math.abs(land(d - 0.001, u) - land(d + 0.001, u)) < 0.06)
+      assert.ok(Math.abs(land(u, d - 0.001) - land(u, d + 0.001)) < 0.06)
+    }
+  for (const p of trips) {
+    assert.ok(Math.max(Math.abs(p.x), Math.abs(p.z)) > 756)
+    Object.assign(g.d, p)
+    advance(g, 6, { x: 0.4, z: 0.9 })
+    assert.ok(Number.isFinite(land(g.d.x, g.d.z)))
+    assert.deepEqual(restore(JSON.stringify(g)).d, g.d)
+  }
+  command(g, 'fly')
+  Object.assign(g.p, { x: 0, z: 742, y: land(0, 742), yaw: 0 })
+  advance(g, 180, { z: 1, fly: true })
+  assert.ok(g.p.z > 900)
+  assert.deepEqual(restore(JSON.stringify(g)).p, g.p)
+})
+test('P6.5 | outlying sites and freight waypoints use the expanded play boundary', () => {
+  const g = deploy()
+  let j
+  for (let x = 1000; x < 2000 && !j; x += 15)
+    for (let z = -380; z < 420; z += 15) {
+      const p = plan('solar', { x, z }, 1, { x: 960, z: 196 })
+      if (!check(g, p)) {
+        j = p
+        break
+      }
+    }
+  assert.ok(j)
+  assert.ok(check(g, { ...j, x: edge + 1 }))
+  assert.ok(check(g, { ...j, via: { x: edge + 1, z: 0 } }))
+  assert.equal(command(g, 'build', j), '')
+  advance(g, 420)
+  const copy = restore(JSON.stringify(g))
+  advance(copy, 1800)
+  assert.equal(copy.works[0].x, j.x)
+})
+test('P6.5 | valley art must not rebalance the port or the first flood', () => {
+  const g = deploy(1)
+  advance(g, 5061)
+  assert.deepEqual(g.report[0], { wave: 1, peak: 10.5, evac: 16, loss: 32 })
+})
+
+test('P6.5 | packed outer tiles match the reference vertex stream on all eight sectors', async () => {
+  const { rimSector, rimBuilder } = await import('../src/civil/flora.js')
+  const { Mesh } = await import('../src/view/mesh.js')
+  const packed = rimBuilder()
+  for (let i = 0; i < 9; i++)
+    if (i !== 4) {
+      const mesh = new Mesh()
+      rimSector(mesh, i, 24)
+      const actual = packed(i).v
+      assert.equal(actual.length, mesh.v.length)
+      assert.ok(actual.every((v, k) => v === Math.fround(mesh.v[k])))
+    }
 })

@@ -1,4 +1,4 @@
-import { land, at, start, edge, blocked, bridge, arch, oldRoad } from './land.js'
+import { deck, land, at, start, edge, blocked, bridge, arch, oldRoad } from './land.js'
 import { clamp, sin, cos, PI } from '../view/mesh.js'
 const { min, max, abs, hypot, atan2 } = Math
 export const dt = 1 / 20
@@ -6,9 +6,9 @@ export function pilot() {
   const p = {
     ...start,
     y: land(start.x, start.z),
-    yaw: 0.411,
-    pitch: 0.085,
-    range: 9.4,
+    yaw: 0.406,
+    pitch: 0.166,
+    range: 7.82,
     vx: 0,
     vz: 0,
     vy: 0,
@@ -21,7 +21,7 @@ export function pilot() {
   return { p, d: { ...p, yaw: 0.17, pitch: 0.76, range: 315 }, drone: false, boost: 100 }
 }
 export function floor(g, x, z) {
-  let y = land(x, z, g.dig)
+  let y = deck(x, z, land(x, z, g.dig))
   if (oldRoad(x, z)) y = max(8, y)
   if (bridge(z) && abs(x) < 63) y = max(y, 7 + 6.2 * cos((Math.round(x / 6) * PI) / 21))
   if (g.wall && abs(x) < 115 && abs(z - arch(x, g.wall.z)) < 5) y = max(y, g.wall.h)
@@ -78,7 +78,7 @@ export function move(g, v, water) {
 export function lens(g, aspect = 1) {
   const p = g.drone ? g.d : g.p
   let r = p.range
-  const shoulder = Math.min(0.348, aspect * 0.23)
+  const shoulder = Math.min(0.447, aspect * 0.255)
   if (!g.drone) {
     for (let t = 0.4; t < r; t += 0.24) {
       const x = p.x - sin(p.yaw) * cos(p.pitch) * t + cos(p.yaw) * shoulder * t
@@ -93,7 +93,7 @@ export function lens(g, aspect = 1) {
   const shift = g.drone ? 0 : r * shoulder
   const aim = at(
     p.x + cos(p.yaw) * shift,
-    g.drone ? Math.max(g.level, land(p.x, p.z, g.dig)) : p.y + 1.35 + Math.min(1.38, r * 0.147),
+    g.drone ? Math.max(g.level, land(p.x, p.z, g.dig)) : p.y + 1.31 + Math.min(1.1, r * 0.123),
     p.z - sin(p.yaw) * shift,
   )
   return {

@@ -1,4 +1,6 @@
+import { valleyLight } from '../civil/light.js'
 import { poseVertex, coastalLight, skydome } from './coastal-light.js'
+const civil = typeof CIVIL !== 'undefined' && CIVIL
 // One typed expression set for both backends. Clip space is GL until the
 // final position write. Only the presentation adapter converts depth and UVs.
 const vertexBody = `
@@ -20,7 +22,9 @@ ${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? poseVertex : ''}
 `
 // P4 builds alone append a local light. Orbit, the lab and archived
 // walks send zero darkness. Other games retain the 44-float layout.
-const body = `
+const body = civil
+  ? valleyLight
+  : `
  vec3 V=normalize(u.eye.xyz-p);
  vec3 R=normalize(p);
  vec3 L=u.light.xyz;
@@ -120,6 +124,7 @@ ${
  fn grainAt(uv:vec2f,lod:f32)->vec4f{return textureSampleLevel(grainMap,grainSampler,uv,lod);}`
     : ''
 }
+ ${civil ? '@group(0) @binding(5) var fieldMap:texture_2d<f32>; fn fieldAt(uv:vec2f,lod:f32)->vec4f{return textureSampleLevel(fieldMap,grainSampler,uv,lod);}' : ''}
  @fragment fn fs(in:Out)->@location(0) vec4f{
  let p=in.p;let k=in.k;let normal=in.normal;let paint=in.paint;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'let weave=in.weave;' : ''}
  ${wgsl(
@@ -152,6 +157,7 @@ ${
       gl +
         `in vec3 p;in vec3 normal;in vec3 paint;flat in float k;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'in vec2 weave;' : ''}
 ${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'uniform highp sampler2D grainMap;vec4 grainAt(vec2 uv,float lod){return textureLod(grainMap,uv,lod);}' : ''}
+ ${civil ? 'uniform highp sampler2D fieldMap;vec4 fieldAt(vec2 uv,float lod){return textureLod(fieldMap,uv,lod);}' : ''}
  uniform highp sampler2DShadow shadowMap;out vec4 outputColor;
  void main(){
  ${body.replace(

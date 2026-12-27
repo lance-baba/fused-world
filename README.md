@@ -1,14 +1,16 @@
 # 一粒星球 · 最后的陆地
 
-## 文明重建 · P6.0 至 P6.4
+## 文明重建 · P6.5 河谷远境
 
-![裂谷星第一汛，游戏内 WebGPU 截图](docs/views/p6-vista.jpg)
+可探索范围扩大至约 22.86 平方公里。打开航图，可用无人机查看赤杉谷、星陨湖、霜脊冰川和潮岚列岛。山脊下的梯田沿河展开，北峡双闸在第二波洪水中泄洪。
+
+![裂谷星第一汛，游戏内 WebGPU 截图](docs/views/p65-vista.jpg)
 
 母舰坠毁，第一场洪水将至。让无人机扫描山谷，再决定要不要拦住河水。北峡的水坝会淹掉旧矿道，西洼的分洪渠会把农田变成航线。采石、运料和施工都由机器完成。
 
-[下载文明重建 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [玩法、对照截图与验收边界](docs/P6.md)
+[下载文明重建 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [画面对照与验收记录](docs/P6.5.md) · [水工操作说明](docs/P6.md)
 
-第一次建议选东矿、下坝址和中型坝。开工后返回地面，在同一座山脊看工程合龙。点右上角倍速可加快施工和涨水。新入口独立存档，旧章节保留在下方。
+第一次建议选东矿、下坝址和中型坝。开工后返回地面，在同一座山脊看工程合龙。点右上角倍速可加快施工和涨水。P6.5 沿用 P6.4 存档，旧章节保留在下方。
 
 ## 桥西最后一车谷种 · P5 两阶段合并试玩版
 

@@ -1,3 +1,4 @@
+import { field } from './atlas.js'
 import { device } from '../view/device.js'
 import { renderer } from './render.js'
 import {
@@ -15,7 +16,7 @@ import {
   crest,
   logistics,
 } from './sim.js'
-import { land, towns, sites, quarry, wreck, start } from './land.js'
+import { edge, trips, land, towns, sites, quarry, wreck, start } from './land.js'
 import { clamp } from '../view/mesh.js'
 const $ = (id) => document.querySelector(id),
   canvas = $('canvas'),
@@ -69,9 +70,18 @@ const targets = [
   { x: -286, z: 48, title: '西洼湖盆' },
   ...quarry,
   { ...start, title: '坠落台地' },
+  ...trips,
 ]
 const focus = (p, r = 245) =>
-  Object.assign(g.d, { x: p.x, z: p.z, range: r, pitch: 0.91, yaw: 0, vx: 0, vz: 0 })
+  Object.assign(g.d, {
+    x: clamp(p.x, -edge, edge),
+    z: clamp(p.z, -edge, edge),
+    range: r,
+    pitch: 0.91,
+    yaw: 0,
+    vx: 0,
+    vz: 0,
+  })
 const choose = () => (tool && tool !== 'list' ? plan(tool, pos, size, via) : null)
 function close() {
   tool = ''
@@ -99,7 +109,8 @@ function action(id) {
     if (!g.drone) command(g, 'fly')
     const a = targets[Number(id.slice(2))]
     close()
-    focus(a)
+    focus(a, trips.includes(a) ? 698 : 245)
+    if (trips.includes(a)) Object.assign(g.d, { pitch: 0.53, yaw: a.x > 1000 ? 0.31 : -0.28 })
   }
   if (id === 'list') {
     close()
@@ -475,7 +486,7 @@ function fail(e) {
   )
 }
 async function main() {
-  const dev = await device(canvas, q.get('backend'), fail)
+  const dev = await device(canvas, q.get('backend'), fail, field())
   backend = dev.name
   const render = renderer(dev)
   function draw() {

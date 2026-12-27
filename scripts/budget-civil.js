@@ -1,6 +1,6 @@
 import { renderer } from '../src/civil/render.js'
 import { create, plan, command, tick, check } from '../src/civil/sim.js'
-import { towns, sites, start, wreck, quarry } from '../src/civil/land.js'
+import { towns, sites, start, wreck, quarry, trips, edge } from '../src/civil/land.js'
 import { floor } from '../src/civil/pilot.js'
 import assert from 'node:assert/strict'
 const counts = {},
@@ -43,12 +43,28 @@ if (process.env.FULL) {
 let peak = 0,
   triangles = 0,
   calls = 0,
+  outer = 0,
   tiles = 0,
   view
 for (const drone of [false, true]) {
   g.drone = drone
   const p = drone ? g.d : g.p
-  for (const { x, z } of [start, ...towns, wreck, ...sites, ...quarry]) {
+  for (const { x, z } of [
+    start,
+    ...towns,
+    wreck,
+    ...sites,
+    ...quarry,
+    ...(process.env.CORE_ONLY
+      ? []
+      : [
+          ...trips,
+          { x: edge, z: edge },
+          { x: -edge, z: -edge },
+          { x: edge, z: -edge },
+          { x: -edge, z: edge },
+        ]),
+  ]) {
     Object.assign(p, { x, z, y: floor(g, x, z) })
     for (let i = 0; i < 8; i++)
       for (const [w, h] of [
@@ -69,6 +85,7 @@ for (const drone of [false, true]) {
         }
         calls = Math.max(calls, a.calls)
         tiles = Math.max(tiles, a.tiles)
+        outer = Math.max(outer, a.outer)
       }
   }
 }
@@ -79,8 +96,9 @@ console.log({
   calls,
   view,
   tiles,
+  outer,
   peakMiB: peak / 1048576,
   p95: times[Math.floor(0.95 * times.length)],
 })
 if (process.env.VERBOSE) console.log(counts)
-assert.ok(tiles <= 16 && triangles <= 190000 && calls <= 46 && peak < 48 * 1048576)
+assert.ok(outer <= 4 && tiles <= 16 && triangles <= 190000 && calls <= 46 && peak < 48 * 1048576)

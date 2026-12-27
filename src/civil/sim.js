@@ -1,5 +1,5 @@
 import { pilot, move, fly, dt } from './pilot.js'
-import { land, bowl, arch, sites, quarry, blocked, waterway, towns, buildings, bridge } from './land.js'
+import { edge, land, bowl, arch, sites, quarry, blocked, waterway, towns, buildings, bridge } from './land.js'
 import { clamp } from '../view/mesh.js'
 const { abs, hypot, min, max, round, sin, PI } = Math
 export const labels = {
@@ -72,10 +72,10 @@ export function check(g, j) {
     !j ||
     !Object.hasOwn(labels, j.type) ||
     ![0, 1, 2].includes(j.size) ||
-    !(abs(j.x) < 740 && abs(j.z) < 740)
+    !(abs(j.x) < edge - 16 && abs(j.z) < edge - 16)
   )
     return '请在谷地内选址'
-  if (j.via && !(abs(j.via.x) < 740 && abs(j.via.z) < 740)) return '中转点越界'
+  if (j.via && !(abs(j.via.x) < edge - 16 && abs(j.via.z) < edge - 16)) return '中转点越界'
   if (g.works.length >= 24) return '已达本区建设上限'
   if (j.type === 'dam' || j.type === 'cut') {
     if (g.works.some((w) => w.type === j.type)) return '已有该工程'
@@ -283,6 +283,6 @@ export function restore(data) {
   )
     throw Error('存档格式不符')
   for (const o of [g.p, g.d, ...g.works, ...(g.job ? [g.job] : [])])
-    if (!(abs(o.x) <= 756 && abs(o.z) <= 756)) throw Error('坐标错误')
+    if (!(abs(o.x) <= edge && abs(o.z) <= edge)) throw Error('坐标错误')
   return g
 }

@@ -1,7 +1,7 @@
 import { grain } from './grain.js'
 import { shaders } from './shading.js'
 const resolution = 1024
-function gl2(canvas) {
+function gl2(canvas, atlas) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true })
   if (!gl) throw Error('此浏览器没有可用的 WebGL2')
   function program(pair) {
@@ -46,6 +46,15 @@ function gl2(canvas) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     gl.useProgram(main)
     gl.uniform1i(gl.getUniformLocation(main, 'grainMap'), 1)
+    if (atlas) {
+      gl.activeTexture(gl.TEXTURE2)
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+      atlas.forEach((data, i) =>
+        gl.texImage2D(gl.TEXTURE_2D, i, gl.RGBA8, 512 >> i, 512 >> i, 0, gl.RGBA, gl.UNSIGNED_BYTE, data),
+      )
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+      gl.uniform1i(gl.getUniformLocation(main, 'fieldMap'), 2)
+    }
     gl.activeTexture(gl.TEXTURE0)
   }
   gl.enable(gl.DEPTH_TEST)
@@ -90,7 +99,7 @@ function gl2(canvas) {
     },
   }
 }
-async function webgpu(canvas, onError) {
+async function webgpu(canvas, onError, atlas) {
   const adapter = await navigator.gpu?.requestAdapter()
   if (!adapter) throw Error('当前环境未提供 WebGPU')
   const device = await adapter.requestDevice()
@@ -164,6 +173,21 @@ async function webgpu(canvas, onError) {
         mipmapFilter: 'linear',
       }),
     )
+  }
+  if (atlas) {
+    const field = device.createTexture({
+      size: [512, 512],
+      mipLevelCount: 10,
+      format: 'rgba8unorm',
+      usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
+    })
+    atlas.forEach((data, i) =>
+      device.queue.writeTexture({ texture: field, mipLevel: i }, data, { bytesPerRow: 4 * (512 >> i) }, [
+        512 >> i,
+        512 >> i,
+      ]),
+    )
+    bindings.push(field.createView())
   }
   const ds = group(depth),
     ss = group(scene, bindings)
@@ -252,17 +276,17 @@ async function webgpu(canvas, onError) {
     },
   }
 }
-export async function device(canvas, prefer, fail) {
+export async function device(canvas, prefer, fail, atlas) {
   let api,
     why = ''
   if (prefer !== 'webgl2')
     try {
-      api = await webgpu(canvas, fail)
+      api = await webgpu(canvas, fail, atlas)
     } catch (e) {
       why = e.message
       console.warn(why)
     }
-  if (!api) api = gl2(canvas)
+  if (!api) api = gl2(canvas, atlas)
   const assets = new Map()
   return {
     name: api.name,

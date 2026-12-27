@@ -2,7 +2,7 @@
 // previews and collision interpolate the same triangulated height field.
 import { clamp, rng } from '../view/mesh.js'
 const { abs, min, max, sin, cos, hypot, floor, round } = Math
-export const edge = 756,
+export const edge = 756 * Math.sqrt(10),
   R = 8192,
   at = (x, y, z) => [x, R + y, -z],
   up = [0, 1, 0]
@@ -75,14 +75,40 @@ function height(x, z) {
     y += (shelf - y) * smooth((110 - m) / 48)
   }
   y += n * 0.6 * smooth((abs(x - 113) - 56) / 50)
-  const channel = 25 + 7 * sin(z / 32) + 24 * smooth((z - 232) / 83)
+  const channel =
+    25 + 7 * sin(z / 32) + smooth((98 - abs(z)) / 46) * (6 * sin(z * 0.092) - 6) + 24 * smooth((z - 232) / 83)
   y += (-7 + 0.5 * n - y) * smooth((channel + 15 - c) / 19) * (1 - smooth((z - 318) / 154))
   y += (-17 + 2 * n - y) * smooth((-z - 439 + sin(x * 0.018) * 22) / 96)
-  const lip = hypot((x - start.x) / 1.32, z - start.z)
-  y += (59 + 0.18 * n - y) * smooth((10 - lip) / 6)
+  const lip = hypot((x - start.x) / (x > start.x ? 1.04 : 1.32), z - start.z)
+  y += (68 + 0.18 * n - y) * smooth((10 - lip) / 5.5)
+  if (z > 280) {
+    // A low saddle above the gates opens a sight line to the ice field.
+    const cap = 56 + z * 0.031 + smooth((a - 260) / 320) * 64 + 7 * n + 12 * sin(0.018 * x + 0.008 * z)
+    y += (min(y, cap) - y) * smooth((z - 280) / 120) * smooth((z + 256 - a) / 245)
+  }
+  if (z > 75 && z < 274) y -= max(0, y - 19) * smooth((z - 75) / 77) * smooth((274 - z) / 90) * 0.31
+  if (z > 0 && z < 180 && x < 0)
+    y +=
+      smooth((abs(z - waterway(x)) - 18) / 24) *
+      smooth((z - 1) / 50) *
+      smooth((180 - z) / 126) *
+      smooth((-x - 49) / 38) *
+      smooth((204 + x) / 90) *
+      (43 + n * 4)
+  if (x > 22 && x < 132 && z > -42 && z < 99) {
+    const mix = smooth((x - 22) / 28) * smooth((132 - x) / 36) * smooth((z + 42) / 51) * smooth((99 - z) / 30)
+    y += mix * (0.5 * sin(x * 0.06) + 0.064 * x) * smooth((61 - x) / 14)
+  }
   if (z > 264)
     y += (min(y, 68 + (z - 264) * 0.115 + n * 4) - y) * smooth((z - 264) / 105) * smooth((280 - a) / 187)
   if (z > 340) y -= smooth((z - 340) / 380) * smooth((420 - a) / 240) * 102
+  // Preserve the navigable upstream channel behind both dams.
+  if (z > 275 && z < 520 && a < 106) y = max(y, -7)
+  if (x > 225 && z > 230) y -= smooth((x - 225) / 165) * smooth((z - 230) / 135) * max(0, y - 91) * 0.91
+  if (x > 100 && x < 240 && z > 30 && z < 154) {
+    const t = smooth((x - 100) / 38) * smooth((240 - x) / 24) * smooth((z - 30) / 36) * smooth((154 - z) / 47)
+    y += (18 + (x - 131) * 0.29 - y) * t
+  }
   return y
 }
 function cliff(x, z) {
@@ -98,11 +124,83 @@ export function grid(a, b) {
   }
   return out
 }
+// Keep the original engineering grid inside the old valley. Every 48 m
+// boundary sample is shared with the coarser outer terrain.
+export const trips = [
+  { x: -1512, z: 504, title: '赤杉谷' },
+  { x: 1600, z: 312, title: '星陨湖' },
+  { x: -224, z: 1630, title: '霜脊冰川' },
+  { x: 570, z: -1540, title: '潮岚列岛' },
+]
+export const rim = 2592
+function outerHeight(x, z) {
+  const ridge = abs(sin(x * 0.007 + cos(z * 0.004) * 1.4) + 0.43 * sin(x * 0.026 - z * 0.008))
+  const seam = sin(x * 0.026 + z * 0.021) * cos(z * 0.036) + 0.45 * sin(z * 0.048 - x * 0.037)
+  const bowl = hypot(x - 1600, z - 312),
+    rad = hypot(x + 1500, z - 504)
+  let y = 91 + 48 * ridge + 12 * seam + 59 * cos(z * 0.005 + x * 0.0011)
+  // Sloping ice field and glacial trough.
+  if (z > 860)
+    y +=
+      smooth((z - 860) / 560) *
+      (123 + 62 * ridge + 23 * seam - 183 * smooth((435 - abs(x + 224 + sin(z * 0.007) * 187)) / 345))
+  if (rad < 765) y += (-87 + 42 * sin(x * 0.007) - 63 * cos(z * 0.004)) * smooth((765 - rad) / 460)
+  if (bowl < 764)
+    y +=
+      (-39 +
+        15 * seam +
+        smooth((bowl - 214 + seam * 26 + 32 * sin(x * 0.019)) / 235) * (224 + 32 * seam) +
+        smooth((97 - hypot(x - 1540, z - 316)) / 88) * (93 + 29 * ridge) -
+        y) *
+      smooth((764 - bowl) / 270)
+  if (z < -860) {
+    const island = sin(z * 0.008 + 0.6 * sin(x * 0.009)) + cos(x * 0.006 + z * 0.006) + 0.25 * seam
+    y += (-37 + 67 * island + 26 * ridge - y) * smooth((-z - 860) / 196)
+  }
+  if (z > 860) y = min(y, 86 + z * 0.048 + seam * 9 + ridge * 11 + smooth((abs(x) - z * 0.64) / 440) * 68)
+  if (z > 1150 && abs(x + 224) < 590) {
+    const f = smooth((590 - abs(x + 224)) / 205) * smooth((z - 1150) / 470)
+    y += f * (165 + 16 * seam + 42 * ridge + 136 * smooth((abs(x + 224) - 100) / 230) - y)
+  }
+  if (rad < 532) y += (53 + seam * 8 + 22 * ridge + abs(x + 1490) * 0.24 - y) * smooth((532 - rad) / 192)
+  const d = max(abs(x), abs(z))
+  if (d < 1056) {
+    const f = smooth((d - 768) / 288)
+    y = y * f + (1 - f) * height(clamp(x, -768, 768), clamp(z, -768, 768))
+  }
+  return y
+}
+const span = (2 * rim) / 24 + 1,
+  outer = new Float32Array(span ** 2)
+const index = (x, z) => (x + rim) / 24 + ((z + rim) / 24) * span
+for (let z = -rim; z <= rim; z += 24)
+  for (let x = -rim; x <= rim; x += 24) if (max(abs(x), abs(z)) >= 768) outer[index(x, z)] = outerHeight(x, z)
+// Both LODs meet at the same point on every rim-sector edge.
+for (let a = -rim; a <= rim; a += 24)
+  for (let s of [-768, 768]) {
+    if (a % 48 !== 0) {
+      outer[index(a, s)] = (outer[index(a - 24, s)] + outer[index(a + 24, s)]) * 0.5
+      outer[index(s, a)] = (outer[index(s, a - 24)] + outer[index(s, a + 24)]) * 0.5
+    }
+  }
+function sampleEdge(x, z) {
+  if (abs(x) === 768) {
+    const a = floor(z / 48) * 48,
+      t = (z - a) / 48
+    return outer[index(x, a)] * (1 - t) + outer[index(x, a + 48)] * t
+  }
+  if (abs(z) === 768) {
+    const a = floor(x / 48) * 48,
+      t = (x - a) / 48
+    return outer[index(a, z)] * (1 - t) + outer[index(a + 48, z)] * t
+  }
+  return height(x, z)
+}
 const axis = grid(-768, 768),
   side = axis.length
 const coord = (v) => Math.round((v + 768) / 6)
 const data = new Float32Array(257 * 257)
-for (const z of axis) for (const x of axis) data[coord(x) + coord(z) * 257] = height(x, z)
+for (const z of axis) for (const x of axis) data[coord(x) + coord(z) * 257] = sampleEdge(x, z)
 export function vertex(x, z, dig = 0) {
   let y = data[coord(x) + coord(z) * 257]
   if (dig && x <= 0 && x >= -240) y -= dig * 10 * smooth((19 - abs(z - waterway(x))) / 10)
@@ -110,8 +208,20 @@ export function vertex(x, z, dig = 0) {
 }
 const size = (x) => (x < -384 || x >= 384 ? 24 : x < -192 || x >= 192 ? 12 : 6)
 export function land(x, z, dig = 0) {
-  x = clamp(x, -768, 767.99)
-  z = clamp(z, -768, 767.99)
+  x = clamp(x, -rim, rim - 0.001)
+  z = clamp(z, -rim, rim - 0.001)
+  if (x < -768 || x >= 768 || z < -768 || z >= 768) {
+    const a = floor(x / 24) * 24,
+      b = floor(z / 24) * 24,
+      i = index(a, b)
+    const u = (x - a) / 24,
+      v = (z - b) / 24
+    const A = outer[i],
+      B = outer[i + 1],
+      C = outer[i + span],
+      D = outer[i + span + 1]
+    return u + v <= 1 ? A + (B - A) * u + (C - A) * v : D + (C - D) * (1 - u) + (B - D) * (1 - v)
+  }
   const dx = size(x),
     dz = size(z),
     a = floor(x / dx) * dx,
@@ -151,4 +261,36 @@ export class Stream {
     }
     return mesh.v.length
   }
+}
+
+// One polygon definition for both the walking surface and the retaining walls.
+export const terraces = []
+for (let i = 0; i < 4; i++)
+  for (let b = 0; b < 7; b++) {
+    const z0 = -79 + b * 26 + sin(i * 4.8 + b) * 1.3
+    if (i >= 3 && b < 3) continue
+    const rows = []
+    let top = 0
+    for (let j = 0; j <= 8; j++) {
+      const z = z0 + 2.8 * j
+      const edge = 13 + smooth((z + 24) / 80) * 14 + 5 * sin(z * 0.063) + 5 * sin(z * 0.12) + i * 12
+      const x = edge + 1.1 * cos(j * 0.71 + i)
+      const w = 10.6 - 1.7 * cos(j * 0.78)
+      rows.push({ x, z, w })
+      top = max(top, land(x, z), land(x + w, z), land(x + w * 0.52, z))
+    }
+    terraces.push({ rows, y: top + 0.38 })
+  }
+export function deck(x, z, y) {
+  if (x < 0 || x > 100 || z < -82 || z > 106) return y
+  for (const t of terraces) {
+    const v = (z - t.rows[0].z) / 2.8
+    if (v < 0 || v >= 8) continue
+    const a = t.rows[floor(v)],
+      b = t.rows[floor(v) + 1],
+      f = v - floor(v),
+      left = a.x + (b.x - a.x) * f
+    if (x >= left && x <= left + a.w + (b.w - a.w) * f) return max(t.y, y)
+  }
+  return y
 }

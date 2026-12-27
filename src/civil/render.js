@@ -8,7 +8,6 @@ import { identity } from '../landing/identity.js'
 import { land, Stream, R, at, up, towns, sites, waterway } from './land.js'
 import {
   terrain,
-  horizon,
   grass,
   trees,
   distant,
@@ -22,6 +21,7 @@ import {
   ivory,
   teal,
 } from './vista.js'
+import { rimSector, rimBuilder } from './flora.js'
 import { lens, floor } from './pilot.js'
 import { structures, waterMesh, effects, contour } from './works.js'
 const { min, max, round, floor: down, sin, cos, hypot, atan2 } = Math
@@ -74,6 +74,8 @@ export function renderer(dev) {
     },
   })
   const grasses = new Stream(dev, 16)
+  const outerTiles = new Stream(dev, 4)
+  let buildRim
   const u = new Float32Array(1868),
     sets = []
   u.set([1, 0, 0, 0, 0, 0, -1, 0], 48)
@@ -93,7 +95,11 @@ export function renderer(dev) {
   }
   for (let i = 0; i < 16; i++) rebuild(i)
   set('civicShade', shade)
-  sets.push(set('walls', horizon), set('civic', landmarks, true))
+  for (let i = 0; i < 9; i++)
+    if (i !== 4) {
+      sets.push({ ...set('rim' + i, (m) => rimSector(m, i)), rim: i })
+    }
+  sets.push(set('civic', landmarks, true))
   for (let i = 0; i < 3; i++) {
     set('low' + i, (m) => distant(m, i))
     sets.push({ ...set('town' + i, (m) => quarter(m, i), true), i })
@@ -104,11 +110,11 @@ export function renderer(dev) {
     const { eye, aim } = lens(g, w / h),
       p = g.p,
       t = g.tick / 20
-    const b = clamp(0.6 / Math.sqrt(w / h), 0.444, 0.82),
+    const b = clamp((g.drone ? 0.6 : 0.515) / Math.sqrt(w / h), g.drone ? 0.444 : 0.375, 0.82),
       a = (b * w) / h,
       n = g.drone ? 2 : 0.15
-    const vp = camera(new Matrix4().makePerspective(-a * n, a * n, b * n, -b * n, n, 4900), eye, aim)
-    const sun = unit([-0.62, 0.85, 0.44]),
+    const vp = camera(new Matrix4().makePerspective(-a * n, a * n, b * n, -b * n, n, 9400), eye, aim)
+    const sun = unit([1, 0.88, 0.42]),
       s = g.drone ? 240 : 39
     const shadow = camera(
       new Matrix4().makeOrthographic(-s, s, s, -s, 1, 980),
@@ -119,7 +125,10 @@ export function renderer(dev) {
     const dark = 0.03 + g.rain * 0.08
     u.set(vp.elements)
     u.set(shadow.elements, 16)
-    u.set([...eye, t, ...sun, 0, 1 - dark, 1, 0.93, dark, 0, 0, 0, 0], 32)
+    u.set(
+      [...eye, t, ...sun, g.rain, 1 - dark, 1, 0.93, dark, g.wall?.z || 0, g.wall?.h || 0, g.flow, g.dig],
+      32,
+    )
     u.set([...at(p.x, p.y, p.z), R], 56)
     const list = [],
       cast = []
@@ -134,7 +143,18 @@ export function renderer(dev) {
     for (const o of [...sets, sector]) {
       if (!o) continue
       const far = o.i != null && hypot(towns[o.i].x - eye[0], towns[o.i].z + eye[2], eye[1] - R) > 392
-      if (inView(vp.elements, o.box)) list.push(far ? 'low' + o.i : o.name)
+      if (inView(vp.elements, o.box)) {
+        const box = o.box
+        const close =
+          o.rim != null &&
+          Math.max(0, box[0] - aim[0], aim[0] - box[3], box[2] - aim[2], aim[2] - box[5]) < 548
+        if (close) {
+          const id = 'detail' + o.rim
+          buildRim ??= rimBuilder()
+          outerTiles.load(id, () => buildRim(o.rim))
+          list.push(id)
+        } else list.push(far ? 'low' + o.i : o.name)
+      }
       if (o.shadow && inView(shadow.elements, o.box))
         cast.push(o.name === 'civic' ? 'civicShade' : o.i != null ? 'low' + o.i : o.name)
     }
@@ -211,6 +231,13 @@ export function renderer(dev) {
         if (eye[1] + i * d.y - R <= max(0, land(a, c, g.dig))) return { x: a, z: c }
       }
     }
-    return { ...stats, backend: dev.name, project, pick, tiles: grasses.pool.size }
+    return {
+      ...stats,
+      backend: dev.name,
+      project,
+      pick,
+      tiles: grasses.pool.size,
+      outer: outerTiles.pool.size,
+    }
   }
 }
