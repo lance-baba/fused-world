@@ -1,5 +1,6 @@
 // Local tree geometry. Far silhouettes live with terrain. A single nearby
 // batch follows the eye, with the same roots and palette as the far pass.
+import { ledges } from './surfaces.js'
 import { at, R } from './land.js'
 import { Mesh, rng, mix, sin, cos, TAU } from '../view/mesh.js'
 const { abs, hypot, floor, max } = Math
@@ -206,8 +207,29 @@ export function understory(dev) {
     }
   }
   return {
+    ...ledges(),
     attach,
     draw,
+    solid(x, y, z, ox, oz) {
+      for (let a = floor((x - 2) / 32); a <= floor((x + 2) / 32); a++)
+        for (let b = floor((z - 2) / 32); b <= floor((z + 2) / 32); b++) {
+          const roots = bins.get(key(a, b))
+          if (!roots) continue
+          for (const tree of roots) {
+            const radius = 0.27 + tree.h * (tree.street ? 0.028 : tree.fir ? 0.016 : 0.022)
+            if (
+              (x - tree.x) ** 2 + (z - tree.z) ** 2 < radius * radius &&
+              // A descent into a crown must not trap the pilot inside the root.
+              (ox == null ||
+                (x - tree.x) ** 2 + (z - tree.z) ** 2 <= (ox - tree.x) ** 2 + (oz - tree.z) ** 2) &&
+              y < tree.y + tree.h * 0.72 &&
+              !clearing?.(tree.x, tree.z)
+            )
+              return true
+          }
+        }
+      return false
+    },
     clear(fn) {
       clearing = fn
       cache.clear()

@@ -37,7 +37,7 @@ import { promenade, machinery } from './promenade.js'
 import { indexedScenery } from './batch.js'
 import { understory } from './canopy.js'
 import { rimSector, rimBuilder } from './flora.js'
-import { lens, floor } from './pilot.js'
+import { lens, floor, groves } from './pilot.js'
 import { hulls, structures, waterMesh, effects, contour } from './works.js'
 const { min, max, round, floor: down, sin, cos, hypot, atan2 } = Math
 function character(g, group) {
@@ -154,6 +154,7 @@ export function renderer(device) {
     const m = new Mesh()
     if (/^(ground|town|canyon|lanes)/.test(name)) nearby.attach(m, name)
     fn(m)
+    if (name === 'canyon' || name === 'ship') nearby.collect(m.v, name === 'ship')
     if (!m.v.length) return
     if (name === 'water' || name === 'survey') dev.set(name, m)
     else scenery.set(name, m)
@@ -232,6 +233,7 @@ export function renderer(device) {
   set('sky', (m) => m.rect(0, 0, 0, 2, 2, 2, 0, 11))
   return (g, w, h, v) => {
     world = g
+    groves.set(g, nearby)
     const { eye, aim } = lens(g, w / h, v.fixedAim),
       p = g.p,
       t = g.tick / 20

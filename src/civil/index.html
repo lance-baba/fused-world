@@ -996,6 +996,28 @@
           font-size: 11px;
         }
       }
+      #coach {
+        position:absolute; top:calc(var(--head) + 125px); left:var(--pad);
+        display:flex; align-items:center; max-width:min(355px,calc(100% - 2 * var(--pad)));
+        color:#ffe6ac; background:linear-gradient(100deg,#102a39f5,#0b2539dc);
+        border-left:3px solid #f6c470; border-radius:4px 14px 14px 4px; font-size:13px;
+        padding-left:12px; line-height:1.45;
+      }
+      #coach button {background:none;border:none;color:#ffe6ac;min-width:42px;padding:5px;font-size:19px}
+      #coach[hidden],#result:not(:empty)+#coach,#hud:has(#menu:not([hidden])) #coach,.finale #coach {display:none}
+      .chapter #coach {top:calc(var(--head) + 106px)}
+      @media(max-height:480px){
+        #coach,.chapter #coach {top:calc(var(--head) + 103px);max-width:310px;font-size:12px}
+        #coach button {min-height:35px}
+      }
+      #menu .guideLink,#menu .lessons>button {width:100%;display:block;margin:0 0 9px;text-align:left;color:var(--sun)}
+      #menu .guideLink {background:#ffc05516;border-color:#f7d48c66}
+      .lessons .practice {padding:9px 0;margin-bottom:12px;border-block:1px solid #ffffff22}
+      #menu .practice button {font-size:13px;margin:3px 3px 0 0;padding:6px}
+      #coach:has(button[hidden]) {padding:10px 12px}
+      .lessons header {display:flex;justify-content:space-between;align-items:center}
+      .lessons small {font-weight:400;white-space:normal;line-height:1.55;margin:4px 0;color:#c1dadd}
+      .lessons>small {margin:7px 0 14px}
     </style>
   </head>
   <body>
@@ -1014,6 +1036,7 @@
       </div>
       <div id="stick"><i></i></div>
       <div id="result"></div>
+      <aside id="coach" hidden><span role="status"></span><button data-id="lesson-dismiss" aria-label="关闭教学">×</button></aside>
       <div id="bar">
         <div id="dispatch"></div>
         <div id="tip"></div>

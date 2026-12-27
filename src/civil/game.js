@@ -43,7 +43,7 @@ import {
   chapterKey,
   suggestion,
 } from './chapter.js'
-import { move as moveCameraOnly } from './pilot.js'
+import { floor as footLevel, move as moveCameraOnly } from './pilot.js'
 import { info, nav, controls, ending, chapterMenu } from './helm.js'
 import { padAim, pursuit } from './ark.js'
 import { ready, parts, flowHint, fields } from './voyage.js'
@@ -73,13 +73,15 @@ import {
 } from './sim.js'
 import { edge, trips, land, towns, sites, quarry, wreck, start } from './land.js'
 import { clamp } from '../view/mesh.js'
+import { coach, handbook, learned, observe, selectLesson } from './coach.js'
 const $ = (id) => document.querySelector(id),
   canvas = $('canvas'),
   menu = $('#menu'),
   q = new URLSearchParams(location.search),
   lab = q.has('inspect')
 const key = 'tiny.civil.6.'
-let drill = null
+let drill = null,
+  practice = null
 let slots = [],
   desk = {},
   returnTo = null,
@@ -103,7 +105,7 @@ let g = create(),
   backend = '',
   revision = 0
 function save() {
-  if (lab || study || drill) return
+  if (lab || study || drill || practice) return
   try {
     if (g.city) {
       slots[g.city.planet] = g
@@ -170,6 +172,8 @@ if (!lab)
   } catch {}
 const put = (id, text) => {
   const el = $(id)
+  if (id === '#menu' && !g.voyage?.end && text.startsWith('<strong>'))
+    text = '<button class="guideLink" data-id="guide">✦　玩法教学　·　跟着做　›</button>' + text
   if (el.innerHTML !== text) el.innerHTML = text
 }
 // Fuel and cargo change mid-gesture. Keep the original button under the
@@ -245,6 +249,7 @@ function close() {
 }
 function finishStudy(choice) {
   if (!study) return
+  learned('preview')
   study.dispose()
   study = null
   resetInputs()
@@ -469,6 +474,7 @@ function cityAction(id) {
       panel('')
       held = false
       setView(g, p, 193, 0.34, 0.65)
+      learned('zoned')
       tell(desk.sites.length + ' 区已落成 · 点产业调度生产')
     }
   } else if (id === 'policy' || id.startsWith('mode-')) {
@@ -509,6 +515,7 @@ function cityAction(id) {
   } else if (id === 'upgrade' && tool === 'utilities') {
     const { q, r } = desk.plot
     error = issue('upgrade', { q, r, type: desk.service })
+    if (!error) learned('upgraded')
     if (!error) tell(utilities[desk.service][0] + '已接通 · 作用于周围两圈')
   } else if (id === 'trains' || id.startsWith('run-')) {
     desk.run = id === 'trains' ? c.industry.train || 'arrivals' : id.slice(4)
@@ -750,9 +757,49 @@ function cityPins(g) {
   return pins
 }
 
+// Practice runs the normal physics in a separate valley. Keep the exact
+// camera, unconfirmed plan and time controls in memory, never in a practice save.
+function exercise(topic) {
+  save()
+  practice = { topic, g, held, speed, tool, size, pos, via, relay }
+  switchWorld(create())
+  const [x, z, yaw] = { swim: [-33, 170, Math.PI / 2], climb: [384, -180, 0], motion: [-66, -120, 0.406] }[
+    topic
+  ]
+  Object.assign(g.p, { x, z, y: footLevel(g, x, z), yaw, angle: yaw, range: 5.6 })
+  ui()
+}
 function action(id) {
+  if (practice) {
+    if (id === 'more') {
+      const prev = practice
+      practice = null
+      switchWorld(prev.g)
+      ;({ held, speed, tool, size, pos, via, relay } = prev)
+      ui()
+    }
+    return
+  }
+  if (!drill && /^try-(motion|swim|climb)$/.test(id)) return exercise(id.slice(4))
   if (study) return
   if (!id || g.voyage?.end === 'launch') return
+  if (id === 'guide-back') {
+    menu.hidden = true
+    return action('more')
+  }
+  if (id === 'guide') {
+    resetInputs()
+    put('#menu', handbook())
+    menu.hidden = false
+    menu.scrollTop = 0
+    return
+  }
+  if (id.startsWith('lesson-')) {
+    menu.hidden = true
+    selectLesson(id.slice(7), g)
+    ui()
+    return
+  }
   if (g.voyage?.end && !/^(more|link|ask[123]|new[01]|fresh[01]|backTo[123]|sandbox|ignite|resume)$/.test(id))
     return
   if (id === 'study' || id === 'model' || id === 'testPower') {
@@ -841,6 +888,7 @@ function action(id) {
         close()
         framePad(g)
         speed = 1
+        learned('relief')
         tell((id === 'drop1' ? '已接收 12 能' : '已接收 8 粮') + (held ? ' · 继续后看补给舱降落' : ''))
       }
     }
@@ -1101,7 +1149,7 @@ function ui() {
   $('#hold').hidden = $('#next').hidden = !aShip || !g.mine || !!aShip.end
   $('#next').disabled = !!tool
   $('#hold').textContent = held || tool ? '继续' : '暂停'
-  if (!g.city)
+  if (!g.city && !practice)
     showNav((!g.mine && !g.drone && !g.voyage ? entry(slots.some((s) => s?.mine)) : '') + nav(g, !!other))
   put('#finish', ending(g, book))
   put('#speed', speed + '×')
@@ -1271,10 +1319,27 @@ function ui() {
       }
     }
   }
+  if (practice) {
+    showNav('')
+    tip =
+      '安全练习 · ' +
+      {
+        motion: '轻点跳跃，长按喷射，松手降落',
+        swim: '向前推摇杆，一直游到对岸',
+        climb: '向前推摇杆，沿山坡向上',
+      }[practice.topic]
+    actions = B('jump', '跳跃') + B('jet', '喷射')
+    dispatch = tools = ''
+    put('#info', '<strong>安全练习</strong><small>原世界已暂停</small>')
+  }
+  put('#more', practice ? '返回原地' : '航图')
+  $('#speed').hidden = !!practice
+  $('#coach button').hidden = !!practice
   put('#dispatch', dispatch)
   put('#tip', tip)
   put('#actions', actions)
   put('#tools', tools)
+  coach(g, { tool, desk, held, drill, relay, exercise: practice?.topic, bad: j && check(g, j) })
   if (performance.now() > notice) $('#result').textContent = ''
 }
 const keys = new Set(),
@@ -1294,6 +1359,8 @@ $('#back').onclick = () => {
   $('#back').hidden = true
 }
 window.onkeydown = (e) => {
+  if (practice && e.code === 'Escape') return action('more')
+  if (!menu.hidden && e.code !== 'Escape') return
   if (g.voyage?.end) {
     if (e.code === 'Escape') menu.hidden = true
     return
@@ -1629,7 +1696,10 @@ async function main() {
         return g
       },
       advance(n) {
-        for (let i = 0; i < n; i++) update()
+        for (let i = 0; i < n; i++) {
+          update()
+          observe(g)
+        }
         ui()
       },
     }
@@ -1654,6 +1724,7 @@ async function main() {
     debt += Math.min(delta, 210)
     while (debt >= 50) {
       update()
+      observe(g)
       debt -= 50
     }
     if (study && !study.playing) {

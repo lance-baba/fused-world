@@ -26,6 +26,18 @@ export const valleyLight = `
  float flash=u.beacon.z;
  float clearing=u.beacon.w;
  if(k!=11.0){
+ // Clear just the sightline in front of the pilot. Leave shadow casting intact.
+ if(dist<20.0 && (k==7.0 || k==19.0 || k==20.0)){
+   vec3 sight=u.actor.xyz+vec3(.0,1.11,.0)-u.eye.xyz;
+   float span=dot(sight,sight);
+   float along=dot(p-u.eye.xyz,sight)/max(.001,span);
+   if(span<400.0 && along>.0 && along<1.0){
+     float gap=length(p-u.eye.xyz-sight*along);
+     float soft=smoothstep(.24+.84*along,.69+1.52*along,gap);
+     float pixel=fract(52.982*fract(dot(floor(screenXY),vec2(.06711056,.00583715))));
+     if(soft<=pixel){discard;}
+   }
+ }
  float leaf=1.0;
  float detailed=1.0;
  if(k==20.0||k==7.0||(k==19.0 && normal.z<.0)){

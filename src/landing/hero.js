@@ -188,7 +188,7 @@ function walk(a, p, site, t, u, m) {
   const walk = motion ? ease(motion.gait, 0, 1) : ease(speed, 0, 2.88)
   const run = motion ? ease(motion.dash, 0, 1) : ease(speed, 3.48, 6.35)
   const turn = motion?.turn ?? 0
-  const immersion = ease(motion?.water ?? +p.swim, 0, 1)
+  const immersion = ease(motion?.water ?? p.immersion ?? +p.swim, 0, 1)
   const swim = p.swim,
     air = !p.grounded && !swim
   const job = p.night?.work,
@@ -305,7 +305,7 @@ function walk(a, p, site, t, u, m) {
   a.rig.rotation.y = 0.078 * walk * shift + 0.077 * stance
   a.rig.rotation.z = 0.026 * stance - 0.034 * walk * shift
   a.body.rotation.set(
-    lean,
+    lean - .39*(p.climb || 0),
     -0.21 * sin(phase + 0.38) * walk +
       0.23 * turn -
       0.215 * stance +
@@ -422,6 +422,13 @@ function walk(a, p, site, t, u, m) {
         elbow.rotation.x += 1.13 * check
       }
     } else arm.position.y = 0.491
+    if(p.climb){
+      const lift = .5 + .5 * side * sin(phase)
+      hip.rotation.x += p.climb*(.32+lift*.92-hip.rotation.x)
+      knee.rotation.x += p.climb*(-.46-lift*.97-knee.rotation.x)
+      arm.rotation.x += p.climb*(2.36-1.31*lift-arm.rotation.x)
+      elbow.rotation.x += p.climb*(.41+.62*lift-elbow.rotation.x)
+    }
     if (immersion) {
       arm.rotation.x += immersion * (1.37 + side * 1.06 * cos(5 * t) - arm.rotation.x)
       arm.rotation.y *= 1 - immersion

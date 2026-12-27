@@ -1,6 +1,6 @@
 // Static architecture shares a packed mesh. Wind blades, induction rings,
 // survey beacons and moving trams share the valley's existing live pass.
-import { factory, factoryHeight, machinery } from './landmark.js'
+import { factory, machinery } from './landmark.js'
 import { isWork, isShop } from './industry.js'
 import { passers } from './crowd.js'
 import { local, slate, iron, ivory, brass } from './carpentry.js'
@@ -29,18 +29,8 @@ const torus = (m, r, y, w, color, segments, start = 0, span = 2 * PI, k = 0) => 
   const point = (i) => [r * cos(start + (i * span) / segments), y + r * sin(start + (i * span) / segments), 0]
   for (let i = 0; i < segments; i++) m.rod(point(i), point(i + 1), w, color, 5, k)
 }
-export const topOf = (c, n) =>
-  ({
-    hub: n.kind === 'hub' ? 30 + phase(c) * 7 : 0,
-    home: 9 + floor(n.people / 4) * 5,
-    lab: 21,
-    garden: c.skills.includes('high') ? 15 : 10,
-    wind: 29,
-    sun: 9,
-    mill: 16,
-    levee: 10,
-    arch: 39,
-  })[n.kind] ?? factoryHeight(c, n.kind)
+import { topOf } from './height.js'
+export { topOf }
 export const yawOf = (n) =>
   n.kind === 'arch' ? 0.31 : n.kind === 'sun' ? -0.21 : n.kind === 'wind' ? 0.52 : (((n.q - n.r) % 3) * PI) / 3
 function viaduct(m, c, n, detail) {
