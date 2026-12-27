@@ -1,3 +1,5 @@
+import { skyline, skyKey, animateCity } from './skyline.js'
+import { distance, planets, plots, snap, keyOf } from './frontier.js'
 import { drawArk } from './ark.js'
 import { boats } from './cutter.js'
 import { weather, stormEffects } from './tempest.js'
@@ -5,7 +7,7 @@ import { Matrix4 } from 'three/src/math/Matrix4.js'
 import { Vector3 } from 'three/src/math/Vector3.js'
 import { basinFill } from './sim.js'
 import { camera } from '../view/lens.js'
-import { Mesh, unit, clamp, rng, plus, mul } from '../view/mesh.js'
+import { Mesh, mix, unit, clamp, rng, plus, mul } from '../view/mesh.js'
 import { bounds, inView } from '../landing/horizon.js'
 import { ensemble } from '../landing/hero.js'
 import { identity } from '../landing/identity.js'
@@ -92,6 +94,11 @@ export function streetSpans(key, parts, visible, cap = 4) {
   return spans
 }
 export function renderer(dev) {
+  let urbanKey,
+    urban,
+    urbanShade,
+    frontier = -1,
+    clearance = null
   let world, rev, dig, waterKey, sector, remoteSector, contourKey, outline
   const kit = ensemble(dev, {
     residentSpans: true,
@@ -125,6 +132,8 @@ export function renderer(dev) {
     // Clip whole, contiguous runs without sorting triangles or increasing
     // the number of calls. The shadow pass still has its separate hull.
     if (
+      name === 'skyline' ||
+      name === 'cityShade' ||
       name === 'site' ||
       name === 'siteFar' ||
       name === 'civic' ||
@@ -152,6 +161,7 @@ export function renderer(dev) {
     sets[i] = set('ground' + i, (m) => {
       for (const k of group) {
         terrain(m, k, dig || 0)
+        m.clearing = clearance
         trees(m, k)
       }
     })
@@ -202,7 +212,9 @@ export function renderer(dev) {
       a = (b * w) / h,
       n = g.drone ? 2 : 0.15
     const vp = camera(new Matrix4().makePerspective(-a * n, a * n, b * n, -b * n, n, 9400), eye, aim)
-    const sun = unit([1, 0.88, 0.42]),
+    const sun = unit(
+        g.city?.planet === 1 ? [1, 0.53, -0.22] : g.city?.planet === 2 ? [-0.72, 0.98, 0.35] : [1, 0.88, 0.42],
+      ),
       s = g.drone ? 240 : 39
     const shadow = camera(
       new Matrix4().makeOrthographic(-s, s, s, -s, 1, 980),
@@ -236,6 +248,33 @@ export function renderer(dev) {
     u.set([...at(p.x, p.y, p.z), R], 56)
     const list = [],
       cast = []
+    const id = g.city?.planet ?? -1
+    if (frontier !== id) {
+      frontier = id
+      if (id >= 0) {
+        const claims = new Set(plots(id).map(keyOf))
+        clearance = (x, z) => {
+          if (z > -124 || distance({ x, z }, planets[id]) > 205) return false
+          const t = snap(id, { x, z })
+          return distance(t, { x, z }) < 11.3 && claims.has(keyOf(t))
+        }
+        if (id)
+          clearance.pigment = (x, z, c, fir) => {
+            const f = Math.min(1, Math.max(0, (303 - Math.hypot(x - planets[id].x, z - planets[id].z)) / 90))
+            return mix(
+              c,
+              id === 1 ? (fir ? 0x74502d : 0xdd6523) : fir ? 0x578b9b : 0xb8e0ec,
+              f * (fir ? 0.64 : 0.76),
+            )
+          }
+      } else clearance = null
+      nearby.clear(clearance)
+      for (const index of [1, 5, 6])
+        rebuild(
+          index,
+          sectors.find((s) => s[0] === index),
+        )
+    }
     if ((dig ?? 0) !== g.dig) {
       dig = g.dig
       rebuild(9)
@@ -304,6 +343,24 @@ export function renderer(dev) {
                 ? 'low' + o.i
                 : o.name,
         )
+    }
+    if (g.city?.nodes.length) {
+      const c = g.city
+      // Keep the town outline and all its spans at the old quays. Distant
+      // balustrades, panels and glazing are smaller than a pixel there.
+      const near = c.nodes.some(
+        (b) => hypot(eye[0] - b.x, eye[1] - R - b.y, eye[2] + b.z) < (g.drone ? 312 : 102),
+      )
+      const id = skyKey(c) + '/' + near
+      if (id !== urbanKey) {
+        urbanKey = id
+        urban = set('skyline', (m) => skyline(m, g, near))
+        urbanShade = set('cityShade', (m) => skyline(m, g, false, true))
+      }
+      if (ahead(vp.elements, urban.box))
+        list.push(...streetSpans('skyline', urban.blocks, (b) => ahead(vp.elements, b), 1))
+      if (inView(shadow.elements, urbanShade.box))
+        cast.push(...streetSpans('cityShade', urbanShade.blocks, (b) => inView(shadow.elements, b), 1))
     }
     if (g.waterKey !== waterKey) {
       waterKey = g.waterKey
@@ -391,6 +448,7 @@ export function renderer(dev) {
     const solid = m.v.length / 10
     const wall = g.wall
     const visible = wall && ahead(vp.elements, [-88, R - 10, -wall.z - 26, 88, R + wall.h + 21, 88 - wall.z])
+    if (g.city) animateCity(m, g, v, t, eye, (box) => ahead(vp.elements, box))
     stormEffects(m, g, t, climate, !!visible)
     boats(m, g, t, eye, (box) => ahead(vp.elements, box))
     // A high, empty drone view can cull both the boat and the dam.

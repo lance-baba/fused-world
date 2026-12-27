@@ -1,5 +1,19 @@
 # 一粒星球 · 最后的陆地
 
+## P7 文明崛起
+
+**河滩上能多收粮，可洪水一来，住在上游的邻居也可能断电。第一座城，你想建在哪儿？**
+
+[下载试玩 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [建城指南、实测与挑战](docs/P7.md)
+
+解压打开 Civilization.html，点左上角 **文明崛起**。已有进度可以在 **航图** 里进入。先选晴川星，放主控塔，从「建城」选择云庭和穹田。选中地块后点「试算」，看这次建设会让多少户人家搬去避险。手指点建筑可以停机、垫高、回收，也能到街上看看。
+
+| 选址 | 预演洪峰 | 星港 |
+| --- | --- | --- |
+| ![河岸上的穹田选址](docs/views/p7-garden.jpg) | ![主峰时的新城](docs/views/p7-prediction.jpg) | ![启动星门](docs/views/p7-gate.jpg) |
+
+三颗星球共用裂谷地形，有不同的落地区、气候、矿脉和开门条件。三个城市独立保存。原有自由建设和三汛起航可以接着玩。
+
 ## 文明重建 · P6.11 三汛起航
 
 **船可以飞了。桥西港还要再扛一次洪峰。现在点火，还是留下来？**

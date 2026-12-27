@@ -46,11 +46,12 @@ export function tuft(m, x, y, z, w, h, kind, c, r, n = 2, layered = false) {
 export function tree(m, x, y, z, r, near, size) {
   const fir = (!near && r() < 0.58) || y > 77,
     h = size ?? 5 + r() * 10
-  const c = fir
+  let c = fir
     ? mix(0x0b3437, 0x527443, r())
     : r() < (x < -800 ? 0.9 : 0.18)
       ? mix(0x913317, 0xcb792a, r())
       : mix(0x27422b, 0x829037, r())
+  if (m.clearing?.pigment) c = m.clearing.pigment(x, z, c, fir)
   m.root?.({ x, y, z, h, c, fir, street: near })
   tuft(m, x, y - 0.43, z, h * (fir ? 0.79 : 1.03), h, fir ? 0 : 1, c, r, 2, true)
 }

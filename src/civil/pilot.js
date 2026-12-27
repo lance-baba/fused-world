@@ -1,3 +1,4 @@
+import { platform, rim, laneWidth } from './frontier.js'
 import { pad, deck, land, at, start, edge, blocked, bridge, arch, oldRoad } from './land.js'
 import { lockFloor } from './lock.js'
 import { streetFloor, fixture } from './ward.js'
@@ -27,6 +28,38 @@ export function floor(g, x, z) {
   if (oldRoad(x, z)) y = max(8, y)
   if (bridge(z) && abs(x) < 63) y = max(y, 7 + 6.2 * cos((Math.round(x / 6) * PI) / 21))
   if (g.wall && abs(x) < 115 && abs(z - arch(x, g.wall.z)) < 5) y = max(y, g.wall.h)
+  if (g.city)
+    for (const n of g.city.nodes) {
+      const r = hypot(x - n.x, z - n.z)
+      if (r < rim + 0.08) y = max(y, platform(g.city, n) + 0.19)
+      if (n.parent >= 0 && r <= 88) {
+        const b = g.city.nodes[n.parent],
+          dx = b.x - n.x,
+          dz = b.z - n.z,
+          len = hypot(dx, dz)
+        const along = ((x - n.x) * dx + (z - n.z) * dz) / len
+        if (
+          along >= rim &&
+          along <= len - rim &&
+          abs((x - n.x) * dz - (z - n.z) * dx) < laneWidth(g.city) * len
+        ) {
+          const start = platform(g.city, n)
+          y = max(y, start + 0.34 + ((platform(g.city, b) - start) * (along - rim)) / (len - 2 * rim))
+        }
+      }
+      if (r < (n.kind === 'garden' || n.kind === 'hub' ? 9.45 : 8.2))
+        y = max(
+          y,
+          platform(g.city, n) +
+            (n.kind === 'hub'
+              ? 47
+              : n.kind === 'home'
+                ? 10 + 5 * Math.floor(n.people / 4)
+                : n.kind === 'arch'
+                  ? 35
+                  : 15),
+        )
+    }
   if (g.voyage) {
     const r = hypot(x - pad.x, z - pad.z)
     if (r < 19) y = max(y, pad.y - Math.max(0, r - 14) * 0.53)
@@ -59,7 +92,9 @@ export function move(g, v, water) {
     p.angle += atan2(sin(a), cos(a)) * 0.54
   }
   const valid = (x, z) =>
-    !blocked(x, z) && !fixture(x, z) && floor(g, x, z) < max(p.y, water(g, x, z)) + (air ? 3.2 : 1.1)
+    !blocked(x, z) &&
+    !fixture(x, z) &&
+    floor(g, x, z) < max(p.y, water(g, x, z)) + (air ? 3.2 : g.city && v.run ? 1.5 : 1.1)
   const oldX = p.x,
     oldZ = p.z
   if (valid(x, p.z)) p.x = x

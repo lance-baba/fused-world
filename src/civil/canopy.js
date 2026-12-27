@@ -154,6 +154,7 @@ export function understory(dev) {
     }
   }
   const packed = new Float32Array(30 * 5600)
+  let clearing
   let previous,
     previousY,
     end = 0,
@@ -175,7 +176,7 @@ export function understory(dev) {
             // Distance to a padded crown, allowing for half a cell diagonal.
             const above = max(0, abs(y - tree.y - tree.h * 0.5) - tree.h * 0.66)
             const near = hypot(tree.x - x, tree.z - z, above) - tree.h * 0.65 - 5.2
-            if (near < 26) roots.push({ tree, near })
+            if (near < 26 && !clearing?.(tree.x, tree.z)) roots.push({ tree, near })
           }
       roots.sort((a, b) => a.near - b.near)
       extent = 26
@@ -183,7 +184,9 @@ export function understory(dev) {
       for (const { tree, near } of roots) {
         let mesh = cache.get(tree)
         if (!mesh) {
-          mesh = branchTree(tree)
+          mesh = branchTree(
+            clearing?.pigment ? { ...tree, c: clearing.pigment(tree.x, tree.z, tree.c, tree.fir) } : tree,
+          )
           if (cache.size >= 64) cache.delete(cache.keys().next().value)
         } else cache.delete(tree)
         cache.set(tree, mesh)
@@ -202,5 +205,13 @@ export function understory(dev) {
       cast.push('branches')
     }
   }
-  return { attach, draw }
+  return {
+    attach,
+    draw,
+    clear(fn) {
+      clearing = fn
+      cache.clear()
+      previous = undefined
+    },
+  }
 }

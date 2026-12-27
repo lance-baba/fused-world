@@ -35,6 +35,10 @@ export function openOutlook(g, proposal, finish, power = false) {
     ['西洼', -136, 52, 1.24, 0.376, 224],
     ['巡航艇', 0, 0, 0.761, 0.281, innerWidth < innerHeight ? 28 : 24],
   ]
+  if (g.city?.nodes.length) {
+    const n = g.city.nodes[0]
+    angles.push(['新城', n.x, n.z, 0.37, 0.62, 167])
+  }
   if (g.dig || g.job?.type === 'cut' || choices.some((c) => c.build?.type === 'cut'))
     angles.push(['泵闸', -154, 61, 1.215, 0.28, innerWidth < innerHeight ? 114 : 78])
   let index = proposal && choices[1]?.build && !('gate' in choices[0]) ? 1 : current
@@ -148,6 +152,17 @@ export function openOutlook(g, proposal, finish, power = false) {
         r.stores +
         ' 粮</span>'
     }
+    if (g.city)
+      $('#outcome').innerHTML =
+        '<b>' +
+        r.peak.toFixed(1) +
+        ' m · 淹 ' +
+        r.off +
+        ' 区</b><span>转移 ' +
+        r.moved +
+        ' 户</span><span>安置 ' +
+        r.aid +
+        ' 粮</span>'
     const choice = choices[index]
     for (const [i, b] of Array.from($('.cases').children).entries())
       b.setAttribute('aria-pressed', String(i === index))
@@ -181,8 +196,13 @@ export function openOutlook(g, proposal, finish, power = false) {
     const s = rolling || branch(index).frames[cursor]
     const second = moment(g, s)
     const net = logistics(s)
-    const state =
-      s.spill > 0.01
+    const state = s.city
+      ? s.city.refuge
+        ? s.city.refuge + ' 户避险'
+        : s.city.offline
+          ? s.city.offline + ' 区停机'
+          : s.city.live + ' 户联网'
+      : s.spill > 0.01
         ? '坝顶溢流'
         : s.channel > 0.1
           ? '分洪中'
@@ -266,7 +286,13 @@ export function openOutlook(g, proposal, finish, power = false) {
       seek(cursor)
     } else seek(id === 'first' ? branch(index).first : id === 'second' ? branch(index).second : last)
   }
-  aim(0)
+  aim(
+    g.city && g.mine && !proposal
+      ? g.dig || g.job?.type === 'cut' || choices.some((c) => c.build?.type === 'cut')
+        ? angles.length - 2
+        : angles.length - 1
+      : 0,
+  )
   chart()
   seek(cursor)
   return {

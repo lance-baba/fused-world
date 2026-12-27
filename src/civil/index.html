@@ -805,6 +805,80 @@
           padding-inline: 7px;
         }
       }
+      .rising #bar {
+        width: min(450px, calc(100% - 2 * var(--pad)));
+      }
+      .rising #tip {
+        font-size: 13px;
+        padding: 8px 12px;
+      }
+      .rising.placing #stick {
+        display: none;
+      }
+      .rising.placing #bar {
+        max-width: calc(100% - 2 * var(--pad));
+      }
+      .rising.placing #tip {
+        max-width: 100%;
+      }
+      .rising #tools button small {
+        font-size: 11px;
+        margin-top: 2px;
+        opacity: 0.86;
+        color: inherit;
+      }
+      .rising.shelf #tools {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        width: 100%;
+      }
+      .rising.shelf #tools button {
+        padding-inline: 5px;
+        border-radius: 11px;
+      }
+      .rising #navigation button {
+        padding: 7px 10px;
+      }
+      .rising #info {
+        min-width: 105px;
+      }
+      .rising #tools {
+        gap: 5px;
+      }
+      .rising #actions {
+        gap: 5px;
+      }
+      @media (max-width: 380px) {
+        #navigation .enter {
+          font-size: 12px;
+          padding-inline: 9px;
+        }
+        .rising #info {
+          min-width: 0;
+        }
+        .rising #navigation button {
+          font-size: 12px;
+          padding: 5px 7px;
+        }
+      }
+      @media (max-height: 480px) {
+        .rising.shelf #tools {
+          grid-template-columns: repeat(4, 1fr);
+          width: 80%;
+        }
+        .rising.placing #tip {
+          max-width: 76%;
+        }
+        .rising #tip {
+          padding: 5px 8px;
+        }
+        .rising.shelf #tip {
+          display: none;
+        }
+        .rising.placing #actions button {
+          min-height: 38px;
+        }
+      }
     </style>
   </head>
   <body>

@@ -318,7 +318,7 @@ export function passers(m, g, group, visible) {
   for (const a of group.people) {
     if (group.rigs.includes(a) || !visible(a)) continue
     const k = a.i + 1,
-      c = cloth[k],
+      c = a.coat ?? cloth[k],
       s = sin(a.travel * 5.44) * a.pace
     local(m, a.x, a.y, a.z, a.angle)
     const y = 0.87 + 0.032 * Math.abs(s)
@@ -329,6 +329,10 @@ export function passers(m, g, group, visible) {
     m.cone(0, y + 0.552, 0, 0.245, 0.106, ivory, 6, 0.107, 4)
     m.ball(0, y + 0.79, 0.03, 0.165, 0.189, 0.157, skin, 5)
     m.ball(0, y + 0.864, -0.021, 0.186, 0.174, 0.17, hair, 6)
+    if (a.visor) {
+      m.rect(0, y + 0.798, 0.148, 0.34, 0.128, 0.085, a.visor, 17)
+      m.rect(0, y + 0.34, -0.247, 0.38, 0.53, 0.19, brass)
+    }
     if (k !== 1) {
       m.cone(0, y + 0.92, 0, 0.304, 0.084, brass, 7, 0.151)
       m.cone(0, y + 0.98, 0, 0.164, 0.085, 0xe2b96c, 7, 0.017)

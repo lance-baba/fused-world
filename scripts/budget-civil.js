@@ -1,3 +1,4 @@
+import { candidates, network, charter, maxBlocks } from '../src/civil/frontier.js'
 import { flight, pad } from '../src/civil/voyage.js'
 import { padAim, pursuit } from '../src/civil/ark.js'
 import { passage } from '../src/civil/cutter.js'
@@ -65,6 +66,26 @@ if (process.env.FULL) {
     }
   assert.equal(g.works.length, 24)
 }
+if (process.env.CITY) {
+  const level = g.level
+  g.level = 0
+  g.charge = 120
+  g.city = charter(Number(process.env.CITY) - 1)
+  g.city.skills = ['line', 'high', 'lift', 'surge']
+  for (let i = 0; i < maxBlocks; i++) {
+    const kind =
+      ['hub', 'home', 'garden', 'wind', 'mill', 'lab', 'sun', 'levee', 'home', 'arch'][i] ||
+      ['home', 'home', 'wind', 'garden', 'sun'][i % 5]
+    const p = candidates(g, kind)[0]
+    g.stock = 220
+    assert.ok(p, kind)
+    assert.ok(!command(g, 'city', { op: 'build', kind, q: p.q, r: p.r }))
+    if (kind === 'home') g.city.nodes.at(-1).people = 24
+  }
+  g.level = level
+  g.city.opened = g.tick - 100
+  network(g)
+}
 // Replay different crowd phases against the same fully built skyline.
 if (process.env.RELAY) {
   g.tick = Number(process.env.RELAY)
@@ -123,21 +144,23 @@ for (const drone of [false, true]) {
           : []),
       ].map(([u, v]) => ({ x: t.x + u, z: t.z + v, town: i })),
     ])
-  const watch = process.env.PAD
-    ? [
-        { ...pad, range: 81 },
-        { ...pad, x: pad.x - 12, range: 44 },
-        { x: pad.x + 22, z: pad.z + 6, range: 120 },
-        ...[1, 27, 39, 64, 82, 110, 130, 168, 218, 240].map((lift) => ({ ...pad, range: 81, lift })),
-      ]
-    : process.env.PATROL && [
-        { ...passage(g), range: 24 },
-        { x: 33, z: 24, range: 343 },
-        { x: 106, z: -50, range: 124 },
-        { x: 0, z: g.wall.z + 3, range: 131 },
-        { x: -136, z: 52, range: 224 },
-        { x: -154, z: 61, range: 72 },
-      ]
+  const watch = process.env.DISTRICTS
+    ? g.city.nodes.map((n) => ({ x: n.x, z: n.z - 9.8, range: 132 }))
+    : process.env.PAD
+      ? [
+          { ...pad, range: 81 },
+          { ...pad, x: pad.x - 12, range: 44 },
+          { x: pad.x + 22, z: pad.z + 6, range: 120 },
+          ...[1, 27, 39, 64, 82, 110, 130, 168, 218, 240].map((lift) => ({ ...pad, range: 81, lift })),
+        ]
+      : process.env.PATROL && [
+          { ...passage(g), range: 24 },
+          { x: 33, z: 24, range: 343 },
+          { x: 106, z: -50, range: 124 },
+          { x: 0, z: g.wall.z + 3, range: 131 },
+          { x: -136, z: 52, range: 224 },
+          { x: -154, z: 61, range: 72 },
+        ]
   for (const { x, z, town, range, lift } of watch ||
     stations ||
     fronts ||
@@ -174,6 +197,8 @@ for (const drone of [false, true]) {
         const scene = lift ? pursuit(g, i % 2) : g
         const a = draw(scene, w, h, { key: g.key, fixedAim: padAim(scene) })
         times.push(performance.now() - then)
+        if (process.env.CITY && !drone && x === 161 && z === -51 && i === 6 && w === 852)
+          console.log('quay', a.triangles)
         peak = Math.max(
           peak,
           Object.values(resident).reduce((s, v) => s + v, 0),

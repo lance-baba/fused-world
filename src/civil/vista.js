@@ -39,7 +39,11 @@ export function terrain(m, i, dig) {
     }
 }
 export function trees(m, i) {
-  stand(i, (x, y, z, h, r) => tree(m, x, y, z, r, false, h))
+  stand(i, (x, y, z, h, r) => {
+    const start = m.v.length
+    tree(m, x, y, z, r, false, h)
+    if (m.clearing?.(x, z)) m.v.length = start
+  })
 }
 export function grass(m, a, b, dig) {
   const r = rng(a * 7721 + b * 11345)
@@ -465,8 +469,7 @@ export function landmarks(m) {
     const p = rail(j / 55),
       q = rail((j + 1) / 55)
     local(m, 0, 0, 0)
-    for (const s of [-1, 1])
-      m.rod([p[0] + s * 1.37, p[1], p[2]], [q[0] + s * 1.37, q[1], q[2]], 0.49, ivory, 5)
+    for (const s of [-1, 1]) m.rod([p[0] + s * 1.37, p[1], p[2]], [q[0] + s * 1.37, q[1], q[2]], 0.49, ivory, 5)
     m.rod(p, q, 1.5, slate, 5)
     // The crossing over the hall is carried between the two outside
     // piers. Previously three pylons ran through homes and the street.

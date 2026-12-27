@@ -1,4 +1,35 @@
 import {
+  entry,
+  compareWorks,
+  readCities,
+  blueprints,
+  setView,
+  cityEvent,
+  jumpCity,
+  walk,
+  design,
+  showSurvey,
+  inspectAt,
+  cityHud,
+  cityMenu,
+  frameDistrict,
+  aimCity,
+} from './rise.js'
+import {
+  homeKey,
+  keepLegacy,
+  planets,
+  discoveries,
+  canPlace,
+  plotPrice,
+  catalog,
+  snap,
+  findPlot,
+  dock,
+  platform,
+} from './frontier.js'
+import { topOf } from './skyline.js'
+import {
   openChapter,
   followOn,
   framePad,
@@ -22,6 +53,7 @@ import { device } from '../view/device.js'
 import { renderer } from './render.js'
 import {
   create,
+  colony,
   restore,
   tick,
   command,
@@ -45,6 +77,10 @@ const $ = (id) => document.querySelector(id),
   q = new URLSearchParams(location.search),
   lab = q.has('inspect')
 const key = 'tiny.civil.6.'
+let slots = [],
+  desk = {},
+  returnTo = null,
+  lastStar = 0
 let book = [],
   records = [],
   free = null,
@@ -66,6 +102,13 @@ let g = create(),
 function save() {
   if (lab || study) return
   try {
+    if (g.city) {
+      slots[g.city.planet] = g
+      localStorage.setItem(homeKey + g.city.planet, JSON.stringify(g))
+      localStorage.setItem(homeKey + 'active', String(g.city.planet))
+      return
+    }
+    localStorage.removeItem(homeKey + 'active')
     if (g.voyage) {
       localStorage.setItem(chapterKey + 'slot', JSON.stringify({ current: g, book, records }))
       localStorage.setItem(chapterKey + 'active', '1')
@@ -105,6 +148,23 @@ if (!g.voyage && q.has('voyage')) {
   free = g
   g = openChapter()
 }
+if (!lab)
+  try {
+    slots = readCities(localStorage)
+    const i = localStorage.getItem(homeKey + 'active')
+    if (i !== null && slots[+i] && !q.has('voyage')) lastStar = +i
+    else
+      lastStar = Math.max(
+        0,
+        slots.findIndex((s) => s?.mine),
+      )
+    if (!q.has('voyage') && (q.has('rise') || (i !== null && slots[+i]))) {
+      returnTo = g
+      g = slots[lastStar] || colony(lastStar)
+      held = !!g.mine
+      desk = { tech: 'high', inherit: g.city.inherit }
+    }
+  } catch {}
 const put = (id, text) => {
   const el = $(id)
   if (el.innerHTML !== text) el.innerHTML = text
@@ -119,7 +179,11 @@ function showNav(html) {
   const el = $('#navigation')
   buffer.innerHTML = html
   const next = [...buffer.content.children]
-  if (next.length !== 3 || el.children.length !== 3) {
+  if (
+    next.length !== 3 ||
+    el.children.length !== 3 ||
+    next.some((b, i) => b.dataset.id !== el.children[i].dataset.id)
+  ) {
     el.replaceChildren(buffer.content)
     return
   }
@@ -256,6 +320,213 @@ function advanceToDecision() {
   }
   afterEvent(event, wave)
 }
+function goPlanet(i, resetCity = false, inherit = '') {
+  if (!planets[i]) return
+  if (g.city && g.mine && !resetCity) slots[g.city.planet] = g
+  if (!g.city) returnTo = g
+  const next = resetCity ? colony(i, inherit) : slots[i] || colony(i)
+  if (resetCity && slots[i]) keepLegacy(next.city, slots[i].city)
+  slots[i] = next
+  lastStar = i
+  desk = { tech: 'high', inherit: next.city.inherit }
+  switchWorld(next)
+  held = !!g.mine
+}
+function cutToCity() {
+  const hub = g.city.nodes[0] || planets[g.city.planet]
+  setView(g, hub, g.city.nodes.length > 10 ? 204 : 156, 0.26, 0.56)
+}
+function waitCity(until) {
+  held = true
+  resetInputs()
+  tell(jumpCity(g, until))
+}
+function cityAction(id) {
+  const c = g.city
+  let error = ''
+  desk.trial = null
+  const issue = (op, arg = {}) => command(g, 'city', { op, ...arg })
+  const panel = (name) => {
+    close()
+    resetInputs()
+    tool = name
+  }
+  if (id === 'leaveCity') {
+    save()
+    switchWorld(returnTo || create())
+    returnTo = null
+  } else if (id === 'more') {
+    menu.hidden = !menu.hidden
+    if (!menu.hidden) {
+      put('#menu', cityMenu(g))
+      menu.scrollTop = 0
+    }
+  } else if (id === 'resetCity') {
+    put(
+      '#menu',
+      '重建会清空本星的全部工程和人口，已获得的星章、蓝图和其他星球的城市保留。<br>' +
+        B('resume', '取消') +
+        B('confirmResetCity', '确认重建', true),
+    )
+    menu.hidden = false
+  } else if (id === 'confirmResetCity') goPlanet(c.planet, true)
+  else if (id.startsWith('world-')) {
+    save()
+    goPlanet(Number(id.slice(6)))
+  } else if (id === 'inherit') {
+    const available = ['', ...blueprints(slots)]
+    goPlanet(c.planet, true, available[(available.indexOf(c.inherit) + 1) % available.length])
+  } else if (id === 'hold') {
+    held = !tool && !held
+    close()
+    resetInputs()
+  } else if (id === 'next' && !tool) waitCity()
+  else if (id === 'centre' || id === 'fly') {
+    if (g.drone && id === 'fly' && g.mine) error = walk(g, c.nodes[0])
+    else cutToCity()
+    panel('')
+    held = false
+  } else if (id === 'street') {
+    error = walk(g, tool === 'district' ? desk.plot : c.nodes[0])
+    if (!error) {
+      panel('')
+      held = false
+      speed = 1
+    }
+  } else if (id.startsWith('build-')) {
+    const choice = design(g, id.slice(6))
+    if (!choice.plot) error = choice.invalid || '无可用地块 · 可回收或研究磁轨'
+    else {
+      panel('design')
+      Object.assign(desk, choice)
+      showSurvey(g, desk)
+    }
+  } else if (id === 'cyclePlot' && tool === 'design') {
+    const i = desk.options.indexOf(desk.plot)
+    desk.plot = desk.options[(i + 1) % desk.options.length]
+    desk.invalid = canPlace(g, desk.kind, desk.plot)
+    showSurvey(g, desk)
+  } else if (id === 'trial' && desk.plot) {
+    const { q, r } = desk.plot
+    const trial = compareWorks(g, { op: tool === 'design' ? 'build' : 'raise', kind: desk.kind, q, r })
+    if (trial.error) error = trial.error
+    else desk.trial = trial
+  } else if (id === 'construct' && tool === 'design') {
+    const p = desk.plot
+    error = canPlace(g, desk.kind, p, true)
+    if (!error && plotPrice(desk.kind, p) > g.stock) {
+      waitCity(() => g.stock >= plotPrice(desk.kind, p))
+      desk.invalid = canPlace(g, desk.kind, p)
+      if (g.stock < plotPrice(desk.kind, p)) return true
+    }
+    if (!error) error = issue('build', { kind: desk.kind, q: p.q, r: p.r })
+    if (!error) {
+      cutToCity()
+      panel('')
+      held = false
+      tell(
+        desk.kind === 'hub' ? '主控塔落成 · 点建城安置居民' : catalog[desk.kind][0] + '已接入 · 点街区可调度',
+      )
+    }
+  } else if (id === 'science') {
+    desk.tech = Object.keys(discoveries).find((k) => !c.skills.includes(k)) || 'high'
+    panel(id)
+  } else if (id.startsWith('tech-')) desk.tech = id.slice(5)
+  else if (id === 'learn') {
+    error = issue('learn', { kind: desk.tech })
+    if (!error) {
+      panel('')
+      cutToCity()
+      tell('全城应用 · ' + discoveries[desk.tech][0])
+    }
+  } else if (id === 'toggle' || id === 'remove' || id === 'raise') {
+    if (desk.plot) {
+      error = issue(id, { q: desk.plot.q, r: desk.plot.r })
+      if (!error && id === 'remove') panel('')
+      if (!error && id === 'raise') tell('地基升高 6 米 · 已重接电网')
+    }
+  } else if (id === 'cancelScrap') panel('district')
+  else if (id === 'screen') {
+    error = issue('shield')
+    if (!error) tell('防潮屏障已启动')
+  } else if (id === 'openGate') {
+    error = issue('open')
+    if (!error) {
+      panel('')
+      speed = 1
+      held = false
+      frameDistrict(g, dock(c))
+      tell('星门已开启 · 蓝图正在升空')
+    }
+  } else if (id === 'list') panel('waterworks')
+  else if (['ledger', 'census', 'catalog', 'waterworks', 'worlds', 'scrap'].includes(id)) {
+    if (id === 'catalog' && !g.drone) cutToCity()
+    panel(id)
+  } else return false
+  if (error) tell(error)
+  return true
+}
+function tapCity(pt, x, y) {
+  desk.trial = null
+  const c = g.city
+  if (tool === 'design') {
+    const n = nearestMark(x, y) || findPlot(c.planet, snap(c.planet, pt))
+    if (n) {
+      desk.plot = n
+      desk.invalid = canPlace(g, desk.kind, n)
+      if (!desk.invalid) showSurvey(g, desk)
+    } else tell('请点选高亮地块')
+  } else if (!tool || tool === 'district') {
+    const n = nearestMark(x, y) || inspectAt(g, pt)
+    if (n && c.nodes.includes(n)) {
+      desk.plot = n
+      tool = 'district'
+      frameDistrict(g, n)
+    } else {
+      close()
+      focus(pt, g.d.range)
+    }
+  }
+  ui()
+}
+let marks = []
+function nearestMark(x, y) {
+  let best,
+    limit = 24
+  for (const m of marks) {
+    const d = Math.hypot(x - m.x, y - m.y)
+    if (d < limit) {
+      best = m.n
+      limit = d
+    }
+  }
+  return best
+}
+function cityPins(g) {
+  marks = []
+  const c = g.city
+  if (!g.drone || (!g.mine && tool !== 'design')) return ''
+  let pins = ''
+  for (const n of tool === 'design' ? desk.options : c.nodes) {
+    const y = tool === 'design' ? Math.max(g.level, n.y) + 0.6 : platform(c, n) + topOf(c, n) * 0.5
+    const uv = stats.project(n.x, y, n.z)
+    if (!uv) continue
+    const x = Math.round((uv[0] * innerWidth) / canvas.width),
+      v = Math.round((uv[1] * innerHeight) / canvas.height)
+    marks.push({ n, x, y: v })
+    if (!tool && !n.on && x > 50 && x < innerWidth - 50 && v > 165 && v < innerHeight - 156)
+      pins +=
+        '<b style="left:' +
+        x +
+        'px;top:' +
+        v +
+        'px">' +
+        (n.wetNow ? '受淹' : !n.enabled ? '休眠' : !n.linked ? '断联' : '缺电') +
+        '</b>'
+  }
+  return pins
+}
+
 function action(id) {
   if (study) return
   if (!id || g.voyage?.end === 'launch') return
@@ -272,6 +543,18 @@ function action(id) {
   }
   if (!menu.hidden && id !== 'more') menu.hidden = true
   let msg = ''
+  if (id === 'rise' && !g.city) {
+    save()
+    goPlanet(lastStar)
+    ui()
+    save()
+    return
+  }
+  if (g.city && cityAction(id)) {
+    ui()
+    if (id !== 'more') save()
+    return
+  }
   if (id === 'expedition' && !g.voyage) {
     save()
     free = g
@@ -480,6 +763,7 @@ function action(id) {
             ? ''
             : '<button class="projection" data-id="study"><b>洪水预演</b><span>先看哪里会被淹　›</span></button>') +
           chapterMenu(g, book, records, !!other) +
+          entry(slots.some((s) => s?.mine)) +
           '<div class="wards"><small>三镇协作　·　' +
           (g.relay ? status(g) : '每汛一枚核心') +
           '</small><div>' +
@@ -586,7 +870,7 @@ function ui() {
             : '推进剂 ' + Math.round(g.boost) + '%　·　' + Math.round(g.p.y) + ' m') +
           '</small>',
   )
-  const aShip = g.voyage
+  const aShip = g.voyage || g.city
   $('#hud').classList.toggle('chapter', !!aShip)
   $('#hud').classList.toggle('finale', !!aShip?.end)
   $('#hud').classList.toggle('launching', aShip?.end === 'launch')
@@ -594,7 +878,8 @@ function ui() {
   $('#hold').hidden = $('#next').hidden = !aShip || !g.mine || !!aShip.end
   $('#next').disabled = !!tool
   $('#hold').textContent = held || tool ? '继续' : '暂停'
-  showNav(nav(g, !!other))
+  if (!g.city)
+    showNav((!g.mine && !g.drone && !g.voyage ? entry(slots.some((s) => s?.mine)) : '') + nav(g, !!other))
   put('#finish', ending(g, book))
   put('#speed', speed + '×')
   let tip = '',
@@ -698,6 +983,18 @@ function ui() {
     controls(g, tool, active)
     ;({ tip, actions, tools } = active)
   }
+  $('#hud').classList.toggle('rising', !!g.city)
+  $('#hud').classList.toggle('placing', !!g.city && !!tool)
+  $('#hud').classList.toggle('shelf', !!g.city && tool === 'catalog')
+  if (g.city) {
+    const view = cityHud(g, tool, desk, slots, held)
+    put('#info', view.info)
+    showNav(view.nav)
+    if (!j) ({ tip, actions, tools } = view)
+    dispatch = ''
+    $('#hold').hidden = $('#next').hidden = !g.mine
+    $('#next').disabled = !!tool
+  }
   put('#dispatch', dispatch)
   put('#tip', tip)
   put('#actions', actions)
@@ -729,18 +1026,18 @@ window.onkeydown = (e) => {
     if (e.code === 'Escape') finishStudy()
     return
   }
-  if (g.voyage && g.mine && !e.repeat && menu.hidden && ['KeyT', 'KeyN'].includes(e.code)) {
+  if ((g.voyage || g.city) && g.mine && !e.repeat && menu.hidden && ['KeyT', 'KeyN'].includes(e.code)) {
     action(e.code === 'KeyT' ? 'hold' : 'next')
     return
   }
-  if (e.code === 'KeyR' && !e.repeat && !$('#hud').hidden) {
+  if ((!g.city || g.mine) && e.code === 'KeyR' && !e.repeat && !$('#hud').hidden) {
     action('study')
     return
   }
   if (e.code === 'Tab' || e.code === 'Space') e.preventDefault()
   if (e.repeat) return
   keys.add(e.code)
-  if (e.code === 'KeyE' && !tool && menu.hidden && !$('#hud').hidden && station(g) >= 0 && !g.relay)
+  if (!g.city && e.code === 'KeyE' && !tool && menu.hidden && !$('#hud').hidden && station(g) >= 0 && !g.relay)
     action('core' + station(g))
   if (e.code === 'Tab') action('fly')
   if (e.code === 'Space') jump = true
@@ -849,7 +1146,8 @@ window.onpointerup = window.onpointercancel = (e) => {
         relay = false
       } else pos = tool === 'dam' ? sites[Number(pt.z > 178)] : pt
       ui()
-    } else if (pt) focus(pt, g.d.range)
+    } else if (pt && g.city) tapCity(pt, a.x, a.y)
+    else if (pt) focus(pt, g.d.range)
   }
   touch.delete(i)
 }
@@ -880,6 +1178,36 @@ function update() {
     run: keys.has('ShiftLeft') || Math.hypot(dx, dz) > 0.78,
   }
   const wave = g.wave
+  if (g.city) {
+    const c = g.city
+    if (held || tool || !menu.hidden) {
+      if (g.drone && (v.x || v.z)) moveCameraOnly(g, v)
+      return
+    }
+    if (!g.mine) {
+      if (g.drone) moveCameraOnly(g, v)
+      return
+    }
+    for (let i = 0; i < speed; i++) {
+      const event = cityEvent(g, i ? null : v)
+      jump = false
+      if (c.opened && g.tick === c.opened + 129) {
+        tool = 'triumph'
+        held = true
+        save()
+        ui()
+        break
+      }
+      if (event) {
+        if (speed > 1 || g.wave !== wave) held = true
+        tell(event)
+        save()
+        ui()
+        break
+      }
+    }
+    return
+  }
   if (g.voyage) {
     const a = g.voyage
     if (a.end === 'launch') {
@@ -961,12 +1289,22 @@ async function main() {
     stats = render(scene, w, h, {
       key: [revision, study?.index, scene.key].join(':'),
       steady: steady.matches || speed > 1 || !!study,
-      fixedAim: study?.aimHeight ?? padAim(scene),
+      fixedAim: study?.aimHeight ?? padAim(scene) ?? aimCity(scene),
+      draft:
+        g.city && !study && (tool === 'design' || tool === 'district')
+          ? {
+              plot: desk.plot,
+              options: tool === 'design' ? desk.options : [],
+              kind: tool === 'design' ? desk.kind : null,
+              invalid: tool === 'design' && desk.invalid,
+            }
+          : null,
       preview,
       invalid: preview && check(g, preview),
     })
     let pins = ''
-    if (!study && g.drone && g.scan && !g.voyage?.end) {
+    if (!study && g.city && !choose()) pins = cityPins(g)
+    else if (!study && g.drone && g.scan && !g.voyage?.end) {
       const used = []
       for (const p of g.mine
         ? [...towns, sites[g.voyage?.chart === 1 ? 1 : 0], sites[2], wreck, g.mine]
@@ -995,6 +1333,9 @@ async function main() {
     window.lab = {
       draw,
       action,
+      get marks() {
+        return marks
+      },
       get g() {
         return g
       },
@@ -1046,7 +1387,12 @@ async function main() {
       frozen = tag
       return
     }
-    if (!study && g.voyage && g.voyage.end !== 'launch' && (held || tool || g.voyage.end)) {
+    if (
+      !study &&
+      (g.voyage || g.city) &&
+      g.voyage?.end !== 'launch' &&
+      (held || tool || g.voyage?.end || (g.city && !g.mine))
+    ) {
       if (notice && now > notice) {
         $('#result').textContent = ''
         notice = 0
@@ -1061,9 +1407,12 @@ async function main() {
         g.gate,
         g.pause,
         g.relay?.town,
-        g.voyage.mode,
-        g.voyage.fuel,
-        g.voyage.drops,
+        g.voyage?.mode,
+        g.voyage?.fuel,
+        g.voyage?.drops,
+        desk.kind,
+        desk.plot?.q,
+        desk.plot?.r,
         tool,
         pos?.x,
         pos?.z,

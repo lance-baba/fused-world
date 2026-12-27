@@ -1,3 +1,4 @@
+import { charter, cityOrder, updateCity, floodReport, validateCity, planets } from './frontier.js'
 import {
   pad,
   flight,
@@ -16,6 +17,17 @@ import { pilot, move, fly, dt, floor } from './pilot.js'
 import { edge, land, bowl, arch, sites, quarry, blocked, waterway, towns, buildings, bridge } from './land.js'
 import { clamp } from '../view/mesh.js'
 const { abs, hypot, min, max, round, sin, PI } = Math
+export function colony(planet = 0, inherit = '') {
+  const g = create()
+  g.city = charter(planet, inherit)
+  g.stock = 94
+  g.stores = 26
+  g.charge = 60
+  fly(g)
+  g.scan = true
+  Object.assign(g.d, { x: planets[planet].x, z: planets[planet].z, pitch: 0.66, yaw: 0.23, range: 156 })
+  return g
+}
 export const labels = {
   dam: '弧形水坝',
   cut: '西洼分洪渠',
@@ -91,6 +103,7 @@ export function plan(type, pos, size = 1, via = null) {
 }
 export function check(g, j) {
   if (!g.mine) return '请先部署采矿蜂群'
+  if (g.city && j?.type !== 'cut' && j?.type !== 'dam') return '请在城区规划中建设'
   if (g.job) return '施工队正在作业'
   if (
     !j ||
@@ -130,6 +143,12 @@ export function check(g, j) {
 export function command(g, action, arg) {
   if (g.voyage?.end && action !== 'ignite') return '航程已结束'
   switch (action) {
+    case 'city': {
+      const err = cityOrder(g, arg)
+      if (err) return err
+      if (!g.mine) g.mine = quarry[g.city.planet === 1 ? 0 : 1]
+      break
+    }
     case 'program':
     case 'drop':
     case 'ship':
@@ -181,7 +200,7 @@ export function command(g, action, arg) {
       g.scan = true
       break
     case 'mine':
-      if (!g.scan || g.mine || !quarry[arg]) return '需先勘测矿脉'
+      if (g.city || !g.scan || g.mine || !quarry[arg]) return '需先勘测矿脉'
       g.mine = quarry[arg]
       if (g.voyage) g.voyage.start = g.tick
       g.key++
@@ -264,11 +283,20 @@ function construct(g) {
     g.job = null
   }
 }
-export const onset = (g) => (g.voyage ? fields[g.voyage.chart].rise[stage(g)] : max(68, 150 - (g.wave - 1) * 8))
+export const onset = (g) =>
+  g.city
+    ? max(60, planets[g.city.planet].rise - 5 * (g.wave - 1))
+    : g.voyage
+      ? fields[g.voyage.chart].rise[stage(g)]
+      : max(68, 150 - (g.wave - 1) * 8)
 export const warning = (g) => max(0, onset(g) - g.clock)
 const tent = (x, w) => max(0, 1 - abs(x) / w)
 export const crest = (g) =>
-  g.voyage ? fields[g.voyage.chart].peaks[stage(g)] : min(18, 11 + (g.wave - 1) * 1.35)
+  g.city
+    ? min(31, planets[g.city.planet].tide + (g.wave - 1) * 3)
+    : g.voyage
+      ? fields[g.voyage.chart].peaks[stage(g)]
+      : min(18, 11 + (g.wave - 1) * 1.35)
 const tenth = (x) => round(x * 10) / 10
 export const logistics = (g) => ({
   oldRoad: g.pool < 8,
@@ -340,26 +368,33 @@ export function tick(g, v = {}) {
   const time = g.clock - onset(g)
   const input =
     crest(g) *
-    (mission?.chart === 1
-      ? Math.max(tent(time - 20, 20) * 0.93, Math.min(1, tent(time - 59, 31) * 1.61))
-      : tent(time - 20, 20) * 0.77 + tent(time - 61, 26))
+    (g.city?.planet === 1
+      ? max(tent(time - 18, 12) * 0.68, tent(time - 55, 16))
+      : mission?.chart === 1 || g.city?.planet === 2
+        ? Math.max(tent(time - 20, 20) * 0.93, Math.min(1, tent(time - 59, 31) * 1.61))
+        : tent(time - 20, 20) * 0.77 + tent(time - 61, 26))
   g.rain = clamp((time + 18) / 18) * clamp((94 - time) / 12)
   const { power, pumps, farms } = economy(g)
   if (online(g, 2)) g.relay.output += 1.25 * dt
   const pumpUse = g.level > 4 ? pumps * 1.25 : 0
   const draw = gridDraw(g, power, 1 + pumpUse + farms * 0.18)
-  g.charge = clamp(g.charge + (power - 1 - pumpUse - farms * 0.18 - draw) * dt, 0, 120)
+  if (!g.city) g.charge = clamp(g.charge + (power - 1 - pumpUse - farms * 0.18 - draw) * dt, 0, 120)
   const supply = logistics(g)
   const haul = (supply.oldRoad || online(g, 1) ? 1 : 0.62) + (supply.ferry ? 0.36 : 0)
-  g.stock = min(
-    100,
-    g.stock +
-      dt *
-        min(
-          2.8,
-          (g.mine.x < 0 ? 1 : 1.24) * power * haul * (draw > 0 ? 0.64 : 1) * (mission && !g.stores ? 0.55 : 1),
-        ),
-  )
+  if (!g.city)
+    g.stock = min(
+      100,
+      g.stock +
+        dt *
+          min(
+            2.8,
+            (g.mine.x < 0 ? 1 : 1.24) *
+              power *
+              haul *
+              (draw > 0 ? 0.64 : 1) *
+              (mission && !g.stores ? 0.55 : 1),
+          ),
+    )
   construct(g)
   // Flows in equivalent downstream stage units. Integrate volumes before rounding for rendering.
   let out = input
@@ -406,13 +441,17 @@ export function tick(g, v = {}) {
   g.evac = relocations(street - (mission?.assist > 0 ? 5.6 : 0))
   if (mission?.assist > 0) mission.assist--
   g.restore = max(g.restore || 0, g.evac)
-  g.food += (farms * (g.charge > 0 ? 0.09 : 0.018) + (supply.rail ? 0.014 : 0) + (supply.ferry ? 0 : 0.01)) * dt
+  if (g.city) {
+    if (g.tick - g.city.last >= 20) updateCity(g)
+  } else
+    g.food +=
+      (farms * (g.charge > 0 ? 0.09 : 0.018) + (supply.rail ? 0.014 : 0) + (supply.ferry ? 0 : 0.01)) * dt
   while (g.food >= 1) {
     g.food--
     g.stores++
   }
   if (time >= 103) {
-    const exposed = min(g.stores, g.restore * 2)
+    const exposed = g.city ? 0 : min(g.stores, g.restore * 2)
     const saved = min(exposed, raised(g))
     const loss = exposed - saved
     g.stores -= loss
@@ -423,6 +462,7 @@ export function tick(g, v = {}) {
       else report.output = Math.floor(g.relay.output)
       delete g.relay
     }
+    if (g.city) floodReport(g, report)
     if (mission) settle(g, report)
     g.report.unshift(report)
     g.report.length = min(8, g.report.length)
@@ -432,7 +472,10 @@ export function tick(g, v = {}) {
 }
 export function restore(data) {
   const g = JSON.parse(data)
-  if (g) validateFlight(g)
+  if (g) {
+    validateFlight(g)
+    validateCity(g)
+  }
   if (
     g?.version !== 6 ||
     !Array.isArray(g.works) ||
