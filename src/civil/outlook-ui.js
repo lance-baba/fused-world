@@ -7,14 +7,16 @@ const button = (id, label) => '<button type="button" data-study="' + id + '">' +
 
 // The foreground never receives a simulated position. Only the render view
 // has this camera, and it remains in place across changes of strategy.
-export function openOutlook(g, proposal, finish) {
+export function openOutlook(g, proposal, finish, power = false) {
   const panel = document.getElementById('outlook')
-  const choices = scenarios(g, proposal)
+  const choices = scenarios(g, proposal, power)
   const current = Math.max(
     0,
-    choices.findIndex((a) => a.gate === g.gate),
+    choices.findIndex((a) => a.gate === g.gate || (a.route != null && a.route === g.voyage?.mode)),
   )
-  let later = false
+  let later = false,
+    change = 0
+  const schedule = power && g.voyage && !g.voyage.spent
   const projections = new Map()
   function branch(i) {
     if (!projections.has(i)) projections.set(i, [forecast(g, choices[i])])
@@ -25,7 +27,7 @@ export function openOutlook(g, proposal, finish) {
   }
   let base = branch(current)
   let last = base.frames.length - 1
-  const crest = g.wall?.z || (proposal?.type === 'dam' ? proposal.z : 144)
+  const crest = g.wall?.z || (proposal?.type === 'dam' ? proposal.z : g.voyage?.chart === 1 ? 210 : 144)
   const angles = [
     ['全谷', 33, 24, 0.285, 0.414, innerWidth < innerHeight ? 343 : 294],
     ['桥西港', 106, -50, -0.65, 0.46, innerWidth < innerHeight ? 124 : 88],
@@ -56,13 +58,14 @@ export function openOutlook(g, proposal, finish) {
     button('play', '▶ 播放') +
     button('first', '初浪') +
     button('second', '主峰') +
-    button('end', '退水') +
+    (schedule ? button('program', '此处开泵') : button('end', '退水')) +
     button('apply', '') +
     '</footer></section>'
   panel.hidden = false
   const slider = $('input'),
     apply = $('[data-study=apply]'),
-    play = $('[data-study=play]')
+    play = $('[data-study=play]'),
+    program = $('[data-study=program]')
   function aim(i) {
     view = i % angles.length
     const [name, x, z, yaw, pitch, range] = angles[view]
@@ -80,6 +83,8 @@ export function openOutlook(g, proposal, finish) {
       '</b><span>' +
       (!g.mine ? '东矿示例' : '洪水预演') +
       ' · 现场暂停</span>'
+    flip.disabled = !!g.voyage && g.wave >= 3
+    if (flip.disabled) flip.querySelector('b').textContent = '第三汛 · 最后窗口'
     slider.max = String(last)
     const max = Math.max(12, base.report.peak + 1, r.peak + 1)
     const y = (h) => (45 - (h * 42) / max).toFixed(2)
@@ -131,11 +136,42 @@ export function openOutlook(g, proposal, finish) {
           Math.abs(diff) +
           '</em>'
         : '')
+    if (g.voyage) {
+      $('#outcome').innerHTML =
+        '<b>峰值 ' +
+        r.peak.toFixed(1) +
+        ' m</b><span>' +
+        r.evac +
+        ' 户转移</span><span>汛末 ' +
+        r.fuel +
+        ' 能 · ' +
+        r.stores +
+        ' 粮</span>'
+    }
     const choice = choices[index]
     for (const [i, b] of Array.from($('.cases').children).entries())
       b.setAttribute('aria-pressed', String(i === index))
-    apply.hidden = later || !g.mine || index === current
-    apply.textContent = choice.build ? '确认开工' : choice.gate != null ? '执行闸令' : choice.title
+    const at = choice.at ?? g.voyage?.at
+    if (at != null && !later) {
+      const from = Math.max(0, (at - g.tick) / 20)
+      const left = Math.min(400, (400 * from) / Math.max(1, last))
+      const width = Math.min(400 - left, (400 * 22) / Math.max(1, last))
+      $('svg').insertAdjacentHTML(
+        'beforeend',
+        '<rect x="' + left + '" y="0" width="' + width + '" height="48" fill="#ffcd6a" opacity=".25"/>',
+      )
+      $('#profile small').textContent = '开泵 +' + Math.ceil(from) + ' 秒 · 保护 22 秒'
+    } else if (schedule && !later) $('#profile small').textContent = '拖到险情前 · 试排应急泵'
+    if (program) program.hidden = later
+    apply.hidden = later || !g.mine || (index === current && choice.at == null)
+    apply.textContent =
+      choice.at != null
+        ? '确认预排'
+        : choice.build
+          ? '确认开工'
+          : choice.gate != null
+            ? '执行闸令'
+            : choice.title
     slider.disabled = last === 0
     play.disabled = last === 0
     $('[data-study=first]').disabled = !later && onset(g) + 34 < g.clock
@@ -164,7 +200,21 @@ export function openOutlook(g, proposal, finish) {
                     ? '越过警戒线'
                     : '港区通行'
     const display = '+' + second + ' 秒　水位 ' + s.level.toFixed(1) + ' m'
-    $('#reading').innerHTML = '<span>' + display + '</span><b>' + state + '</b>'
+    let label = state
+    if (program && !later) {
+      const editing = choices[index].at != null
+      const energy = Math.floor(s.voyage.fuel)
+      label = s.voyage.assist > 0 ? '应急泵运行中' : energy + ' 能 · ' + state
+      program.disabled = !editing && (s.voyage.spent || energy < 12)
+      program.textContent = editing
+        ? '撤预排'
+        : s.voyage.spent
+          ? '泵已用'
+          : energy < 12
+            ? '需 12 能'
+            : '此处开泵'
+    }
+    $('#reading').innerHTML = '<span>' + display + '</span><b>' + label + '</b>'
     slider.value = String(cursor)
     slider.setAttribute('aria-valuetext', display + '，' + state)
     $('#profile i').style.left = (100 * cursor) / Math.max(1, last) + '%'
@@ -187,8 +237,16 @@ export function openOutlook(g, proposal, finish) {
     const id = e.target.closest('button')?.dataset.study
     if (!id) return
     if (id === 'back') finish()
-    else if (id === 'apply' && !apply.hidden) finish(choices[index])
-    else if (id === 'cycle') {
+    else if (id === 'program' && program && !later && !program.disabled) {
+      const choice = choices[index]
+      if (choice.at != null) delete choice.at
+      else choice.at = branch(index).frames[cursor].tick
+      projections.delete(index)
+      change++
+      chart()
+      seek(cursor)
+    } else if (id === 'apply' && !apply.hidden) finish(choices[index])
+    else if (id === 'cycle' && (!g.voyage || g.wave < 3)) {
       later = !later
       base = branch(current)
       last = base.frames.length - 1
@@ -228,6 +286,9 @@ export function openOutlook(g, proposal, finish) {
     },
     get boat() {
       return view === 4
+    },
+    get change() {
+      return change
     },
     get index() {
       return index

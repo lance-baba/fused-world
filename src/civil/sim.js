@@ -1,3 +1,15 @@
+import {
+  pad,
+  flight,
+  order,
+  gridDraw,
+  hydro,
+  fields,
+  stage,
+  settle,
+  liftTicks,
+  validateFlight,
+} from './voyage.js'
 import { divideX } from './lock.js'
 import { connect, townView, online, raised, fixture, streetFloor } from './ward.js'
 import { pilot, move, fly, dt, floor } from './pilot.js'
@@ -13,6 +25,10 @@ export const labels = {
 }
 export const gates = ['智能调蓄', '完全开闸', '闭闸蓄水']
 export const dist = (a, b) => hypot(a.x - b.x, a.z - b.z)
+export function voyage(chart = 0) {
+  if (!Number.isInteger(chart) || !fields[chart]) throw Error('未知水文')
+  return { ...create(), voyage: flight(chart) }
+}
 export function create() {
   return {
     ...pilot(),
@@ -84,6 +100,8 @@ export function check(g, j) {
   )
     return '请在谷地内选址'
   if (j.via && !(abs(j.via.x) < edge - 16 && abs(j.via.z) < edge - 16)) return '中转点越界'
+  if (g.voyage?.chart === 1 && j.type === 'dam' && !(j.z > 178)) return '下峡断裂，请换上坝址'
+  if (g.voyage && dist(j, pad) < 35) return '请避开发射台'
   if (g.works.length >= 24) return '已达本区建设上限'
   if (j.type === 'dam' || j.type === 'cut') {
     if (g.works.some((w) => w.type === j.type)) return '已有该工程'
@@ -110,7 +128,21 @@ export function check(g, j) {
   return ''
 }
 export function command(g, action, arg) {
+  if (g.voyage?.end && action !== 'ignite') return '航程已结束'
   switch (action) {
+    case 'program':
+    case 'drop':
+    case 'ship':
+    case 'route':
+    case 'shield':
+    case 'ignite': {
+      const msg = order(g, action, arg)
+      if (msg) return msg
+      // Move a pilot standing on the service mast to the rim before raising the hull.
+      if (action === 'ship' && dist(g.p, pad) < 6.7)
+        Object.assign(g.p, { x: pad.x + 9, z: pad.z, y: pad.y + 0.3, vy: 0 })
+      break
+    }
     case 'fly':
       fly(g)
       break
@@ -151,6 +183,7 @@ export function command(g, action, arg) {
     case 'mine':
       if (!g.scan || g.mine || !quarry[arg]) return '需先勘测矿脉'
       g.mine = quarry[arg]
+      if (g.voyage) g.voyage.start = g.tick
       g.key++
       break
     case 'build': {
@@ -167,6 +200,7 @@ export function command(g, action, arg) {
     case 'gate':
       if (!g.wall && !g.dig) return '尚未接入闸门'
       g.gate = (g.gate + 1) % 3
+      if (g.voyage && [1, 2].includes(g.voyage.mode)) g.voyage.mode = 0
       break
     case 'cancel':
       if (!g.job) return '暂无施工'
@@ -223,14 +257,18 @@ function construct(g) {
   if (j.type === 'dam') g.wall = { z: j.z, h: (j.h * j.done) / j.cost }
   if (j.type === 'cut') g.dig = j.done / j.cost
   if (j.done >= j.cost) {
-    g.works.push(j)
+    if (j.type === 'ship') {
+      if (j.size === 0) g.voyage.hull = true
+      else g.voyage.engine = j.size
+    } else g.works.push(j)
     g.job = null
   }
 }
-export const onset = (g) => max(68, 150 - (g.wave - 1) * 8)
+export const onset = (g) => (g.voyage ? fields[g.voyage.chart].rise[stage(g)] : max(68, 150 - (g.wave - 1) * 8))
 export const warning = (g) => max(0, onset(g) - g.clock)
 const tent = (x, w) => max(0, 1 - abs(x) / w)
-export const crest = (g) => min(18, 11 + (g.wave - 1) * 1.35)
+export const crest = (g) =>
+  g.voyage ? fields[g.voyage.chart].peaks[stage(g)] : min(18, 11 + (g.wave - 1) * 1.35)
 const tenth = (x) => round(x * 10) / 10
 export const logistics = (g) => ({
   oldRoad: g.pool < 8,
@@ -259,7 +297,11 @@ export function economy(g) {
     if (w.type === 'pump' && dist(towns[0], w) < 175) pumps++
     if (w.type === 'farm') farms++
   }
-  const power = 1 + (online(g, 2) ? 1.25 : 0) + panels * (1 - g.rain * 0.55) + min(2, (g.flow * g.pool) / 56)
+  const power =
+    1 +
+    (online(g, 2) ? 1.25 : 0) +
+    panels * (1 - g.rain * (g.voyage?.chart === 1 ? 0.84 : 0.55)) +
+    min(2, (g.flow * g.pool) / 56)
   return { power, panels, pumps, farms }
 }
 // The port is outside the excavation. Resolve its immutable thresholds
@@ -279,19 +321,45 @@ function relocations(stage) {
   return lo
 }
 export function tick(g, v = {}) {
+  const mission = g.voyage
+  if (mission?.end) {
+    if (mission.end === 'launch') {
+      g.tick++
+      if (++mission.lift >= liftTicks) mission.end = 'orbit'
+    }
+    return
+  }
+  if (mission?.at === g.tick) {
+    mission.at = null
+    order(g, 'shield')
+  }
   g.tick++
   if (v) move(g, { x: 0, z: 0, ...v }, water)
   if (!g.mine) return
   g.clock += dt
   const time = g.clock - onset(g)
-  const input = crest(g) * (tent(time - 20, 20) * 0.77 + tent(time - 61, 26))
+  const input =
+    crest(g) *
+    (mission?.chart === 1
+      ? Math.max(tent(time - 20, 20) * 0.93, Math.min(1, tent(time - 59, 31) * 1.61))
+      : tent(time - 20, 20) * 0.77 + tent(time - 61, 26))
   g.rain = clamp((time + 18) / 18) * clamp((94 - time) / 12)
   const { power, pumps, farms } = economy(g)
   if (online(g, 2)) g.relay.output += 1.25 * dt
-  g.charge = clamp(g.charge + (power - 1 - (g.level > 4 ? pumps * 1.25 : 0) - farms * 0.18) * dt, 0, 120)
+  const pumpUse = g.level > 4 ? pumps * 1.25 : 0
+  const draw = gridDraw(g, power, 1 + pumpUse + farms * 0.18)
+  g.charge = clamp(g.charge + (power - 1 - pumpUse - farms * 0.18 - draw) * dt, 0, 120)
   const supply = logistics(g)
   const haul = (supply.oldRoad || online(g, 1) ? 1 : 0.62) + (supply.ferry ? 0.36 : 0)
-  g.stock = min(100, g.stock + dt * min(2.8, (g.mine.x < 0 ? 1 : 1.24) * power * haul))
+  g.stock = min(
+    100,
+    g.stock +
+      dt *
+        min(
+          2.8,
+          (g.mine.x < 0 ? 1 : 1.24) * power * haul * (draw > 0 ? 0.64 : 1) * (mission && !g.stores ? 0.55 : 1),
+        ),
+  )
   construct(g)
   // Flows in equivalent downstream stage units. Integrate volumes before rounding for rendering.
   let out = input
@@ -299,7 +367,18 @@ export function tick(g, v = {}) {
   const cap = g.wall ? g.wall.h * (g.wall.z === 144 ? 13 : 8) : 0
   if (cap || g.volume) {
     const stored = g.volume || 0
-    const release = g.gate === 2 ? 0 : g.gate === 1 ? 16 : time < 0 || time > 87 ? 1.6 : 3.4
+    const release =
+      g.gate === 2
+        ? 0
+        : g.gate === 1
+          ? 16
+          : mission?.mode === 2
+            ? 8.4
+            : mission?.mode === 1
+              ? 5.6
+              : time < 0 || time > 87
+                ? 1.6
+                : 3.4
     const pass = min(stored / dt + input, release)
     const next = stored + (input - pass) * dt
     g.spill = max(0, next - cap) / dt
@@ -313,6 +392,7 @@ export function tick(g, v = {}) {
     cut && g.gate !== 2
       ? min(max(0, out - 1), 6 + cut.size * 2, max(0, (basinLimit(cut) - (g.retained || 0)) / dt))
       : 0
+  if (mission) hydro(g, Math.max(0, g.flow - g.spill), divide)
   g.channel = divide
   out -= divide
   g.retained = max(0, (g.retained || 0) + (divide - (time < 0 || time > 90 ? 0.85 : 0)) * dt)
@@ -323,10 +403,10 @@ export function tick(g, v = {}) {
   g.waterKey = [g.level, g.pool, g.lake, g.wall?.z].join()
   g.peak = max(g.peak, g.level)
   const street = g.level - (g.charge > 0 ? min(5, pumps * 2.3) : 0)
-  g.evac = relocations(street)
+  g.evac = relocations(street - (mission?.assist > 0 ? 5.6 : 0))
+  if (mission?.assist > 0) mission.assist--
   g.restore = max(g.restore || 0, g.evac)
-  g.food +=
-    (farms * (g.charge > 0 ? 0.09 : 0.018) + (supply.rail ? 0.014 : 0) + (supply.ferry ? 0 : 0.01)) * dt
+  g.food += (farms * (g.charge > 0 ? 0.09 : 0.018) + (supply.rail ? 0.014 : 0) + (supply.ferry ? 0 : 0.01)) * dt
   while (g.food >= 1) {
     g.food--
     g.stores++
@@ -343,6 +423,7 @@ export function tick(g, v = {}) {
       else report.output = Math.floor(g.relay.output)
       delete g.relay
     }
+    if (mission) settle(g, report)
     g.report.unshift(report)
     g.report.length = min(8, g.report.length)
     g.wave++
@@ -351,6 +432,7 @@ export function tick(g, v = {}) {
 }
 export function restore(data) {
   const g = JSON.parse(data)
+  if (g) validateFlight(g)
   if (
     g?.version !== 6 ||
     !Array.isArray(g.works) ||

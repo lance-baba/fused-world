@@ -555,6 +555,256 @@
           gap: 3px;
         }
       }
+      #navigation {
+        position: absolute;
+        left: var(--pad);
+        top: calc(var(--head) + 72px);
+        display: flex;
+        gap: 4px;
+        max-width: calc(100% - 2 * var(--pad));
+      }
+      #navigation:empty,
+      #finish:empty {
+        display: none;
+      }
+      #navigation button {
+        padding: 8px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        background: #092532ea;
+        border: 1px solid #81dcc04f;
+        white-space: nowrap;
+        font-size: 13px;
+        position: relative;
+        overflow: hidden;
+        border-radius: 10px;
+        font-variant-numeric: tabular-nums;
+      }
+      #navigation .enter {
+        border-color: #ffc0579c;
+        color: #ffdf8c;
+        padding-inline: 14px;
+        background: linear-gradient(115deg, #173943ed, #153039e8);
+      }
+      #navigation svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: #ffce74;
+        stroke-width: 2;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      #navigation button:after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 3px;
+        background: #6de1ca;
+        width: var(--amt, 0%);
+      }
+      #navigation button.lit {
+        color: #123644;
+        background: var(--sun);
+      }
+      #navigation .lit svg {
+        stroke: #173441;
+      }
+      .chapter #info {
+        padding: 6px 10px;
+        line-height: 1.45;
+        font-size: 13px;
+        white-space: nowrap;
+        max-width: none;
+      }
+      .chapter #top {
+        gap: 3px;
+      }
+      .chapter #top button {
+        padding: 8px;
+        min-width: 41px;
+        font-size: 13px;
+        border-radius: 11px;
+      }
+      .chapter #top button:disabled {
+        opacity: 0.55;
+      }
+      .chapter #navigation {
+        top: calc(var(--head) + 57px);
+      }
+      .chapter #tip {
+        max-width: 100%;
+      }
+      .chapter.air #bar {
+        max-width: min(620px, 100% - 2 * var(--pad));
+      }
+      .chapter.air #stick {
+        bottom: calc(var(--foot) + 135px);
+        left: var(--pad);
+        width: 88px;
+        height: 88px;
+      }
+      .chapter.air #tip {
+        max-width: calc(100vw - 2 * var(--pad) - 96px);
+      }
+      .chapter #result {
+        top: calc(var(--head) + 109px);
+        font-size: 13px;
+        line-height: 1.4;
+        pointer-events: none;
+      }
+      .chapter #result:empty {
+        display: none;
+      }
+      .missionMenu {
+        border-block: 1px solid #ffffff2b;
+        margin: 8px 0;
+        padding: 10px 0;
+        font-size: 13px;
+      }
+      .missionMenu p {
+        line-height: 1.65;
+        margin: 8px 0;
+        color: #e0f1f6;
+      }
+      .chapter #tools button,
+      .chapter #actions button {
+        font-size: 13px;
+        padding: 7px 10px;
+      }
+      .finale :is(#markers, #info, #top, #bar, #stick, #result, #navigation) {
+        display: none;
+      }
+      #finish {
+        position: absolute;
+        inset: auto var(--pad) var(--foot);
+        display: flex;
+        justify-content: center;
+      }
+      #finish > div {
+        pointer-events: auto;
+        text-align: center;
+        width: min(440px, 100%);
+        padding: 16px 10px 9px;
+        background: linear-gradient(155deg, #102e3ce8, #081d2af5);
+        border: 1px solid #ffa84078;
+        border-radius: 16px;
+        line-height: 1.64;
+      }
+      #finish strong {
+        font-size: 23px;
+        letter-spacing: 0.15em;
+        display: block;
+      }
+      #finish span {
+        font-size: 14px;
+      }
+      #finish section {
+        margin-top: 12px;
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+      }
+      #finish button {
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      #finish button[data-id='more'] {
+        background: transparent;
+        box-shadow: none;
+        color: #a5c9d6;
+        border: none;
+      }
+      #menu {
+        z-index: 5;
+      }
+      @media (max-width: 400px) {
+        .chapter #top button {
+          font-size: 12px;
+          min-width: 38px;
+          padding: 7px;
+        }
+        .chapter #info {
+          font-size: 12px;
+          padding: 6px 7px;
+        }
+        #navigation button {
+          font-size: 12px;
+          padding-inline: 7px;
+          gap: 3px;
+        }
+        #navigation svg {
+          width: 16px;
+          height: 16px;
+        }
+      }
+      @media (max-width: 365px) {
+        .chapter #info small {
+          font-size: 11px;
+        }
+        .chapter #top button {
+          min-width: 35px;
+          padding: 5px;
+        }
+        .chapter #navigation button {
+          padding-inline: 6px;
+        }
+        .chapter #navigation svg {
+          display: none;
+        }
+        .chapter #tools button,
+        .chapter #actions button,
+        #finish button {
+          padding-inline: 7px;
+          font-size: 12px;
+        }
+        #outlook .cases button {
+          padding-inline: 4px;
+        }
+        #outlook footer:has([data-study='program']) button {
+          padding: 4px 2px;
+          font-size: 11px;
+        }
+        #outcome {
+          gap: 2px;
+          font-size: 11px;
+        }
+      }
+      @media (max-height: 480px) {
+        .chapter.air #bar {
+          max-width: min(530px, 100% - 137px);
+          gap: 4px;
+        }
+        .chapter.air #stick {
+          bottom: var(--foot);
+        }
+        .chapter.air #tip {
+          max-width: 100%;
+        }
+        .chapter #result {
+          top: calc(var(--head) + 52px);
+          left: auto;
+          right: var(--pad);
+          min-width: 0;
+          transform: none;
+          max-width: 40%;
+        }
+        .chapter #navigation button {
+          min-height: 37px;
+        }
+        #finish {
+          justify-content: flex-end;
+        }
+        #finish > div {
+          max-width: 330px;
+        }
+        #finish button {
+          padding-inline: 7px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -565,7 +815,12 @@
     <div id="hud">
       <div id="markers"></div>
       <div id="info">一粒星球 · 文明重建</div>
-      <div id="top"><button id="speed">1×</button><button id="more">航图</button></div>
+      <div id="navigation"></div>
+      <div id="finish"></div>
+      <div id="top">
+        <button id="speed">1×</button><button id="hold" hidden>暂停</button
+        ><button id="next" hidden>快进</button><button id="more">航图</button>
+      </div>
       <div id="stick"><i></i></div>
       <div id="result"></div>
       <div id="bar">

@@ -1,5 +1,19 @@
 # 一粒星球 · 最后的陆地
 
+## 文明重建 · P6.11 三汛起航
+
+**船可以飞了。桥西港还要再扛一次洪峰。现在点火，还是留下来？**
+
+[下载试玩 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [玩法、解法和实测](docs/P6.11.md)
+
+打开 Civilization.html，点左上角 **三汛起航**。已有建设进度可从 **航图** 进入。选定矿点才开始计时。自由建设和航程各自保存。
+
+先在山谷里建坝或开渠。点闪电选充能方式。进「对比预演」拖动洪水曲线，安排应急泵启动时间。造船和水利工程要共用一支施工队。点粮食可直接去建温室。用 **快进** 跳到下一处需要判断的时刻。
+
+| 同一座坝，第三汛继续供城 | 改成稳流，留出库容 | 种子舰就绪 |
+| --- | --- | --- |
+| ![坝顶溢流，21 户转移](docs/views/p611-risk.jpg) | ![港区保住了，余粮 49](docs/views/p611-safe.jpg) | ![第三汛前选择点火或查看留守预演](docs/views/p611-ready.jpg) |
+
 ## 文明重建 · P6.10 天灾奇观
 
 **水从哪儿来，关闸以后又会去哪儿？** 在山谷上空，把同一场洪水试上三遍。

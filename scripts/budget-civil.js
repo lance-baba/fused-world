@@ -1,3 +1,5 @@
+import { flight, pad } from '../src/civil/voyage.js'
+import { padAim, pursuit } from '../src/civil/ark.js'
 import { passage } from '../src/civil/cutter.js'
 import { renderer } from '../src/civil/render.js'
 import { create, plan, command, tick, check } from '../src/civil/sim.js'
@@ -68,6 +70,9 @@ if (process.env.RELAY) {
   g.tick = Number(process.env.RELAY)
   g.clock = g.tick / 20
 }
+if (process.env.VOYAGE) {
+  g.voyage = { ...flight(), hull: true, engine: Number(process.env.VOYAGE), fuel: 60 }
+}
 let peak = 0,
   triangles = 0,
   calls = 0,
@@ -118,15 +123,22 @@ for (const drone of [false, true]) {
           : []),
       ].map(([u, v]) => ({ x: t.x + u, z: t.z + v, town: i })),
     ])
-  const watch = process.env.PATROL && [
-    { ...passage(g), range: 24 },
-    { x: 33, z: 24, range: 343 },
-    { x: 106, z: -50, range: 124 },
-    { x: 0, z: g.wall.z + 3, range: 131 },
-    { x: -136, z: 52, range: 224 },
-    { x: -154, z: 61, range: 72 },
-  ]
-  for (const { x, z, town, range } of watch ||
+  const watch = process.env.PAD
+    ? [
+        { ...pad, range: 81 },
+        { ...pad, x: pad.x - 12, range: 44 },
+        { x: pad.x + 22, z: pad.z + 6, range: 120 },
+        ...[1, 27, 39, 64, 82, 110, 130, 168, 218, 240].map((lift) => ({ ...pad, range: 81, lift })),
+      ]
+    : process.env.PATROL && [
+        { ...passage(g), range: 24 },
+        { x: 33, z: 24, range: 343 },
+        { x: 106, z: -50, range: 124 },
+        { x: 0, z: g.wall.z + 3, range: 131 },
+        { x: -136, z: 52, range: 224 },
+        { x: -154, z: 61, range: 72 },
+      ]
+  for (const { x, z, town, range, lift } of watch ||
     stations ||
     fronts ||
     (process.env.STREETS
@@ -147,6 +159,8 @@ for (const drone of [false, true]) {
                 { x: -edge, z: edge },
               ]),
         ])) {
+    if (lift && !drone) continue
+    if (process.env.PAD) Object.assign(g.voyage, { lift: lift || 0, end: lift ? 'launch' : '' })
     if (watch && drone) Object.assign(p, { range, pitch: range < 30 ? 0.28 : 0.43 })
     if (stations) g.relay = { town, start: 0, output: 0 }
     Object.assign(p, { x, z, y: floor(g, x, z) })
@@ -157,7 +171,8 @@ for (const drone of [false, true]) {
       ]) {
         p.yaw = (i * Math.PI) / 4
         const then = performance.now()
-        const a = draw(g, w, h, { key: g.key })
+        const scene = lift ? pursuit(g, i % 2) : g
+        const a = draw(scene, w, h, { key: g.key, fixedAim: padAim(scene) })
         times.push(performance.now() - then)
         peak = Math.max(
           peak,

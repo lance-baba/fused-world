@@ -1,3 +1,19 @@
+import {
+  openChapter,
+  followOn,
+  framePad,
+  stepChapter,
+  skip,
+  rewind,
+  checkpoint,
+  record,
+  chapterKey,
+  suggestion,
+} from './chapter.js'
+import { move as moveCameraOnly } from './pilot.js'
+import { info, nav, controls, ending, chapterMenu } from './helm.js'
+import { padAim, pursuit } from './ark.js'
+import { ready, parts, flowHint, fields } from './voyage.js'
 import { openOutlook } from './outlook-ui.js'
 import { issue } from './outlook.js'
 import { wards, station, townView, status, contribution } from './ward.js'
@@ -12,6 +28,7 @@ import {
   check,
   plan,
   warning,
+  onset,
   labels,
   gates,
   economy,
@@ -28,6 +45,11 @@ const $ = (id) => document.querySelector(id),
   q = new URLSearchParams(location.search),
   lab = q.has('inspect')
 const key = 'tiny.civil.6.'
+let book = [],
+  records = [],
+  free = null,
+  other = null,
+  held = false
 let g = create(),
   study = null,
   notice = 0,
@@ -44,6 +66,12 @@ let g = create(),
 function save() {
   if (lab || study) return
   try {
+    if (g.voyage) {
+      localStorage.setItem(chapterKey + 'slot', JSON.stringify({ current: g, book, records }))
+      localStorage.setItem(chapterKey + 'active', '1')
+      return
+    }
+    localStorage.setItem(chapterKey + 'active', '0')
     const s = localStorage.getItem(key + 0)
     if (s) localStorage.setItem(key + 1, s)
     localStorage.setItem(key + 0, JSON.stringify(g))
@@ -57,9 +85,50 @@ if (!lab)
       g = restore(localStorage.getItem(key + i))
       break
     } catch {}
+if (!lab)
+  try {
+    const raw = JSON.parse(localStorage.getItem(chapterKey + 'slot'))
+    if (raw) {
+      const current = restore(JSON.stringify(raw.current))
+      if (!current.voyage || !Array.isArray(raw.book) || raw.book.length > 3) throw Error('航程存档异常')
+      book = raw.book
+      records = Array.isArray(raw.records) ? raw.records : []
+      other = current
+      if (localStorage.getItem(chapterKey + 'active') === '1' || q.has('voyage')) {
+        free = g
+        g = current
+        held = !!g.mine
+      }
+    }
+  } catch {}
+if (!g.voyage && q.has('voyage')) {
+  free = g
+  g = openChapter()
+}
 const put = (id, text) => {
   const el = $(id)
   if (el.innerHTML !== text) el.innerHTML = text
+}
+// Fuel and cargo change mid-gesture. Keep the original button under the
+// player's thumb so that a new number cannot cancel a tap.
+let lastNav = ''
+const buffer = document.createElement('template')
+function showNav(html) {
+  if (lastNav === html) return
+  lastNav = html
+  const el = $('#navigation')
+  buffer.innerHTML = html
+  const next = [...buffer.content.children]
+  if (next.length !== 3 || el.children.length !== 3) {
+    el.replaceChildren(buffer.content)
+    return
+  }
+  next.forEach((b, i) => {
+    const keep = el.children[i]
+    keep.className = b.className
+    keep.style.cssText = b.style.cssText
+    keep.lastChild.textContent = b.lastChild.textContent
+  })
 }
 function tell(text) {
   $('#result').textContent = text
@@ -100,7 +169,7 @@ const focus = (p, r = 245) =>
     vx: 0,
     vz: 0,
   })
-const choose = () => (tool && tool !== 'list' ? plan(tool, pos, size, via) : null)
+const choose = () => (Object.hasOwn(labels, tool) ? plan(tool, pos, size, via) : null)
 function close() {
   tool = ''
   via = null
@@ -118,18 +187,84 @@ function finishStudy(choice) {
     const msg = issue(g, choice)
     if (!msg) {
       close()
-      tell(choice.build ? '施工蜂群已出发' : choice.title + ' · 已执行')
+      tell(
+        choice.build
+          ? '施工蜂群已出发'
+          : choice.at != null
+            ? '已预排 · ' + Math.ceil((choice.at - g.tick) / 20) + ' 秒后开泵'
+            : choice.title + ' · 已执行',
+      )
       save()
     } else tell(msg)
   }
   ui()
 }
+function switchWorld(next) {
+  g = next
+  revision++
+  held = !!g.voyage && !!g.mine
+  speed = 1
+  notice = 0
+  $('#result').textContent = ''
+  resetInputs()
+  close()
+}
+function afterEvent(event, wave) {
+  if (g.wave !== wave) {
+    const r = g.report[0]
+    if (g.wave <= 3) checkpoint(book, g)
+    event =
+      '第 ' +
+      wave +
+      ' 汛结束 · ' +
+      (r.evac ? r.evac + ' 户转移' : '港区平安') +
+      '\n安置 ' +
+      r.loss +
+      ' 粮 · 口粮 ' +
+      r.meal +
+      ' · 剩 ' +
+      g.stores
+    speed = 1
+    held = true
+  }
+  if (event) {
+    if (!g.voyage.end) tell(event)
+    save()
+  }
+}
+// Only an explicit jump to the next event cuts to a new camera. Real-time
+// play, the ground pilot and a hand-panned forecast always keep their view.
+function advanceToDecision() {
+  const wave = g.wave,
+    job = g.job,
+    armed = ready(g)
+  resetInputs()
+  held = true
+  const event = skip(g)
+  if (g.drone) {
+    const elapsed = g.clock - onset(g)
+    if (g.voyage.end === 'window' || (!armed && ready(g)) || (job && !g.job && job.type === 'ship')) framePad(g)
+    else if (!g.voyage.end && g.wave === wave && !(job && !g.job)) {
+      if ((g.evac || g.spill > 0.05 || g.level >= 5.3) && elapsed >= 0) {
+        focus({ x: 82, z: -19 }, 140)
+        Object.assign(g.d, { yaw: -0.66, pitch: 0.47 })
+      } else if (elapsed >= -8.01) {
+        focus({ x: 33, z: 24 }, innerWidth < innerHeight ? 343 : 294)
+        Object.assign(g.d, { yaw: 0.285, pitch: 0.414 })
+      }
+    }
+  }
+  afterEvent(event, wave)
+}
 function action(id) {
   if (study) return
-  if (id === 'study' || id === 'model') {
+  if (!id || g.voyage?.end === 'launch') return
+  if (g.voyage?.end && !/^(more|link|ask[123]|new[01]|fresh[01]|backTo[123]|sandbox|ignite|resume)$/.test(id))
+    return
+  if (id === 'study' || id === 'model' || id === 'testPower') {
     resetInputs()
     const j = choose()
-    study = openOutlook(g, j, finishStudy)
+    study = openOutlook(g, j, finishStudy, id === 'testPower')
     revision++
     menu.hidden = true
     $('#hud').hidden = true
@@ -137,6 +272,115 @@ function action(id) {
   }
   if (!menu.hidden && id !== 'more') menu.hidden = true
   let msg = ''
+  if (id === 'expedition' && !g.voyage) {
+    save()
+    free = g
+    switchWorld(other || openChapter())
+  }
+  if (id === 'sandbox' && g.voyage) {
+    save()
+    other = g
+    switchWorld(free || create())
+  }
+  if (g.voyage) {
+    const a = g.voyage
+    if (id.startsWith('ask') || id.startsWith('new')) {
+      const n = Number(id.at(-1)),
+        back = id.startsWith('ask')
+      menu.hidden = false
+      menu.scrollTop = 0
+      put(
+        '#menu',
+        (back ? '回到第 ' + n + ' 汛开始时。' : '重新挑战' + fields[n].name + '。') +
+          '将替换本次航程的后续进度，自由建设不受影响。<br>' +
+          B('resume', '取消') +
+          B((back ? 'backTo' : 'fresh') + n, '确定', true),
+      )
+      return
+    }
+    if (id === 'link' && a.end === 'orbit') {
+      book = []
+      switchWorld(followOn(g))
+      tell('上一艘种子舰在轨 · 开矿后可请求 ' + g.voyage.link + ' 次支援')
+    }
+    if (id.startsWith('fresh')) {
+      book = []
+      switchWorld(openChapter(Number(id.at(-1))))
+    }
+    if (id.startsWith('backTo')) {
+      try {
+        switchWorld(rewind(book, Number(id.at(-1)), a.chart))
+      } catch {
+        msg = '汛前记录无法读取，请在航图重新挑战'
+      }
+    }
+    if (id === 'hold') {
+      held = !tool && !held
+      if (!held) close()
+      resetInputs()
+    }
+    if (id === 'next' && g.mine && !tool) advanceToDecision()
+    if (['power', 'cargo', 'yard', 'drop'].includes(id)) {
+      close()
+      if (!g.mine) msg = '先扫描山谷，部署矿机'
+      else {
+        if (!g.drone) command(g, 'fly')
+        if (id === 'yard') framePad(g)
+        tool = id
+      }
+    }
+    if (id === 'drop1' || id === 'drop2') {
+      msg = command(g, 'drop', Number(id.at(-1)))
+      if (!msg) {
+        close()
+        framePad(g)
+        speed = 1
+        tell((id === 'drop1' ? '已接收 12 能' : '已接收 8 粮') + (held ? ' · 继续后看补给舱降落' : ''))
+      }
+    }
+    if (id.startsWith('ship')) {
+      msg = command(g, 'ship', Number(id.at(-1)))
+      if (!msg) {
+        close()
+        held = false
+        framePad(g)
+        tell('蜂群已前往船坞')
+      }
+    }
+    if (id.startsWith('route')) {
+      msg = command(g, 'route', Number(id.at(-1)))
+      if (!msg) {
+        close()
+        tell(flowHint(g))
+      }
+    }
+    if (id === 'unschedule') {
+      msg = command(g, 'program', null)
+      if (!msg) {
+        close()
+        tell('已撤销预排，仍可手动开泵')
+      }
+    }
+    if (id === 'shield') {
+      msg = command(g, 'shield')
+      if (!msg) {
+        close()
+        tell('应急泵已启动 · 护港 22 秒' + (a.mode ? '' : '，记得充能'))
+      }
+    }
+    if (id === 'ignite') {
+      msg = command(g, 'ignite')
+      if (!msg) {
+        close()
+        resetInputs()
+        held = false
+        speed = 1
+        notice = 0
+        $('#result').textContent = ''
+        revision++
+      }
+    }
+  }
   if (id === 'fly') {
     close()
     msg = command(g, 'fly')
@@ -161,7 +405,10 @@ function action(id) {
   }
   if (id.startsWith('mine')) {
     msg = command(g, 'mine', Number(id.slice(4)))
-    if (!msg) tool = 'list'
+    if (!msg) {
+      tool = 'list'
+      if (g.voyage) checkpoint(book, g)
+    }
   }
   if (id.startsWith('go')) {
     if (!g.drone) command(g, 'fly')
@@ -176,9 +423,20 @@ function action(id) {
     tool = 'list'
   }
   if (id in labels) {
+    if (g.voyage && g.job) {
+      tell('蜂群正在施工')
+      return
+    }
     close()
     tool = id
-    pos = id === 'dam' ? sites[0] : id === 'cut' ? sites[2] : { x: 65, z: 67 }
+    pos =
+      id === 'dam'
+        ? sites[g.voyage?.chart === 1 ? 1 : 0]
+        : id === 'cut'
+          ? sites[2]
+          : g.voyage
+            ? suggestion(g, id)
+            : { x: 65, z: 67 }
     size = 1
     focus(pos, tool === 'cut' ? 498 : 399)
   }
@@ -200,6 +458,7 @@ function action(id) {
     msg = command(g, 'build', choose())
     if (!msg) {
       close()
+      held = false
       tell('施工蜂群已出发 · 可返回地面观察')
     }
   }
@@ -208,11 +467,19 @@ function action(id) {
   if (id === 'more') {
     menu.hidden = !menu.hidden
     if (!menu.hidden) {
+      menu.scrollTop = 0
+      if (g.voyage?.end) {
+        put('#menu', chapterMenu(g, book, records, !!other) + B('more', '返回', true))
+        return
+      }
       const e = economy(g)
       put(
         '#menu',
         '<strong>裂谷星　/　航图</strong><small>已暂停 · 点地名俯瞰，选好再启动</small>' +
-          '<button class="projection" data-id="study"><b>洪水预演</b><span>先看哪里会被淹　›</span></button>' +
+          (g.voyage?.end
+            ? ''
+            : '<button class="projection" data-id="study"><b>洪水预演</b><span>先看哪里会被淹　›</span></button>') +
+          chapterMenu(g, book, records, !!other) +
           '<div class="wards"><small>三镇协作　·　' +
           (g.relay ? status(g) : '每汛一枚核心') +
           '</small><div>' +
@@ -266,8 +533,8 @@ function action(id) {
           ' × ' +
           canvas.height +
           ' · 本地自动保存</small></p>' +
-          B('view', '净景') +
-          B('reset', '重新降落') +
+          (g.voyage?.end ? '' : B('view', '净景')) +
+          (g.voyage ? '' : B('reset', '重新降落')) +
           B('more', '继续', true),
       )
     }
@@ -297,8 +564,10 @@ function ui() {
     a = n ? '涨水前 ' + Math.ceil(n) + ' 秒' : '汛期 · ' + g.level.toFixed(1) + ' m'
   put(
     '#info',
-    g.mine
-      ? '<strong>第 ' +
+    g.voyage
+      ? info(g, held || !!tool)
+      : g.mine
+        ? '<strong>第 ' +
           g.wave +
           ' 汛　' +
           a +
@@ -309,7 +578,7 @@ function ui() {
           ' · ' +
           (g.evac ? g.evac + ' 户转移' : !net.oldRoad ? '矿道淹没' : net.ferry ? '西洼通航' : '港区通行') +
           '</small>'
-      : '<strong>裂谷星　/　' +
+        : '<strong>裂谷星　/　' +
           (station(g) >= 0 ? towns[station(g)].title : g.drone ? '勘测' : '裂谷地表') +
           '</strong><small>' +
           (g.drone
@@ -317,6 +586,16 @@ function ui() {
             : '推进剂 ' + Math.round(g.boost) + '%　·　' + Math.round(g.p.y) + ' m') +
           '</small>',
   )
+  const aShip = g.voyage
+  $('#hud').classList.toggle('chapter', !!aShip)
+  $('#hud').classList.toggle('finale', !!aShip?.end)
+  $('#hud').classList.toggle('launching', aShip?.end === 'launch')
+  $('#hud').classList.toggle('air', g.drone)
+  $('#hold').hidden = $('#next').hidden = !aShip || !g.mine || !!aShip.end
+  $('#next').disabled = !!tool
+  $('#hold').textContent = held || tool ? '继续' : '暂停'
+  showNav(nav(g, !!other))
+  put('#finish', ending(g, book))
   put('#speed', speed + '×')
   let tip = '',
     actions = '',
@@ -349,10 +628,7 @@ function ui() {
         j.cost +
         ' 石 · 约 ' +
         Math.ceil(
-          Math.max(
-            ((j.cost / 4) * (1.2 + route(g, j).len / 98)) / freightSpeed(g),
-            j.cost / economy(g).power,
-          ),
+          Math.max(((j.cost / 4) * (1.2 + route(g, j).len / 98)) / freightSpeed(g), j.cost / economy(g).power),
         ) +
         ' 秒</strong><small>' +
         (relay
@@ -378,7 +654,7 @@ function ui() {
       actions = B('list', '返回') + B('ok', '开工', !msg)
     } else if (w) {
       tip =
-        labels[w.type] +
+        (w.type === 'ship' ? parts[w.size] : labels[w.type]) +
         '　' +
         w.done +
         ' / ' +
@@ -417,6 +693,11 @@ function ui() {
     } else if (g.relay.town === district) dispatch += '<strong>' + status(g) + '</strong>'
     else if (g.drone) dispatch += '<strong>本汛已选' + towns[g.relay.town].title + '</strong>'
   }
+  if (g.voyage) {
+    const active = { tip, actions, tools }
+    controls(g, tool, active)
+    ;({ tip, actions, tools } = active)
+  }
   put('#dispatch', dispatch)
   put('#tip', tip)
   put('#actions', actions)
@@ -440,8 +721,16 @@ $('#back').onclick = () => {
   $('#back').hidden = true
 }
 window.onkeydown = (e) => {
+  if (g.voyage?.end) {
+    if (e.code === 'Escape') menu.hidden = true
+    return
+  }
   if (study) {
     if (e.code === 'Escape') finishStudy()
+    return
+  }
+  if (g.voyage && g.mine && !e.repeat && menu.hidden && ['KeyT', 'KeyN'].includes(e.code)) {
+    action(e.code === 'KeyT' ? 'hold' : 'next')
     return
   }
   if (e.code === 'KeyR' && !e.repeat && !$('#hud').hidden) {
@@ -457,6 +746,7 @@ window.onkeydown = (e) => {
   if (e.code === 'Space') jump = true
   if (e.code === 'Escape') {
     close()
+    ui()
     $('#back').click()
   }
 }
@@ -467,6 +757,7 @@ $('#hud').onclick = (e) => {
   const id = b.dataset.id || b.id
   if (id === 'speed') {
     speed = speed === 1 ? 4 : speed === 4 ? 12 : 1
+    if (!tool) held = false
     ui()
   } else if (id === 'jump') jump = true
   else if (id !== 'jet') action(id)
@@ -589,6 +880,33 @@ function update() {
     run: keys.has('ShiftLeft') || Math.hypot(dx, dz) > 0.78,
   }
   const wave = g.wave
+  if (g.voyage) {
+    const a = g.voyage
+    if (a.end === 'launch') {
+      tick(g, null)
+      if (a.end === 'orbit') {
+        record(records, g)
+        ui()
+        save()
+      }
+      return
+    }
+    if (held || tool || a.end || !menu.hidden) {
+      if (!a.end && g.drone && (v.x || v.z)) moveCameraOnly(g, v)
+      return
+    }
+    for (let i = 0; i < (g.mine ? speed : 1); i++) {
+      const event = stepChapter(g, i ? null : v)
+      jump = false
+      if (event) {
+        if (speed > 1) held = true
+        afterEvent(event, wave)
+        ui()
+        break
+      }
+    }
+    return
+  }
   tick(g, v)
   jump = false
   for (let i = 1; i < speed && g.mine; i++) tick(g, null)
@@ -635,18 +953,24 @@ async function main() {
       canvas.height = h
     }
     const preview = study ? null : choose()
-    const scene = study ? study.scene() : g
+    const scene = study
+      ? study.scene()
+      : g.voyage?.lift || g.voyage?.end === 'launch'
+        ? pursuit(g, steady.matches)
+        : g
     stats = render(scene, w, h, {
       key: [revision, study?.index, scene.key].join(':'),
       steady: steady.matches || speed > 1 || !!study,
-      fixedAim: study?.aimHeight,
+      fixedAim: study?.aimHeight ?? padAim(scene),
       preview,
       invalid: preview && check(g, preview),
     })
     let pins = ''
-    if (!study && g.drone && g.scan) {
+    if (!study && g.drone && g.scan && !g.voyage?.end) {
       const used = []
-      for (const p of g.mine ? [...towns, ...sites.slice(0, 1), sites[2], wreck, g.mine] : quarry) {
+      for (const p of g.mine
+        ? [...towns, sites[g.voyage?.chart === 1 ? 1 : 0], sites[2], wreck, g.mine]
+        : quarry) {
         const a = stats.project(p.x, Math.max(land(p.x, p.z) + 24, p.type === 'dam' ? 65 : 18), p.z)
         if (!a) continue
         const x = (a[0] * innerWidth) / w,
@@ -707,6 +1031,7 @@ async function main() {
       const tag = [
         revision,
         study.index,
+        study.change,
         study.scene().tick,
         x,
         z,
@@ -718,6 +1043,46 @@ async function main() {
         devicePixelRatio,
       ].join('/')
       if (frozen !== tag) draw()
+      frozen = tag
+      return
+    }
+    if (!study && g.voyage && g.voyage.end !== 'launch' && (held || tool || g.voyage.end)) {
+      if (notice && now > notice) {
+        $('#result').textContent = ''
+        notice = 0
+      }
+      const c = camera()
+      const tag = [
+        'stop',
+        revision,
+        g.drone,
+        g.key,
+        g.tick,
+        g.gate,
+        g.pause,
+        g.relay?.town,
+        g.voyage.mode,
+        g.voyage.fuel,
+        g.voyage.drops,
+        tool,
+        pos?.x,
+        pos?.z,
+        size,
+        via?.x,
+        via?.z,
+        c.x,
+        c.z,
+        c.yaw,
+        c.pitch,
+        c.range,
+        innerWidth,
+        innerHeight,
+        devicePixelRatio,
+      ].join('/')
+      if (frozen !== tag) {
+        ui()
+        draw()
+      }
       frozen = tag
       return
     }

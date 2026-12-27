@@ -54,14 +54,10 @@ function height(x, z) {
     0.13 * sin(x * 0.33 + z * 0.4)
   const hills =
     sin(x * 0.014 + z * 0.008) * 22 + cos(z * 0.022 - x * 0.016) * 18 + sin(x * 0.048 + z * 0.038) * 8
-  let y =
-    5 + smooth((a - 95) / 300) * (76 + hills + n * 10) + smooth((z - 321) / 303) * (141 + hills + n * 21)
+  let y = 5 + smooth((a - 95) / 300) * (76 + hills + n * 10) + smooth((z - 321) / 303) * (141 + hills + n * 21)
   y += smooth((a - 411) / 242) * (116 + 2 * hills + n * 26)
   y +=
-    smooth((z - 80) / 60) *
-    smooth((330 - z) / 83) *
-    smooth((a - 56 + 18 * sin(z * 0.04)) / 47) *
-    (68 + 22 * n)
+    smooth((z - 80) / 60) * smooth((330 - z) / 83) * smooth((a - 56 + 18 * sin(z * 0.04)) / 47) * (68 + 22 * n)
   y += smooth((z - 233) / 125) * (47 + 9 * n)
   y += cliff(x, z)
   const d = bowl(x, z)
@@ -188,10 +184,7 @@ function outerHeight(x, z) {
   if (z > 845 && z < 2030 && abs(x) < 1050 && y > 42) {
     const fold = x + 54 * sin(z * 0.012) + 38 * seam
     const valley =
-      smooth((z - 845) / 220) *
-      smooth((2030 - z) / 417) *
-      smooth((1050 - abs(x)) / 360) *
-      smooth((y - 42) / 52)
+      smooth((z - 845) / 220) * smooth((2030 - z) / 417) * smooth((1050 - abs(x)) / 360) * smooth((y - 42) / 52)
     const spur = abs(sin(fold * 0.014 + z * 0.0026))
     const ridge = 26 * spur + 12 * seam + 13 * sin(x * 0.029 - z * 0.021) - 11
     const saddle = smooth((1400 - z) / 207) * smooth((750 - abs(x - 92)) / 470)
@@ -268,6 +261,7 @@ export function land(x, z, dig = 0) {
     D = vertex(a + dx, b + dz, dig)
   return u + v <= 1 ? A + (B - A) * u + (C - A) * v : D + (C - D) * (1 - u) + (B - D) * (1 - v)
 }
+export const pad = { x: -110, z: -170, y: land(-110, -170) + 2.2, title: '星槎船坞' }
 export const district = (x, z) => clamp(floor(x / 384) + 2, 0, 3) + 4 * clamp(floor(z / 384) + 2, 0, 3)
 export function blocked(x, z) {
   return buildings.some((a) => abs(x - a.x) < a.w + 0.23 && abs(z - a.z) < a.d + 0.23)

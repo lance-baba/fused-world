@@ -1,10 +1,17 @@
 // Branch at the current tick, run the real hydrology and economy in private,
 // then discard the branch. Only the player's chosen command can go back.
 import { command, check, plan, tick, onset, labels, gates, basinFill } from './sim.js'
+import { routes } from './voyage.js'
 import { sites } from './land.js'
 import { dt } from './pilot.js'
 
-export function scenarios(g, proposal = null) {
+export function scenarios(g, proposal = null, power = false) {
+  if (power && g.voyage && g.mine) {
+    const wet = g.gate === 0 && g.works.some((w) => w.type === 'dam' || w.type === 'cut')
+    return routes.flatMap((title, route) =>
+      route === 0 || (route === 3 ? g.voyage.fuel < 100 : wet) ? [{ title, route }] : [],
+    )
+  }
   const base = { title: '维持现状' }
   if (proposal && !check(g, proposal)) {
     const label =
@@ -24,7 +31,12 @@ export function scenarios(g, proposal = null) {
     ['下坝', plan('dam', sites[0])],
     ['开渠', plan('cut', sites[2])],
   ]) {
-    if (!g.mine || !check(g, build)) list.push({ title: title + ' ' + build.cost + ' 石', build })
+    if (g.voyage?.chart === 1 && build.type === 'dam') Object.assign(build, plan('dam', sites[1]))
+    if (!g.mine || !check(g, build))
+      list.push({
+        title: (g.voyage?.chart === 1 && build.type === 'dam' ? '上坝' : title) + ' ' + build.cost + ' 石',
+        build,
+      })
   }
   return list
 }
@@ -32,6 +44,8 @@ export function scenarios(g, proposal = null) {
 // Dispatch through the same validation and replay log as the live controls.
 export function issue(g, choice) {
   if (!g.mine) return '先选矿点，再调度工程'
+  if (choice.at != null) return command(g, 'program', { route: choice.route, at: choice.at })
+  if (choice.route != null && choice.route !== g.voyage?.mode) return command(g, 'route', choice.route)
   if (choice.build) return command(g, 'build', choice.build)
   if (choice.pause != null && g.job && choice.pause !== g.pause) return command(g, 'pause')
   if (choice.gate != null && choice.gate !== g.gate && gates[choice.gate]) {
@@ -49,6 +63,7 @@ export function issue(g, choice) {
 function sample(s) {
   return {
     ...s,
+    ...(s.voyage && { voyage: { ...s.voyage } }),
     job: s.job && { ...s.job },
     freight: s.freight && { ...s.freight },
     relay: s.relay && { ...s.relay },
@@ -58,6 +73,7 @@ function sample(s) {
   }
 }
 export function forecast(g, choice) {
+  if (g.voyage?.end) throw Error('航程已结束')
   const branch = JSON.parse(JSON.stringify(g))
   if (!branch.mine) {
     if (!branch.drone) command(branch, 'fly')

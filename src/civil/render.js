@@ -1,3 +1,4 @@
+import { drawArk } from './ark.js'
 import { boats } from './cutter.js'
 import { weather, stormEffects } from './tempest.js'
 import { Matrix4 } from 'three/src/math/Matrix4.js'
@@ -259,8 +260,7 @@ export function renderer(dev) {
       if (ahead(vp.elements, o.box)) {
         const box = o.box
         const close =
-          o.rim != null &&
-          Math.max(0, box[0] - aim[0], aim[0] - box[3], box[2] - aim[2], aim[2] - box[5]) < 548
+          o.rim != null && Math.max(0, box[0] - aim[0], aim[0] - box[3], box[2] - aim[2], aim[2] - box[5]) < 548
         if (close) {
           const id = 'detail' + o.rim
           buildRim ??= rimBuilder(nearby)
@@ -387,6 +387,7 @@ export function renderer(dev) {
       m.ball(x, y, 0.325, 0.064, 0.062, 0.051, 0x31eafa, 5, 17)
     }
     effects(m, g, v, t)
+    if (g.voyage) drawArk(m, g, eye, (box) => ahead(vp.elements, box))
     const solid = m.v.length / 10
     const wall = g.wall
     const visible = wall && ahead(vp.elements, [-88, R - 10, -wall.z - 26, 88, R + wall.h + 21, 88 - wall.z])

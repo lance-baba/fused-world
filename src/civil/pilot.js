@@ -1,4 +1,4 @@
-import { deck, land, at, start, edge, blocked, bridge, arch, oldRoad } from './land.js'
+import { pad, deck, land, at, start, edge, blocked, bridge, arch, oldRoad } from './land.js'
 import { lockFloor } from './lock.js'
 import { streetFloor, fixture } from './ward.js'
 import { clamp, sin, cos, PI } from '../view/mesh.js'
@@ -27,6 +27,11 @@ export function floor(g, x, z) {
   if (oldRoad(x, z)) y = max(8, y)
   if (bridge(z) && abs(x) < 63) y = max(y, 7 + 6.2 * cos((Math.round(x / 6) * PI) / 21))
   if (g.wall && abs(x) < 115 && abs(z - arch(x, g.wall.z)) < 5) y = max(y, g.wall.h)
+  if (g.voyage) {
+    const r = hypot(x - pad.x, z - pad.z)
+    if (r < 19) y = max(y, pad.y - Math.max(0, r - 14) * 0.53)
+    if (r < 6.7) y = max(y, pad.y + (g.voyage.hull ? 30 : 13))
+  }
   return g.dig === 1 ? lockFloor(x, z, y) : y
 }
 export function fly(g) {
