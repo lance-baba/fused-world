@@ -2,6 +2,7 @@
 
 - 和用户交流先用简单的话说明结果。当前路线见 [P4–P5 计划书](docs/P4-plan.md)，工程约定和测试见 [P4.0 技术契约](docs/P4.0.md)。P0 的估算与旧版河湾设计留作历史。
 - P4 主线为文明求生，另有共用世界规则的创造沙盒。[P4.3 陌生的邻居](docs/P4.3.md)已接通两条过夜路线。居民互动先保留在场动作和可见回礼，暂缓复杂关系网。后续以 [P4.3.3 回眸](docs/P4.3.3.md) 的近景、表情、动作中断和绘制预算为基线。保留固定步长复算和同机位对照，人物改动运行 test/portrait.test.js。装备必须来自已完成的求生动作。新星球要同步设计居民长相与服饰、建筑轮廓和当地植物，保留同输入画面对比、竖屏触控和性能预算。P4.4 做首次无引导试玩，再决定工业和远航的细节。每轮在版本文档记录实际证据、未达项和路线变动。
+- [P5 重塑世界](docs/P5.md) 使用 valley-1 独立足迹。三川谷使用代码生成场景，守城、无限材料和旧星球分开存档。修改后运行 node scripts/first-basin.js、npm run build:valley、node --test test/basin.test.js、npm run budget:valley 和 npm run check:valley。同步更新试玩包，修改画面后用 node scripts/views-basin.js 检查相同输入。修订规则不能让旧足迹悄悄改变结局。图形预算与真机表现分开报告。
 - [逐潮海](docs/Shoal.md)沿用 haven-1。海上规则从 seaAt 开始，旧录像不得提前加入。扩建前检查真实玩家视角、步行到达和回程、居民与环境反馈、撤离影响、复算和手机尺寸。改四港后运行 test/sea.test.js、npm run check:sea 和 node scripts/budget-shore.js --wide --pan --sea-only。改共用镜头和遮挡时也要跑完整环视预算。
 - [P4.8.1–9 第二次选择](docs/P4.8.9.md)使用 haven-1 和 havenAt。正式入口与新试玩用 npm run build:haven 重建。检查 test/haven.test.js、npm run check:haven、npm run check:vault 和环视预算。十二个试玩起点使用 tiny.sample.p489。旧版 Launch.html 和 Watch.html 是历史档案，兼容重建放在隔离目录。回溯只能裁剪已验证的操作。新建筑要避开村民旧宅、新宅和撤离路径。
 - [P4.8 最后一次发射](docs/P4.8.md)连接风舟、造船、全球涨水、真实登船与五种结局。保留 grid-1，接手后用 ark-1 和 arkAt。改动主线后运行 npm run build:ark、test/ark.test.js、npm run check:ark、npm run check:launch、node scripts/check-vale-sites.js 和 node scripts/budget-shore.js --wide --pan。保持正式游戏、守灯试玩和发射试玩分开存档。后续继承只读取通过输入复算的名单与余粮。

@@ -128,7 +128,25 @@ export const coastalLight = `
        base=mix(base,vec3(0.314,0.457,0.208),smoothstep(0.57,0.9,0.55*stain.b+0.45*fiber.r)*upLight);
        base*=0.87+0.18*upLight;
      }
+   }${typeof BASIN !== 'undefined' && BASIN ? `
+   vec3 toHead=u.actor.xyz+vec3(0.0,1.04,0.0)-u.eye.xyz;
+   float between=dot(p-u.eye.xyz,toHead)/max(0.001,dot(toHead,toHead));
+   if((k<11.0&&k!=1.0&&k!=2.0)||k==17.0||k==18.0||k==19.0||k==26.0||k==30.0){
+     if(between<.93 && between>.0 && length(p-u.eye.xyz-toHead*between)<.48+between*.69){discard;}
    }
+   if(k==28.0||k==29.0){
+     vec4 stipple=grainAt(world*0.157,mip);
+     vec4 clump=grainAt(world*0.046,mip);
+     float dust=0.76+0.32*stipple.g+0.20*clump.r;
+     if(k==28.0){
+       base=mix(base,vec3(0.067,0.356,0.262),0.65*smoothstep(0.27,0.69,clump.b));
+     }else{
+       vec2 stone=fract(world*vec2(1.51,2.21)+vec2(0.04*stipple.g,0.03*stipple.r));
+       dust*=0.78+0.22*smoothstep(0.001,0.075,min(stone.x,stone.y));
+     }
+     base*=dust*(1.0-0.44*(1.0-smoothstep(0.04,0.79,length(p-u.actor.xyz))));
+   }
+   if(k==30.0){base*=1.1+u.info.w*2.8;}` : ''}
    vec3 lightColor=base*(ambient+key*faceSun);
    if(k==22.0){lightColor=base*(0.63+shadow*0.62);}
    if(k==26.0){
@@ -187,11 +205,17 @@ export const coastalLight = `
      float shore=smoothstep(0.81,0.865,paint.g+0.065*(rolling.g-0.7)+0.042*(ripple.r-0.5));
      float reflectance=pow(1.0-clamp(dot(waterN,V),0.0,1.0),3.0);
      lightColor=mix(paint*vec3(0.73,0.89,0.9)*(0.74+0.33*rolling.r+0.17*ripple.g),sky,reflectance*0.74);
-     lightColor=mix(lightColor,vec3(0.94,1.0,0.95),shore*0.7)*(0.65+0.35*shadow)+vec3(1.0,0.94,0.8)*glitter;
+     lightColor=mix(lightColor,vec3(0.94,1.0,0.95),shore*0.7)*(0.65+0.35*shadow)+vec3(1.0,0.94,0.8)*glitter;${typeof BASIN !== 'undefined' && BASIN ? `
+     float drift=sin(world.y*11.0+rolling.g*12.0+ripple.g*7.0+t*2.3+world.x*0.94);
+     float nearBank=1.0-smoothstep(0.04,0.69,abs(abs(world.x)-4.72));
+     float rings=length(p.xz-u.actor.xz);
+     float wake=(1.0-smoothstep(0.46,1.51,rings))*smoothstep(0.52,0.98,sin(13.0*rings-3.7*t+rolling.b*6.0));
+     float foam=clamp(wake*.36+nearBank*.38*smoothstep(.27,.72,rolling.g)+.32*smoothstep(.91,.99,drift)*smoothstep(.4,.73,ripple.r),0.,.74);
+     lightColor=mix(lightColor,vec3(0.8,1.0,0.98),foam/(1.0+dist*.028));` : ''}
    }
    if(k!=7.0&&k!=6.0&&k!=4.0&&k!=3.0){
      float highAir=smoothstep(9.0,26.0,length(u.eye.xyz)-max(100.0,u.actor.w));
-     float air=1.0-exp(-dist*dist*mix(0.00042,0.000038,highAir));
+     float air=1.0-exp(-dist*dist*${typeof BASIN !== 'undefined' && BASIN ? '0.000067' : 'mix(0.00042,0.000038,highAir)'});
      sky=mix(sky,vec3(0.274,0.613,0.856),highAir*0.49);
      lightColor=mix(lightColor,sky+vec3(0.14,0.085,0.015)*back,air*0.89);
      color=mix(color,lightColor,closeView);
@@ -205,7 +229,7 @@ export const skydome = `
    vec3 ray=-V;
    float y=dot(ray,u.pole.xyz);
    float climb=smoothstep(10.0,25.0,length(u.eye.xyz)-max(100.0,u.actor.w));
-   y+=0.31*climb;
+   y+=${typeof BASIN !== 'undefined' && BASIN ? '0.0' : '0.31*climb'};
    float arc=smoothstep(-0.018,0.62,y);
    float dusk=4.0*u.info.w*(1.0-u.info.w);
    float dark=smoothstep(0.43,0.96,u.info.w);

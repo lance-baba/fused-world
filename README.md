@@ -1,5 +1,15 @@
 # 一粒星球 · 最后的陆地
 
+**P5 · 重塑世界**　走下南坡，把木料和石头运到河岸。你可以在城外分洪，也可以保住一条街，先把另一条街的居民送上山。
+
+![三川谷，南坡古道](docs/views/p5-entry.jpg)
+
+[下载 P5 游戏与四份进度](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p5/Valley.zip) · [直接下载单文件](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Valley.html) · [洪峰实拍、操作和验收记录](docs/P5.md)
+
+打开 Valley.html，点左上角罗盘预演洪水。在桥西敲钟前可以慢慢建。只想自由造城，点暂停切换无限材料模式。LastLand.html 也有山谷入口，原版逐潮海与新章节各自存档。
+
+---
+
 **P4.8.9 · 逐潮海**　天亮后，到坠落舱前方的石门下等一等。那群从树梢掠过的鳐，能带你去看海上人家。
 
 ![沿着迁徙的鳐群飞向鲸脊埠](docs/views/sea-flight.jpg)

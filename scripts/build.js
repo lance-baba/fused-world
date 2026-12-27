@@ -11,7 +11,7 @@ async function bundle(entry, define = {}) {
       platform: 'browser',
       format: 'iife',
       minify: true,
-      define: { LAND_LIGHTS: 'false', ...define },
+      define: { LAND_LIGHTS: 'false', BASIN: 'false', ...define },
       target: 'es2021',
     })
   ).outputFiles[0].text
@@ -49,7 +49,7 @@ async function buildLand(path, clips) {
   const extra = clips
     ? '#chapters{display:block;margin:0 auto 10px;max-width:95vw;font:inherit;font-size:16px;border:1px solid #d7b672;border-radius:24px;color:#fff0cd;background:#122f43;padding:12px 18px;}#welcome #brief{font-size:12px;margin:5px auto 9px}'
     : ''
-  const lab =
+  let lab =
     read('src/land/index.html')
       .replace('/*css*/', () => read('src/land/style.css') + extra)
       .replace('/*game*/', () => land.replace(/<\/script/gi, '<\\/script')) +
@@ -58,6 +58,36 @@ async function buildLand(path, clips) {
     '-->\n'
   if (Buffer.byteLength(lab) > JSON.parse(read('plan.json')).opening.maxHtmlBytes)
     throw Error('P4 HTML budget exceeded')
+  if (path === 'LastLand.html') {
+    const city = await bundle('src/basin/game.js', { LAND_LIGHTS: 'true', BASIN: 'true' })
+    const valley = JSON.stringify(read('src/basin/index.html'))
+    const style = JSON.stringify(read('src/basin/style.css'))
+    const original = lab.slice(lab.indexOf('<script>') + 8, lab.lastIndexOf('</script>'))
+    const combine = (first) =>
+      lab
+        .slice(0, lab.indexOf('<script>'))
+        .replace(
+          '<small id="brief">',
+          '<button id="city" style="display:block;margin:auto auto 8px;background:#ffc86a;color:#33230f;height:45px;padding:0 28px;border-radius:24px">P5 · 进入山谷城</button><small id="brief">',
+        ) +
+      '<script>if(location.hash==="#valley" || (' +
+      first +
+      ' && location.hash!=="#coast")){document.title="一粒星球 · 重塑世界";document.querySelector("style").textContent=' +
+      style +
+      ';document.body.innerHTML=' +
+      valley +
+      ';' +
+      city +
+      '}else{document.querySelector("#city").onclick=()=>{location.hash="valley";location.reload()};' +
+      original +
+      '}' +
+      lab.slice(lab.lastIndexOf('</script>'))
+    const main = combine(false),
+      chapter = combine(true)
+    if (Buffer.byteLength(main) > 1750000) throw Error('Valley budget exceeded')
+    fs.writeFileSync('Valley.html', chapter)
+    lab = main
+  }
   fs.writeFileSync(path, lab)
   console.log(path, Buffer.byteLength(lab), 'bytes')
 }
