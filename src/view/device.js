@@ -46,15 +46,16 @@ function gl2(canvas, atlas) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     gl.useProgram(main)
     gl.uniform1i(gl.getUniformLocation(main, 'grainMap'), 1)
-    if (atlas) {
-      gl.activeTexture(gl.TEXTURE2)
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-      atlas.forEach((data, i) =>
-        gl.texImage2D(gl.TEXTURE_2D, i, gl.RGBA8, 512 >> i, 512 >> i, 0, gl.RGBA, gl.UNSIGNED_BYTE, data),
-      )
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-      gl.uniform1i(gl.getUniformLocation(main, 'fieldMap'), 2)
-    }
+    if (atlas)
+      for (const [slot, levels] of atlas.entries()) {
+        gl.activeTexture(gl.TEXTURE2 + slot)
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+        levels.forEach((data, i) =>
+          gl.texImage2D(gl.TEXTURE_2D, i, gl.RGBA8, 512 >> i, 512 >> i, 0, gl.RGBA, gl.UNSIGNED_BYTE, data),
+        )
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+        gl.uniform1i(gl.getUniformLocation(main, slot ? 'rockMap' : 'fieldMap'), 2 + slot)
+      }
     gl.activeTexture(gl.TEXTURE0)
   }
   gl.enable(gl.DEPTH_TEST)
@@ -174,21 +175,22 @@ async function webgpu(canvas, onError, atlas) {
       }),
     )
   }
-  if (atlas) {
-    const field = device.createTexture({
-      size: [512, 512],
-      mipLevelCount: 10,
-      format: 'rgba8unorm',
-      usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
-    })
-    atlas.forEach((data, i) =>
-      device.queue.writeTexture({ texture: field, mipLevel: i }, data, { bytesPerRow: 4 * (512 >> i) }, [
-        512 >> i,
-        512 >> i,
-      ]),
-    )
-    bindings.push(field.createView())
-  }
+  if (atlas)
+    for (const levels of atlas) {
+      const field = device.createTexture({
+        size: [512, 512],
+        mipLevelCount: 10,
+        format: 'rgba8unorm',
+        usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
+      })
+      levels.forEach((data, i) =>
+        device.queue.writeTexture({ texture: field, mipLevel: i }, data, { bytesPerRow: 4 * (512 >> i) }, [
+          512 >> i,
+          512 >> i,
+        ]),
+      )
+      bindings.push(field.createView())
+    }
   const ds = group(depth),
     ss = group(scene, bindings)
   const err = await device.popErrorScope()

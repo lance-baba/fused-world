@@ -14,6 +14,9 @@ import {
   shade,
   quarter,
   landmarks,
+  outposts,
+  remains,
+  escarpment,
   local,
   rail,
   slate,
@@ -23,7 +26,7 @@ import {
 } from './vista.js'
 import { rimSector, rimBuilder } from './flora.js'
 import { lens, floor } from './pilot.js'
-import { structures, waterMesh, effects, contour } from './works.js'
+import { hulls, structures, waterMesh, effects, contour } from './works.js'
 const { min, max, round, floor: down, sin, cos, hypot, atan2 } = Math
 function citizen(g, i) {
   const { x, z } = towns[0],
@@ -61,6 +64,16 @@ function character(g) {
     },
   }
 }
+// Testing the four side planes alone leaves large sectors directly
+// behind a low camera alive when they straddle both side planes.
+export function ahead(m, box) {
+  let w = m[15]
+  for (let i = 0; i < 3; i++) {
+    const c = m[4 * i + 3]
+    w += c * box[c > 0 ? i + 3 : i]
+  }
+  return w > 0 && inView(m, box)
+}
 export function renderer(dev) {
   let world, rev, dig, waterKey, sector, contourKey, outline
   const kit = ensemble(dev, {
@@ -74,6 +87,7 @@ export function renderer(dev) {
     },
   })
   const grasses = new Stream(dev, 16)
+  const boundsByGrass = new Map()
   const outerTiles = new Stream(dev, 4)
   let buildRim
   const u = new Float32Array(1868),
@@ -99,7 +113,12 @@ export function renderer(dev) {
     if (i !== 4) {
       sets.push({ ...set('rim' + i, (m) => rimSector(m, i)), rim: i })
     }
-  sets.push(set('civic', landmarks, true))
+  sets.push(
+    set('civic', landmarks, true),
+    set('canyon', escarpment),
+    set('outposts', outposts),
+    set('ship', remains),
+  )
   for (let i = 0; i < 3; i++) {
     set('low' + i, (m) => distant(m, i))
     sets.push({ ...set('town' + i, (m) => quarter(m, i), true), i })
@@ -139,11 +158,15 @@ export function renderer(dev) {
     if (rev !== v.key) {
       rev = v.key
       sector = set('site', (m) => structures(m, g, v), true)
+      if (sector) set('siteShade', (m) => hulls(m, g))
     }
+    // Past 900 m, keep the viaduct, domes and bridges from
+    // their shadow meshes. The original meshes stay resident for the return.
+    const distantWorks = hypot(eye[0], eye[2], eye[1] - R) > 900
     for (const o of [...sets, sector]) {
       if (!o) continue
       const far = o.i != null && hypot(towns[o.i].x - eye[0], towns[o.i].z + eye[2], eye[1] - R) > 392
-      if (inView(vp.elements, o.box)) {
+      if (ahead(vp.elements, o.box)) {
         const box = o.box
         const close =
           o.rim != null &&
@@ -153,10 +176,19 @@ export function renderer(dev) {
           buildRim ??= rimBuilder()
           outerTiles.load(id, () => buildRim(o.rim))
           list.push(id)
-        } else list.push(far ? 'low' + o.i : o.name)
+        } else if (distantWorks && o.name === 'civic') list.push('civicShade')
+        else list.push(far ? 'low' + o.i : o.name)
       }
       if (o.shadow && inView(shadow.elements, o.box))
-        cast.push(o.name === 'civic' ? 'civicShade' : o.i != null ? 'low' + o.i : o.name)
+        cast.push(
+          o.name === 'site'
+            ? 'siteShade'
+            : o.name === 'civic'
+              ? 'civicShade'
+              : o.i != null
+                ? 'low' + o.i
+                : o.name,
+        )
     }
     if (g.waterKey !== waterKey) {
       waterKey = g.waterKey
@@ -182,8 +214,18 @@ export function renderer(dev) {
             grasses.load(id, () => {
               const m = new Mesh()
               grass(m, x, z, dig)
+              if (m.v.length) {
+                for (const key of boundsByGrass.keys()) if (!grasses.pool.has(key)) boundsByGrass.delete(key)
+                const b = bounds(m.v)
+                for (let axis = 0; axis < 3; axis++) {
+                  b[axis] -= 0.2
+                  b[axis + 3] += 0.2
+                }
+                boundsByGrass.set(id, b)
+              }
               return m
-            })
+            }) &&
+            ahead(vp.elements, boundsByGrass.get(id))
           )
             list.push(id)
         }

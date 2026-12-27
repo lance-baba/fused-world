@@ -1,4 +1,4 @@
-import { pilot, move, fly, dt } from './pilot.js'
+import { pilot, move, fly, dt, floor } from './pilot.js'
 import { edge, land, bowl, arch, sites, quarry, blocked, waterway, towns, buildings, bridge } from './land.js'
 import { clamp } from '../view/mesh.js'
 const { abs, hypot, min, max, round, sin, PI } = Math
@@ -284,5 +284,12 @@ export function restore(data) {
     throw Error('存档格式不符')
   for (const o of [g.p, g.d, ...g.works, ...(g.job ? [g.job] : [])])
     if (!(abs(o.x) <= edge && abs(o.z) <= edge)) throw Error('坐标错误')
+  // P6.5 pilots may have saved on the old glacier or east ridge.
+  // Respect an airborne pilot's altitude when the new ground is below.
+  const p = g.p
+  if (p.z > 112) {
+    const y = floor(g, p.x, p.z)
+    if (y > p.y || (p.grounded && !p.swim && p.y - y > 1)) p.y = y
+  }
   return g
 }

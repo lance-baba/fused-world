@@ -1,3 +1,4 @@
+import { stone } from './stone-civil.js'
 import { build } from 'esbuild'
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -7,7 +8,12 @@ const result = await build({
   write: false,
   minify: true,
   target: 'es2021',
-  define: { LAND_LIGHTS: 'true', BASIN: 'true', CIVIL: 'true' },
+  define: {
+    PLATES: JSON.stringify(Buffer.from(stone()).toString('base64')),
+    LAND_LIGHTS: 'true',
+    BASIN: 'true',
+    CIVIL: 'true',
+  },
 })
 const read = (p) => fs.readFileSync(p, 'utf8')
 const html =

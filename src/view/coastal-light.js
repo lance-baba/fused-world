@@ -265,11 +265,11 @@ export const skydome = `
    blue+=vec3(0.84,0.93,1.0)*smoothstep(0.898,1.0,grainAt(fract(space*2.08)*vec2(1.0,0.48)+vec2(0.0,0.51),0.0).a)*dark*smoothstep(0.012,0.26,y);
    // A banded primary seen from the surface. Resolve the near and far
    // arcs on opposite sides of the sphere, then lay the atmosphere over it.
-   vec3 primary=normalize(u.coastZ.xyz+u.coastX.xyz*${typeof CIVIL !== 'undefined' && CIVIL ? '.673' : '.202'}+cross(u.coastX.xyz,u.coastZ.xyz)*${typeof CIVIL !== 'undefined' && CIVIL ? '.124' : '.115'});
+   vec3 primary=normalize(u.coastZ.xyz+u.coastX.xyz*${typeof CIVIL !== 'undefined' && CIVIL ? '.673' : '.202'}+cross(u.coastX.xyz,u.coastZ.xyz)*${typeof CIVIL !== 'undefined' && CIVIL ? '.139' : '.115'});
    if(dot(ray,primary)>.951){
      vec3 sideAxis=normalize(cross(primary,cross(u.coastX.xyz,u.coastZ.xyz)));
      vec3 axisUp=cross(sideAxis,primary);
-     vec2 st=vec2(dot(ray,sideAxis),dot(ray,axisUp))*${typeof CIVIL !== 'undefined' && CIVIL ? '16.5' : '12.6'};
+     vec2 st=vec2(dot(ray,sideAxis),dot(ray,axisUp))*${typeof CIVIL !== 'undefined' && CIVIL ? '14.5' : '12.6'};
      vec2 orb=vec2(dot(st,vec2(.954,.3)),dot(st,vec2(-.3,.954)));
      float rad=length(orb);
      float z=sqrt(max(0.0,1.0-rad*rad));
@@ -288,6 +288,6 @@ export const skydome = `
      arcVis*=grainBand*(1.0-gap)*max(smoothstep(.98,1.01,rad),1.0-smoothstep(-.01,.01,orb.y));
      blue=mix(blue,vec3(1.0,.928,.819),arcVis*(.45+.48*altitude));
    }
-   color=mix(blue,mist,cover*${typeof CIVIL !== 'undefined' && CIVIL ? '.63' : '.91'});
+   color=mix(blue,mist,cover*${typeof CIVIL !== 'undefined' && CIVIL ? '.14' : '.91'});
  }
 `

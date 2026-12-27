@@ -3,7 +3,7 @@ import { at, land, deck, arch, waterway, up, bowl, river } from './land.js'
 import { local, slate, iron, ivory, amber, brass, teal, rail, dome } from './vista.js'
 import { truck, route, water, logistics } from './sim.js'
 const cyan = 0x75faff,
-  stone = 0xe0d8b7
+  stone = 0xb4afa3
 const { abs, atan2, max, min } = Math
 export function waterMesh(m, g) {
   const patch = (x, z, u, v, y) => m.quad(at(x, y, z), at(u, y, z), at(u, y, v), at(x, y, v), 0x208ba1, 1, up)
@@ -37,15 +37,30 @@ function dam(m, { z, h }) {
     for (let y = 4; y < h - 1; y += 9) m.rect(0, y, -5.58, 8.34, 0.21, 0.27, 0x917561)
     m.rect(0, h - 4.2, -5.75, 8.35, 0.62, 0.57, brass)
     m.rect(0, 1, -9, 7.98, 4, 9, stone)
-    m.rect(0, (h - 10) / 2, -6, 1.1, h + 6, 1.3, 0x978f7e)
+    // The sloping downstream apron follows the arc. Keep contraction
+    // joints thin so they read as individual concrete pours.
+    const face = (x, y) => m.f(x, y, -5.6 - (6.9 * (h - y)) / (h + 3))
+    m.quad(face(-4.14, -3), face(4.14, -3), face(4.14, h), face(-4.14, h), col, 26)
+
+    m.rod([0, -3, -12.94], [0, h, -6.04], 0.32, 0x756e64, 4, 26)
+
     m.rect(0, h - 2, -6.4, 8.44, 2.38, 1.17, 0x776857, 26)
     m.rect(0, h - 4, -6.49, 6.8, 0.44, 0.78, 0xb8a37d)
     for (let j = 0; j < 4; j++) m.rect(1.64 * j - 2.43, h - 2, -7.07, 1.18, 0.96, 0.24, 0x253339)
     if (Math.abs(i) > 4) {
       const s = Math.sign(i)
-      m.rod([0, h - 0.36, -7], [s * 6, 1, -13], 1.6, ivory, 5)
+      if (abs(i) === 6 || abs(i) === 10) {
+        const p = (x, y, d) => m.f(s * x, y, d)
+        for (const side of [-1, 1]) {
+          const a = side * 2.3,
+            b = side * 3.6 + 9
+          m.quad(p(a, h, -7), p(b, -3, -18), p(b, -3, -12), p(a, h, -5), 0x78726d, 26)
+        }
+        m.quad(p(-2.3, h, -7), p(2.3, h, -7), p(12.6, -3, -18), p(5.4, -3, -18), 0xc3bcad, 26, [0, 0.25, 1])
+        m.rect(0, h + 0.65, -4, 6, 1.4, 8, 0x97866f, 26)
+      }
     }
-    m.rod([0, -4, -12], [0, h - 3, -5.6], 1.85, stone, 5)
+
     m.rect(0, h - 1, -0.4, 8.5, 2, 13.4, slate)
     for (const d of [-1, 1]) {
       m.rect(0, h + 0.68, d * 5.6, 8.5, 0.6, 0.5, ivory)
@@ -62,12 +77,12 @@ function dam(m, { z, h }) {
   }
   local(m, 0, h, z + 17)
   for (const s of [-1, 1]) {
-    for (const i of [3, 6]) {
+    for (const i of [3]) {
       m.rect(i * s * 8, -h * 0.5, -7, 4.5, h, 6, 0x978873, 26)
       m.rect(i * s * 8, -h * 0.5, -10.1, 1.2, h, 0.6, amber)
       m.rect(i * s * 8, 1, -6, 7.4, 4, 8.6, stone)
     }
-    m.rect(16 * s, -h * 0.35, -8, 11, 11, 7, slate)
+    m.rect(16 * s, -h * 0.35, -8, 11, 10, 7, slate, 26)
     m.rect(16 * s, -h * 0.35, -11.8, 8, 8, 1.4, iron)
     m.rect(16 * s, -h * 0.35 + 5, -11, 12, 1, 4, ivory)
     for (const x of [8, 16, 32]) {
@@ -85,8 +100,8 @@ function dam(m, { z, h }) {
   const pt = (i, r, d) => [cos((PI * i) / 32) * r, sin((PI * i) / 32) * r, d]
   for (let i = 0; i < 32; i++) {
     m.rod(pt(i, 34, 0), pt(i + 1, 34, 0), 2.7, iron, 6)
-    m.rod(pt(i, 34, -2.21), pt(i + 1, 34, -2.21), 1.65, i % 3 ? 0xff9412 : 0xffaf32, 5, 17)
-    m.rod(pt(i, 31, -2.68), pt(i, 36.52, -2.68), 0.24, iron, 4)
+    m.rod(pt(i, 34, -2.21), pt(i + 1, 34, -2.21), 2.27, i % 3 ? 0xff8212 : 0xff9c22, 5, 17)
+    m.rod(pt(i, 31, -4.56), pt(i, 36.52, -4.56), 0.24, iron, 4)
     m.rod(pt(i, 36.54, 0), pt(i + 1, 36.54, 0), 0.34, slate, 5)
     m.rod(pt(i, 34, -1.6), pt(i + 1, 34, -1.6), 0.92, 0xffb62c, 5, 17)
     m.rod(pt(i, 31, -1.4), pt(i + 1, 31, -1.4), 0.33, amber, 4, 17)
@@ -104,6 +119,36 @@ function crane(m, x, y, z) {
   m.rod([12, 15.7, 0], [12, 7.5, 0], 0.12, iron)
   m.rect(12, 7, 0, 2, 1, 2, brass)
 }
+// Broad shadow hulls keep the cost of permanent construction independent
+// of the number of railings, service gates and collector panels.
+export function hulls(m, g) {
+  if (g.wall) {
+    const { h, z } = g.wall
+    for (let i = -14; i <= 14; i++) {
+      local(m, i * 8, 0, arch(i * 8, z), Math.atan((34 * i * 8) / 116 ** 2))
+      m.rect(0, (h - 8) / 2, 0, 8.45, h + 8, 11, stone)
+    }
+    if (h >= 28) {
+      local(m, 0, h, z + 17)
+      const p = (a) => [34 * cos(a), 34 * sin(a), 0]
+      for (let i = 0; i < 20; i++) m.rod(p((i * PI) / 20), p(((i + 1) * PI) / 20), 2.7, iron, 4)
+    }
+  }
+  for (const w of g.works) {
+    if (w.type === 'cut' || w.type === 'dam') continue
+    const y = deck(w.x, w.z, land(w.x, w.z))
+    local(m, w.x, y, w.z)
+    m.cone(0, -4, 0, 11, w.type === 'farm' ? 11 : 6, slate, 8, 9)
+  }
+  if (g.mine || g.job || g.works.some((w) => w.type === 'cut')) {
+    structures(m, {
+      mine: g.mine,
+      job: g.job,
+      works: g.works.filter((w) => w.type === 'cut'),
+      craneHeight: g.wall?.h,
+    })
+  }
+}
 export function structures(m, g) {
   if (g.wall) dam(m, g.wall)
   if (g.mine) {
@@ -118,7 +163,12 @@ export function structures(m, g) {
   }
   if (g.job) {
     const { x, z, type } = g.job
-    crane(m, x + 18, max(land(x + 18, z), type === 'dam' ? g.wall?.h || 0 : 4), type === 'dam' ? z + 16 : z)
+    crane(
+      m,
+      x + 18,
+      max(land(x + 18, z), type === 'dam' ? g.wall?.h || g.craneHeight || 0 : 4),
+      type === 'dam' ? z + 16 : z,
+    )
   }
   for (const w of g.works) {
     const { x, z, type } = w,

@@ -61,6 +61,9 @@ try {
     assert.ok(await page.evaluate(() => lab.g.wall?.h === 44 && lab.g.pool > 8 && lab.g.evac === 0))
     await page.evaluate(() => (document.querySelector('#hud').hidden = true))
     await shot('vista')
+    await page.setViewportSize({ width: 393, height: 852 })
+    await shot('ridgePhone')
+    await page.setViewportSize({ width: 960, height: 540 })
     await page.evaluate(() => Object.assign(lab.g.p, { yaw: 0.411, pitch: 0.085, range: 9.4 }))
     await shot('comparison')
     await page.evaluate(() => Object.assign(lab.g.p, { yaw: 0.406, pitch: 0.166, range: 7.82 }))
@@ -73,6 +76,13 @@ try {
       Object.assign(lab.g.p, { x: 83, z: -52, y: 6, yaw: 1.55, pitch: 0.085, angle: 1.55 })
     })
     await shot('street')
+    await page.evaluate(() =>
+      Object.assign(lab.g.p, { x: 90, z: -51, yaw: 0.32, angle: 0.32, pitch: 0.03, range: 5 }),
+    )
+    await shot('porch')
+    await page.evaluate(() =>
+      Object.assign(lab.g.p, { x: 83, z: -52, yaw: 1.55, angle: 1.55, pitch: 0.085, range: 7.82 }),
+    )
     await press('fly')
     await shot('high')
     for (const [i, name] of ['cedar', 'crater', 'ice', 'isles'].entries()) {
@@ -85,6 +95,8 @@ try {
     assert.equal(await page.evaluate(() => lab.g.report[0].evac), 0)
     await page.setViewportSize({ width: 393, height: 852 })
     await shot('phone')
+    await page.evaluate(() => lab.action('fly'))
+    await shot('streetPhone')
     await page.evaluate(() => {
       lab.action('restart')
       for (const id of ['fly', 'scan', 'mine0', 'cut', 'ok']) lab.action(id)

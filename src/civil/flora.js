@@ -1,6 +1,6 @@
-import { at, land, rim } from './land.js'
+import { at, land, rim, cuts, towns, start } from './land.js'
 import { mix, rng } from '../view/mesh.js'
-const { sin, cos, abs, min, max, hypot } = Math
+const { sin, cos, abs, min, max, hypot, sqrt } = Math
 // Normal channels on cutout leaves carry atlas UV and inverse world size.
 // Overlapping planes keep the silhouettes readable when circling overhead.
 export function tuft(m, x, y, z, w, h, kind, c, r, n = 2) {
@@ -29,15 +29,37 @@ export function tuft(m, x, y, z, w, h, kind, c, r, n = 2) {
     push(D, 0, 1)
   }
 }
-export function tree(m, x, y, z, r, near) {
-  const fir = (!near && r() < 0.48) || y > 102,
-    h = (near ? 5 : 4) + r() * 10
+export function tree(m, x, y, z, r, near, size) {
+  const fir = (!near && r() < 0.58) || y > 77,
+    h = size ?? 5 + r() * 10
   const c = fir
     ? mix(0x0b3437, 0x527443, r())
     : r() < (x < -800 ? 0.9 : 0.18)
-      ? mix(0x9f3416, 0xe4a329, r())
-      : mix(0x24422c, 0x8b9d32, r())
-  tuft(m, x, y - 0.65, z, h * (fir ? 0.68 : 1.04), h, fir ? 0 : 1, c, r, near ? 4 : 2)
+      ? mix(0x913317, 0xcb792a, r())
+      : mix(0x27422b, 0x829037, r())
+  if (near) {
+    // Branch forks under an open crown. Keep a clear sight line
+    // below the foliage along the shopfronts.
+    tuft(m, x, y + h * 0.22, z, h * 0.92, h * 0.83, 1, c, r, 3)
+    for (let j = 0; j < 6; j++) {
+      const angle = j * 2.399,
+        spread = h * (0.163 + r() * 0.142)
+      const dx = spread * sin(angle),
+        dz = spread * cos(angle),
+        lift = h * (0.51 + r() * 0.23)
+      const u = at(x + dx, y + lift, z + dz),
+        w = at(x, y + h * (0.25 + 0.029 * j), z)
+      for (let a = 0; a < 3; a++) {
+        const pt = (b) => [
+          w[0] + 0.109 * sin(b * 2.0944),
+          w[1] + 0.12 * cos(b * 2.0944),
+          w[2] + 0.104 * cos(b * 2.0944),
+        ]
+        m.tri(pt(a), pt(a + 1), u, 0x58362b, 9)
+      }
+      tuft(m, x + dx, y + lift - h * 0.19, z + dz, h * 0.54, h * 0.57, 1, mix(c, 0xcca431, r() * 0.26), r, 2)
+    }
+  } else tuft(m, x, y - 0.65, z, h * (fir ? 0.84 : 1.12), h, fir ? 0 : 1, c, r, 2)
   if (near) {
     const Q = at(x, y + h * 0.68, z)
     for (let j = 0; j < 5; j++) {
@@ -52,17 +74,19 @@ export function rimSector(m, i, step = 48) {
   const x1 = x0 < -768 ? -768 : x0 < 768 ? 768 : rim,
     z1 = z0 < -768 ? -768 : z0 < 768 ? 768 : rim
   const r = rng(i * 516 + 892)
-  for (let x = x0; x < x1; x += step)
-    for (let z = z0; z < z1; z += step) {
-      const p = (a, b) => at(a, land(a, b), b)
-      const a = p(x, z),
-        b = p(x + step, z),
-        c = p(x, z + step),
-        d = p(x + step, z + step)
-      const col = x < -768 ? 0x945c2b : 0x526c48
-      m.tri(a, b, c, col, 28)
-      m.tri(d, c, b, col, 28)
-    }
+  // Roll across successive columns. Each shared terrain normal only
+  // needs to be sampled once even at a high-detail sector crossing.
+  const column = (x) => {
+    const c = []
+    for (let z = z0; z <= z1; z += step) c.push(soilPoint(x, z))
+    return c
+  }
+  let last = column(x0)
+  for (let x = x0 + step; x <= x1; x += step) {
+    const next = column(x)
+    for (let j = 1; j < last.length; j++) soilQuad(m, last[j - 1], next[j - 1], last[j], next[j], 28)
+    last = next
+  }
   if (step > 24) return
   for (let j = 0; j < 1980; j++) {
     const x = x0 + r() * (x1 - x0),
@@ -103,38 +127,56 @@ export function rimBuilder() {
       buf[cursor++] = k
     },
   }
-  const m = {
-    v: writer,
-    tri(a, b, c, col, k) {
-      const x1 = b[0] - a[0],
-        y1 = b[1] - a[1],
-        z1 = b[2] - a[2]
-      const x2 = c[0] - a[0],
-        y2 = c[1] - a[1],
-        z2 = c[2] - a[2]
-      const nx = y1 * z2 - z1 * y2,
-        ny = z1 * x2 - x1 * z2,
-        nz = x1 * y2 - y1 * x2
-      const t = 1 / Math.hypot(nx, ny, nz)
-      for (const p of [a, b, c])
-        writer.push(
-          p[0],
-          p[1],
-          p[2],
-          nx * t,
-          ny * t,
-          nz * t,
-          (col >> 16) / 255,
-          ((col >> 8) & 255) / 255,
-          (col & 255) / 255,
-          k,
-        )
-    },
-  }
+  const m = { v: writer }
   return (i) => {
     cursor = 0
     rimSector(m, i, 24)
     if (cursor > buf.length) throw Error('rim staging capacity exceeded')
     return { v: buf.subarray(0, cursor) }
+  }
+}
+
+// Central differences share normals across both sector and triangle boundaries.
+// Cache the four samples in the vertex stream. Red carries concavity for skylight.
+export function soilPoint(x, z, dig = 0) {
+  const y = land(x, z, dig)
+  const dx = abs(x) >= 768 ? 24 : abs(x) >= 384 ? 18 : abs(x) >= 192 ? 10 : 6
+  const dz = abs(z) >= 768 ? 24 : abs(z) >= 384 ? 18 : abs(z) >= 192 ? 10 : 6
+  const l = land(x - dx, z, dig),
+    r = land(x + dx, z, dig),
+    u = land(x, z + dz, dig),
+    d = land(x, z - dz, dig)
+  const a = (l - r) / (2 * dx),
+    b = (u - d) / (2 * dz),
+    t = 1 / sqrt(1 + a * a + b * b)
+  const bowl = (l + r - 2 * y) / dx + (u + d - 2 * y) / dz
+  return [...at(x, y, z), a * t, t, b * t, min(1, max(0.37, 0.88 - bowl * 0.14)), 0, 0]
+}
+export function soilQuad(m, a, b, c, d, k) {
+  for (const p of [a, b, c, d, c, b]) m.v.push(...p, k)
+}
+
+// Placement and appearance have separate random streams. The light bake
+// visits the same roots as the renderer without generating geometry.
+export function stand(i, spawn) {
+  const appearance = rng(583 + i)
+  const r = rng(200 + i)
+  for (let j = 0; j < ([5, 6, 9, 10].includes(i) ? 2260 : 1050); j++) {
+    const x = cuts[i % 4] + r() * 384,
+      z = cuts[i >> 2] + r() * 384,
+      y = land(x, z)
+    if (
+      y < 4 ||
+      y > 171 ||
+      abs(x) < 43 ||
+      (abs(x) < 120 && z > 100 && z < 280) ||
+      (x < 0 && x > -250 && z > 23 && z < 87) ||
+      towns.some((t) => hypot(x - t.x, z - t.z) < 77) ||
+      hypot(x - start.x, z - start.z) < 15 ||
+      abs(y - land(x + 3, z)) > 4.5 ||
+      sin(x * 0.033 + z * 0.021) + cos(z * 0.048) < -0.14
+    )
+      continue
+    spawn(x, y, z, 5 + 11 * r(), appearance)
   }
 }

@@ -220,3 +220,74 @@ test('P6.5 | packed outer tiles match the reference vertex stream on all eight s
       assert.ok(actual.every((v, k) => v === Math.fround(mesh.v[k])))
     }
 })
+
+test('P6.6 | relief and field atlas are complete, deterministic and fit in 2.67 MiB', async () => {
+  const { stone } = await import('../scripts/stone-civil.js')
+  const { field } = await import('../src/civil/atlas.js')
+  const tex = stone()
+  assert.deepEqual(tex, stone())
+  const layers = field(Buffer.from(tex).toString('base64'))
+  assert.equal(layers.length, 2)
+  for (const levels of layers) {
+    assert.equal(levels.length, 10)
+    for (let i = 0; i < 10; i++) assert.equal(levels[i].length, 4 * (512 >> i) ** 2)
+  }
+  assert.deepEqual(layers[1][0], tex)
+  for (let c = 0; c < 4; c++) {
+    let dark = 0,
+      bright = 0
+    for (let i = c; i < tex.length; i += 4) {
+      if (tex[i] < 100) dark++
+      if (tex[i] > 166) bright++
+    }
+    assert.ok(dark > 1000 && bright > 1000)
+  }
+})
+
+test('P6.6 | central forest and shared soil normals stay tied to the gameplay height field', async () => {
+  const { stand, soilPoint } = await import('../src/civil/flora.js')
+  let count = 0
+  for (const i of [5, 6, 9, 10])
+    stand(i, (x, y, z, size) => {
+      assert.equal(y, land(x, z))
+      assert.ok(size >= 5 && size <= 16)
+      count++
+    })
+  assert.ok(count > 3200 && count < 4000)
+  for (const x of [-768, -384, -192, -60, 0, 6, 192, 384, 768])
+    for (const z of [-768, -384, 0, 48, 384, 768]) {
+      const p = soilPoint(x, z, 1)
+      assert.ok(Math.abs(Math.hypot(...p.slice(3, 6)) - 1) < 1e-6 && p[4] > 0)
+      assert.equal(p[1], 8192 + land(x, z, 1))
+    }
+})
+
+test('P6.6 | old ridge saves land on the new slope, flyers keep their altitude', () => {
+  const g = create()
+  for (const [x, z, y] of [
+    [72, 1656, 371.3717346191406],
+    [288, 228, 109.06440734863281],
+  ]) {
+    Object.assign(g.p, { x, z, y, grounded: true })
+    assert.equal(restore(JSON.stringify(g)).p.y, floor(g, x, z))
+    g.p.grounded = false
+    assert.equal(restore(JSON.stringify(g)).p.y, y)
+  }
+})
+
+test('P6.6 | partial dam faces and their shadow hulls stay bounded even in the first lift', async () => {
+  const { structures, hulls } = await import('../src/civil/works.js')
+  const { Mesh } = await import('../src/view/mesh.js')
+  for (const h of [0, 0.005, 5, 28, 44]) {
+    const g = create()
+    g.wall = { z: 144, h }
+    let size = Infinity
+    for (const build of [structures, hulls]) {
+      const m = new Mesh()
+      build(m, g)
+      assert.ok(m.v.length > 0 && m.v.length < size)
+      size = m.v.length
+      for (let i = 0; i < m.v.length; i += 10) assert.ok(m.v[i + 2] > -200 && m.v[i + 2] < -95)
+    }
+  }
+})

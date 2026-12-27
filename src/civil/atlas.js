@@ -1,8 +1,9 @@
-import { land, buildings } from './land.js'
+import { land, buildings, towns } from './land.js'
+import { stand } from './flora.js'
 import { clamp, rng } from '../view/mesh.js'
 // R and G are elevation before/after excavation in the inner valley. B stores
 // directional occlusion. Four independent botanical masks share the alpha plane.
-export function field() {
+export function field(plates = PLATES) {
   const n = 512,
     base = new Uint8Array(n * n * 4),
     y = new Float32Array(n * n),
@@ -20,6 +21,35 @@ export function field() {
       base[i * 4 + 1] = encode(x < 0 && z > 15 && z < 90 ? land(x, z, 1) : h)
     }
   shade.set(y)
+  // Include the crowns in the sun-horizon sweep, leaving broken
+  // patches of light between the trunks. No per-frame tree shadow pass.
+  for (const sector of [5, 6, 9, 10])
+    stand(sector, (x, h, z, size) => {
+      const u = round(x / 1.5 + 255.5),
+        v = round(z / 1.5 + 255.5)
+      for (let a = -2; a <= 2; a++)
+        for (let b = -2; b <= 2; b++) {
+          const i = u + a + (v + b) * n
+          if (u + a < 0 || u + a >= n || v + b < 0 || v + b >= n) continue
+          const crown = size * (0.76 - 0.082 * (a * a + b * b))
+          shade[i] = max(shade[i], h + crown)
+        }
+    })
+  for (const town of towns)
+    for (const offset of [-44, -22, 22, 44]) {
+      const x = town.x + offset,
+        z = town.z - 6
+      const u = round(x / 1.5 + 255.5),
+        v = round(z / 1.5 + 255.5)
+      const size = 5 + rng(67 + offset / 11)() * 10
+      if (u < 5 || u >= n - 5 || v < 5 || v >= n - 5) continue
+      for (let a = -4; a <= 4; a++)
+        for (let b = -4; b <= 4; b++) {
+          const i = u + a + (v + b) * n
+          const crown = size * (0.91 - (5 * (a * a + b * b)) / (size * size))
+          shade[i] = max(shade[i], land(x, z) + crown)
+        }
+    }
   for (const b of buildings) {
     const h = land(b.x, b.z) + b.h + 1.6
     for (let v = floor((b.z - b.d) / 1.5) + 256; v < ceil((b.z + b.d) / 1.5) + 256; v++)
@@ -65,17 +95,39 @@ export function field() {
     }
   }
   ox = 256
-  for (let i = 0; i < 22; i++) {
-    const ang = r() * 6.283,
-      dd = Math.sqrt(r()),
-      x = 128 + Math.cos(ang) * dd * 87,
-      z = 145 + Math.sin(ang) * dd * 76
-    line(128, 6, 128, 69, 4, 126)
-    line(128, 64, x, z, 1.8, 126)
-    for (let j = 0; j < 57; j++) {
-      const a = r() * 6.28,
-        d = r() ** 0.5
-      dab(x + d * cos(a) * 38, z + d * sin(a) * 34, 1 + r() * 3.8, 110 + r() * 100 + sin(a) * 35)
+  line(128, 4, 126, 85, 3.4, 109)
+  for (let i = 0; i < 17; i++) {
+    const a = i * 2.4,
+      rad = 42 + 44 * r()
+    const x = 128 + cos(a) * rad,
+      z = 154 + sin(a) * rad * 0.85
+    const forkX = 124 + (x - 124) * 0.54,
+      forkZ = 58 + (z - 58) * 0.52
+    line(126, 46 + 22 * r(), forkX, forkZ, 1.82, 102)
+    line(forkX, forkZ, x, z, 1.23, 116)
+    for (let j = 0; j < 14; j++) {
+      const dir = j * 2.4 + i,
+        len = 39 * Math.sqrt(r()),
+        u = x + len * cos(dir),
+        v = z + len * sin(dir) * 0.73
+      line(x, z, u, v, 0.9, 123)
+      // Small sprays of individually angled leaves, dark within each
+      // branch and brighter along the upper and sun-facing edges.
+      const exposure = 136 + 52 * r() + 0.93 * (v - z) + 0.57 * (u - x)
+      for (let k = 0; k < 36; k++) {
+        const f = r() * 6.28,
+          d = 16 * Math.sqrt(r()),
+          px = u + cos(f) * d,
+          py = v + sin(f) * d * 0.75
+        line(
+          px,
+          py,
+          px + cos(f) * 3,
+          py + sin(f) * 4 - 1,
+          0.8 + 0.75 * r(),
+          clamp(exposure + 46 * r() + 2 * (py - v), 101, 255),
+        )
+      }
     }
   }
   ox = 0
@@ -111,6 +163,15 @@ export function field() {
     line(x, 3, x + dx * 0.3, z * 0.66, 1.8, b)
     line(x + dx * 0.3, z * 0.66, x + dx, z, 0.94, b)
   }
+  const raw = atob(plates)
+  if (raw.length !== base.length) throw Error('岩壁纹理尺寸错误')
+  const stone = new Uint8Array(raw.length)
+  for (let i = 0; i < raw.length; i++) stone[i] = raw.charCodeAt(i)
+  return [mipmap(base), mipmap(stone)]
+}
+export function mipmap(base) {
+  const n = 512,
+    { floor } = Math
   const chain = [base]
   for (let s = n / 2; s; s >>= 1) {
     const p = chain.at(-1),

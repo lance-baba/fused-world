@@ -124,7 +124,7 @@ ${
  fn grainAt(uv:vec2f,lod:f32)->vec4f{return textureSampleLevel(grainMap,grainSampler,uv,lod);}`
     : ''
 }
- ${civil ? '@group(0) @binding(5) var fieldMap:texture_2d<f32>; fn fieldAt(uv:vec2f,lod:f32)->vec4f{return textureSampleLevel(fieldMap,grainSampler,uv,lod);}' : ''}
+ ${civil ? '@group(0) @binding(5) var fieldMap:texture_2d<f32>; fn fieldAt(uv:vec2f,lod:f32)->vec4f{return textureSampleLevel(fieldMap,grainSampler,uv,lod);} @group(0) @binding(6) var rockMap:texture_2d<f32>; fn rockAt(uv:vec2f,lod:f32)->vec4f{return textureSampleLevel(rockMap,grainSampler,uv,lod);}' : ''}
  @fragment fn fs(in:Out)->@location(0) vec4f{
  let p=in.p;let k=in.k;let normal=in.normal;let paint=in.paint;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'let weave=in.weave;' : ''}
  ${wgsl(
@@ -157,7 +157,7 @@ ${
       gl +
         `in vec3 p;in vec3 normal;in vec3 paint;flat in float k;${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'in vec2 weave;' : ''}
 ${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 'uniform highp sampler2D grainMap;vec4 grainAt(vec2 uv,float lod){return textureLod(grainMap,uv,lod);}' : ''}
- ${civil ? 'uniform highp sampler2D fieldMap;vec4 fieldAt(vec2 uv,float lod){return textureLod(fieldMap,uv,lod);}' : ''}
+ ${civil ? 'uniform highp sampler2D fieldMap;vec4 fieldAt(vec2 uv,float lod){return textureLod(fieldMap,uv,lod);} uniform highp sampler2D rockMap;vec4 rockAt(vec2 uv,float lod){return textureLod(rockMap,uv,lod);}' : ''}
  uniform highp sampler2DShadow shadowMap;out vec4 outputColor;
  void main(){
  ${body.replace(

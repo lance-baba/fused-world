@@ -109,6 +109,26 @@ function height(x, z) {
     const t = smooth((x - 100) / 38) * smooth((240 - x) / 24) * smooth((z - 30) / 36) * smooth((154 - z) / 47)
     y += (18 + (x - 131) * 0.29 - y) * t
   }
+  // A folded, glaciated shoulder above the east rail. The height
+  // field remains shared by navigation, the renderer and placement.
+  if (x > 110 && x < 620 && z > 112 && z < 375 && y > 46) {
+    const weight =
+      smooth((x - 110) / 100) *
+      smooth((620 - x) / 130) *
+      smooth((z - 112) / 54) *
+      smooth((375 - z) / 62) *
+      smooth((y - 46) / 18)
+    const fault = x + 0.62 * z + 19 * sin(z * 0.035) + 8 * n
+    const fold =
+      12 * smooth((fault - 272) / 22) + 21 * smooth((fault - 420) / 18) + 14 * smooth((fault - 501) / 34)
+    const ridge = 47 + 0.036 * x + fold + 9 * sin(z * 0.029 + x * 0.022) + 2.6 * n
+    y += (ridge - y) * weight * 0.88
+  }
+  if (z > 274 && z < 703 && a < 203 && y > 14) {
+    const fjord =
+      smooth((z - 274) / 100) * smooth((703 - z) / 192) * smooth((202 - a) / 129) * smooth((y - 14) / 14)
+    y -= fjord * max(0, y - 16 - abs(n) * 1.6)
+  }
   return y
 }
 function cliff(x, z) {
@@ -163,6 +183,20 @@ function outerHeight(x, z) {
     y += f * (165 + 16 * seam + 42 * ridge + 136 * smooth((abs(x + 224) - 100) / 230) - y)
   }
   if (rad < 532) y += (53 + seam * 8 + 22 * ridge + abs(x + 1490) * 0.24 - y) * smooth((532 - rad) / 192)
+  // The glacier descends in spurs and gullies rather than a continuous
+  // wall. Keep the old low-water contour and the 768 m seam.
+  if (z > 845 && z < 2030 && abs(x) < 1050 && y > 42) {
+    const fold = x + 54 * sin(z * 0.012) + 38 * seam
+    const valley =
+      smooth((z - 845) / 220) *
+      smooth((2030 - z) / 417) *
+      smooth((1050 - abs(x)) / 360) *
+      smooth((y - 42) / 52)
+    const spur = abs(sin(fold * 0.014 + z * 0.0026))
+    const ridge = 26 * spur + 12 * seam + 13 * sin(x * 0.029 - z * 0.021) - 11
+    const saddle = smooth((1400 - z) / 207) * smooth((750 - abs(x - 92)) / 470)
+    y += valley * (ridge - 83 * saddle - (0.33 + 0.18 * spur) * max(0, y - 213))
+  }
   const d = max(abs(x), abs(z))
   if (d < 1056) {
     const f = smooth((d - 768) / 288)
