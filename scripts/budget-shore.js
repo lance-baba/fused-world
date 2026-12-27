@@ -1,3 +1,4 @@
+import { seaRun } from './first-sea.js'
 import { havenRun } from './first-haven.js'
 import { arkRun, act } from './first-ark.js'
 import { gridRun } from './first-grid.js'
@@ -18,7 +19,8 @@ import { cross } from '../src/view/mesh.js'
 const limits = JSON.parse(readFileSync('plan.json')).opening
 globalThis.document = { querySelector: () => ({ style: {} }) }
 const sky = atmosphere()
-for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
+const seaOnly = process.argv.includes('--sea-only')
+for (const seed of seaOnly ? [42, 53, 84] : [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
   let g = trip(seed, process.argv.includes('--wide'))
   const land = terrainBuilder()(g.map),
     metrics = {}
@@ -88,6 +90,38 @@ for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
     }
     console.log(seed, label, Math.round(sum / count), maximum, batches)
   }
+  if (seed === 42 && g.site.groves) {
+    for (const key of [
+      'gate',
+      'departure',
+      'flight',
+      'arrival',
+      'city1',
+      'calf',
+      'rescue',
+      'garden',
+      'reunion',
+      'city2',
+      'city3',
+      'city4',
+      'return',
+    ]) {
+      g = seaRun(key)
+      const recorded = g.p.tick / 60 + TOUCHDOWN
+      frame(recorded)
+      if (pan) sweep('sea-' + key, recorded + 0.5, 1056, 604, g.input.pitch, g.input.range)
+    }
+    g = trip(seed, true)
+  }
+  if (seaOnly) {
+    g.upgrade(true, true, true, true, true, true)
+    g.seaAt = 0
+    wait(g, 72, g.input)
+    frame(8)
+    if (pan) sweep('shore', 8, 1056, 604, 0.22, 5.2)
+    console.log({ seed, first, peak, calls })
+    continue
+  }
   if (pan) {
     sweep('portrait', 6, ...limits.size, 0.25, 4.65)
     sweep('wide', 9, 1056, 604, 0.25, 4.65)
@@ -153,6 +187,9 @@ for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
       'loom',
     ]) {
       g = moveRun(key)
+      g.upgrade(true, true, true, true, true, true)
+      g.seaAt = g.p.tick
+      wait(g, 1, g.input)
       const recorded = g.p.tick / 60 + TOUCHDOWN
       for (let j = 0; j < 15; j++) frame(recorded + j / 60)
       if (pan) sweep(key, recorded + 0.5, 1056, 604, g.input.pitch, g.input.range)
@@ -278,6 +315,8 @@ for (const seed of [42, 1, 2, 3, 12, 25, 76, 88, 246, 971]) {
   if (seed === 42 && g.site.groves) {
     for (const key of ['chart', 'plot', 'rain', 'post', 'forge', 'ready', 'flag', 'storm', 'window']) {
       g = havenRun(key)
+      g.seaAt = g.p.tick
+      wait(g, 1, g.input)
       const recorded = g.p.tick / 60 + TOUCHDOWN
       for (let j = 0; j < 15; j++) frame(recorded + j / 60)
       if (pan) sweep('haven-' + key, recorded + 0.5, 1056, 604, g.input.pitch, g.input.range)

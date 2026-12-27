@@ -36,6 +36,7 @@ export function trailFilm(view) {
         take.gridAt ?? null,
         take.arkAt ?? null,
         take.havenAt ?? null,
+        take.seaAt ?? null,
       )
       draw = view.launch(site)
       index = 0
@@ -61,6 +62,7 @@ export function trailFilm(view) {
         take.gridAt ?? null,
         take.arkAt ?? null,
         take.havenAt ?? null,
+        take.seaAt ?? null,
       )
       fx.start()
       fx.on(true)

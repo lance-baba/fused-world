@@ -1,10 +1,16 @@
 # 一粒星球 · 最后的陆地
 
-**P4.8.9 · 第二次选择**　三个人已经上船。浮台只能再撑 11 秒，云层要等 15 秒才会散。你会怎么做？
+**P4.8.9 · 逐潮海**　天亮后，到坠落舱前方的石门下等一等。那群从树梢掠过的鳐，能带你去看海上人家。
 
-[六个起点试玩 Harbor.html](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p489/Harbor.html) · [完整离线包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p489/Harbor.zip) · [从坠落开局 LastLand.html](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/LastLand.html) · [玩法与验收](docs/P4.8.9.md)
+![沿着迁徙的鳐群飞向鲸脊埠](docs/views/sea-flight.jpg)
 
-下载后在新版浏览器打开。先试「急潮 · 抢修浮台」，再从「整装待发」重走撤离。想慢慢建村，选「仓边」，试试同一片空地建雨棚或索站的不同影响。结局页能回到做过的选择，上一次旅程会留在备份里。
+[逐潮海实拍与游玩指南](docs/Shoal.md) · [第二次选择的九段玩法与验收](docs/P4.8.9.md)
+
+[十二个起点试玩 Harbor.html](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p489/Harbor.html) · [完整离线包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p489/Harbor.zip) · [从坠落开局 LastLand.html](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/LastLand.html) · [玩法与验收](docs/P4.8.9.md)
+
+下载后在新版浏览器打开。先试「逐潮海」。第一次乘鳐可以放心松开摇杆，熟悉后试着接住金色风种。在鲸脊埠帮幼鳐找到骨门，再沿海上花径去听潮台。
+
+想试最后一班船，先选「急潮 · 抢修浮台」，再从「整装待发」重走撤离。想慢慢建村，选「仓边」，试试同一片空地建雨棚或索站的不同影响。结局页能回到做过的选择，上一次旅程会留在备份里。
 
 ![木匠的工棚旁，刚建好的集水雨棚](docs/views/p489-rain.jpg)
 

@@ -1,3 +1,4 @@
+import { seaFloor } from './shoal.js'
 import { add, distance, tangent, nearbyObstacles, face } from './surface.js'
 import { unit, cross, mul, plus, dot, sub, clamp } from '../view/mesh.js'
 
@@ -121,7 +122,17 @@ export function step(p, site, map, control) {
     p.vx -= inward * dot(away, right)
     p.vz -= inward * dot(away, p.f)
   }
-  const { ground, water } = site.sample(next, p.night?.tide?.level)
+  const level = p.night?.tide?.level || 0,
+    deck = p.night?.sea?.here && seaFloor(p, next, level)
+  if (deck) next = deck.n
+  let { ground, water } = site.sample(next, level)
+  if (deck) {
+    ground = deck.ground
+    if (p.swim || p.r < ground - 0.15) {
+      p.r = ground
+      p.grounded = true
+    }
+  }
   const travelled = distance(next, p.n) * p.r
   // Tangent transport rather than polar coordinates. The right vector
   // never flips at a chart boundary or at either pole.

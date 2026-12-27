@@ -1,3 +1,4 @@
+import { pelagic } from './sea-life.js'
 import { drawHaven } from './haven-art.js'
 import { trajectory, tracking, drawArk } from './ark-art.js'
 import { gridLights } from './grid-art.js'
@@ -30,7 +31,7 @@ const rotation = (n, r) =>
     new Matrix4().makeBasis(new Vector3(...r), new Vector3(...cross(n, r)), new Vector3(...n)),
   )
 const axis = (rot, x, y, z) => new Vector3(x, y, z).applyQuaternion(rot).toArray()
-function safeRange(site, target, boom, requested, props = [], level = 0) {
+function safeRange(site, target, boom, requested, props = [], level = 0, port) {
   // Contract the boom before a ridge, ruin or the hull can hide the player.
   for (let l = 0.36; l < requested; l += 0.19) {
     const e = add(target, boom, l),
@@ -38,6 +39,11 @@ function safeRange(site, target, boom, requested, props = [], level = 0) {
       r = Math.hypot(...e)
     const sample = site.sample(n, level)
     if (r < Math.max(sample.ground, sample.water) + 0.23) return Math.max(0.4, l - 0.19)
+    if (port?.solids)
+      for (const o of port.solids) {
+        if (distance(o.n, n) * site.radius < o.r + 0.2 && r < site.radius + level + (o.r > 1 ? 7 : 3.1))
+          return Math.max(0.65, l - 0.2)
+      }
     for (const o of props) {
       if (
         ['camp', 'spring', 'store', 'winch', 'ridge'].includes(o.key) &&
@@ -69,6 +75,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     oldHeight = -1,
     smoothedR,
     prior = 0
+  const drawSea = pelagic(dev, site)
   const drawVillage = village(dev, site)
   let coreBox, coreKey
   let storeRevision = -1,
@@ -101,18 +108,43 @@ export function flight(dev, site, map, land, initial, metrics) {
     const dt = clamp(t - prior, 0, 0.1)
     prior = t
     const { n, f } = p
+    const ride = p.night?.sea?.passage
+    if (ride) {
+      const q = ride.age / ride.total,
+        weight = smooth(q, 0, 0.14) * (1 - smooth(q, 0.81, 1))
+      const da = p.angle - control.yaw
+      control = {
+        ...control,
+        yaw: control.yaw + Math.atan2(Math.sin(da), Math.cos(da)) * weight,
+        pitch: mix(control.pitch, 0.543, weight),
+        range: mix(control.range, 10.2, weight),
+      }
+    }
     const tide = p.night?.tide
     const flood = p.night?.storm
     const ship = p.night?.launch
     const path = ship?.chart ? trajectory(ship, site) : null
     const shot = ship?.result ? tracking(ship, path, w, h) : null
-    const night =
+    const sea = p.night?.sea
+    const tint =
+      sea?.ports.reduce(
+        (v, o) =>
+          Math.max(
+            v,
+            ([0, 0.065, 0.275, 0.137, 0.55][o.id] || 0) *
+              (1 - smooth(distance(n, o.n) * site.radius, 20, 85)),
+          ),
+        0,
+      ) || 0
+    const night = Math.max(
+      tint,
       lightAt(p.night) +
-      weather(flood) +
-      (p.night?.grid?.night || 0) +
-      (ship?.people?.length
-        ? 0.48 * smooth(ship.age / ship.deadline, 0.14, 0.82) * (1 - (shot?.space || 0))
-        : 0)
+        weather(flood) +
+        (p.night?.grid?.night || 0) +
+        (ship?.people?.length
+          ? 0.48 * smooth(ship.age / ship.deadline, 0.14, 0.82) * (1 - (shot?.space || 0))
+          : 0),
+    )
     const sleeping = p.night?.work?.type === 'sleep' ? p.night.work.elapsed / p.night.work.total : 0
     const rest = smooth(sleeping, 0, 0.27) * (1 - smooth(sleeping, 0.81, 1))
     const subject = p.night?.work?.target || (Math.hypot(p.vx, p.vz) < 0.32 && nearbyAction(p, map)?.target)
@@ -282,7 +314,10 @@ export function flight(dev, site, map, land, initial, metrics) {
       0.32 * pace -
       0.19 * working * Math.abs(shoulder)
     const arm = add(boom, right, -(shoulder - bench) * 0.21)
-    const range = turn > 0.45 && !rest ? safeRange(site, focus, arm, dist, p.night?.nodes, tide?.level) : dist
+    const range =
+      turn > 0.45 && !rest
+        ? safeRange(site, focus, arm, dist, p.night?.nodes, tide?.level, sea?.ports[sea.here])
+        : dist
     // Immediate obstruction response, damped extension after clearing it.
     boomLength = boomLength ? Math.min(range, mix(boomLength, range, 1 - Math.exp(-dt * 5.9))) : range
     const distanceToGround = Math.exp(mix(Math.log(395 * factor), Math.log(boomLength), dive))
@@ -443,6 +478,7 @@ export function flight(dev, site, map, land, initial, metrics) {
     if (time >= 3.17) layers.push(...woodland)
     if (time >= IMPACT) {
       const props = motion(site, p, t, impact)
+      if (p.night?.sea) drawSea(props, p, layers, cast)
       if (p.night?.haven) drawHaven(props, p, site)
       if (path) drawArk(props, p, site, path)
       dev.set('life', props)

@@ -103,6 +103,12 @@ if (process.argv.includes('--ark')) {
 if (process.argv.includes('--haven')) {
   const folder = 'examples/p489/'
   const stages = [
+    ['departure', '逐潮海 · 从石门乘鳐起航'],
+    ['city1', '鲸脊埠 · 领幼鳐回家'],
+    ['garden', '海上花径 · 听潮台的回声'],
+    ['city2', '赭羽窑 · 重燃三炉'],
+    ['city3', '月盏泽 · 花间传粉'],
+    ['city4', '北冕灯市 · 点亮灯镜'],
     ['ready', '整装待发 · 织娘的信旗'],
     ['chart', '山坡 · 拼合旧海图'],
     ['plot', '仓边 · 自选雨棚或索站'],

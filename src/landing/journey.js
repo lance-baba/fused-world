@@ -1,3 +1,4 @@
+import { makeSea } from './shoal.js'
 import { settle } from './vale.js'
 import { LARGE, landfall } from './surface.js'
 import { firstTide } from './tide.js'
@@ -67,7 +68,9 @@ export class Journey {
     gridAt = null,
     arkAt = null,
     havenAt = null,
+    seaAt = null,
   ) {
+    this.seaAt = seaAt
     this.havenAt = havenAt
     this.arkAt = arkAt
     this.gridAt = gridAt
@@ -127,6 +130,7 @@ export class Journey {
     if (this.havenAt !== null && this.p.tick >= this.havenAt) {
       const s = this.p.night
       if (!s.haven) s.haven = { start: this.p.tick }
+      if (this.seaAt != null && this.p.tick >= this.seaAt && !s.sea) s.sea = makeSea(this.site, this.map)
       if (raw.extra) input.extra = true
     }
     if (input.build && !this.p.night?.vale) throw Error('这份足迹不支持建村')
@@ -186,6 +190,7 @@ export class Journey {
                               ? 'ark-1'
                               : 'haven-1'
                 : 'flood-1',
+      ...(this.seaAt == null ? {} : { seaAt: this.seaAt }),
       ...(this.havenAt === null ? {} : { havenAt: this.havenAt }),
       ...(this.arkAt === null ? {} : { arkAt: this.arkAt }),
       ...(this.gridAt === null ? {} : { gridAt: this.gridAt }),
@@ -225,7 +230,7 @@ export class Journey {
   forkAt(t) {
     if (!this.decisions().some((d) => d.tick === t)) throw Error('没有到过这个时刻')
     const data = this.export()
-    for (const k of ['surgeAt', 'districtAt', 'windAt', 'ironAt', 'gridAt', 'arkAt', 'havenAt'])
+    for (const k of ['surgeAt', 'districtAt', 'windAt', 'ironAt', 'gridAt', 'arkAt', 'havenAt', 'seaAt'])
       if (data[k] > t) data[k] = t
     data.end = t
     data.track = data.track.filter((c) => c.tick < t)
@@ -237,6 +242,7 @@ export class Journey {
     if (t == null) throw Error('还没有启动撤离')
     const data = this.export()
     data.end = t
+    if (data.seaAt > t) data.seaAt = t
     if (data.havenAt > t) data.havenAt = t
     data.track = data.track.filter((c) => c.tick < t)
     data.events.length = this.p.night.launch.prefix
@@ -270,6 +276,8 @@ export class Journey {
     const hasFlood = wide || data?.version === 'flood-1'
     if (
       data?.format !== FORMAT ||
+      (data.seaAt !== undefined &&
+        (!haven || !Number.isInteger(data.seaAt) || data.seaAt < data.havenAt || data.seaAt > data.end)) ||
       (haven
         ? !Number.isInteger(data.havenAt) || data.havenAt < data.arkAt || data.havenAt > data.end
         : data.havenAt !== undefined) ||
@@ -342,6 +350,7 @@ export class Journey {
       data.gridAt ?? null,
       data.arkAt ?? null,
       data.havenAt ?? null,
+      data.seaAt ?? null,
     )
     let i = 0
     while (copy.p.tick < data.end) {

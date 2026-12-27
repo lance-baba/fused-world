@@ -15,6 +15,8 @@ export function waitFor(p) {
     m = s.smith
   if (
     !s.haven ||
+    s.sea?.passage ||
+    s.sea?.here ||
     !q ||
     !s.done ||
     s.work ||

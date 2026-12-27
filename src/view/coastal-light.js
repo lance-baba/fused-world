@@ -41,6 +41,11 @@ export const poseVertex = `
    surface=1.0;
    if(c.z>sea){pos=n*(radius-20.0);}
  }
+ if(kind==26.0 || kind==27.0){
+   pos+=normalize(point)*(u.coastX.w*0.1);
+   surface=26.0;
+   if(kind==27.0){surface=17.0;}
+ }
  if(kind==24.0 || kind==25.0){
    float lift=u.pole.w;
    if(kind==25.0){lift=u.coastZ.w;}
@@ -126,7 +131,11 @@ export const coastalLight = `
    }
    vec3 lightColor=base*(ambient+key*faceSun);
    if(k==22.0){lightColor=base*(0.63+shadow*0.62);}
-   if(k==19.0){
+   if(k==26.0){
+       vec4 patina=grainAt(plane*0.117,mip+.38);
+       lightColor*=.90+.21*patina.g;
+     }
+     if(k==19.0){
      float spine=grainAt(normal.xy,clamp(mip-0.82,0.0,2.2)).a;
      if(spine<0.36){discard;}
      lightColor=base*(vec3(0.45,0.59,0.72)+key*(0.45+spine*0.48))*(0.66+0.49*spine);
@@ -181,7 +190,9 @@ export const coastalLight = `
      lightColor=mix(lightColor,vec3(0.94,1.0,0.95),shore*0.7)*(0.65+0.35*shadow)+vec3(1.0,0.94,0.8)*glitter;
    }
    if(k!=7.0&&k!=6.0&&k!=4.0&&k!=3.0){
-     float air=1.0-exp(-dist*dist*0.00061);
+     float highAir=smoothstep(9.0,26.0,length(u.eye.xyz)-max(100.0,u.actor.w));
+     float air=1.0-exp(-dist*dist*mix(0.00042,0.000038,highAir));
+     sky=mix(sky,vec3(0.274,0.613,0.856),highAir*0.49);
      lightColor=mix(lightColor,sky+vec3(0.14,0.085,0.015)*back,air*0.89);
      color=mix(color,lightColor,closeView);
    }
@@ -193,6 +204,8 @@ export const skydome = `
  if(k==11.0){
    vec3 ray=-V;
    float y=dot(ray,u.pole.xyz);
+   float climb=smoothstep(10.0,25.0,length(u.eye.xyz)-max(100.0,u.actor.w));
+   y+=0.31*climb;
    float arc=smoothstep(-0.018,0.62,y);
    float dusk=4.0*u.info.w*(1.0-u.info.w);
    float dark=smoothstep(0.43,0.96,u.info.w);

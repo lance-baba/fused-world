@@ -1,5 +1,6 @@
 // The coast, mill, battery, ship and people share one input clock. A berth
 // is only occupied after someone has physically reached the boarding ramp.
+import { seas } from './shoal.js'
 import { HZ } from './walk.js'
 import { clamp } from '../view/mesh.js'
 import { distance, tangent, offset, face, nearbyObstacles } from './surface.js'
@@ -27,6 +28,7 @@ export const arkStrikes = ['recoverCore', 'anneal', 'slipway', 'expand']
 export const arkNotes = {
   stress: '横浪压上浮台。看信号灯，红灯亮起前摇柄收缆。',
   jammed: '浮台进水，备用机受损。先在台边摇柄排水，仍能起飞！',
+  lightCrew: '北冕灯市引开了浪头，浮台多出十二秒。',
   weaveCall: '织娘挂起了信旗。这次敲钟，采花人也能听见。',
   carpentry: '木匠赶到浮台，替你撑住了八秒。',
   keeper: '采花人把留下的麦种封进了罐子。',
@@ -306,7 +308,11 @@ function begin(s, a, site, map, extreme) {
   if (s.haven) {
     const h = s.haven
     // A longer trip to the forest can replace the second pumping stop.
-    const bonus = (h.rope ? 16 : 0) + (h.outpost?.key === 'winchPost' ? 8 : 0) + s.storm.tier * 3
+    const bonus =
+      (s.sea?.ports[2]?.done ? 10 : 0) +
+      (h.rope ? 16 : 0) +
+      (h.outpost?.key === 'winchPost' ? 8 : 0) +
+      s.storm.tier * 3
     a.moor = { limit: a.late - a.close - (extreme ? 12 : 10) * HZ + bonus * HZ, wear: 0, pumps: 0, bonus }
   }
   s.storm.stop = true
@@ -350,6 +356,7 @@ function settle(p, emit, missed) {
       help: !!a.moor.braced,
       waiting: a.people.filter((c) => c.arrived && !c.boarded).map((c) => crewNames[c.index]),
     })
+  if (s.sea) a.result.fleet = s.sea.ports.filter((o) => o.done).map((o) => seas[o.id])
   a.scene = 0
   a.active = false
   s.work = null
@@ -489,6 +496,11 @@ export function advanceArk(p, site, map, emit) {
       u.braced = true
       u.limit += 8 * HZ
       emit(p, 'carpentry')
+    }
+    if (!u.lit && s.sea?.ports[4]?.done && u.limit - u.wear < 5 * HZ) {
+      u.lit = true
+      u.limit += 12 * HZ
+      emit(p, 'lightCrew')
     }
     if (!u.blocked && ++u.wear >= u.limit) {
       u.damaged = u.blocked = true

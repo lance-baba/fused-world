@@ -28,7 +28,10 @@ export function cap(source, n, limit = -20) {
   return { v: out.subarray(0, write + source.length - start) }
 }
 export function horizon(dev, map, land, radius = 100) {
-  const limit = radius > 100 ? 34 : -20
+  // At R=316.2 the minimum terrain radius is 304.2. The largest
+  // horizon angles for eye +30, summit +18, pole drift and cell margin
+  // add up to under 1.09 radians. Even at the summit, 45/118 is wider.
+  const limit = radius > 100 ? 45 : -20
   let pole,
     water,
     crest,

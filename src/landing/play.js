@@ -158,6 +158,7 @@ export function playLanding(seed, view, inspect) {
     $('#savedState').textContent = ''
     waiting = ''
     game.upgrade(true, true, true, true, true, true)
+    if (game.havenAt != null) game.seaAt ??= game.p.tick
     hud.reset(game.p.night)
     shown = game.p.events.length
     Object.assign(input.live, game.input, {
@@ -292,6 +293,7 @@ export function playLanding(seed, view, inspect) {
       $('#manifest').textContent +=
         ' 带走余粮 ' + e.food + ' 袋。' + (e.source ? '种源为' + e.source + '。' : '') + e.gear + '。'
     if (e.waiting?.length) $('#manifest').textContent += ' ' + e.waiting.join('、') + '已到舷梯，未能上船。'
+    if (e.fleet?.length) $('#manifest').textContent += ' ' + e.fleet.join('、') + '的鳐群也起航了。'
     if (e.help) $('#manifest').textContent += ' 木匠争取了八秒。'
     fork.replaceChildren(new Option('撤离前 · 改选另一班船', ''))
     for (const { tick, label } of game.decisions().reverse()) fork.add(new Option(label, String(tick)))
@@ -416,8 +418,18 @@ export function playLanding(seed, view, inspect) {
             title('信旗升起。等三个人走到舷梯，再决定哪一班走。')
           if (event.type === 'reserve') title('粮仓保留 ' + p.night.haven.reserve + ' 捆，余粮交给吊篮。')
         }
+        if (event.type === 'landfallSea') {
+          input.live.yaw = p.angle
+          input.live.pitch = 0.09
+          input.live.range = 5.4
+          title('抵达 ' + event.name + (event.wind ? ' · 风种助跑 ' + event.wind + ' 秒' : ''))
+        }
+        if (event.type === 'dawn' && p.night.sea) title('天亮了。前方石门的鳐群可以带你去海城。')
+        if (event.type === 'answerSea') title('海城点亮，带回' + event.reward)
+        if (event.line) title((event.name ? event.name + ' · ' : '') + event.line)
         audio.event(event)
         if (
+          ['landfallSea', 'answerSea'].includes(event.type) ||
           Object.hasOwn(stormNotes, event.type) ||
           Object.hasOwn(familyNotes, event.type) ||
           Object.hasOwn(dispatch, event.type) ||

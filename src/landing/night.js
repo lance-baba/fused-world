@@ -1,3 +1,4 @@
+import { afloat, beat, sailing, seaJob } from './shoal.js'
 import { lotJob, projects, dispatch, extraJob, updateHaven, finishProject } from './haven.js'
 import {
   arkTasks,
@@ -321,6 +322,9 @@ export function receiving(p) {
 }
 // All interaction queries, including the HUD, resolve against the same local set.
 export function secondaryAction(p, map) {
+  if (p.night?.sea?.passage) return
+  const ferry = sailing(p, true)
+  if (ferry) return ferry
   if (p.night?.haven?.plan && !p.night.work) return lotJob(p, true)
   const direct = arkJob(p, true)
   if (direct || arkLocked(p.night)) return direct
@@ -329,6 +333,8 @@ export function secondaryAction(p, map) {
 export function nearbyAction(p, map) {
   const s = p.night
   if (!s || s.work || receiving(p)) return null
+  if (s.sea?.passage) return null
+  if (s.sea?.here) return seaJob(p)
   if (s.haven?.plan) return lotJob(p, false)
   const take = arkJob(p)
   if (take || arkLocked(s)) return take || null
@@ -547,16 +553,18 @@ export function survive(
     p.tick++
     return
   }
+  if (s.sea && afloat(p, site, emit, input)) return
   if (s.haven) updateHaven(p, site, map, input, emit)
-  if (!s.work && (input.extra || input.use || (input.build && (s.storm || s.haven?.plan)))) {
+  if (!s.work && (input.extra || input.use || (input.build && (s.storm || s.haven?.plan || s.sea?.here)))) {
     const near = input.extra
       ? extraJob(p)
-      : input.build && (s.storm || s.haven?.plan)
+      : input.build && (s.storm || s.haven?.plan || s.sea?.here)
         ? secondaryAction(p, map)
         : nearbyAction(p, map)
     if (near && !near.reason) {
       const { type, target } = near
       s.work = { type, target, elapsed: 0, total: type === 'chop' && s.smith?.edge ? 54 : tasks[type][1] }
+      if (type === 'tuneBeacon') s.work.good = beat(p)
       if (type === 'departure' || type === 'tempest') s.work.prefix = before
       p.vx = p.vz = p.jumpQueue = 0
       emit(p, 'begin', { action: type, location: target.key })

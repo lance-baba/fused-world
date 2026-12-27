@@ -1,3 +1,4 @@
+import { portGoal, portLine } from './shoal.js'
 import { projects, extraJob, havenDiary } from './haven.js'
 import { arkTasks, arkLine, arkMemo, arkStop } from './ark.js'
 import { gridTasks, gridMemo, gridLine, gridStop } from './grid.js'
@@ -159,7 +160,7 @@ export function nightHud(title) {
     if (f?.status === 'adrift' && !f.done) target = ''
     build.classList.toggle('braces', !!alternative)
     hide(build, !alternative && (!settled || !!v.field || !!job))
-    if (settled) {
+    if (settled || s.sea?.here) {
       automatic = suggested
       txt(
         build,
@@ -176,6 +177,7 @@ export function nightHud(title) {
         ...(s.smith ? ['forge', 'vein'] : []),
         ...(f ? ['haven'] : []),
         ...(s.district?.homes || []).map((a) => a.key),
+        ...(s.sea ? ['passage'] : []),
         'lodge',
         'store',
         'ridge',
@@ -189,6 +191,7 @@ export function nightHud(title) {
       ].filter(
         (k) =>
           !k ||
+          k === 'passage' ||
           (k === 'vein' && s.smith?.goal) ||
           (k === 'picker' && s.launch?.active) ||
           k === 'haven' ||
@@ -239,18 +242,21 @@ export function nightHud(title) {
       track.style.transform = 'scaleX(' + (job ? job.elapsed / job.total : 0) + ')'
     }
     const dest = target || suggested
-    const goal = settled
-      ? dest === 'picker'
-        ? s.launch.people[0]
-        : dest === 'vein'
-          ? s.smith.goal
-          : dest === 'haven'
-            ? f.haven
-            : dest === 'castaway'
-              ? { key: 'castaway', n: f.evac.n }
-              : s.district?.homes.find((o) => o.key === dest) || s.nodes.find((o) => o.key === dest)
-      : guide(p, prefer)
-    hide(aim, !goal || sleep || !showGuide)
+    const goal =
+      portGoal(p) ||
+      (dest === 'passage' ? s.sea?.ports[0].jetty : null) ||
+      (settled
+        ? dest === 'picker'
+          ? s.launch.people[0]
+          : dest === 'vein'
+            ? s.smith.goal
+            : dest === 'haven'
+              ? f.haven
+              : dest === 'castaway'
+                ? { key: 'castaway', n: f.evac.n }
+                : s.district?.homes.find((o) => o.key === dest) || s.nodes.find((o) => o.key === dest)
+        : guide(p, prefer))
+    hide(aim, !!s.sea?.passage || !goal || sleep || !showGuide)
     if (goal && !sleep) {
       const d = Math.round(2 * p.radius * Math.asin(Math.min(1, distance(p.n, goal.n) / 2)))
       const a = bearing(p, goal.n) - yaw
@@ -260,10 +266,10 @@ export function nightHud(title) {
           ? '山坡风标'
           : s.grid?.station && goal.key === 'haven'
             ? '引航灯塔'
-            : names[goal.key]
+            : goal.label || names[goal.key]
       txt(cue, label + (d > 2 ? '  ' + d + ' m' : ''))
     }
-    hide(options, !settled && (!s.axe || !!s.choice))
+    hide(options, !!s.sea?.passage || !!s.sea?.here || (!settled && (!s.axe || !!s.choice)))
     txt(
       options,
       settled ? (target ? '换路标 ⇄' : '自动指引 ⇄') : prefer === 'pod' ? '指引 · 修舱 ⇄' : '指引 · 搭棚 ⇄',
@@ -313,6 +319,16 @@ export function nightHud(title) {
       )
     } else if (!pack.hidden)
       txt(pack, [s.water ? '水 ✓' : '找水', s.fruit ? '果 ✓' : '采果', '木 ' + s.wood].join('　'))
+    const line = portLine(p)
+    if (line) {
+      hide(pack, false)
+      txt(pack, line)
+    }
+    if (s.sea?.here && !alternative) hide(build, true)
+    if (s.sea?.passage) {
+      hide(build, true)
+      hide(action, true)
+    }
   }
   return {
     draw,

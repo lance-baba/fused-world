@@ -1,10 +1,12 @@
 // The optional third action always names a visible target. Only a normal
 // input can finish it. Old trails don't enter this module until takeover.
+import { shoreTasks, shoreNotes, sailing, finishSea } from './shoal.js'
 import { HZ, heading } from './walk.js'
 import { distance, tangent, offset, nearbyObstacles } from './surface.js'
 import { crewNames } from './ark.js'
 import { roomForCrop, sow } from './vale.js'
 export const projects = {
+  ...shoreTasks,
   shellChart: ['拼合旧海图', 64],
   ropeCache: ['取旧船缆', 72],
   millCache: ['取耐盐麦', 68],
@@ -22,6 +24,7 @@ export const projects = {
   firstSeat: ['留首席', 65],
 }
 export const dispatch = {
+  ...shoreNotes,
   shellChart: '海图标出了两处遗留物。林场有船缆，远处风磨坊有耐盐麦。',
   ropeCache: '旧船缆能保护撤离浮台。林场的木料也别忘了。',
   millCache: '带回耐盐麦。撤离时可以留种，省下两捆粮食。',
@@ -44,11 +47,15 @@ const ask = (type, target, hint = '', reason = '') => ({ type, target, label: hi
 export function extraJob(p) {
   const s = p.night,
     h = s?.haven
+  const ferry = sailing(p)
+  if (ferry) return ferry
   if (!h || !s.vale || !s.done || s.work || s.launch?.result || (!p.grounded && !p.swim)) return
   const v = s.vale,
     q = s.tide,
     m = s.smith
   const a = s.launch
+  if (s.sea?.passage) return
+
   if (a?.active) {
     if (!a.moor) return
     if (near(p, a.pad) && a.age >= a.close && (a.moor.blocked || a.moor.limit - a.moor.wear <= 20 * HZ))
@@ -82,6 +89,7 @@ export function finishProject(p, job, emit) {
     v = s.vale,
     m = s.smith
   const { type, target } = job
+  if (shoreTasks[type]) return finishSea(p, job, emit)
   switch (type) {
     case 'shellChart':
       h.chart = true
@@ -183,6 +191,9 @@ export function havenDiary(s) {
   const h = s.haven
   if (!h || !s.vale || !s.done) return ''
   return [
+    s.sea
+      ? '乘鳐石门在坠落舱前方，靠近青金色鳐翼登船。沿途的海城会记住你的帮助。港口的第二动作可以提前返航。'
+      : '',
     !h.chart
       ? '看过木桩白痕和山坡的贝壳后，到坡上拼海图。'
       : (h.rope ? '已取船缆' : '林场有旧船缆') + '，' + (h.heirloom ? '已取耐盐麦' : '风磨坊有耐盐麦') + '。',

@@ -338,7 +338,7 @@ export function advanceVale(p, site, map, input, emit) {
     v = s.vale
   if (s.tide.age === CLEAR) emit(p, 'vale')
   if (v.boost) v.boost--
-  if (!s.work && input.build && !v.field) {
+  if (!s.work && input.build && !v.field && !s.sea?.here && !s.sea?.passage) {
     v.plan = !v.plan
     v.ghost = null
   }

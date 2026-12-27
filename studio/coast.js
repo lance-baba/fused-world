@@ -1,4 +1,5 @@
 import { walk as approachWheel, face } from '../scripts/second-flood.js'
+import { seaRun } from '../scripts/first-sea.js'
 import { havenRun } from '../scripts/first-haven.js'
 import { arkRun } from '../scripts/first-ark.js'
 import { gridRun } from '../scripts/first-grid.js'
@@ -28,6 +29,7 @@ const film = mode.endsWith('reel')
 mkdirSync(out, { recursive: true })
 const fade = (t) => t * t * (3 - 2 * t)
 function walk(key) {
+  if (mode === 'sea') return seaRun(key).export()
   if (mode === 'haven') return havenRun(key).export()
   if (mode.startsWith('ark')) return arkRun(key).export()
   if (mode.startsWith('grid')) return gridRun(key).export()
@@ -150,7 +152,7 @@ const browser = await chromium.launch({
 })
 try {
   const p = await browser.newPage({ deviceScaleFactor: 1 })
-  if (mode === 'haven') p.setDefaultTimeout(150000)
+  if (mode === 'sea' || mode === 'haven') p.setDefaultTimeout(150000)
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (m) => {
@@ -274,7 +276,8 @@ try {
                   ]
                 : mode === 'vale-reel'
                   ? [['harvest', 216]]
-                  : mode === 'haven' ||
+                  : mode === 'sea' ||
+                      mode === 'haven' ||
                       mode === 'ark' ||
                       mode === 'grid' ||
                       mode === 'iron' ||

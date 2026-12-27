@@ -97,8 +97,23 @@ try {
     if (haven) {
       page.setDefaultTimeout(180000)
       const menu = page.locator('#chapters')
-      assert.equal(await menu.locator('option').count(), 6)
-      await menu.selectOption({ index: phone ? 3 : 4 })
+      assert.equal(await menu.locator('option').count(), 12)
+      if (process.argv.includes('--sea')) {
+        await menu.selectOption({ index: phone ? 0 : 1 })
+        await page.locator('#drop').tap()
+        await wait('window.trail?.night?.sea&&trail.metrics.calls')
+        const btn = page.locator(phone ? '#extra' : '#build')
+        assert.match(await btn.textContent(), phone ? /鲸脊埠/ : /回家/)
+        await page.screenshot({ path: dir + '/sea-' + backend + '.png' })
+        await btn.tap()
+        await wait('window.trail?.night?.sea?.passage?.age>32')
+        assert.equal(await page.evaluate(() => trail.night.sea.passage.dest), phone ? 1 : 0)
+        assert.deepEqual(errors, [])
+        console.log(backend, 'ray departure', phone ? 'outbound' : 'homebound', 'OK')
+        await page.close()
+        continue
+      }
+      await menu.selectOption({ index: phone ? 9 : 10 })
       await page.locator('#drop').tap()
       await wait('window.trail?.night?.haven&&trail.metrics.calls')
       const special = page.locator('#extra')
