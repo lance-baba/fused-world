@@ -1,3 +1,4 @@
+import { rehearsal } from './metro-route.js'
 import { towns, land } from '../src/civil/land.js'
 import { garden } from './garden-civil.js'
 import { stone } from './stone-civil.js'
@@ -17,6 +18,7 @@ const result = await build({
     LAND_LIGHTS: 'true',
     BASIN: 'true',
     CIVIL: 'true',
+    DRILL_SAVE: JSON.stringify(JSON.stringify(rehearsal())),
   },
 })
 const read = (p) => fs.readFileSync(p, 'utf8')

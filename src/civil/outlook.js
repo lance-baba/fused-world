@@ -63,7 +63,14 @@ export function issue(g, choice) {
 function sample(s) {
   return {
     ...s,
-    ...(s.city && { city: { ...s.city, nodes: s.city.nodes.map((n) => ({ ...n })) } }),
+    ...(s.city && {
+      city: {
+        ...s.city,
+        industry: { ...s.city.industry },
+        legacy: { ...s.city.legacy },
+        nodes: s.city.nodes.map((n) => ({ ...n })),
+      },
+    }),
     ...(s.voyage && { voyage: { ...s.voyage } }),
     job: s.job && { ...s.job },
     freight: s.freight && { ...s.freight },

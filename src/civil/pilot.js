@@ -1,3 +1,4 @@
+import { crossings } from './grid.js'
 import { platform, rim, laneWidth } from './frontier.js'
 import { pad, deck, land, at, start, edge, blocked, bridge, arch, oldRoad } from './land.js'
 import { lockFloor } from './lock.js'
@@ -29,7 +30,7 @@ export function floor(g, x, z) {
   if (bridge(z) && abs(x) < 63) y = max(y, 7 + 6.2 * cos((Math.round(x / 6) * PI) / 21))
   if (g.wall && abs(x) < 115 && abs(z - arch(x, g.wall.z)) < 5) y = max(y, g.wall.h)
   if (g.city)
-    for (const n of g.city.nodes) {
+    for (const n of crossings(g.city, x, z)) {
       const r = hypot(x - n.x, z - n.z)
       if (r < rim + 0.08) y = max(y, platform(g.city, n) + 0.19)
       if (n.parent >= 0 && r <= 88) {

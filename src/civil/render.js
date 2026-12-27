@@ -1,5 +1,6 @@
-import { skyline, skyKey, animateCity } from './skyline.js'
-import { distance, planets, plots, snap, keyOf } from './frontier.js'
+import { cityStream } from './district-stream.js'
+import { animateCity } from './skyline.js'
+import { distance, planets, survey, snap, keyOf } from './frontier.js'
 import { drawArk } from './ark.js'
 import { boats } from './cutter.js'
 import { weather, stormEffects } from './tempest.js'
@@ -93,11 +94,39 @@ export function streetSpans(key, parts, visible, cap = 4) {
   }
   return spans
 }
-export function renderer(dev) {
-  let urbanKey,
-    urban,
-    urbanShade,
-    frontier = -1,
+// A long view can see every port and the new skyline. Join the cheapest
+// gaps in existing draw ranges before spending the remaining city budget.
+function packValley(list, cap) {
+  while (list.length > cap) {
+    let pos = -1,
+      best = Infinity
+    for (let j = 1; j < list.length; j++) {
+      const a = list[j - 1],
+        b = list[j]
+      if (!a.key || a.key !== b.key) continue
+      const gap = b.first - a.first - a.count
+      if (gap >= 0 && gap < best) {
+        best = gap
+        pos = j
+      }
+    }
+    if (pos < 0) return
+    list[pos - 1] = { ...list[pos - 1], count: list[pos - 1].count + best + list[pos].count }
+    list.splice(pos, 1)
+  }
+}
+export function renderer(device) {
+  const sizes = new Map()
+  const dev = {
+    ...device,
+    set(id, m) {
+      sizes.set(id, (m.count ?? (m.vertices ?? m.v).length / 10) / 3)
+      device.set(id, m)
+    },
+  }
+  const weight = (s, r) => s + (typeof r === 'string' ? sizes.get(r) || 0 : r.count / 3)
+  let city = null
+  let frontier = -1,
     clearance = null
   let world, rev, dig, waterKey, sector, remoteSector, contourKey, outline
   const kit = ensemble(dev, {
@@ -132,8 +161,6 @@ export function renderer(dev) {
     // Clip whole, contiguous runs without sorting triangles or increasing
     // the number of calls. The shadow pass still has its separate hull.
     if (
-      name === 'skyline' ||
-      name === 'cityShade' ||
       name === 'site' ||
       name === 'siteFar' ||
       name === 'civic' ||
@@ -245,6 +272,9 @@ export function renderer(dev) {
     // P6 has no orbital lift mesh (kind 25). Use coastZ.w for the lock
     // meter, leaving info.w exclusively for the sky's dusk lighting.
     u[55] = basinFill(g)
+    // The valley has no kind-24 lift. Use pole.w for the aerial survey
+    // lens, keeping the ground and non-city camera exactly as before.
+    u[63] = g.city?.nodes.length && g.drone ? clamp((g.d.range - 225) / 380) * 0.79 : 0
     u.set([...at(p.x, p.y, p.z), R], 56)
     const list = [],
       cast = []
@@ -252,9 +282,9 @@ export function renderer(dev) {
     if (frontier !== id) {
       frontier = id
       if (id >= 0) {
-        const claims = new Set(plots(id).map(keyOf))
+        const claims = new Set(survey(id).map(keyOf))
         clearance = (x, z) => {
-          if (z > -124 || distance({ x, z }, planets[id]) > 205) return false
+          if (z > -124 || distance({ x, z }, planets[id]) > 502) return false
           const t = snap(id, { x, z })
           return distance(t, { x, z }) < 11.3 && claims.has(keyOf(t))
         }
@@ -269,7 +299,7 @@ export function renderer(dev) {
           }
       } else clearance = null
       nearby.clear(clearance)
-      for (const index of [1, 5, 6])
+      for (const index of [0, 1, 3, 5, 6])
         rebuild(
           index,
           sectors.find((s) => s[0] === index),
@@ -343,24 +373,6 @@ export function renderer(dev) {
                 ? 'low' + o.i
                 : o.name,
         )
-    }
-    if (g.city?.nodes.length) {
-      const c = g.city
-      // Keep the town outline and all its spans at the old quays. Distant
-      // balustrades, panels and glazing are smaller than a pixel there.
-      const near = c.nodes.some(
-        (b) => hypot(eye[0] - b.x, eye[1] - R - b.y, eye[2] + b.z) < (g.drone ? 312 : 102),
-      )
-      const id = skyKey(c) + '/' + near
-      if (id !== urbanKey) {
-        urbanKey = id
-        urban = set('skyline', (m) => skyline(m, g, near))
-        urbanShade = set('cityShade', (m) => skyline(m, g, false, true))
-      }
-      if (ahead(vp.elements, urban.box))
-        list.push(...streetSpans('skyline', urban.blocks, (b) => ahead(vp.elements, b), 1))
-      if (inView(shadow.elements, urbanShade.box))
-        cast.push(...streetSpans('cityShade', urbanShade.blocks, (b) => inView(shadow.elements, b), 1))
     }
     if (g.waterKey !== waterKey) {
       waterKey = g.waterKey
@@ -458,6 +470,24 @@ export function renderer(dev) {
       list.push('live')
       if (solid) cast.push({ key: 'live', first: 0, count: solid })
     }
+    if (g.city?.nodes.length) {
+      city ??= cityStream(dev)
+      packValley(list, 43 - cast.length)
+    } else if (city) {
+      dev.drop('skyline')
+      dev.drop('cityShade')
+      city = null
+    }
+    if (g.city?.nodes.length)
+      city(
+        g,
+        eye,
+        (b) => ahead(vp.elements, b),
+        (b) => inView(shadow.elements, b),
+        list,
+        cast,
+        188700 - list.reduce(weight, 0) - cast.reduce(weight, 0),
+      )
     list.push('sky')
     const stats = dev.draw(u, list, cast)
     const project = (x, y, z) => {

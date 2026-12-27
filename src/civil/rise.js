@@ -1,3 +1,15 @@
+import { metropolis } from './metro-ui.js'
+import {
+  isShop,
+  isWork,
+  usesCrew,
+  productionText,
+  landmark,
+  works,
+  stages,
+  cityGoal,
+  projectStatus,
+} from './industry.js'
 import { command, tick, restore, warning, crest, gates, onset } from './sim.js'
 import {
   homeKey,
@@ -63,7 +75,7 @@ export function frameDistrict(g, n) {
     gate = n.kind === 'arch',
     base = gate ? yawOf(n) : 0.29
   const y = platform(c, n) + (gate ? 22 : topOf(c, n) * 0.5)
-  const range = gate ? 86 : 92,
+  const range = gate ? 86 : isWork(n.kind) ? max(108, topOf(c, n) * 1.62) : 92,
     half = gate ? 17 : 10
   let best
   for (const pitch of [0.23, 0.39, 0.57, 0.75, 0.94])
@@ -106,12 +118,12 @@ export function inspectAt(g, p) {
 export function design(g, kind, point) {
   const options = candidates(g, kind)
   const plot = point ? findPlot(g.city.planet, snap(g.city.planet, point)) : options[0]
-  return { kind, plot, options, invalid: canPlace(g, kind, plot) }
+  return { kind, plot, options, sites: null, turn: 0, invalid: canPlace(g, kind, plot || { q: 0, r: 0 }, true) }
 }
 export function showSurvey(g, d) {
   if (!d.plot) return
   // Looking down makes the guidance marks line up with the ground.
-  setView(g, d.plot, 138, 0.06, 1.13)
+  setView(g, d.plot, d.kind === 'infill' ? 372 : d.sites ? 204 : 138, 0.06, 1.13)
 }
 export function walk(g, n) {
   if (!n) return
@@ -153,12 +165,17 @@ export function compareWorks(g, order) {
       const error = command(branch, 'city', choice)
       if (error) return { error }
     }
+    // Keep the union of future wet roofs separate from the peak count in
+    // the report. A flood can recede on one bank before hitting the other.
+    const wet = order?.op === 'train' ? new Uint8Array(branch.city.nodes.length) : null
     let lowest = branch.city.live
     while (branch.wave === g.wave) {
       tick(branch, null)
       lowest = min(lowest, branch.city.live)
+      if (wet && branch.city.last === branch.tick)
+        for (let i = 0; i < wet.length; i++) if (branch.city.nodes[i].wetNow) wet[i] = 1
     }
-    return { ...branch.report[0], lowest }
+    return { ...branch.report[0], lowest, wet }
   }
   const after = project(order)
   if (after.error) return after
@@ -167,6 +184,8 @@ export function compareWorks(g, order) {
 }
 export function cityEvent(g, v = null) {
   const c = g.city,
+    oldTier = c.industry.tier,
+    rank = c.industry.rank,
     moved = c.moved,
     old = c.offline,
     lv = phase(c),
@@ -187,10 +206,16 @@ export function cityEvent(g, v = null) {
       r.moved +
       ' 户 · 安置 ' +
       r.aid +
-      ' 粮'
+      ' 粮' +
+      (r.kits ? ' · ' + r.kits + ' 餐包' : '')
     )
   }
   if (job && !g.job) return '水工完工 · 可以预演下一次洪峰'
+  if (rank !== c.industry.rank) return '城市晋级 · ' + stages[rank][0] + ' · 仓容提升'
+  if (oldTier !== c.industry.tier)
+    return (
+      works[landmark(c).kind][0] + (oldTier === 2 ? '落成 · 全城生效' : ' · 第 ' + (oldTier + 1) + ' 期建成')
+    )
   if (!moved && c.moved) return '居民转往主控塔 · 退水通电后陆续回家'
   if (old < c.offline) return '城区断联 · 点暗色街区查看'
   if (old > 0 && !c.offline) return '街区全部复工'
@@ -224,7 +249,27 @@ const count = (c, kind) => c.nodes.filter((n) => n.kind === kind).length
 export function advice(g) {
   const c = g.city
   if (c.shield) return '防潮屏障 · 还剩 ' + c.shield + ' 秒'
-  if (c.opened) return '星门已连通 · 继续扩建或前往下一颗星球'
+  if (c.industry.active && !c.flooded) {
+    if (c.offline && c.power < c.demand) return '电力紧张 · 产业 → 调度，可以先保住宅'
+    if (c.debt) return '还需安置粮 ' + c.debt + ' · 靠水建穹田'
+    if (g.stores < 4) return '暂缓扩张，补充穹田和储粮'
+    if (
+      c.industry.tier === 3 &&
+      c.nodes.length >= 60 &&
+      !c.industry.train &&
+      warning(g) > 0 &&
+      warning(g) <= 32 &&
+      count(c, 'depot')
+    )
+      return '洪峰将至 · 产业 → 班列，可试算加固效果'
+  }
+  if (c.industry.tier === 3 && !c.flooded) return cityGoal(c)
+  if (c.industry.plan && !c.flooded) {
+    const n = landmark(c)
+    return works[n.kind][0] + ' · ' + projectStatus(g, n)
+  }
+  if (c.opened && !c.flooded)
+    return c.nodes.length < 24 ? '成片扩到 24 区 · 解锁地标工程' : '进入产业，选择一座城市地标'
   if (c.flooded && c.refuge) return c.refuge + ' 户避险 · 点受淹街区垫高地基'
   if (c.flooded) return c.flooded + ' 区受淹 · 建潮墙保护周围六区'
   if (c.demand > c.power && g.charge < 40) return '电力不足 · 建风塔或让工厂休眠'
@@ -251,6 +296,7 @@ export function cityMenu(g) {
     '　/　' +
     eras[phase(c)] +
     '</strong><small>自动保存 · 各星球独立建设</small>' +
+    b('rehearse', '240 区演练 · 第七汛') +
     '<p>' +
     badges(c) +
     '　星章' +
@@ -277,9 +323,22 @@ export function cityMenu(g) {
           r.moved +
           ' 户　安置 ' +
           r.aid +
-          ' 粮</small>',
+          ' 粮' +
+          (r.kits ? ' · 用掉 ' + r.kits + ' 餐包' : '') +
+          '</small>',
       )
       .join('') +
+    '<p>建城 → 成片，旋转七区图纸。铸造厂供矿，合金炉炼料，晶片厂制芯。货运站加快周边生产，每汛可派一班车。建满 60 区，可在货运站改造两圈内的防洪或储能设施，同类不叠加。产业里可以试算三种用电和排班顺序。</p>' +
+    '<p>本星只能完成一座地标。三期建设需要 60、88、120 户联网。竣工后挑战 60、120、200 区，暴雨中全城运行 30 秒，电粮收支持平或有余，存粮至少 12，无安置欠款。每汛最多晋级一次。</p>' +
+    '<small>历次竣工 · ' +
+    (Object.keys(works)
+      .filter((k, i) => c.legacy.monuments & (1 << i))
+      .map((k) => works[k][0])
+      .join('、') || '暂无') +
+    '　最高 ' +
+    (stages[c.legacy.rank - 1]?.[0] || '尚未晋级') +
+    '</small>' +
+    (g.mine ? b('panorama', '俯瞰全城') : '') +
     b('worlds', '星图') +
     b('leaveCity', '返回原世界') +
     b('view', '净景') +
@@ -293,19 +352,21 @@ export function cityHud(g, tool, desk, slots, held) {
   const t = warning(g),
     forecast = t > 0 ? ceil(t) + ' 秒' : g.level.toFixed(1) + ' m'
   const info = hint(
-    p.name + ' · ' + eras[phase(c)],
+    p.name + ' · ' + (stages[c.industry.rank - 1]?.[0] || eras[phase(c)]),
     g.mine ? '第 ' + g.wave + ' 汛 ' + forecast + (held ? ' · 暂停' : '') : '文明崛起',
   )
   const nav = g.mine
     ? b('ledger', '石 ' + floor(g.stock) + '　粮 ' + g.stores) +
       b('ledger', '电 ' + floor(g.charge)) +
-      b('census', residents(c) + ' 户')
+      b('census', residents(c) + ' 户 · ' + c.nodes.length + ' 区')
     : ''
   let tools = '',
     actions = '',
     tip = ''
   const back = b('close', '返回')
   const n = desk.plot
+  const extra = metropolis(g, tool, desk, b, hint)
+  if (extra) return { ...extra, info, nav }
   if (tool === 'worlds') {
     tip = hint('选择建城地点', '各自保存进度 · 已开启的星门可以传送蓝图')
     actions = back
@@ -333,11 +394,12 @@ export function cityHud(g, tool, desk, slots, held) {
     const transfer = blueprints(slots)
     actions =
       (transfer.length ? b('inherit', desk.inherit ? discoveries[desk.inherit][0] : '不带蓝图') : '') +
+      b('rehearse', '240 区演练') +
       b('build-hub', '选择落点', true)
   } else if (tool === 'catalog') {
     tip = '点建筑看实景，再点地面选址'
     tools = Object.entries(catalog)
-      .slice(1)
+      .slice(1, 9)
       .map(([k, [name, cost]]) =>
         b(
           'build-' + k,
@@ -346,7 +408,7 @@ export function cityHud(g, tool, desk, slots, held) {
         ),
       )
       .join('')
-    actions = back + b('waterworks', '水利工程')
+    actions = back + b('factory', '产业') + b('plans', '成片', c.nodes.length >= 5) + b('waterworks', '水工')
   } else if (tool === 'design') {
     const k = desk.kind
     const [, cost, desc] = catalog[k],
@@ -368,7 +430,7 @@ export function cityHud(g, tool, desk, slots, held) {
       warning || desc + (n && k !== 'hub' ? ' · ' + n.y + ' 米' : ''),
     )
     actions =
-      b(k === 'hub' ? 'close' : 'catalog', '返回') +
+      b(k === 'hub' ? 'close' : isWork(k) ? 'projects' : isShop(k) ? 'factory' : 'catalog', '返回') +
       b('cyclePlot', '换地块') +
       (!warning && k !== 'hub' && g.stock >= amt ? b('trial', '试算') : '') +
       b('construct', !warning && g.stock < amt ? '等石 ' + ceil(amt - g.stock) : '落成', !warning)
@@ -387,11 +449,16 @@ export function cityHud(g, tool, desk, slots, held) {
     if (n.kind === 'mill') desc = n.ore ? '矿脉增产' : '未连到矿脉'
     if (n.kind === 'garden') desc = n.shore ? '滨水增产' : '内陆种植'
     if (supply(g, n) > 0) desc = '发电 ' + supply(g, n).toFixed(1) + ' / 秒'
+    if (usesCrew(n.kind) && n.on) desc = productionText(g, n)
+    if (isWork(n.kind)) desc = projectStatus(g, n)
     if (n.kind === 'arch') desc = c.opened ? '已送出星图' : launchNeed(g) || '可以开启星门'
     tip = hint(title + ' · ' + s, desc + ' · ' + (n.kind === 'hub' ? '高台' : sill(c, n) + ' 米防线'))
     actions = back + b('street', '到街上') + (n.kind === 'hub' ? '' : b('scrap', '回收'))
-    if (['lab', 'home', 'garden', 'mill'].includes(n.kind))
+    if (isShop(n.kind) || ['lab', 'home', 'garden', 'mill'].includes(n.kind))
       tools = b('toggle', n.enabled ? '暂停供电' : '恢复供电')
+    if (n.kind === 'depot') tools += b('services', '车站改造')
+    if (isWork(n.kind)) tools = b('projects', '工程进度', true)
+    if (isWork(n.kind) && c.industry.tier === 3) actions = back + b('street', '到街上')
     if (n.kind === 'arch' && !c.opened) tools = b('openGate', '开启星门', true)
     if (!n.raised && !['hub', 'levee'].includes(n.kind))
       tools +=
@@ -402,7 +469,11 @@ export function cityHud(g, tool, desk, slots, held) {
       floor(n.paid * 0.65) +
       ' 石。' +
       (n.people + n.away ? n.people + n.away + ' 户会迁出。' : '') +
-      '相邻街区可能断联。'
+      (isWork(n.kind)
+        ? '已投材料和施工进度将失去。'
+        : n.utility
+          ? '附近的改造效果也会消失。'
+          : '相邻街区可能断联。')
     actions = b('cancelScrap', '取消') + b('remove', '确认回收')
   } else if (tool === 'science') {
     const k = desk.tech,
@@ -425,7 +496,7 @@ export function cityHud(g, tool, desk, slots, held) {
         delta(c.study),
     )
     actions = back + b('centre', '回新城') + b('street', '到街上')
-    tools = b('science', '科技') + b('waterworks', '水工') + b('worlds', '星图')
+    tools = b('science', '科技') + b('waterworks', '水工') + b('worlds', '星图') + b('panorama', '全城')
   } else if (tool === 'waterworks') {
     tip = hint(
       '来水 ' +
@@ -458,7 +529,11 @@ export function cityHud(g, tool, desk, slots, held) {
       (c.shield || !c.skills.includes('surge') || c.used ? '' : b('screen', '防潮 −28 电')) +
       (c.opened ? b('worlds', '星图') : dock(c) && !launchNeed(g) ? b('openGate', '开启星门', true) : '') +
       (distance(g.d, c.nodes[0]) > 140 ? b('centre', '回新城') : '')
-    actions = b('waterworks', '水工') + b('science', '科技 ' + floor(c.science)) + b('catalog', '建城', true)
+    actions =
+      b('waterworks', '水工') +
+      b('science', '科技 ' + floor(c.science)) +
+      (c.nodes.length >= 5 ? b('industry', '产业') : '') +
+      b('catalog', '建城', true)
   }
   if (desk.trial && ['design', 'district'].includes(tool)) {
     const { before: a, after: b } = desk.trial

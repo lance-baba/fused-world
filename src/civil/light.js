@@ -340,6 +340,31 @@ export const valleyLight = `
    float line=abs(fract((world.x+world.y*.28)*2.25)-.5);
    lightColor*=.66+thread.g*.55+.31*smoothstep(.446,.48,line);
  }
+ // Mid-distance façades trade balcony triangles for metre-space trim.
+ // Fade the thin mullions before they become sub-pixel highlights.
+ if(k>26.0&&k<27.0){
+   float alongWall=dot(p.xz,vec2(N.z,-N.x));
+   float courseBand=abs(fract((alt-.34)*.2)-.5);
+   float rail=smoothstep(.281,.455,courseBand);
+   float pane=abs(fract(alongWall*.3125)-.5);
+   float edgePost=smoothstep(.351,.497,pane)*(1.0-smoothstep(276.0,508.0,dist));
+   float clarity=1.0-smoothstep(508.0,890.0,dist);
+   vec3 ceramic=vec3(.886,.868,.752)*(ambient+key*faceSun);
+   if(k==26.5){
+     float terrace=max(rail,.74*edgePost)*(1.0-abs(N.y));
+     float tenancy=fract(floor(alongWall*.3125)*.427+floor((alt-.34)*.2)*.771);
+     vec3 windows=lightColor+vec3(.06,.113,.146)*(.56+.44*N.y);
+     windows+=vec3(.73,.461,.117)*smoothstep(.762,.88,tenancy)*(1.0-edgePost);
+     lightColor=mix(lightColor,mix(windows,ceramic,terrace),clarity);
+   }
+   if(k==26.625){
+     lightColor+=vec3(.063,.153,.228)*N.y;
+     lightColor=mix(lightColor,ceramic,clarity*max(.44*rail,edgePost));
+   }
+   if(k==26.75){
+     lightColor=mix(lightColor,ceramic,clarity*rail*.74);
+   }
+ }
  if(k==9.0||k==26.0||k==30.0||k==31.0||k==0.0){
    vec2 side=vec2(world.x+world.y*.87,alt);
    if(abs(N.y)>.66){side=world;}
@@ -425,7 +450,7 @@ export const valleyLight = `
     lightColor+=vec3(.27,.21,.081)*smoothstep(.58,.83,sunlit)*sun;
  }
  ${rapids}
- float air=1.0-exp(-dist*(.00093+.00072*rain+.00016*storm)*smoothstep(6.0,417.0,dist));
+ float air=1.0-exp(-dist*(1.0-u.pole.w)*(.00093+.00072*rain+.00016*storm)*smoothstep(6.0,417.0,dist));
  vec3 haze=mix(vec3(.389,.549,.683),vec3(.837,.845,.802),pow(max(.0,breeze),4.0));
  haze=mix(haze,vec3(.752,.831,.876),smoothstep(975.0,2345.0,dist));
  vec3 galeHaze=mix(vec3(.128,.248,.317),vec3(.348,.47,.575),smoothstep(324.0,1516.0,dist));
@@ -437,7 +462,7 @@ export const valleyLight = `
  // Thin, low mist catches the break in the cloud bank from the east.
  float beam=.44*smoothstep(.29,.65,clouds.b)+.56*clouds.g;
  float scatter=smoothstep(.42,.77,beam)*smoothstep(53.0,287.0,dist);
- float bandFog=.24*(1.0-smoothstep(2.0,81.0,alt))*smoothstep(151.0,480.0,dist);
+ float bandFog=(1.0-u.pole.w)*.24*(1.0-smoothstep(2.0,81.0,alt))*smoothstep(151.0,480.0,dist);
  color=mix(raw,haze,air+(1.0-air)*bandFog);
  color=mix(color,vec3(1.0,.904,.718),scatter*(.188+clearing*.128)*(1.0-storm));
  // Warm reflected light on the east bank, blue shade in the cut.

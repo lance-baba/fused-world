@@ -1,5 +1,17 @@
 # 一粒星球 · 最后的陆地
 
+## P8 大都会
+
+**再过 70 秒，河水就要上涨。城里有 1,165 户人家，站里只剩一班车。你会让它去哪儿？**
+
+[下载试玩 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [玩法与验收记录](docs/P8.md)
+
+![晴川星第八汛前，镜头越过云庭望向主控塔、星门和上游大坝](docs/views/p8-capital.jpg)
+
+- **直接接手大城**。解压后用浏览器打开 Civilization.html，点「文明崛起 → 240 区演练」。选班列，点「试算」，看河边哪些屋顶亮起来。发车后可以亲自操作，也可以「推演至退水」。换个方案能重玩同一次洪峰。
+- **从四户开始**。选「选择落点」，沿河建城。建满五区后点「建城 → 成片」，转动图纸，把工厂放到矿脉上。城市最多能建 240 区。哪座地标能改变下一场雨，取决于你的产业布局。
+- **接着玩旧城市**。从「航图」打开演练或切换星球。演练不写进度。原有三个星球、自由建设和三汛起航仍分开存档。
+
 ## P7 文明崛起
 
 **河滩上能多收粮，可洪水一来，住在上游的邻居也可能断电。第一座城，你想建在哪儿？**

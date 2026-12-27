@@ -162,6 +162,27 @@
         margin: 4px 3px;
         padding: 9px;
       }
+      #markers i {
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        margin: -4px 0 0 -4px;
+        box-sizing: border-box;
+        pointer-events: none;
+        border: 1px solid #420b0d;
+        box-shadow: 0 0 2px #001a26;
+        background: #ff7759;
+        border-radius: 50%;
+      }
+      #markers i.covered {
+        width: 10px;
+        height: 10px;
+        margin: -5px 0 0 -5px;
+        border: 2px solid #60ffeb;
+        border-radius: 1px;
+        background: #055664;
+        transform: rotate(45deg);
+      }
       #markers b {
         position: absolute;
         transform: translate(-50%, -100%);
@@ -877,6 +898,102 @@
         }
         .rising.placing #actions button {
           min-height: 38px;
+        }
+      }
+      .rising.production #bar {
+        width: min(422px, 100% - 2 * var(--pad));
+      }
+      .rising.production #tip {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 11px 14px;
+        line-height: 1.55;
+        text-align: left;
+        border: 1px solid #a5c5c955;
+        background: linear-gradient(124deg, #122a36f5, #123746f0);
+        border-radius: 15px;
+      }
+      .rising.production #tip strong {
+        color: #ffdaa2;
+        display: block;
+        margin-bottom: 2px;
+        font-weight: 600;
+      }
+      .rising.production #tip small {
+        font-size: 12px;
+        color: #c6dddd;
+        line-height: 1.6;
+      }
+      .cargo {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-bottom: 1px solid #b5e4df33;
+        padding: 0 0 8px;
+        margin-bottom: 7px;
+        color: #b4d9d9;
+        text-align: left;
+        font-size: 12px;
+      }
+      .cargo b {
+        color: #fff0bd;
+        font-size: 14px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .rising.production #tools,
+      .rising.production #actions {
+        display: flex;
+        width: 100%;
+        flex-wrap: nowrap;
+      }
+      .rising.production :is(#actions, #tools) button {
+        min-width: 0;
+        flex: 1;
+        white-space: normal;
+        border-radius: 12px;
+        padding-inline: 4px;
+      }
+      .rising.production #tools button {
+        font-weight: 600;
+        color: #f1f3eb;
+      }
+      .rising.production #tools button.hot {
+        color: #282318;
+      }
+      .rising.production #tools button small {
+        display: block;
+        font-weight: 400;
+      }
+      @media (max-width: 410px) {
+        .rising :is(#actions, #tools) button {
+          font-size: 12px;
+          padding-inline: 8px;
+        }
+        .rising.production #tip {
+          padding: 8px 10px;
+        }
+        .rising.production #tip strong {
+          font-size: 13px;
+        }
+      }
+      @media (max-height: 480px) {
+        .rising.production #tip {
+          max-width: 100%;
+          padding: 6px 12px;
+        }
+        .rising.production #bar {
+          gap: 4px;
+        }
+        .rising.production .cargo {
+          padding-bottom: 4px;
+          margin-bottom: 4px;
+        }
+        .rising.production #tools button {
+          min-height: 38px;
+          padding-block: 4px;
+        }
+        .rising.production #tip small {
+          font-size: 11px;
         }
       }
     </style>

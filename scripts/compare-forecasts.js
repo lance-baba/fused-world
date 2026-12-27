@@ -76,3 +76,32 @@ for (const path of ['cut', 'full']) {
   }
   console.log(path, 'median of 11 forecasts (ms)', times.sort((a, b) => a - b)[5].toFixed(2))
 }
+
+// A pre-industry save should keep the same city, not just the same river.
+// Fill the old 24-slot limit on all three stars, migrate through the public
+// restore path and compare economic and district state on every settlement.
+if (previous?.colony) {
+  const { candidates } = await import(pathToFileURL(resolve(process.argv[2], 'src/civil/frontier.js')).href)
+  for (let id = 0; id < 3; id++) {
+    const city = previous.colony(id)
+    for (let i = 0; i < 24; i++) {
+      const kind =
+        ['hub', 'home', 'garden', 'wind', 'mill', 'lab', 'sun', 'levee'][i] || ['home', 'garden', 'wind'][i % 3]
+      const p = candidates(city, kind)[0]
+      city.stock = 220
+      assert.equal(previous.command(city, 'city', { op: 'build', kind, q: p.q, r: p.r }), '')
+    }
+    const migrated = current.restore(JSON.stringify(city))
+    assert.equal(migrated.city.nodes.length, 24)
+    assert.deepEqual(migrated.city.nodes, city.city.nodes)
+    for (let i = 1; i <= 4400; i++) {
+      previous.tick(city, null)
+      current.tick(migrated, null)
+      if (i % 20 === 0) {
+        assert.deepEqual(migrated.city.nodes, city.city.nodes)
+        for (const k of ['wave', 'clock', 'stores', 'stock', 'charge']) assert.equal(migrated[k], city[k])
+      }
+    }
+    console.log('city', id, '24 blocks, 220 post-migration settlements matched')
+  }
+}

@@ -65,7 +65,12 @@ function gl2(canvas, atlas) {
   gl.enable(gl.DEPTH_TEST)
   return {
     name: 'WebGL2',
-    upload(rec, data, index) {
+    upload(rec, data, index, spans) {
+      if (spans && rec.buf) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, rec.buf)
+        for (const [a, b] of spans) gl.bufferSubData(gl.ARRAY_BUFFER, a * 4, data.subarray(a, b))
+        return
+      }
       rec.buf ??= gl.createBuffer()
       gl.bindBuffer(gl.ARRAY_BUFFER, rec.buf)
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
@@ -207,7 +212,11 @@ async function webgpu(canvas, onError, atlas) {
   let color, z
   return {
     name: 'WebGPU',
-    upload(rec, data, index) {
+    upload(rec, data, index, spans) {
+      if (spans && rec.buf) {
+        for (const [a, b] of spans) device.queue.writeBuffer(rec.buf, a * 4, data.subarray(a, b))
+        return
+      }
       if (!rec.buf || rec.buf.size < data.byteLength) {
         rec.buf?.destroy()
         rec.buf = device.createBuffer({
@@ -303,7 +312,9 @@ export async function device(canvas, prefer, fail, atlas) {
       const v = assets.get(key) || {},
         points = mesh.vertices ?? mesh.v,
         data = points instanceof Float32Array ? points : new Float32Array(points)
-      api.upload(v, data, mesh.index)
+      const patch = mesh.spans && v.capacity === data.length && !mesh.index && !v.indexed
+      api.upload(v, data, mesh.index, patch ? mesh.spans : null)
+      v.capacity = data.length
       v.indexed = !!mesh.index
       v.count = mesh.count ?? data.length / 10
       assets.set(key, v)

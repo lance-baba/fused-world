@@ -1,5 +1,28 @@
 // World coordinates are metres. A triangular lattice gives each block
 // six neighbours. The pointer, network, piers and flood use the same deck.
+import {
+  utilityMap,
+  quarryCap,
+  rationCap,
+  powerOrder,
+  actionIndustry,
+  staffing,
+  workshop,
+  works,
+  shops,
+  isWork,
+  isShop,
+  energyCost,
+  syncIndustry,
+  industryTick,
+  validateIndustry,
+  tideLift,
+  crops,
+  output,
+  acceleration,
+  milestone,
+} from './industry.js'
+import { layout } from './grid.js'
 import { land, river, towns } from './land.js'
 const { min, max, abs, hypot, round, ceil, floor } = Math
 export const planets = [
@@ -59,6 +82,8 @@ export const catalog = {
   lab: ['研究院', 26, '研发科技 · 邻工厂加速'],
   levee: ['潮墙', 26, '自身及一圈邻区抗洪 +7 米'],
   arch: ['星门', 84, '需 36 户和两项科技 · 接入余电'],
+  ...shops,
+  ...works,
 }
 export const discoveries = {
   lift: ['浮升地基', 32, '潮墙升至 14 米。允许在浅水上建城'],
@@ -66,7 +91,7 @@ export const discoveries = {
   line: ['磁轨输电', 30, '跨峡联接 88 米。远岸也能独立扩建'],
   surge: ['潮汐发电', 42, '潮墙发电。可主动启动 24 秒防潮屏障'],
 }
-export const maxBlocks = 24
+export const maxBlocks = 240
 export const spacing = 28
 const stride = spacing * Math.sqrt(0.75)
 export const distance = (a, b) => hypot(a.x - b.x, a.z - b.z)
@@ -92,12 +117,19 @@ export function snap(id, p) {
 }
 const charts = new Map()
 export function plots(id) {
+  return atlas(id).core
+}
+export const survey = (id) => atlas(id).all
+function atlas(id) {
   if (charts.has(id)) return charts.get(id)
-  const area = []
-  for (let r = -7; r <= 7; r++)
-    for (let q = -9; q <= 9; q++) {
+  const core = [],
+    extra = []
+  for (let r = -20; r <= 20; r++)
+    for (let q = -25; q <= 25; q++) {
       const b = tile(id, q, r)
-      if (distance(b, planets[id]) > 189 || b.z > -139 || b.z < -488 || towns.some((t) => distance(t, b) < 91))
+      const d = distance(b, planets[id])
+      const inner = d <= 189 && b.z >= -488
+      if (d > 488 || b.z > -139 || b.z < -726 || Math.abs(b.x) > 692 || towns.some((t) => distance(t, b) < 91))
         continue
       const h = land(b.x, b.z)
       let top = h,
@@ -114,13 +146,17 @@ export function plots(id) {
       b.wet = h < 2 || low < 0
       // Same planet = same survey. Ores sit in seams rather than following the cursor.
       b.ore = !b.wet && ((q - 2 * r + planets[id].drift + 60) % 6 === 2 || (!r && q === (id === 1 ? -1 : 1)))
-      area.push(b)
+      if (inner) core.push(b)
+      else extra.push(b)
     }
-  charts.set(id, area)
-  return area
+  const all = core.concat(extra)
+  const result = { core, all, lookup: new Map(all.map((p) => [keyOf(p), p])) }
+  charts.set(id, result)
+  return result
 }
-export const findPlot = (id, b) => plots(id).find((p) => p.q === b?.q && p.r === b?.r)
-export const atBlock = (c, b) => c.nodes.find((n) => n.q === b?.q && n.r === b?.r)
+export const findPlot = (id, b) =>
+  b && Number.isInteger(b.q) && Number.isInteger(b.r) ? atlas(id).lookup.get(keyOf(b)) : undefined
+export const atBlock = (c, b) => b && layout(c).at(b)
 export const residents = (c) => 4 + c.nodes.reduce((s, n) => s + n.people + n.away, 0)
 export const phase = (c) =>
   c.opened ? 3 : residents(c) >= 36 && c.skills.length >= 2 ? 2 : residents(c) >= 14 ? 1 : 0
@@ -134,6 +170,7 @@ export function charter(planet, inherit = '') {
   return {
     planet,
     inherit,
+    industry: workshop(),
     legacy: { skills: [], best: 0, guard: false, local: false },
     nodes: [],
     skills: inherit ? [inherit] : [],
@@ -173,14 +210,20 @@ export function canPlace(g, kind, b, ignoreCost = false) {
   if (!c.nodes.length && kind !== 'hub') return '先建主控塔'
   if (c.nodes.length && kind === 'hub') return '已有主控塔'
   if (c.nodes.length >= maxBlocks) return '城区已满 · 可回收旧区'
+  if (isWork(kind)) {
+    if (c.industry.plan) return '本星已有地标 · 可以点它继续施工'
+    if (c.nodes.length < 24) return '地标需先建 24 个街区'
+    if (c.live < 60) return '地标需要 60 联网户'
+  }
   const p = findPlot(c.planet, b)
   if (!p) return '超出勘测区或坡面太陡'
   if (atBlock(c, p)) return '已有建筑 · 换个地块'
   if (p.wet && !c.skills.includes('lift')) return '水面需浮升地基'
   if (kind === 'hub' && (p.wet || distance(p, planets[c.planet]) > 72)) return '主控塔须在着陆圈干地'
+
   if (kind === 'arch' && dock(c)) return '星门已经落成'
   if (kind === 'arch' && phase(c) < 2) return '先达到 36 户和两项科技'
-  if (c.nodes.length && !c.nodes.some((n) => distance(n, p) <= rangeOf(c))) return '需连接已有街区'
+  if (c.nodes.length && !layout(c).ring(p, rangeOf(c) > 30).length) return '需连接已有街区'
   if (c.nodes.length && p.y <= g.level && kind !== 'levee' && !c.skills.includes('lift'))
     return '积水中 · 等待退潮或解锁浮升'
   const missing = ceil(plotPrice(kind, p) - g.stock)
@@ -190,20 +233,35 @@ export function canPlace(g, kind, b, ignoreCost = false) {
 export function candidates(g, kind) {
   const c = g.city
   const weigh = (p) => {
-    const near = (k) => c.nodes.some((n) => n.kind === k && neighbour(n, p))
+    const ring = layout(c).ring(p)
+    const near = (k) => ring.some((i) => c.nodes[i].kind === k)
     let bonus = 0
+    if (
+      (kind === 'smelt' && near('mill')) ||
+      (kind === 'logic' && near('lab')) ||
+      (kind === 'pantry' && near('garden'))
+    )
+      bonus += 150
+    if (isShop(kind))
+      bonus +=
+        kind === 'depot' ? ring.filter((i) => isShop(c.nodes[i].kind)).length * 42 : near('depot') ? 110 : 0
+    if (isWork(kind)) bonus += min(32, p.y) * 5
     if (kind === 'mill' && p.ore) bonus += 200
     if (kind === 'lab' && near('mill')) bonus += 145
     if (kind === 'home' && near('garden')) bonus += 84
     if (kind === 'garden' && p.shore) bonus += 160
     if (kind === 'garden' && near('home')) bonus += 60
     if (kind === 'wind') bonus += min(90, p.y * 3)
-    if (kind === 'levee') bonus += c.nodes.filter((n) => neighbour(n, p) && n.y < 18).length * 52
+    if (kind === 'levee') bonus += ring.filter((i) => c.nodes[i].y < 18).length * 52
     return distance(p, c.nodes[0] || planets[c.planet]) - bonus + (p.wet ? 8 : 0)
   }
-  return plots(c.planet)
-    .filter((p) => !canPlace(g, kind, p, true))
-    .sort((a, b) => weigh(a) - weigh(b))
+  const scored = []
+  const radius = plots(c.planet).length
+  survey(c.planet).forEach((p, i) => {
+    if (!canPlace(g, kind, p, true))
+      scored.push({ p, score: weigh(p) + (i >= radius && c.nodes.length < 24 ? 700 : 0) })
+  })
+  return scored.sort((a, b) => a.score - b.score).map((o) => o.p)
 }
 export const plinthCost = 20
 export const platform = (c, n) =>
@@ -221,18 +279,41 @@ export function linkEnds(c, n) {
   return [end(n, b), end(b, n)]
 }
 export const defended = (c, n) =>
-  n.kind === 'hub' || n.kind === 'levee' || c.nodes.some((d) => d.kind === 'levee' && neighbour(d, n))
+  n.kind === 'hub' ||
+  n.kind === 'levee' ||
+  layout(c)
+    .local(n)
+    .some((i) => c.nodes[i].kind === 'levee')
 export function sill(c, n) {
   if (n.kind === 'hub') return 100
-  return platform(c, n) + (defended(c, n) ? (c.skills.includes('lift') ? 14 : 7) : 0) + (c.shield ? 11 : 0)
+  const local = defended(c, n)
+  return (
+    platform(c, n) +
+    (utilityMap(c).get(n) & 1 ? 8 : 0) +
+    tideLift(c, n, local) +
+    (local ? (c.skills.includes('lift') ? 14 : 7) : 0) +
+    (c.shield ? 11 : 0)
+  )
 }
-const demand = { hub: 0, home: 1, garden: 1, sun: 0, wind: 0, mill: 2, lab: 2, levee: 0, arch: 0 }
+const demand = {
+  ...energyCost,
+  hub: 0,
+  home: 1,
+  garden: 1,
+  sun: 0,
+  wind: 0,
+  mill: 2,
+  lab: 2,
+  levee: 0,
+  arch: 0,
+}
 export function supply(g, n) {
   const c = g.city,
     p = planets[c.planet]
   if (n.kind === 'hub') return 3
-  if (n.kind === 'sun') return 6 * p.sun * (1 - 0.84 * g.rain)
-  if (n.kind === 'wind') return (n.y > 11 ? 5 : 3) * p.wind * (1 + 0.4 * g.rain)
+  const boost = utilityMap(c).get(n) & 2 ? 4 : 0
+  if (n.kind === 'sun') return boost + 6 * p.sun * (1 - 0.84 * g.rain)
+  if (n.kind === 'wind') return boost + (n.y > 11 ? 5 : 3) * p.wind * (1 + 0.4 * g.rain)
   if (n.kind === 'levee' && c.skills.includes('surge')) return min(6, g.level * 0.9)
   return 0
 }
@@ -254,13 +335,15 @@ export function network(g) {
     n.on = false
     if (n.wetNow) flooded++
   }
+  const index = layout(c),
+    edges = index.edges(reach > 30)
   nodes[0].linked = true
   const queue = [0]
   for (let j = 0; j < queue.length; j++) {
     const i = queue[j]
-    for (let k = 1; k < nodes.length; k++) {
+    for (const k of edges[i]) {
       const n = nodes[k]
-      if (n.linked || n.wetNow || distance(n, nodes[i]) > reach) continue
+      if (n.linked || n.wetNow) continue
       n.parent = i
       n.linked = true
       queue.push(k)
@@ -268,22 +351,31 @@ export function network(g) {
   }
   // Prefer short spans to earlier reached sites, even with long-range power.
   // A disconnected district retains a dark access ramp during the flood.
-  if (reach > spacing + 1)
+  if (reach > 30) {
+    const order = new Int16Array(nodes.length).fill(-1)
+    queue.forEach((id, i) => {
+      order[id] = i
+    })
     for (let j = 1; j < queue.length; j++) {
       const n = nodes[queue[j]]
       let d = distance(n, nodes[n.parent])
-      for (let k = 1; k < j && d > spacing + 0.1; k++) {
-        const next = distance(n, nodes[queue[k]])
+      for (const k of edges[queue[j]]) {
+        if (d <= spacing + 0.1) break
+        if (order[k] <= 0 || order[k] >= j) continue
+        const next = distance(n, nodes[k])
         if (next < d - 1e-5) {
           d = next
-          n.parent = queue[k]
+          n.parent = k
         }
       }
     }
+  }
   nodes.forEach((n, i) => {
-    if (!n.linked) n.parent = nodes.findIndex((p, j) => j < i && distance(p, n) <= reach)
+    if (!n.linked) n.parent = edges[i].find((j) => j < i) ?? -1
+    if (index.parents?.[i] !== n.parent) index.cells = null
     if (n.linked && n.enabled) gross += supply(g, n)
   })
+  index.parents = nodes.map((n) => n.parent)
   let energy = gross + g.charge
   let homes = 0,
     food = 0,
@@ -294,11 +386,16 @@ export function network(g) {
     if (n.linked && n.enabled) cost += demand[n.kind]
     if (n.linked && n.enabled && !demand[n.kind]) n.on = true
   }
-  for (const type of ['garden', 'home', 'mill', 'lab'])
+  for (const type of powerOrder[c.industry.policy])
     for (const n of nodes) {
-      if (n.kind === type && n.enabled && n.linked && energy >= demand[type]) {
+      if (
+        (type === 'works' ? isWork(n.kind) : n.kind === type) &&
+        n.enabled &&
+        n.linked &&
+        energy >= demand[n.kind]
+      ) {
         n.on = true
-        energy -= demand[type]
+        energy -= demand[n.kind]
       }
     }
   for (const n of nodes) {
@@ -307,21 +404,22 @@ export function network(g) {
       off++
       continue
     }
-    const near = (k) => nodes.some((a) => a.kind === k && a.on && neighbour(a, n))
+    const near = (k) => index.local(n).some((i) => nodes[i].kind === k && nodes[i].on)
     if (n.kind === 'garden') food += (n.shore ? 0.24 : 0.155) * pSoil(c) * (c.skills.includes('high') ? 1.7 : 1)
     if (n.kind === 'mill') metal += (n.ore ? 1.14 : 0.52) * planets[c.planet].ore
     if (n.kind === 'lab') study += near('mill') ? 0.84 : 0.48
     if (n.kind === 'home') homes += n.people
   }
-  c.grain = food - 0.004 * residents(c)
+  c.grain = food * crops(c) - 0.004 * residents(c)
   c.power = gross
   c.demand = cost
   c.study = study + homes * 0.004
-  c.metal = metal
+  c.metal = metal + output(c)
   c.offline = off
   c.flooded = flooded
   c.refuge = refuge
   c.live = 4 + homes
+  staffing(c)
 }
 const pSoil = (c) => planets[c.planet].soil
 export const target = (c) => [36, 48, 44][c.planet]
@@ -361,12 +459,12 @@ export function updateCity(g) {
   const exported = charging ? min(3, max(0, diff)) : 0
   g.charge = min(120, max(0, g.charge + diff - exported))
   if (c.shield) c.shield--
-  g.stock = min(220, g.stock + c.metal * (g.stores ? 1 : 0.58))
+  g.stock = min(quarryCap(c), g.stock + c.metal * (g.stores ? 1 : 0.58))
   c.science = min(240, c.science + c.study * (g.stores ? 1 : 0.4))
   c.food += c.grain
   if (c.food >= 1 || c.food <= -1) {
     const change = Math.trunc(c.food)
-    g.stores = min(180, max(0, g.stores + change))
+    g.stores = min(rationCap(c), max(0, g.stores + change))
     c.food -= change
   }
   // Short crests can be ridden out. After eight seconds under water,
@@ -393,8 +491,10 @@ export function updateCity(g) {
     n.soaked = 0
     if (n.kind !== 'home' || !n.on || n.people >= ceiling(c) || g.stores <= 3) continue
     n.age++
-    const near = c.nodes.some((k) => k.on && k.kind === 'garden' && neighbour(n, k))
-    if (n.age >= (n.away ? 2 : near ? 4 : 7)) {
+    const near = layout(c)
+      .local(n)
+      .some((i) => c.nodes[i].on && c.nodes[i].kind === 'garden')
+    if (n.age >= (n.away ? 2 : (near ? 4 : 7) - acceleration(c))) {
       n.people++
       n.age = 0
       c.live++
@@ -407,15 +507,21 @@ export function updateCity(g) {
       }
     }
   }
+  industryTick(g)
   if (exported > 0) c.progress = min(120, c.progress + exported)
   c.last = g.tick
 }
 export function floodReport(g, report) {
   const c = g.city
   const bill = ceil(c.peakOff * 1.5) + ceil(report.evac * 0.18) + ceil(c.moved * 0.5)
-  c.debt += max(0, bill - g.stores)
-  g.stores = max(0, g.stores - bill)
-  report.aid = bill
+  const kits = min(c.industry.kits, bill)
+  c.industry.kits -= kits
+  report.kits = kits
+  report.train = c.industry.train
+  c.industry.train = ''
+  c.debt += max(0, bill - kits - g.stores)
+  g.stores = max(0, g.stores - (bill - kits))
+  report.aid = bill - kits
   report.off = c.peakOff
   report.moved = c.moved
   report.citizens = residents(c)
@@ -443,27 +549,21 @@ export function cityOrder(g, arg) {
     record.local ||= c.independent
     record.skills = [...new Set([...record.skills, ...c.skills])]
     g.stores -= 12
+  } else if (op === 'pattern') {
+    const p = neighbourhood(g, kind, arg, arg.turn)
+    if (p.error) return p.error
+    if (g.stock < p.cost) return '还差 ' + ceil(p.cost - g.stock) + ' 石'
+    for (const site of p.sites) place(g, site.kind, site)
   } else if (op === 'build') {
     const error = canPlace(g, kind, arg)
     if (error) return error
     const p = findPlot(c.planet, arg)
-    const price = plotPrice(kind, p)
-    if (kind === 'hub') c.last = g.tick
-    g.stock -= price
-    c.nodes.push({
-      ...p,
-      kind,
-      enabled: true,
-      paid: price,
-      born: g.tick,
-      age: 0,
-      people: 0,
-      raised: false,
-      soaked: 0,
-      away: 0,
-    })
+    place(g, kind, p)
   } else if (!c.nodes.length) return '先建主控塔'
-  else if (op === 'learn') {
+  else if (['policy', 'fund', 'train', 'upgrade'].includes(op)) {
+    const error = actionIndustry(g, arg)
+    if (error) return error
+  } else if (op === 'learn') {
     const item = discoveries[kind]
     if (!Object.hasOwn(discoveries, kind) || c.skills.includes(kind)) return '科技已应用或不存在'
     if (!c.nodes.some((n) => n.kind === 'lab' && n.on)) return '需要一座正在运作的研究院'
@@ -491,12 +591,17 @@ export function cityOrder(g, arg) {
       if (!demand[n.kind]) return '无需调度供电'
       n.enabled = !n.enabled
     } else if (op === 'remove') {
+      if (isWork(n.kind)) {
+        if (c.industry.tier === 3) return '本星地标已竣工'
+        c.industry.tier = c.industry.plan = c.industry.building = 0
+      }
       if (n.kind === 'arch' && c.opened) return '已启航的星门不可回收'
-      g.stock = min(220, g.stock + floor(n.paid * 0.65))
+      g.stock = min(quarryCap(c), g.stock + floor(n.paid * 0.65))
       c.nodes.splice(c.nodes.indexOf(n), 1)
       if (n.kind === 'arch') c.progress = 0
     } else return '未知城区指令'
   }
+  syncIndustry(c)
   network(g)
   g.key++
   return ''
@@ -572,5 +677,103 @@ export function validateCity(g) {
     if (n.kind === 'arch' && ++arch > 1) bad()
     used.add(keyOf(p))
   }
+  validateIndustry(c, bad)
   if (c.opened && !arch) bad()
+}
+
+// The central plot and six neighbours are committed as one order. Test all
+// footprints and the total bill before changing the graph or the warehouse.
+function place(g, kind, p) {
+  const c = g.city,
+    paid = plotPrice(kind, p)
+  if (kind === 'hub') c.last = g.tick
+  if (isWork(kind)) c.industry.plan = milestone(kind)
+  g.stock -= paid
+  c.nodes.push({
+    ...p,
+    kind,
+    enabled: true,
+    paid,
+    born: g.tick,
+    age: 0,
+    people: 0,
+    raised: false,
+    soaked: 0,
+    away: 0,
+  })
+}
+export const patterns = {
+  town: ['花园里', 'garden', 'home', 'home', 'garden', 'home', 'wind', 'pantry'],
+  park: ['智造园', 'depot', 'mill', 'smelt', 'logic', 'lab', 'wind', 'sun'],
+  coast: ['海风港', 'levee', 'wind', 'garden', 'pantry', 'garden', 'wind', 'sun'],
+}
+// Infill can use disconnected pockets because every site must have its
+// own connection to the pre-existing grid. Quoting and committing use
+// the very same deterministic footprint, even at 239/240.
+patterns.infill = ['补建', 'wind', 'home', 'garden', 'home', 'mill', 'levee', 'wind']
+function infill(g, p, turn) {
+  const c = g.city,
+    grid = layout(c),
+    focus = findPlot(c.planet, p)
+  if (!focus || grid.at(focus) || !c.skills.includes('line')) return { error: '需要磁轨输电和一处空地' }
+  const list = survey(c.planet).filter(
+    (a) =>
+      distance(focus, a) < 85 &&
+      !grid.at(a) &&
+      (c.skills.includes('lift') || (!a.wet && a.y > g.level)) &&
+      grid.ring(a, true).some((i) => c.nodes[i].linked),
+  )
+  const count = Math.min(maxBlocks - c.nodes.length, 7)
+  const points = list.sort((a, b) => distance(a, focus) - distance(b, focus)).slice(0, count)
+  if (!points.length || points[0] !== focus) return { error: '选一处能接入磁轨的空地' }
+  const sites = points.map((a, i) => ({ ...a, kind: patterns.infill[1 + ((i + turn) % 7)] }))
+  return { sites, score: sites.length * 100, cost: sites.reduce((sum, n) => sum + plotPrice(n.kind, n), 0) }
+}
+const spokes = [
+  [1, 0],
+  [0, 1],
+  [-1, 1],
+  [-1, 0],
+  [0, -1],
+  [1, -1],
+]
+export function neighbourhood(g, kind, p, turn = 0) {
+  const c = g.city
+  if (
+    !Object.hasOwn(patterns, kind) ||
+    !Number.isInteger(turn) ||
+    turn < 0 ||
+    turn > (kind === 'infill' ? 6 : 5) ||
+    !p
+  )
+    return { error: '图纸无效' }
+  if (c.nodes.length < 5) return { error: '先建五个街区' }
+  if (kind === 'infill') return infill(g, p, turn)
+  if (c.nodes.length + 7 > maxBlocks) return { error: '还剩不到七个街区 · 请单独选址' }
+  const sites = [],
+    grid = layout(c)
+  let cost = 0,
+    linked = false,
+    score = 0
+  for (let i = 0; i < 7; i++) {
+    const [dq, dr] = i ? spokes[(i + turn - 1) % 6] : [0, 0]
+    const a = findPlot(c.planet, { q: p.q + dq, r: p.r + dr }),
+      k = patterns[kind][i + 1]
+    if (!a || grid.at(a)) return { error: '需要连片的七块空地' }
+    if (!c.skills.includes('lift') && (a.wet || (a.y <= g.level && k !== 'levee')))
+      return { error: '低地需退水或浮升地基' }
+    if (!linked) linked = grid.ring(a, rangeOf(c) > 30).some((j) => c.nodes[j].linked)
+    cost += plotPrice(k, a)
+    score += k === 'mill' && a.ore ? 90 : k === 'garden' && a.shore ? 30 : k === 'wind' && a.y > 11 ? 15 : 0
+    sites.push({ ...a, kind: k })
+  }
+  return linked ? { sites, cost, score } : { error: '要靠近联网的城区' }
+}
+export function zones(g, kind, turn = 0, focus = g.d) {
+  const choices = []
+  for (const p of survey(g.city.planet)) {
+    const s = neighbourhood(g, kind, p, turn)
+    if (!s.error) choices.push({ p, d: distance(p, focus) - s.score })
+  }
+  return choices.sort((a, b) => a.d - b.d).map((e) => e.p)
 }

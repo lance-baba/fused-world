@@ -28,6 +28,8 @@ import {
   dock,
   platform,
 } from './frontier.js'
+import { setPattern, startPattern, previewShift, seekPlant } from './metro-ui.js'
+import { landmark, policies, isWork, isShop, utilities, serviceArea, runs } from './industry.js'
 import { topOf } from './skyline.js'
 import {
   openChapter,
@@ -77,6 +79,7 @@ const $ = (id) => document.querySelector(id),
   q = new URLSearchParams(location.search),
   lab = q.has('inspect')
 const key = 'tiny.civil.6.'
+let drill = null
 let slots = [],
   desk = {},
   returnTo = null,
@@ -100,7 +103,7 @@ let g = create(),
   backend = '',
   revision = 0
 function save() {
-  if (lab || study) return
+  if (lab || study || drill) return
   try {
     if (g.city) {
       slots[g.city.planet] = g
@@ -351,7 +354,196 @@ function cityAction(id) {
     resetInputs()
     tool = name
   }
-  if (id === 'leaveCity') {
+  const usePlot = (p) => {
+    if (tool === 'pattern') setPattern(g, desk, p)
+    else {
+      desk.plot = p
+      desk.invalid = canPlace(g, desk.kind, p, true)
+    }
+    if (!desk.invalid) showSurvey(g, desk)
+  }
+  const surveyCamera = (c = g.city) => {
+    const x = c.nodes.map((n) => n.x),
+      z = c.nodes.map((n) => n.z)
+    const w = Math.max(...x) - Math.min(...x) + 80,
+      h = Math.max(...z) - Math.min(...z) + 96
+    const portrait = innerHeight > innerWidth * 1.22
+    const rotate = w > h === portrait
+    const aspect = innerWidth / innerHeight
+    const half = Math.max(0.444, Math.min(0.82, 0.6 / Math.sqrt(aspect)))
+    const boxW = rotate ? h : w,
+      boxH = rotate ? w : h
+    const range = Math.max(boxW / (half * aspect * 1.7), boxH / (half * (portrait ? 1.12 : 1.23))) + boxH * 0.12
+    setView(
+      g,
+      { x: (Math.max(...x) + Math.min(...x)) / 2, z: (Math.max(...z) + Math.min(...z)) / 2 },
+      Math.min(1150, Math.max(220, range)),
+      rotate ? Math.PI / 2 : 0,
+      1.29,
+    )
+  }
+  if (id === 'rehearse') {
+    // Keep the player's world and all slots outside the practice branch.
+    if (!drill) drill = { world: g, held, speed, desk, best: Infinity }
+    switchWorld(restore(DRILL_SAVE))
+    desk = { run: 'export' }
+    held = true
+    drill.wave = g.wave
+    surveyCamera()
+    tool = 'trains'
+    tell('先试算再发车，争取少转移住户')
+    return true
+  }
+  if (drill) {
+    if (id === 'endDrill' || id === 'leaveCity') {
+      const previous = drill
+      drill = null
+      switchWorld(previous.world)
+      held = previous.held
+      speed = previous.speed
+      desk = previous.desk
+      return true
+    }
+    if (id === 'more') {
+      menu.hidden = !menu.hidden
+      if (!menu.hidden)
+        put(
+          '#menu',
+          '<strong>第七汛 · 240 区演练</strong><p>比较防洪、安置与出口。还能改造两圈内的设施或手动开屏障。演练不写入存档。</p>' +
+            B('rehearse', '重新演练') +
+            B('endDrill', '返回我的城市') +
+            B('more', '继续', true),
+        )
+      return true
+    }
+    if (id === 'resolveDrill') {
+      panel('')
+      while (g.wave === drill.wave) tick(g, null)
+      held = true
+      surveyCamera()
+      return true
+    }
+    if (g.wave !== drill.wave) return true
+    if (
+      id === 'worlds' ||
+      id === 'inherit' ||
+      id === 'resetCity' ||
+      id === 'confirmResetCity' ||
+      id.startsWith('world-')
+    ) {
+      tell('演练期间可从航图返回我的城市')
+      return true
+    }
+  }
+  if (id === 'panorama') {
+    surveyCamera()
+    panel('overview')
+  } else if (id === 'projects' || id === 'plans' || id === 'industry' || id === 'factory') {
+    if (!g.drone) cutToCity()
+    if (id === 'projects' && landmark(c)) frameDistrict(g, landmark(c))
+    panel(id)
+  } else if (id.startsWith('zone-')) {
+    error = startPattern(g, desk, id.slice(5))
+    if (!error) {
+      panel('pattern')
+      showSurvey(g, desk)
+    }
+  } else if (id === 'rotate' && tool === 'pattern') {
+    desk.turn = (desk.turn + 1) % (desk.kind === 'infill' ? 7 : 6)
+    setPattern(g, desk, desk.plot)
+  } else if (id === 'zoneBuild' && tool === 'pattern') {
+    const p = desk.plot
+    const footprint = () => desk.sites.map((n) => n.q + '/' + n.r).join(',')
+    const quoted = footprint()
+    if (!desk.invalid && g.stock < desk.cost) {
+      waitCity(() => g.stock >= desk.cost)
+      setPattern(g, desk, p)
+      if (footprint() !== quoted) {
+        tell('水位改变了选址，请再确认一次')
+        return true
+      }
+      if (g.stock < desk.cost && !desk.invalid) return true
+    }
+    error = desk.invalid || issue('pattern', { kind: desk.kind, q: p.q, r: p.r, turn: desk.turn })
+    if (!error) {
+      panel('')
+      held = false
+      setView(g, p, 193, 0.34, 0.65)
+      tell(desk.sites.length + ' 区已落成 · 点产业调度生产')
+    }
+  } else if (id === 'policy' || id.startsWith('mode-')) {
+    if (!c.industry.active) error = '先建一座产业设施'
+    else {
+      desk.mode = id === 'policy' ? c.industry.policy : Number(id.slice(5))
+      desk.projection = previewShift(g, { op: 'policy', mode: desk.mode })
+      panel('policy')
+    }
+  } else if (id === 'change') {
+    if (desk.mode === c.industry.policy) panel('industry')
+    else {
+      error = issue('policy', { mode: desk.mode })
+      if (!error) {
+        panel('')
+        held = false
+        tell('调度生效 · ' + policies[desk.mode])
+      }
+    }
+  } else if (id === 'services' || id === 'station' || id.startsWith('utility-')) {
+    const stations = c.nodes.filter((n) => n.kind === 'depot')
+    if (!stations.length) error = '先建货运站'
+    else {
+      if (id === 'services' || id === 'station') {
+        const current = stations.indexOf(desk.plot)
+        const next =
+          id === 'station'
+            ? stations[(current + 1) % stations.length]
+            : tool === 'district' && current >= 0
+              ? desk.plot
+              : stations[0]
+        desk.plot = next
+        desk.service = next.utility || 'dyke'
+        setView(g, next, 287, 0.08, 1.18)
+      } else desk.service = id.slice(8)
+      panel('utilities')
+    }
+  } else if (id === 'upgrade' && tool === 'utilities') {
+    const { q, r } = desk.plot
+    error = issue('upgrade', { q, r, type: desk.service })
+    if (!error) tell(utilities[desk.service][0] + '已接通 · 作用于周围两圈')
+  } else if (id === 'trains' || id.startsWith('run-')) {
+    desk.run = id === 'trains' ? c.industry.train || 'arrivals' : id.slice(4)
+    panel('trains')
+  } else if (id === 'shipmentTrial' && tool === 'trains') {
+    const trial = compareWorks(g, { op: 'train', run: desk.run })
+    if (trial.error) error = trial.error
+    else {
+      desk.trial = trial
+      if (trial.before.wet.some(Boolean) || trial.after.wet.some(Boolean)) surveyCamera()
+    }
+  } else if (id === 'depart') {
+    error = issue('train', { run: desk.run })
+    if (!error) {
+      const n = c.nodes.find((n) => n.kind === 'depot' && n.on)
+      if (n) frameDistrict(g, n)
+      panel('')
+      held = false
+      tell('班列出发 · ' + runs[desk.run][0])
+    }
+  } else if (id === 'fund') {
+    error = issue('fund')
+    if (!error) {
+      panel('')
+      held = false
+      tell('第 ' + (c.industry.tier + 1) + ' 期 · 开始施工')
+    }
+  } else if (id.startsWith('seek-')) {
+    const n = seekPlant(g, id.slice(5))
+    if (n) {
+      desk.plot = n
+      panel('district')
+      frameDistrict(g, n)
+    }
+  } else if (id === 'leaveCity') {
     save()
     switchWorld(returnTo || create())
     returnTo = null
@@ -401,11 +593,9 @@ function cityAction(id) {
       Object.assign(desk, choice)
       showSurvey(g, desk)
     }
-  } else if (id === 'cyclePlot' && tool === 'design') {
+  } else if (id === 'cyclePlot' && (tool === 'design' || tool === 'pattern')) {
     const i = desk.options.indexOf(desk.plot)
-    desk.plot = desk.options[(i + 1) % desk.options.length]
-    desk.invalid = canPlace(g, desk.kind, desk.plot)
-    showSurvey(g, desk)
+    usePlot(desk.options[(i + 1) % desk.options.length])
   } else if (id === 'trial' && desk.plot) {
     const { q, r } = desk.plot
     const trial = compareWorks(g, { op: tool === 'design' ? 'build' : 'raise', kind: desk.kind, q, r })
@@ -416,12 +606,15 @@ function cityAction(id) {
     error = canPlace(g, desk.kind, p, true)
     if (!error && plotPrice(desk.kind, p) > g.stock) {
       waitCity(() => g.stock >= plotPrice(desk.kind, p))
-      desk.invalid = canPlace(g, desk.kind, p)
+      desk.invalid = canPlace(g, desk.kind, p, true)
       if (g.stock < plotPrice(desk.kind, p)) return true
     }
     if (!error) error = issue('build', { kind: desk.kind, q: p.q, r: p.r })
     if (!error) {
-      cutToCity()
+      const built = c.nodes.at(-1)
+      if (isWork(built.kind)) frameDistrict(g, built)
+      else if (c.nodes.length > 18 || isShop(built.kind)) setView(g, built, 181, 0.27, 0.61)
+      else cutToCity()
       panel('')
       held = false
       tell(
@@ -469,14 +662,17 @@ function cityAction(id) {
 function tapCity(pt, x, y) {
   desk.trial = null
   const c = g.city
-  if (tool === 'design') {
+  if (tool === 'design' || tool === 'pattern') {
     const n = nearestMark(x, y) || findPlot(c.planet, snap(c.planet, pt))
     if (n) {
-      desk.plot = n
-      desk.invalid = canPlace(g, desk.kind, n)
+      if (tool === 'pattern') setPattern(g, desk, n)
+      else {
+        desk.plot = n
+        desk.invalid = canPlace(g, desk.kind, n, true)
+      }
       if (!desk.invalid) showSurvey(g, desk)
     } else tell('请点选高亮地块')
-  } else if (!tool || tool === 'district') {
+  } else if (!tool || tool === 'district' || tool === 'overview') {
     const n = nearestMark(x, y) || inspectAt(g, pt)
     if (n && c.nodes.includes(n)) {
       desk.plot = n
@@ -507,14 +703,40 @@ function cityPins(g) {
   const c = g.city
   if (!g.drone || (!g.mine && tool !== 'design')) return ''
   let pins = ''
-  for (const n of tool === 'design' ? desk.options : c.nodes) {
-    const y = tool === 'design' ? Math.max(g.level, n.y) + 0.6 : platform(c, n) + topOf(c, n) * 0.5
+  const selecting = tool === 'design' || tool === 'pattern'
+  const named = []
+  const risk = tool === 'trains' ? desk.trial : null
+  let i = -1
+  for (const n of selecting ? desk.options : c.nodes) {
+    i++
+    const y = selecting ? Math.max(g.level, n.y) + 0.6 : platform(c, n) + topOf(c, n) * 0.5
     const uv = stats.project(n.x, y, n.z)
     if (!uv) continue
     const x = Math.round((uv[0] * innerWidth) / canvas.width),
       v = Math.round((uv[1] * innerHeight) / canvas.height)
     marks.push({ n, x, y: v })
-    if (!tool && !n.on && x > 50 && x < innerWidth - 50 && v > 165 && v < innerHeight - 156)
+    if (
+      risk &&
+      (risk.before.wet[i] || risk.after.wet[i]) &&
+      x > 5 &&
+      v > 0 &&
+      x < innerWidth - 5 &&
+      v < innerHeight
+    ) {
+      const safe = !risk.after.wet[i]
+      pins += '<i class="' + (safe ? 'covered' : 'exposed') + '" style="left:' + x + 'px;top:' + v + 'px"></i>'
+    }
+    if (
+      !tool &&
+      !n.on &&
+      x > 50 &&
+      x < innerWidth - 50 &&
+      v > 165 &&
+      v < innerHeight - 156 &&
+      named.length < 5 &&
+      !named.some((p) => Math.abs(x - p.x) < 74 && Math.abs(v - p.v) < 33)
+    ) {
+      named.push({ x, v })
       pins +=
         '<b style="left:' +
         x +
@@ -523,6 +745,7 @@ function cityPins(g) {
         'px">' +
         (n.wetNow ? '受淹' : !n.enabled ? '休眠' : !n.linked ? '断联' : '缺电') +
         '</b>'
+    }
   }
   return pins
 }
@@ -986,6 +1209,21 @@ function ui() {
   $('#hud').classList.toggle('rising', !!g.city)
   $('#hud').classList.toggle('placing', !!g.city && !!tool)
   $('#hud').classList.toggle('shelf', !!g.city && tool === 'catalog')
+  $('#hud').classList.toggle(
+    'production',
+    !!g.city &&
+      [
+        'factory',
+        'industry',
+        'policy',
+        'utilities',
+        'trains',
+        'plans',
+        'projects',
+        'pattern',
+        'overview',
+      ].includes(tool),
+  )
   if (g.city) {
     const view = cityHud(g, tool, desk, slots, held)
     put('#info', view.info)
@@ -994,6 +1232,44 @@ function ui() {
     dispatch = ''
     $('#hold').hidden = $('#next').hidden = !g.mine
     $('#next').disabled = !!tool
+    if (drill) {
+      const over = g.wave !== drill.wave
+      put(
+        '#info',
+        '<strong>第七汛 · 演练</strong><small>' +
+          (over
+            ? '已退水'
+            : Math.ceil(warning(g)) > 0
+              ? '来水 ' + Math.ceil(warning(g)) + ' 秒'
+              : g.level.toFixed(1) + ' 米') +
+          ' · 不存档</small>',
+      )
+      if (over) {
+        const report = g.report[0]
+        held = true
+        drill.best = Math.min(drill.best, report.moved)
+        tip =
+          '<strong>转移 ' +
+          report.moved +
+          ' 户 · 最好 ' +
+          drill.best +
+          ' 户</strong><small>受淹 ' +
+          report.off +
+          ' 区　用掉 ' +
+          report.kits +
+          ' 餐包　' +
+          (g.city.industry.rank === 3 ? '晋级行星之都' : '未晋级') +
+          '</small>'
+        tools = ''
+        actions = B('endDrill', '返回我的城市') + B('rehearse', '换个方案', true)
+        $('#hold').hidden = $('#next').hidden = true
+      } else if (!tool && g.drone) {
+        tools =
+          B('endDrill', '退出演练') +
+          (!g.city.shield && !g.city.used ? B('screen', '防潮 −28 电') : '') +
+          B('resolveDrill', '推演至退水', true)
+      }
+    }
   }
   put('#dispatch', dispatch)
   put('#tip', tip)
@@ -1287,16 +1563,29 @@ async function main() {
         ? pursuit(g, steady.matches)
         : g
     stats = render(scene, w, h, {
-      key: [revision, study?.index, scene.key].join(':'),
+      key: [
+        revision,
+        study?.index,
+        scene.city
+          ? [scene.mine?.x, scene.wall?.z, scene.wall?.h, scene.dig, scene.job?.type, scene.works.length]
+          : scene.key,
+      ].join(':'),
       steady: steady.matches || speed > 1 || !!study,
       fixedAim: study?.aimHeight ?? padAim(scene) ?? aimCity(scene),
       draft:
-        g.city && !study && (tool === 'design' || tool === 'district')
+        g.city &&
+        !study &&
+        (tool === 'design' || tool === 'district' || tool === 'pattern' || tool === 'utilities')
           ? {
               plot: desk.plot,
-              options: tool === 'design' ? desk.options : [],
-              kind: tool === 'design' ? desk.kind : null,
-              invalid: tool === 'design' && desk.invalid,
+              options: tool === 'design' || tool === 'pattern' ? desk.options : [],
+              service:
+                tool === 'utilities'
+                  ? { type: desk.service, targets: serviceArea(g.city, desk.plot, desk.service) }
+                  : null,
+              sites: tool === 'pattern' ? desk.sites : null,
+              kind: tool === 'design' || tool === 'pattern' ? desk.kind : null,
+              invalid: (tool === 'design' || tool === 'pattern') && desk.invalid,
             }
           : null,
       preview,
@@ -1411,6 +1700,10 @@ async function main() {
         g.voyage?.fuel,
         g.voyage?.drops,
         desk.kind,
+        desk.turn,
+        desk.service,
+        desk.run,
+        !!desk.trial,
         desk.plot?.q,
         desk.plot?.r,
         tool,

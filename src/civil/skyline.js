@@ -1,5 +1,7 @@
 // Static architecture shares a packed mesh. Wind blades, induction rings,
 // survey beacons and moving trams share the valley's existing live pass.
+import { factory, factoryHeight, machinery } from './landmark.js'
+import { isWork, isShop } from './industry.js'
 import { passers } from './crowd.js'
 import { local, slate, iron, ivory, brass } from './carpentry.js'
 import { R, land } from './land.js'
@@ -29,7 +31,7 @@ const torus = (m, r, y, w, color, segments, start = 0, span = 2 * PI, k = 0) => 
 }
 export const topOf = (c, n) =>
   ({
-    hub: 30 + phase(c) * 7,
+    hub: n.kind === 'hub' ? 30 + phase(c) * 7 : 0,
     home: 9 + floor(n.people / 4) * 5,
     lab: 21,
     garden: c.skills.includes('high') ? 15 : 10,
@@ -38,7 +40,7 @@ export const topOf = (c, n) =>
     mill: 16,
     levee: 10,
     arch: 39,
-  })[n.kind]
+  })[n.kind] ?? factoryHeight(c, n.kind)
 export const yawOf = (n) =>
   n.kind === 'arch' ? 0.31 : n.kind === 'sun' ? -0.21 : n.kind === 'wind' ? 0.52 : (((n.q - n.r) % 3) * PI) / 3
 function viaduct(m, c, n, detail) {
@@ -68,10 +70,10 @@ function viaduct(m, c, n, detail) {
       if (h > y + 0.5) m.rod([x, y - 2, z], [x, h, z], 1.08, steel, 5)
     }
 }
-export function skyline(m, g, detail = true, shadow = false) {
+export function skyline(m, g, detail = true, shadow = false, nodes = g.city.nodes) {
   const c = g.city,
     planet = planets[c.planet]
-  for (const n of c.nodes) {
+  for (const n of nodes) {
     const { x, z, kind } = n,
       y = platform(c, n),
       h = topOf(c, n)
@@ -115,7 +117,7 @@ export function skyline(m, g, detail = true, shadow = false) {
         const dx = s * 3.98,
           w = twin ? 6.7 : 10.4,
           v = s * 1.4
-        m.rect(dx, high / 2, v, w, high, 8.2, on ? glass : slate, 26)
+        m.rect(dx, high / 2, v, w, high, 8.2, on ? glass : slate, on && !detail ? 26.5 : 26)
         m.rect(dx, high + 0.6, v, w + 1.2, 1.2, 9.4, trim, 26)
         m.rect(dx, high + 1.3, v, w - 0.92, 0.49, 6.5, planet.bloom)
         if (detail) {
@@ -247,6 +249,8 @@ export function skyline(m, g, detail = true, shadow = false) {
         m.rect(0, 5, 5.85, 3.6, tall ? 19 : 12, 3.5, ivory, 26)
         m.rect(0, tall ? 14 : 11, 5.85, 4, 0.83, 4, glow, 17)
       }
+    } else if (isShop(kind) || isWork(kind)) {
+      factory(m, c, n, h, detail, y, angle, trim, glow, cap)
     } else if (kind === 'arch') {
       torus(m, 17, 21, 2.18, ivory, detail ? 32 : 16)
       torus(m, 14.5, 21, 0.79, c.opened ? light : brass, detail ? 30 : 16, 0, 2 * PI, c.opened ? 17 : 0)
@@ -256,15 +260,6 @@ export function skyline(m, g, detail = true, shadow = false) {
       }
     }
   }
-}
-export function skyKey(c) {
-  return [
-    c.planet,
-    phase(c),
-    !!c.opened,
-    c.skills.join('.'),
-    ...c.nodes.map((n) => [n.kind, n.q, n.r, n.parent, floor(n.people / 4), +n.on, +n.raised].join(':')),
-  ].join('|')
 }
 function frame(m, x, y, z, r, hue, weight = 0.22) {
   local(m, x, y, z)
@@ -276,18 +271,37 @@ export function animateCity(m, g, v, t, eye, visible) {
   const busy = v.draft,
     selected = busy?.plot
   const people = []
+  let trams = 0,
+    signals = 0,
+    wheels = 0,
+    plumes = 0
   const see = (n, h = 50) => visible([n.x - 18, R + n.y - 8, -n.z - 18, n.x + 18, R + n.y + h, -n.z + 18])
   for (const n of c.nodes) {
-    if (!see(n, 100)) continue
+    if (!see(n, 139)) continue
     const { x, z, kind } = n,
       y = platform(c, n),
       h = topOf(c, n),
       yaw = yawOf(n)
-    const near = hypot(x - eye[0], z + eye[2], R + y - eye[1]) < 336
-    if (!near && kind !== 'wind' && kind !== 'arch') continue
+    const dist = hypot(x - eye[0], z + eye[2], R + y - eye[1])
+    const near = dist < (c.nodes.length > 24 ? 198 : 336)
+    if (!near && kind !== 'wind' && kind !== 'arch' && !isWork(kind)) continue
     local(m, x, y, z, yaw)
     if (kind === 'wind') {
       const speed = n.on ? t * 1.51 : 0
+      if (c.nodes.length > 24 && (dist > 165 || wheels++ > 9)) {
+        for (let j = 0; j < 3; j++) {
+          const a = speed + (2 * PI * j) / 3 + n.r
+          m.tri(
+            m.f(-cos(a) * 0.68, h + sin(a) * 0.68, -2.76),
+            m.f(cos(a) * 0.68, h - sin(a) * 0.68, -2.76),
+            m.f(sin(a) * 11, h + cos(a) * 11, -2.76),
+            ivory,
+            0,
+            [0, 1, 1],
+          )
+        }
+        continue
+      }
       for (let i = 0; i < 3; i++) {
         const a = speed + (2 * PI * i) / 3 + n.r
         m.rod([0, h, -2.66], [sin(a) * 10, h + cos(a) * 10, -2.7], 0.55, ivory, 4)
@@ -295,10 +309,11 @@ export function animateCity(m, g, v, t, eye, visible) {
       }
       m.ball(0, h, -2.86, 1.3, 1.3, 1.36, brass, 5)
     }
-    if (n.on && kind === 'lab') {
+    if ((isShop(kind) || isWork(kind)) && (dist < 145 || isWork(kind))) machinery(m, n, c.industry, h, t)
+    if (n.on && kind === 'lab' && dist < 150) {
       m.ball(6 * cos(t * 0.67), 13 + 6 * sin(t * 0.67), 0, 0.84, 0.84, 0.84, sun, 4, 17)
     }
-    if (n.on && kind === 'mill' && near)
+    if (n.on && (kind === 'mill' || kind === 'smelt') && near && plumes++ < 4)
       for (let j = 0; j < 4; j++) {
         const k = (t * 0.46 + j * 0.25) % 1
         m.ball(-4 + k * k * 4, 17 + k * 10, 2, 1.5 - k, 2 - k, 1.5 - k, 0xc9c7b6, 4)
@@ -332,7 +347,7 @@ export function animateCity(m, g, v, t, eye, visible) {
       }
     }
     if (!near) continue
-    if (n.parent >= 0 && n.on) {
+    if (n.parent >= 0 && n.on && trams++ < 22) {
       const [a, b] = linkEnds(c, n),
         v = (t * 0.21 + n.q * 0.38 + 12) % 1
       const p = a.map((x, i) => x + (b[i] - x) * v)
@@ -373,14 +388,26 @@ export function animateCity(m, g, v, t, eye, visible) {
     }
     const build = (g.tick - n.born) / 60
     if (build < 1 && build >= 0) frame(m, x, y + build * h, z, 10.1, light, 0.29)
-    if (n.wetNow || !n.on) frame(m, x, max(y + 1.64, g.level + 0.7), z, 11.84, n.wetNow ? red : sun, 0.36)
-    if (kind === 'levee' && (g.level > 5 || c.shield))
+    if ((n.wetNow || !n.on) && signals++ < 20)
+      frame(m, x, max(y + 1.64, g.level + 0.7), z, 11.84, n.wetNow ? red : sun, 0.36)
+    if (kind === 'levee' && (g.level > 5 || c.shield) && signals++ < 20)
       frame(m, x, max(g.level + 1, y + 1), z, 13 + ((t * 7) % 13), light, 0.21)
   }
   if (people.length) passers(m, g, { people, rigs: [] }, () => true)
   if (!busy || !g.drone) return
+  if (busy.service) {
+    const tint = busy.service.type === 'dyke' ? 0x5bf6fb : sun
+    for (const n of busy.service.targets) {
+      const y = platform(c, n) + topOf(c, n) + 1.6
+      frame(m, n.x, platform(c, n) + 0.6, n.z, 12, tint, 0.49)
+      local(m, n.x, y, n.z, t)
+      m.cone(0, 0, 0, 0.24, 3, tint, 4, 1.88, 17)
+      m.cone(0, 3, 0, 1.88, 3, tint, 4, 0.1, 17)
+    }
+  }
   for (const p of busy.options) {
     if (!see(p) || p === selected) continue
+    if (busy.sites && distance(p, selected) < 49) continue
     const y = max(g.level, p.y) + 0.58
     const special =
       (busy.kind === 'mill' && p.ore) ||
@@ -399,6 +426,21 @@ export function animateCity(m, g, v, t, eye, visible) {
   const hue = busy.invalid ? red : sun
   frame(m, x, base + 1.1, z, 12.3, hue, 0.43)
   if (!busy.kind) return
+  if (busy.sites) {
+    if (!busy.invalid)
+      skyline(
+        m,
+        {
+          city: {
+            ...c,
+            nodes: busy.sites.map((n) => ({ ...n, on: true, people: 0, parent: -1, enabled: true })),
+          },
+        },
+        true,
+      )
+    for (const a of busy.sites) frame(m, a.x, Math.max(g.level, a.y) + 0.6, a.z, 12, hue, 0.3)
+    return
+  }
   const n = { ...selected, kind: busy.kind, on: true, people: 0, parent: -1, enabled: true }
   const y = platform(c, n)
   if (!atBlock(c, n) && !busy.invalid) {
