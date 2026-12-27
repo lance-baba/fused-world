@@ -24,30 +24,16 @@ import {
   ivory,
   teal,
 } from './vista.js'
+import { wards, flotation } from './ward.js'
+import { residents, passers } from './crowd.js'
+import { promenade, machinery } from './promenade.js'
 import { indexedScenery } from './batch.js'
 import { understory } from './canopy.js'
 import { rimSector, rimBuilder } from './flora.js'
 import { lens, floor } from './pilot.js'
 import { hulls, structures, waterMesh, effects, contour } from './works.js'
 const { min, max, round, floor: down, sin, cos, hypot, atan2 } = Math
-function citizen(g, i) {
-  const { x, z } = towns[0],
-    a = g.tick * 0.019 + i * 2.09
-  const u = x + sin(a) * 39,
-    v = z + 2.8 * i - 3,
-    y = floor(g, u, v)
-  return {
-    i: i - 1,
-    f: [cos(a) > 0 ? 1 : -1, 0, 0],
-    n: unit(at(u, y, v)),
-    phase: 'moving',
-    key: 'crew' + i,
-    walk: true,
-    travel: 39 * sin(a),
-    home: i,
-  }
-}
-function character(g) {
+function character(g, group) {
   const p = g.p,
     P = at(p.x, p.y, p.z)
   return {
@@ -61,8 +47,8 @@ function character(g) {
     radius: R,
     night: {
       axe: false,
-      vale: { worker: citizen(g, 0) },
-      district: { homes: [citizen(g, 1), citizen(g, 2)] },
+      vale: { worker: group.rigs[0] },
+      district: { homes: group.rigs.slice(1).filter(Boolean) },
     },
   }
 }
@@ -102,7 +88,7 @@ export function streetSpans(key, parts, visible, cap = 4) {
   return spans
 }
 export function renderer(dev) {
-  let world, rev, dig, waterKey, sector, contourKey, outline
+  let world, rev, dig, waterKey, sector, remoteSector, contourKey, outline
   const kit = ensemble(dev, {
     residentSpans: true,
     identity: identity(42),
@@ -126,20 +112,47 @@ export function renderer(dev) {
   u.set(up, 60)
   function set(name, fn, shadow = false) {
     const m = new Mesh()
-    if (/^(ground|town|canyon)/.test(name)) nearby.attach(m, name)
+    if (/^(ground|town|canyon|lanes)/.test(name)) nearby.attach(m, name)
     fn(m)
     if (!m.v.length) return
     if (name === 'water' || name === 'survey') dev.set(name, m)
     else scenery.set(name, m)
-    return { name, box: bounds(m.v), shadow }
+    const batch = { name, box: bounds(m.v), shadow }
+    // Clip whole, contiguous runs without sorting triangles or increasing
+    // the number of calls. The shadow pass still has its separate hull.
+    if (
+      name === 'site' ||
+      name === 'siteFar' ||
+      name === 'civic' ||
+      name === 'canyon' ||
+      name.startsWith('lanes') ||
+      name.startsWith('ground')
+    ) {
+      batch.blocks = []
+      for (let start = 0; start < m.v.length; start += 30 * 80) {
+        const block = m.v.slice(start, start + 30 * 80)
+        const box = bounds(block)
+        if (name === 'lanes0' && block.some((v, i) => i % 10 === 9 && v >= 30.5 && v < 31)) {
+          box[4] += 12
+          batch.box[4] = max(batch.box[4], box[4])
+        }
+        batch.blocks.push({ first: start / 10, count: block.length / 10, box })
+      }
+    }
+    return batch
   }
-  function rebuild(i) {
+  // Pack the immutable outskirts together. The four inner sectors stay
+  // independent so opening the spillway still replaces only sector 9.
+  const sectors = [[0, 4, 8, 12], [1, 2], [3, 7, 11, 15], [5], [6], [9], [10], [13, 14]]
+  function rebuild(i, group = [i]) {
     sets[i] = set('ground' + i, (m) => {
-      terrain(m, i, dig || 0)
-      trees(m, i)
+      for (const k of group) {
+        terrain(m, k, dig || 0)
+        trees(m, k)
+      }
     })
   }
-  for (let i = 0; i < 16; i++) rebuild(i)
+  for (const group of sectors) rebuild(group[0], group)
   set('civicShade', shade)
   for (let i = 0; i < 9; i++)
     if (i !== 4) {
@@ -173,6 +186,7 @@ export function renderer(dev) {
     })
     scenery.set('trim' + i, trim)
     sets.push({ ...town, i, parts, fine })
+    sets.push({ ...set('lanes' + i, (m) => promenade(m, i)), centre: towns[i] })
   }
   set('sky', (m) => m.rect(0, 0, 0, 2, 2, 2, 0, 11))
   return (g, w, h, v) => {
@@ -208,13 +222,19 @@ export function renderer(dev) {
     }
     if (rev !== v.key) {
       rev = v.key
-      sector = set('site', (m) => structures(m, g, v), true)
+      sector = set('site', (m) => structures(m, g), true)
+      remoteSector = undefined
       if (sector) set('siteShade', (m) => hulls(m, g))
     }
     // Past 900 m, keep the viaduct, domes and bridges from
     // their shadow meshes. The original meshes stay resident for the return.
     const distantWorks = hypot(eye[0], eye[2], eye[1] - R) > 900
-    for (const o of [...sets, sector]) {
+    let selected = sector
+    if (g.wall && hypot(eye[0], eye[2] + g.wall.z, eye[1] - R) > 510) {
+      remoteSector ??= set('siteFar', (m) => structures(m, g, true), true)
+      selected = remoteSector
+    }
+    for (const o of [...sets, selected]) {
       if (!o) continue
       const far = o.i != null && hypot(towns[o.i].x - eye[0], towns[o.i].z + eye[2], eye[1] - R) > 392
       if (ahead(vp.elements, o.box)) {
@@ -228,7 +248,17 @@ export function renderer(dev) {
           outerTiles.load(id, () => buildRim(o.rim))
           list.push(id)
         } else if (distantWorks && o.name === 'civic') list.push('civicShade')
-        else if (o.parts && !far) {
+        else if (o.blocks) {
+          if (!o.centre || hypot(o.centre.x - eye[0], o.centre.z + eye[2], eye[1] - R) <= 392)
+            list.push(
+              ...streetSpans(
+                o.name,
+                o.blocks,
+                (b) => ahead(vp.elements, b),
+                o.name === 'canyon' || o.name === 'site' ? 2 : 1,
+              ),
+            )
+        } else if (o.parts && !far) {
           list.push(...streetSpans(o.name, o.parts, (b) => ahead(vp.elements, b)))
           list.push(
             ...streetSpans(
@@ -247,7 +277,7 @@ export function renderer(dev) {
       }
       if (o.shadow && inView(shadow.elements, o.box))
         cast.push(
-          o.name === 'site'
+          o.name.startsWith('site')
             ? 'siteShade'
             : o.name === 'civic'
               ? 'civicShade'
@@ -297,7 +327,22 @@ export function renderer(dev) {
         }
     }
     nearby.draw(eye, g.drone, u, list, cast)
-    const m = g.drone ? new Mesh() : kit(character(g), t, u, list, cast, false, vp.elements)
+    const town = towns.findIndex((b) => hypot(b.x - eye[0], b.z + eye[2], land(b.x, b.z) + R - eye[1]) < 235)
+    const crowd = residents(g, town)
+    const m = g.drone ? new Mesh() : kit(character(g, crowd), t, u, list, cast, false, vp.elements)
+    u[1863] = 0
+    u[1867] = flotation(g)
+    if (town >= 0) {
+      const station = wards[town],
+        { x, z } = station
+      const y = land(x, z) + R
+      const illumination = g.relay?.town === town ? clamp((g.tick - g.relay.start) / 100) : 0.11
+      u.set([x, y + 2 + (town === 0 ? u[1867] : 0), -z, illumination], 1860)
+      if (ahead(vp.elements, [x - 4, y - 1, -z - 4, x + 13, y + 32, -z + 13])) machinery(m, g, town)
+      passers(m, g, crowd, (a) =>
+        ahead(vp.elements, [a.x - 1, a.y + R - 1, -a.z - 1, a.x + 1, a.y + R + 3, -a.z + 1]),
+      )
+    }
     if (!g.drone) {
       local(m, p.x, p.y, p.z, p.angle)
       if (p.vy > 1 && !p.grounded)

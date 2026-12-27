@@ -112,6 +112,9 @@ try {
       drone: lab.g.drone,
     }))
     for (const [name, pose] of Object.entries({
+      cloister: { x: 68, z: -53, y: 6, yaw: 1.37, angle: 1.37, pitch: -0.1, range: 5 },
+      star: { x: -442, z: 347, y: 104, yaw: 0.195, angle: 0.195, pitch: -0.035, range: 5 },
+      wharf: { x: 388, z: -485.8, y: 8.13, yaw: -1.31, angle: -1.31, pitch: 0.037, range: 6 },
       market: { x: 91, z: -55, y: 6, yaw: 2.33, angle: 2.33, pitch: -0.044, range: 5 },
       winter: { x: -477, z: 337, y: 102, yaw: 1.5, angle: 1.5, pitch: -0.11, range: 7 },
       square: { drone: true, x: 115, z: -52, yaw: -1.38, pitch: 0.67, range: 84 },
@@ -163,6 +166,39 @@ try {
     await press('ok')
     await page.evaluate(() => lab.advance(900))
     assert.equal(await page.evaluate(() => lab.g.works[0]?.type), 'farm')
+    // Play the same route as a new touch player. No direct teleport or
+    // granting a core from the test harness.
+    for (const [i, name] of ['pontoon', 'freight', 'rotor'].entries()) {
+      await page.evaluate(() => lab.action('restart'))
+      await page.locator('#more').tap()
+      if (!i) await shot('map')
+      await press('go' + (i + 3))
+      if (!i) await shot('approach')
+      await press('land')
+      await page.evaluate(() => lab.advance(28))
+      if (!i) await shot('arrival')
+      await press('core' + i)
+      await shot(name, i === 0 ? 1100 : 158)
+      assert.equal(await page.evaluate(() => lab.g.relay.town), i)
+      assert.equal(await page.locator('#dispatch button.hot').count(), 0)
+    }
+    // The same device viewed dry and at peak water. Use E for a
+    // second path and keep the food report as an end-to-end assertion.
+    await page.evaluate(() => {
+      lab.action('restart')
+      lab.action('go3')
+    })
+    await page.keyboard.press('e')
+    await press('land')
+    await page.evaluate(() => {
+      lab.advance(28)
+      for (const action of ['fly', 'scan', 'mine0', 'fly']) lab.action(action)
+    })
+    await shot('floodRaft', 4230)
+    assert.ok(await page.evaluate(() => lab.g.level > 10 && lab.g.p.swim))
+    await page.evaluate(() => lab.advance(840))
+    assert.equal(await page.evaluate(() => lab.g.report[0].saved), 16)
+    await shot('recover')
     if (backend === 'webgl2') {
       await page.goto('http://127.0.0.1/?backend=webgl2')
       for (const id of ['fly', 'scan', 'mine1', 'dam', 'ok']) await press(id)

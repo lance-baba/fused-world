@@ -27,26 +27,57 @@ export function waterMesh(m, g) {
       )
     }
 }
-function dam(m, { z, h }) {
+function dam(m, { z, h }, distant) {
   for (let i = -14; i <= 14; i++) {
     const x = i * 8,
       theta = Math.atan((34 * x) / 116 ** 2)
     local(m, x, 0, arch(x, z), theta)
     const col = mix(stone, 0xb9b79d, ((i + 14) % 3) * 0.18)
     m.rect(0, (h - 8) / 2, 0, 8.45, h + 8, 11, col, 26)
-    for (let y = 4; y < h - 1; y += 9) m.rect(0, y, -5.58, 8.34, 0.21, 0.27, 0x917561)
+    // Keep the exact crest, apron, five control houses, gate piers and
+    // illuminated arch from the other end of the valley. Recesses,
+    // fasteners and the second row of rails are subpixel there.
+    if (distant) {
+      const foot = (x, y, z) => m.f(x, y, z)
+      m.quad(
+        foot(-4.14, -3, -12.5),
+        foot(4.14, -3, -12.5),
+        foot(4.14, h, -5.6),
+        foot(-4.14, h, -5.6),
+        col,
+        26,
+      )
+      m.rect(0, h - 1, -0.4, 8.5, 2, 13.4, slate)
+      m.rect(0, h + 0.68, -5.6, 8.5, 0.6, 0.5, ivory)
+      m.rect(0, h - 1.1, -7.15, 7.93, 0.49, 0.31, amber, 17)
+      if (i % 5 === 0) {
+        m.rect(0, h + 2, 1.4, 6, 6, 5, ivory)
+        m.rect(0, h + 5.3, 1, 7.5, 0.81, 6.5, brass)
+        m.rod([0, h + 5, 1], [0, h + 11, 1], 0.24, iron, 4)
+      }
+      continue
+    }
     m.rect(0, h - 4.2, -5.75, 8.35, 0.62, 0.57, brass)
     m.rect(0, 1, -9, 7.98, 4, 9, stone)
     // The sloping downstream apron follows the arc. Keep contraction
     // joints thin so they read as individual concrete pours.
-    const face = (x, y) => m.f(x, y, -5.6 - (6.9 * (h - y)) / (h + 3))
+    const face = (x, y, offset = 0) => m.f(x, y, -5.6 - (6.9 * (h - y)) / (h + 3) - offset)
     m.quad(face(-4.14, -3), face(4.14, -3), face(4.14, h), face(-4.14, h), col, 26)
 
+    // The former joint boxes sat behind the entire apron. Paint the
+    // seams onto its actual incline, using two triangles per strip.
+    for (let y = 4; y < h - 1; y += 9) {
+      const l = (x, d) => face(x, y + d, 0.036)
+      m.quad(l(-4.09, -0.079), l(4.09, -0.079), l(4.09, 0.079), l(-4.09, 0.079), 0x85796c, 26)
+    }
     m.rod([0, -3, -12.94], [0, h, -6.04], 0.32, 0x756e64, 4, 26)
 
     m.rect(0, h - 2, -6.4, 8.44, 2.38, 1.17, 0x776857, 26)
     m.rect(0, h - 4, -6.49, 6.8, 0.44, 0.78, 0xb8a37d)
-    for (let j = 0; j < 4; j++) m.rect(1.64 * j - 2.43, h - 2, -7.07, 1.18, 0.96, 0.24, 0x253339)
+    for (let j = 0; j < 4; j++) {
+      const glass = (u, v) => m.f(1.64 * j - 2.43 + 0.59 * u, h - 2 + 0.48 * v, -7.04)
+      m.quad(glass(-1, -1), glass(1, -1), glass(1, 1), glass(-1, 1), 0x253339, 26)
+    }
     if (Math.abs(i) > 4) {
       const s = Math.sign(i)
       if (abs(i) === 6 || abs(i) === 10) {
@@ -101,6 +132,7 @@ function dam(m, { z, h }) {
   for (let i = 0; i < 32; i++) {
     m.rod(pt(i, 34, 0), pt(i + 1, 34, 0), 2.7, iron, 6)
     m.rod(pt(i, 34, -2.21), pt(i + 1, 34, -2.21), 2.27, i % 3 ? 0xff8212 : 0xff9c22, 5, 17)
+    if (distant) continue
     m.rod(pt(i, 31, -4.56), pt(i, 36.52, -4.56), 0.24, iron, 4)
     m.rod(pt(i, 36.54, 0), pt(i + 1, 36.54, 0), 0.34, slate, 5)
     m.rod(pt(i, 34, -1.6), pt(i + 1, 34, -1.6), 0.92, 0xffb62c, 5, 17)
@@ -149,8 +181,8 @@ export function hulls(m, g) {
     })
   }
 }
-export function structures(m, g) {
-  if (g.wall) dam(m, g.wall)
+export function structures(m, g, distant = false) {
+  if (g.wall) dam(m, g.wall, distant)
   if (g.mine) {
     const { x, z } = g.mine
     const y = land(x, z)

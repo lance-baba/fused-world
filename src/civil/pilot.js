@@ -1,4 +1,5 @@
 import { deck, land, at, start, edge, blocked, bridge, arch, oldRoad } from './land.js'
+import { streetFloor, fixture } from './ward.js'
 import { clamp, sin, cos, PI } from '../view/mesh.js'
 const { min, max, abs, hypot, atan2 } = Math
 export const dt = 1 / 20
@@ -21,7 +22,7 @@ export function pilot() {
   return { p, d: { ...p, yaw: 0.17, pitch: 0.76, range: 315 }, drone: false, boost: 100 }
 }
 export function floor(g, x, z) {
-  let y = deck(x, z, land(x, z, g.dig))
+  let y = streetFloor(x, z, deck(x, z, land(x, z, g.dig)))
   if (oldRoad(x, z)) y = max(8, y)
   if (bridge(z) && abs(x) < 63) y = max(y, 7 + 6.2 * cos((Math.round(x / 6) * PI) / 21))
   if (g.wall && abs(x) < 115 && abs(z - arch(x, g.wall.z)) < 5) y = max(y, g.wall.h)
@@ -51,7 +52,8 @@ export function move(g, v, water) {
     const a = atan2(ux, uz) - p.angle
     p.angle += atan2(sin(a), cos(a)) * 0.54
   }
-  const valid = (x, z) => !blocked(x, z) && floor(g, x, z) < max(p.y, water(g, x, z)) + (air ? 3.2 : 1.1)
+  const valid = (x, z) =>
+    !blocked(x, z) && !fixture(x, z) && floor(g, x, z) < max(p.y, water(g, x, z)) + (air ? 3.2 : 1.1)
   const oldX = p.x,
     oldZ = p.z
   if (valid(x, p.z)) p.x = x
@@ -84,7 +86,7 @@ export function lens(g, aspect = 1) {
       const x = p.x - sin(p.yaw) * cos(p.pitch) * t + cos(p.yaw) * shoulder * t
       const z = p.z - cos(p.yaw) * cos(p.pitch) * t - sin(p.yaw) * shoulder * t
       const y = p.y + 1.35 + 0.147 * t + sin(p.pitch) * t
-      if (y < floor(g, x, z) + 0.24 || blocked(x, z)) {
+      if (y < floor(g, x, z) + 0.24 || blocked(x, z) || fixture(x, z)) {
         r = max(0.55, t - 0.29)
         break
       }

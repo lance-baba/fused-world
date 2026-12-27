@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { create, command, plan, water, tick, restore, check, truck, economy } from '../src/civil/sim.js'
-import { edge, trips, land, sites, Stream, waterway, buildings } from '../src/civil/land.js'
+import { fixture, online, raised, station, jettyY, flotation, wards } from '../src/civil/ward.js'
+import { resident } from '../src/civil/crowd.js'
+import { towns, blocked, edge, trips, land, sites, Stream, waterway, buildings } from '../src/civil/land.js'
 import { floor } from '../src/civil/pilot.js'
 const advance = (g, n, v = null) => {
   for (let i = 0; i < n; i++) tick(g, v)
@@ -499,4 +501,184 @@ test('P6.8 | roofs survive the 392 m changeover and the three landmarks retain t
     assert.ok(Math.abs(top(hub.v) - top(far.v)) < 0.05)
     assert.ok(hub.v.some((v, j) => j % 10 === 9 && v === [22.5625, 22.4375, 22.25][i]))
   }
+})
+
+function surveyTown(g, i) {
+  if (!g.drone) assert.equal(command(g, 'fly'), '')
+  Object.assign(g.d, towns[i], { range: 114 })
+  assert.equal(station(g), i)
+}
+
+test('P6.9 | personal drop or remote dispatch, exactly one core, safe saves and no submerged landing', () => {
+  for (let i = 0; i < 3; i++) {
+    const g = create()
+    assert.ok(command(g, 'relay', i))
+    assert.ok(command(g, 'land'))
+    surveyTown(g, i)
+    assert.ok(command(g, 'relay', (i + 1) % 3))
+    assert.equal(command(g, 'land'), '')
+    assert.equal(station(g), -1)
+    advance(g, 28, {})
+    assert.equal(station(g), i)
+    assert.equal(command(g, 'relay', i), '')
+    advance(g, 99)
+    assert.equal(online(g, i), false)
+    const resume = restore(JSON.stringify(g))
+    advance(resume, 1)
+    assert.ok(online(resume, i))
+    surveyTown(resume, (i + 1) % 3)
+    assert.ok(command(resume, 'relay', (i + 1) % 3))
+    assert.equal(resume.relay.town, i)
+    assert.equal(resume.clock, 0)
+    for (const invalid of [{ town: -1 }, { start: 150 }, { output: -1 }, { start: 3.5 }]) {
+      assert.throws(() => restore(JSON.stringify({ ...g, relay: { ...g.relay, ...invalid } })))
+    }
+  }
+  const g = deploy()
+  surveyTown(g, 0)
+  advance(g, 4230)
+  const p = { ...g.p }
+  assert.ok(command(g, 'land'))
+  assert.deepEqual(g.p, p)
+  assert.equal(command(g, 'relay', 0), '')
+})
+test('P6.9 | grain is loaded over time, never credited twice and protection resets at the next crest cycle', () => {
+  const g = deploy(),
+    control = deploy()
+  surveyTown(g, 0)
+  command(g, 'relay', 0)
+  advance(g, 159)
+  assert.equal(raised(g), 0)
+  advance(g, 1)
+  assert.equal(raised(g), 1)
+  const resume = restore(JSON.stringify(g))
+  advance(g, 4910)
+  advance(resume, 4910)
+  advance(control, 5070)
+  assert.deepEqual(g, resume)
+  assert.deepEqual(g.report[0], { ...control.report[0], partner: 0, loss: 16, saved: 16 })
+  assert.equal(g.stores, control.stores + 16)
+  assert.equal(raised(g), 0)
+  assert.equal(command(g, 'relay', 0), '')
+  const late = deploy()
+  advance(late, 4990)
+  surveyTown(late, 0)
+  command(late, 'relay', 0)
+  advance(late, 80)
+  assert.equal(late.report[0].saved, 0)
+  assert.equal(late.report[0].loss, control.report[0].loss)
+})
+test('P6.9 | ropeway moves the same loads faster, restores supply and wind keeps generating during rain', () => {
+  const base = deploy(),
+    cargo = deploy(),
+    wind = deploy()
+  for (const [i, g] of [base, cargo, wind].entries()) {
+    if (i) {
+      surveyTown(g, i)
+      assert.equal(command(g, 'relay', i), '')
+    }
+    advance(g, 100)
+    g.pool = 9
+    g.stock = 80
+    build(g, 'dam')
+    advance(g, 1)
+  }
+  assert.ok(Math.abs(cargo.freight.t / base.freight.t - 1.5) < 1e-9)
+  assert.ok(cargo.stock > base.stock)
+  assert.equal(economy(wind).power - economy(base).power, 1.25)
+  advance(cargo, 3100)
+  advance(wind, 3100)
+  advance(base, 3100)
+  assert.equal(wind.rain, 1)
+  assert.ok(economy(wind).power >= 2.25)
+  assert.equal(cargo.relay.output, 76)
+  const stored = restore(JSON.stringify(wind))
+  for (const g of [stored, cargo, wind, base]) advance(g, 1900)
+  assert.deepEqual(stored, wind)
+  assert.equal(cargo.report[0].output, 76)
+  assert.ok(wind.report[0].output > 300)
+  assert.equal(economy(wind).power, economy(base).power)
+})
+test('P6.9 | walking without boost connects both stairheads and the ocean pier in both directions', () => {
+  for (let i = 0; i < 3; i++) {
+    const t = towns[i],
+      g = create(),
+      quay = i === 1
+    const x = t.x + (quay ? 8 : 0),
+      z = t.z + (quay ? -32 : 9.5)
+    Object.assign(g.p, { x, z, y: floor(g, x, z), yaw: 0 })
+    const n = quay ? 124 : 47
+    advance(g, n, { z: quay ? -1 : 1 })
+    assert.ok(Math.abs(g.p.z - z) > n * 0.23)
+    if (quay) assert.equal(g.p.y, jettyY)
+    else assert.ok(g.p.y > land(x, z) + 1)
+    advance(g, n + 2, { z: quay ? 1 : -1 })
+    assert.ok(Math.abs(g.p.z - z) < 0.5)
+    assert.ok(!g.p.swim && g.boost === 100)
+  }
+})
+test('P6.9 | all eighteen pedestrian paths avoid solid objects and stay on the walkable surface', () => {
+  const g = create()
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 6; j++) {
+      let prev
+      for (g.tick = 0; g.tick < 4100; g.tick += 2) {
+        const p = resident(g, i, j)
+        assert.ok(!blocked(p.x, p.z) && !fixture(p.x, p.z))
+        if (prev) {
+          assert.ok(Math.hypot(p.x - prev.x, p.z - prev.z) < 0.16)
+          assert.ok(Math.abs(p.y - prev.y) < 0.28)
+        }
+        prev = p
+      }
+    }
+})
+test('P6.9 | both ports move above the double crest on first and maximum storms and return continuously', () => {
+  for (const wave of [1, 7]) {
+    const g = deploy()
+    g.wave = wave
+    const prev = []
+    for (let n = 0; n < 5300 && g.wave <= wave + 1; n += 4) {
+      for (let k = 0; k < 12; k++) {
+        const a = resident(g, k < 6 ? 0 : 1, k % 6)
+        assert.ok(a.y >= water(g, a.x, a.z), 'wet path ' + k + ' on tick ' + g.tick)
+        const b = prev[k]
+        if (b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 0.56)
+        prev[k] = a
+      }
+      advance(g, 4)
+    }
+    assert.equal(g.wave, wave + 1)
+  }
+})
+
+test('P6.9 | the roof, grain and pontoon rise together even at maximum water', async () => {
+  const { Mesh } = await import('../src/view/mesh.js')
+  const { R } = await import('../src/civil/land.js')
+  const { machinery, promenade } = await import('../src/civil/promenade.js')
+  const g = deploy()
+  surveyTown(g, 0)
+  command(g, 'relay', 0)
+  advance(g, 1100)
+  const m = new Mesh()
+  promenade(m, 0)
+  const deck = land(wards[0].x, wards[0].z)
+  // Every vertex in the red awning must use the floating material code.
+  let corners = 0
+  for (let j = 0; j < m.v.length; j += 10)
+    if (m.v[j + 9] >= 30.5 && m.v[j + 9] < 31) {
+      assert.ok([0, 4, 6, 9, 17, 17.25, 17.75].includes((m.v[j + 9] - 30.5) * 64))
+      if (m.v[j + 1] > R + deck + 4.5) corners++
+    }
+  assert.ok(corners > 100)
+  const live = []
+  for (const level of [0, 10.5, 18]) {
+    g.level = level
+    const a = new Mesh()
+    machinery(a, g, 0)
+    const y = a.v[1] - R
+    assert.ok(y > level)
+    live.push(y - flotation(g))
+  }
+  assert.ok(live.every((y) => Math.abs(y - live[0]) < 1e-5))
 })

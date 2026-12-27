@@ -1,4 +1,5 @@
 import { tuft, tree, stand, soilPoint, soilQuad } from './flora.js'
+import { lampOffset } from './ward.js'
 import { square } from './square.js'
 import { frontage, plot, silhouette } from './district.js'
 import { sin, cos, PI, TAU, mix, clamp, rng } from '../view/mesh.js'
@@ -351,7 +352,7 @@ export function shade(m) {
       q = rail((i + 1) / 55)
     local(m, 0, 0, 0)
     m.rod(p, q, 2.05, slate, 4)
-    if (i % 3 === 0) m.rod([p[0], p[1] - 110, p[2]], p, 2.25, slate, 4)
+    if (i % 3 === 0 && (i < 21 || i > 27)) m.rod([p[0], p[1] - 110, p[2]], p, 2.25, slate, 4)
   }
   for (let j = 0; j < 4; j++) {
     const x = 132 + j * 25,
@@ -376,26 +377,29 @@ export function quarter(m, i, endPart) {
   const { x, z } = towns[i]
   square(m, i)
   for (let j = -4; j <= 4; j++) {
-    const u = x + j * 11,
+    const u = x + lampOffset(j),
       v = land(u, z)
     local(m, u, v, z)
     const detail = m.trim || m
     if (detail !== m) local(detail, u, v, z)
-    m.rect(0, 1.86, 6, 0.17, 3.9, 0.17, iron)
-    m.cone(0, -0.67, 6, 0.32, 1.5, slate, 8, 0.21)
-    m.cone(0, 3.7, 6, 0.45, 0.2, brass, 8, 0.5)
-    lantern(m, 0, 3.9, 6, 0.41, 1, amber)
-    for (let k = 0; k < 4; k++)
-      detail.rect(0.37 * cos((k * PI) / 2), 4.41, 6 + 0.37 * sin((k * PI) / 2), 0.06, 1.07, 0.06, iron)
-    if (j % 3 === 0) {
-      m.rect(0, 0.62, -4, 3.21, 0.23, 1.35, 0x965231, 9)
-      m.rect(0, 1.15, -4.58, 3.25, 0.88, 0.16, 0x865233, 9)
-      for (let s of [-1, 1]) m.rect(s, 0.31, -4, 0.22, 0.66, 1.25, slate)
+    if (j !== 0) {
+      m.rect(0, 1.86, 6, 0.17, 3.9, 0.17, iron)
+      m.cone(0, -0.67, 6, 0.32, 1.5, slate, 8, 0.21)
+      m.cone(0, 3.7, 6, 0.45, 0.2, brass, 8, 0.5)
+      lantern(m, 0, 3.9, 6, 0.41, 1, amber)
+      for (let k = 0; k < 4; k++)
+        detail.rect(0.37 * cos((k * PI) / 2), 4.41, 6 + 0.37 * sin((k * PI) / 2), 0.06, 1.07, 0.06, iron)
+      if (j && j % 3 === 0) {
+        m.rect(0, 0.62, -4, 3.21, 0.23, 1.35, 0x965231, 9)
+        m.rect(0, 1.15, -4.58, 3.25, 0.88, 0.16, 0x865233, 9)
+        for (let s of [-1, 1]) m.rect(s, 0.31, -4, 0.22, 0.66, 1.25, slate)
+      }
+      m.cone(0, 4.9, 6, 0.54, 0.37, slate)
     }
-    m.cone(0, 4.9, 6, 0.54, 0.37, slate)
     if (j < 4) {
-      const rise = land(u + 11, z) - v
-      const pt = (t) => [11 * t, 5.04 + t * rise - 0.78 * sin(t * PI), 6]
+      const length = lampOffset(j + 1) - lampOffset(j)
+      const rise = land(u + length, z) - v
+      const pt = (t) => [length * t, 5.04 + t * rise - 0.78 * sin(t * PI), 6]
       for (let a = 0; a < 6; a++) m.rod(pt(a / 6), pt((a + 1) / 6), 0.035, iron, 3)
       for (let a of [1, 3, 5]) {
         const [X, Y, Z] = pt(a / 6)
@@ -464,7 +468,17 @@ export function landmarks(m) {
     for (const s of [-1, 1])
       m.rod([p[0] + s * 1.37, p[1], p[2]], [q[0] + s * 1.37, q[1], q[2]], 0.49, ivory, 5)
     m.rod(p, q, 1.5, slate, 5)
-    if (j % 3 === 0) {
+    // The crossing over the hall is carried between the two outside
+    // piers. Previously three pylons ran through homes and the street.
+    if (j >= 18 && j < 30) {
+      const rib = (a, u, h) => [a[0] + u * 2.04, a[1] - h, a[2]]
+      for (const side of [-1, 1]) {
+        m.rod(rib(p, side, 5.7), rib(q, side, 5.7), 0.32, teal, 5)
+        m.rod(rib(p, side, 1), rib(p, side, 5.7), 0.24, ivory, 5)
+        m.rod(rib(p, side, j % 2 ? 1 : 5.7), rib(q, side, j % 2 ? 5.7 : 1), 0.206, brass, 4)
+      }
+    }
+    if (j % 3 === 0 && (j < 21 || j > 27)) {
       local(m, p[0], p[1], p[2])
       for (const s of [-1, 1]) m.rod([s * 2.7, -3, 0], [s * 1.3, -4, 0], 1.1, ivory, 5)
       m.cone(0, -135, 0, 3.2, 134, 0xd5c2a1, 8, 1.65)

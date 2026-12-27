@@ -181,6 +181,108 @@
         height: 18px;
         border-left: 1px solid #ffc353;
       }
+      .wards {
+        margin: 14px 0 10px;
+        border-top: 1px solid #ffc77440;
+        padding-top: 10px;
+      }
+      .wards > small {
+        color: #ffe2a7;
+        margin-bottom: 6px;
+      }
+      .wards > div,
+      .sites {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      #menu .wards button {
+        margin: 0;
+        overflow: hidden;
+        padding: 0 0 7px;
+        line-height: 1.54;
+        background: #123444;
+        border: 1px solid #ffeaca42;
+        color: #ffe8b7;
+      }
+      .wards svg {
+        display: block;
+        width: 100%;
+        background: linear-gradient(#e99a6e, #fcda87);
+      }
+      .wards button:nth-child(2) svg {
+        background: linear-gradient(#2185ac, #74cac0);
+      }
+      .wards button:nth-child(3) svg {
+        background: linear-gradient(#727db4, #c9ebf0);
+      }
+      #menu .sites button {
+        margin: 0;
+        font-size: 13px;
+        padding: 6px 2px;
+        border-radius: 9px;
+        background: #ffffff0a;
+        border: 1px solid #c1def52a;
+      }
+      #menu details {
+        margin: 10px 0;
+      }
+      #menu summary {
+        cursor: pointer;
+        line-height: 43px;
+        color: #bae3df;
+        border-block: 1px solid #9ae1c52e;
+      }
+      #menu details p {
+        color: #daf0ef;
+      }
+      #dispatch:empty {
+        display: none;
+      }
+      #dispatch {
+        display: flex;
+        align-items: flex-end;
+        flex-direction: column;
+        gap: 5px;
+      }
+      #dispatch button.hot {
+        padding: 9px 12px;
+        text-align: left;
+        font-size: 15px;
+        border-radius: 13px;
+        border: 1px solid #ffe3a8;
+        background: linear-gradient(135deg, #fff3d0, #f4be69);
+        line-height: 1.42;
+      }
+      #dispatch i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin: 0 9px 1px 3px;
+        border: 2px solid #28605d;
+        transform: rotate(45deg);
+        box-shadow: inset 0 0 0 1px #ffe9b5;
+        background: #28605d;
+      }
+      #dispatch small {
+        color: #354448;
+        line-height: 1.39;
+      }
+      #dispatch strong {
+        border-radius: 12px;
+        background: #15333ae6;
+        padding: 9px 13px;
+        font-size: 13px;
+      }
+      @media (max-height: 525px) {
+        #dispatch {
+          flex-direction: row;
+        }
+        #dispatch button.hot {
+          font-size: 13px;
+          padding: 5px 10px;
+        }
+      }
       @media (max-width: 650px) {
         #bar {
           max-width: calc(100% - 146px);
@@ -233,6 +335,7 @@
       <div id="stick"><i></i></div>
       <div id="result"></div>
       <div id="bar">
+        <div id="dispatch"></div>
         <div id="tip"></div>
         <div id="tools"></div>
         <div id="actions"></div>

@@ -1,3 +1,4 @@
+import { connect, townView, online, raised, fixture, streetFloor } from './ward.js'
 import { pilot, move, fly, dt, floor } from './pilot.js'
 import { edge, land, bowl, arch, sites, quarry, blocked, waterway, towns, buildings, bridge } from './land.js'
 import { clamp } from '../view/mesh.js'
@@ -106,6 +107,36 @@ export function command(g, action, arg) {
     case 'fly':
       fly(g)
       break
+    case 'land': {
+      const t = towns[townView(g)]
+      if (!t) return '请让无人机靠近城镇'
+      const x = t.x - 17.6,
+        z = t.z + 1.55,
+        y = floor(g, x, z)
+      if (water(g, x, z) > y + 0.5) return '落点积水，请等待退水或用无人机调度'
+      fly(g)
+      Object.assign(g.p, {
+        x,
+        y: y + 4.6,
+        z,
+        vx: 0,
+        vz: 0,
+        vy: 0,
+        swim: false,
+        grounded: false,
+        impact: 0,
+        yaw: 0.715,
+        angle: 0.86,
+        pitch: -0.035,
+        range: 6.85,
+      })
+      break
+    }
+    case 'relay': {
+      const msg = connect(g, arg)
+      if (msg) return msg
+      break
+    }
     case 'scan':
       if (!g.drone) return '请先升起无人机'
       g.scan = true
@@ -165,6 +196,7 @@ export function truck(g) {
     d -= l
   }
 }
+export const freightSpeed = (g) => (online(g, 1) ? 1.5 : 1)
 function construct(g) {
   const j = g.job
   if (!j || g.pause) return
@@ -175,8 +207,9 @@ function construct(g) {
     g.freight = { load, t: 0, len: route(g, j).len }
   }
   const f = g.freight
-  f.t += dt / (1.2 + f.len / 98)
+  f.t += (dt * freightSpeed(g)) / (1.2 + f.len / 98)
   if (f.t < 1) return
+  if (online(g, 1)) g.relay.output += f.load
   j.done += f.load
   g.freight = null
   g.key++
@@ -206,7 +239,7 @@ export function economy(g) {
     if (w.type === 'pump' && dist(towns[0], w) < 175) pumps++
     if (w.type === 'farm') farms++
   }
-  const power = 1 + panels * (1 - g.rain * 0.55) + min(2, (g.flow * g.pool) / 56)
+  const power = 1 + (online(g, 2) ? 1.25 : 0) + panels * (1 - g.rain * 0.55) + min(2, (g.flow * g.pool) / 56)
   return { power, panels, pumps, farms }
 }
 const port = buildings.filter((w) => !w.town)
@@ -219,9 +252,10 @@ export function tick(g, v = {}) {
   const input = crest(g) * (tent(time - 20, 20) * 0.77 + tent(time - 61, 26))
   g.rain = clamp((time + 18) / 18) * clamp((94 - time) / 12)
   const { power, pumps, farms } = economy(g)
+  if (online(g, 2)) g.relay.output += 1.25 * dt
   g.charge = clamp(g.charge + (power - 1 - (g.level > 4 ? pumps * 1.25 : 0) - farms * 0.18) * dt, 0, 120)
   const supply = logistics(g)
-  const haul = (supply.oldRoad ? 1 : 0.62) + (supply.ferry ? 0.36 : 0)
+  const haul = (supply.oldRoad || online(g, 1) ? 1 : 0.62) + (supply.ferry ? 0.36 : 0)
   g.stock = min(100, g.stock + dt * min(2.8, (g.mine.x < 0 ? 1 : 1.24) * power * haul))
   construct(g)
   // Flows in equivalent downstream stage units. Integrate volumes before rounding for rendering.
@@ -263,9 +297,18 @@ export function tick(g, v = {}) {
     g.stores++
   }
   if (time >= 103) {
-    const loss = min(g.stores, g.restore * 2)
+    const exposed = min(g.stores, g.restore * 2)
+    const saved = min(exposed, raised(g))
+    const loss = exposed - saved
     g.stores -= loss
-    g.report.unshift({ wave: g.wave, peak: g.peak, evac: g.restore, loss })
+    const report = { wave: g.wave, peak: g.peak, evac: g.restore, loss }
+    if (g.relay) {
+      report.partner = g.relay.town
+      if (!report.partner) report.saved = saved
+      else report.output = Math.floor(g.relay.output)
+      delete g.relay
+    }
+    g.report.unshift(report)
     g.report.length = min(8, g.report.length)
     g.wave++
     g.clock = g.peak = g.restore = 0
@@ -282,12 +325,30 @@ export function restore(data) {
     !Array.isArray(g.log)
   )
     throw Error('存档格式不符')
+  if (
+    'relay' in g &&
+    (!g.relay ||
+      ![0, 1, 2].includes(g.relay.town) ||
+      !Number.isSafeInteger(g.relay.start) ||
+      g.relay.start < 0 ||
+      g.relay.start > g.tick ||
+      !Number.isFinite(g.relay.output) ||
+      g.relay.output < 0)
+  )
+    throw Error('协作记录错误')
   for (const o of [g.p, g.d, ...g.works, ...(g.job ? [g.job] : [])])
     if (!(abs(o.x) <= edge && abs(o.z) <= edge)) throw Error('坐标错误')
   // P6.5 pilots may have saved on the old glacier or east ridge.
   // Respect an airborne pilot's altitude when the new ground is below.
   const p = g.p
-  if (p.z > 112) {
+  // A previous save can be standing where a tower used to be hollow.
+  if (fixture(p.x, p.z)) {
+    const t = towns.find((t) => dist(t, p) < 82)
+    p.x = t.x - 17.6
+    p.z = t.z + 1.55
+    p.y = max(p.y, floor(g, p.x, p.z))
+  }
+  if (p.z > 112 || streetFloor(p.x, p.z, -Infinity) > -Infinity) {
     const y = floor(g, p.x, p.z)
     if (y > p.y || (p.grounded && !p.swim && p.y - y > 1)) p.y = y
   }

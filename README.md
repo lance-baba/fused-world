@@ -1,16 +1,18 @@
 # 一粒星球 · 最后的陆地
 
-## 文明重建 · P6.8 三镇新颜
+## 文明重建 · P6.9 三镇灯火
 
-认路可以先看屋顶。转动的钟针下是桥西港果市，红白灯塔下是潮汐港的吊船架，铜绿圆顶和长望远镜标着雪线驿。沿水边飞低一点，能看见船屋下吊在绳上的小艇。
+母舰只剩一枚备用核心。第一场洪水要来了，你会先把它交给谁？
 
-![潮汐港的高脚船屋与灯塔，游戏内 WebGPU 截图](docs/views/p68-tide.jpg)
+打开右上角的**航图**，选一座镇。可以直接让无人机接通工程，也能选**到街上**，走近金色晶体，点亮协作台。桥西港用浮仓保粮，潮汐港用索道运石，雪线驿靠风轮送电。每汛可以重新选择一次。
 
-母舰坠毁，第一场洪水将至。让无人机扫描山谷，再决定要不要拦住河水。北峡的水坝会淹掉旧矿道，西洼的分洪渠会把农田变成航线。采石、运料和施工都由机器完成。
+![从果市灯廊走向钟楼，游戏内 WebGPU 截图](docs/views/p69-cloister.jpg)
 
-[下载文明重建 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [三镇同机位对照与验收记录](docs/P6.8.md) · [上版树影长街](docs/P6.7.md) · [水工操作说明](docs/P6.md)
+部署矿机后，洪水倒计时才开始。北峡的水坝会淹掉旧矿道，西洼的分洪渠会把农田变成航线。采石、运料和施工都由机器完成。
 
-第一次建议选东矿、下坝址和中型坝。开工后返回地面，在同一座山脊看工程合龙。点右上角倍速可加快施工和涨水。P6.8 沿用 P6 存档，旧章节保留在下方。
+[下载文明重建 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [玩法、同机位对照和验收记录](docs/P6.9.md) · [上版三镇新颜](docs/P6.8.md) · [水工操作说明](docs/P6.md)
+
+第一次建议选东矿、下坝址和中型坝。开工后返回地面，在同一座山脊看工程合龙。点右上角倍速可加快施工和涨水。P6.9 沿用 P6 存档，旧章节保留在下方。
 
 ## 桥西最后一车谷种 · P5 两阶段合并试玩版
 

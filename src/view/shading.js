@@ -13,6 +13,11 @@ ${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? poseVertex : ''}
  ${
    civil
      ? `
+ if(kind==23.125 || kind==23.25){
+   float tug=sin(t*2.36+point.x*.82+point.z*.758)+.46*cos(t*4.89+point.x*1.26);
+   if(kind==23.25){pos+=vec3(.164,.039,-.15)*tug;}
+   surface=4.0;
+ }
  if(kind==27.25 || kind==27.5){
    float spin=t*.44+point.z*.01;
    vec2 chord=point.xy-n.xy;
@@ -27,9 +32,13 @@ ${typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? poseVertex : ''}
    float clockCorner=(kind-22.5625)*16.0;
    fabricUV=vec2(fract(clockCorner*.5)*2.0,floor(clockCorner*.5));
  }
- if(kind>17.0 && kind<18.0){
+ if(kind>=30.5 && kind<31.0){
+   surface=(kind-30.5)*64.0;
+   pos.y+=u.loomLight.w;
+ }
+ if(surface>17.0 && surface<18.0){
+   fabricUV=vec2((surface-17.25)*2.0,.0);
    surface=17.5;
-   fabricUV=vec2((kind-17.25)*2.0,.0);
  }
  if(kind>31.0 && kind<32.0){
    surface=31.0;

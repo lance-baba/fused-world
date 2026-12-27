@@ -1,3 +1,4 @@
+import { wards, station, townView, status, contribution } from './ward.js'
 import { field } from './atlas.js'
 import { device } from '../view/device.js'
 import { renderer } from './render.js'
@@ -15,6 +16,7 @@ import {
   route,
   crest,
   logistics,
+  freightSpeed,
 } from './sim.js'
 import { edge, trips, land, towns, sites, quarry, wreck, start } from './land.js'
 import { clamp } from '../view/mesh.js'
@@ -62,6 +64,19 @@ function tell(text) {
 }
 const B = (id, t, hot = false) =>
   '<button data-id="' + id + '" class="' + (hot ? 'hot' : '') + '">' + t + '</button>'
+// Small silhouettes mirror the three landmarks in the real skyline.
+const stamp = (i) => {
+  const icon = [
+    '<path fill="#b25835" d="M36 40V17H56V40Z"/><path fill="#155863" d="M30 18 46 3 62 18ZM15 39 29 25 36 31V39M56 39V30L68 21 83 39"/> <circle cx="46" cy="25" r="6.3" fill="#fff2af"/><path d="M46 21V25L50 27" stroke="#633e32" stroke-width="2"/>',
+    '<path fill="#fff3d0" d="M35 40 40 14H50L55 40Z"/><path fill="#af4633" d="M36 13 45 4 54 13ZM39 19H51L52 25H38ZM37 31H53L54 36H36Z"/><path d="M17 35H30L28 38H20ZM26 21V33H17Z" fill="#ffe2a2"/>',
+    '<path fill="#f1fafc" d="M0 38 27 7 54 39 82 13 96 24V44H0Z"/><path fill="#28777c" d="M28 32Q30 13 46 10 62 13 64 32Z"/><path d="M46 4V32M27 31H65" stroke="#fed38a" stroke-width="2"/><path fill="#754236" d="M31 33H61V42H31Z"/>',
+  ][i]
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 92 44"><circle cx="67" cy="12" r="7" fill="#ffefb4"/><path fill="#174452" opacity=".5" d="M0 31 18 15 42 29 61 13 74 25 92 18V44H0Z"/>' +
+    icon +
+    '<path fill="#123444" d="M0 37Q25 35 47 39T92 35V44H0Z"/></svg>'
+  )
+}
 const camera = () => (g.drone ? g.d : g.p)
 const targets = [
   ...sites,
@@ -97,6 +112,19 @@ function action(id) {
     msg = command(g, 'fly')
     if (g.drone && !g.mine) focus({ x: 0, z: 24 }, 505)
   }
+  if (id === 'land') {
+    msg = command(g, 'land')
+    if (!msg) {
+      close()
+      speed = 1
+      dx = dz = 0
+    }
+  }
+  if (id.startsWith('core')) {
+    const i = Number(id.slice(4))
+    msg = command(g, 'relay', i)
+    if (!msg) tell(towns[i].title + '接到信号 · ' + wards[i].name + '启动')
+  }
   if (id === 'scan') {
     msg = command(g, id)
     focus({ x: 0, z: 24 }, 565)
@@ -109,7 +137,8 @@ function action(id) {
     if (!g.drone) command(g, 'fly')
     const a = targets[Number(id.slice(2))]
     close()
-    focus(a, trips.includes(a) ? 698 : 245)
+    focus(a, towns.includes(a) ? 114 : trips.includes(a) ? 698 : 245)
+    if (towns.includes(a)) Object.assign(g.d, { pitch: 0.612, yaw: a === towns[1] ? 0.29 : -0.55 })
     if (trips.includes(a)) Object.assign(g.d, { pitch: 0.53, yaw: a.x > 1000 ? 0.31 : -0.28 })
   }
   if (id === 'list') {
@@ -152,9 +181,28 @@ function action(id) {
       const e = economy(g)
       put(
         '#menu',
-        '<strong>一粒星球　 /　文明重建</strong><small>航图打开时暂停 · 点地名查看实景</small>' +
-          targets.map((a, i) => B('go' + i, a.title)).join('') +
-          '<p>摇杆移动，拖动画面转向，双指缩放。长按喷射飞行。键盘 WASD 移动，空格跳跃，F 喷射，Tab 切换视角。</p><p>升空勘测后部署矿机，洪水倒计时才开始。下坝址库容大，上坝址省料。分洪渠把洪水引入西洼。智能调蓄会自动泄水。完全开闸会排空水库，闭闸会同时关闭分洪渠。</p><p>光伏加速采石，水坝泄水发电。温室耗电产粮，港口 175 米内的排涝站耗电保护街区。低地设施进水会停机。坝后到 8 米淹没旧矿道，产能下降 38%。西洼到 3 米会淹田，货船开通补回 36%。青色沿岸线表示满水边界。上下拖动工程预览可调规模，左右拖坝体可切换峡口。</p><strong>电力 ' +
+        '<strong>裂谷星　/　航图</strong><small>已暂停 · 点地名俯瞰，选好再启动</small>' +
+          '<div class="wards"><small>三镇协作　·　' +
+          (g.relay ? status(g) : '每汛一枚核心') +
+          '</small><div>' +
+          towns
+            .map((t, i) =>
+              B(
+                'go' + (i + sites.length),
+                stamp(i) +
+                  '<b>' +
+                  t.title +
+                  '</b><small>' +
+                  (g.relay?.town === i ? '已启动' : ['浮仓护粮', '索道运石', '风轮供电'][i]) +
+                  '</small>',
+              ),
+            )
+            .join('') +
+          '</div></div><div class="sites">' +
+          targets.map((a, i) => (towns.includes(a) ? '' : B('go' + i, a.title))).join('') +
+          '</div>' +
+          '<details><summary>操作与工程指南</summary><p>点城镇后，可直接调度或选「到街上」。走近发光的协作台，轻点金色按钮或按 E 启动。每汛限一镇，下一汛可重选。</p>' +
+          '<p>摇杆移动，拖动画面转向，双指缩放。长按喷射飞行。键盘 WASD 移动，空格跳跃，F 喷射，Tab 切换视角。</p><p>升空勘测后部署矿机，洪水倒计时才开始。下坝址库容大，上坝址省料。分洪渠把洪水引入西洼。智能调蓄会自动泄水。完全开闸会排空水库，闭闸会同时关闭分洪渠。</p><p>光伏加速采石，水坝泄水发电。温室耗电产粮，港口 175 米内的排涝站耗电保护街区。低地设施进水会停机。坝后到 8 米淹没旧矿道，产能下降 38%。西洼到 3 米会淹田，货船开通补回 36%。青色沿岸线表示满水边界。上下拖动工程预览可调规模，左右拖坝体可切换峡口。</p></details><strong>电力 ' +
           e.power.toFixed(1) +
           ' · 蓄电 ' +
           Math.floor(g.charge) +
@@ -167,7 +215,18 @@ function action(id) {
           ' · 光伏 ' +
           e.panels +
           g.report
-            .map((r) => '<br>第 ' + r.wave + ' 汛　' + r.peak + ' m　转移 ' + r.evac + ' 户　损粮 ' + r.loss)
+            .map(
+              (r) =>
+                '<br>第 ' +
+                r.wave +
+                ' 汛　' +
+                r.peak +
+                ' m　转移 ' +
+                r.evac +
+                ' 户　损粮 ' +
+                r.loss +
+                (r.partner == null ? '' : ' · ' + contribution(r)),
+            )
             .join('') +
           '<p><small>' +
           backend +
@@ -190,6 +249,8 @@ function action(id) {
     g = create()
     speed = 1
     revision++
+    notice = 0
+    $('#result').textContent = ''
     close()
   }
   if (msg) tell(msg)
@@ -217,7 +278,7 @@ function ui() {
           (g.evac ? g.evac + ' 户转移' : !net.oldRoad ? '矿道淹没' : net.ferry ? '西洼通航' : '港区通行') +
           '</small>'
       : '<strong>裂谷星　/　' +
-          (g.drone ? '勘测' : '裂谷地表') +
+          (station(g) >= 0 ? towns[station(g)].title : g.drone ? '勘测' : '裂谷地表') +
           '</strong><small>' +
           (g.drone
             ? '北峡水系 · 预计峰值 11 m'
@@ -231,6 +292,7 @@ function ui() {
   if (!g.drone) {
     actions = B('jump', '跳跃') + B('jet', '喷射') + B('fly', '无人机', !g.mine)
     if (!g.mine && g.tick < 220) tip = '长按喷射越过山谷 · 升起无人机勘测洪水'
+    else if (!g.relay && g.tick < 460 && !g.mine && station(g) < 0) tip = '航图可直达三镇，选择本汛的协作工程'
     else if (flying) tip = '推进剂 ' + Math.round(g.boost) + '%'
   } else {
     if (!g.scan) {
@@ -254,7 +316,12 @@ function ui() {
         ' · ' +
         j.cost +
         ' 石 · 约 ' +
-        Math.ceil(Math.max((j.cost / 4) * (1.2 + route(g, j).len / 98), j.cost / economy(g).power)) +
+        Math.ceil(
+          Math.max(
+            ((j.cost / 4) * (1.2 + route(g, j).len / 98)) / freightSpeed(g),
+            j.cost / economy(g).power,
+          ),
+        ) +
         ' 秒</strong><small>' +
         (relay
           ? '点地面设置航线中转点'
@@ -300,8 +367,24 @@ function ui() {
       actions = B('list', '新建工程', true)
     }
     if (!tool && (g.wall || g.works.some((w) => w.type === 'cut'))) tools = B('gate', gates[g.gate])
-    if (!tool) actions += B('fly', '落地')
+    if (!tool) actions += B('fly', townView(g) >= 0 ? '回原地' : '落地')
   }
+  let dispatch = ''
+  const district = tool ? -1 : station(g)
+  if (district >= 0) {
+    if (!g.drone || !g.mine) tip = ''
+    const a = wards[district]
+    if (g.drone) dispatch += B('land', '到街上')
+    if (!g.relay) {
+      dispatch += B(
+        'core' + district,
+        '<i></i>' + a.job + '<small>' + a.effect + '</small><small>每汛只能选一镇</small>',
+        true,
+      )
+    } else if (g.relay.town === district) dispatch += '<strong>' + status(g) + '</strong>'
+    else if (g.drone) dispatch += '<strong>本汛已选' + towns[g.relay.town].title + '</strong>'
+  }
+  put('#dispatch', dispatch)
   put('#tip', tip)
   put('#actions', actions)
   put('#tools', tools)
@@ -327,6 +410,8 @@ window.onkeydown = (e) => {
   if (e.code === 'Tab' || e.code === 'Space') e.preventDefault()
   if (e.repeat) return
   keys.add(e.code)
+  if (e.code === 'KeyE' && !tool && menu.hidden && !$('#hud').hidden && station(g) >= 0 && !g.relay)
+    action('core' + station(g))
   if (e.code === 'Tab') action('fly')
   if (e.code === 'Space') jump = true
   if (e.code === 'Escape') {
@@ -467,7 +552,9 @@ function update() {
         ' 汛结束　峰值 ' +
         r.peak +
         ' m\n' +
-        (r.evac ? r.evac + ' 户转移 · 损失 ' + r.loss + ' 粮' : '港区安然无恙 · 粮食全部保住'),
+        (r.evac ? r.evac + ' 户转移 · 损失 ' + r.loss + ' 粮' : '港区安然无恙 · 粮食全部保住') +
+        (r.partner == null ? '' : '\n' + contribution(r)) +
+        '\n新一汛 · 航图可调度三镇',
     )
     save()
   }

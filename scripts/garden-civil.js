@@ -2,7 +2,8 @@
 // sun height, sky visibility at street level and local window/lantern light.
 // Alpha packs four transparent botanical sprays. No runtime ray marching.
 import { Mesh, rng, clamp } from '../src/view/mesh.js'
-import { R, land, towns } from '../src/civil/land.js'
+import { R, land, towns, buildings } from '../src/civil/land.js'
+import { promenade } from '../src/civil/promenade.js'
 import { quarter } from '../src/civil/vista.js'
 const { floor, ceil, min, max, cos, sin, sqrt, abs, round, hypot } = Math
 
@@ -10,6 +11,8 @@ function port(i, out) {
   const n = 256,
     mesh = new Mesh()
   quarter(mesh, i)
+  promenade(mesh, i)
+  paths(i, out)
   const town = towns[i],
     base = land(town.x, town.z)
   const sun = new Float32Array(n * n).fill(-12)
@@ -41,7 +44,8 @@ function port(i, out) {
       }
   }
   for (let j = 0; j < v.length; j += 30) {
-    const k = floor(v[j + 9])
+    const material = v[j + 9]
+    const k = floor(material >= 30.5 && material < 31 ? (material - 30.5) * 64 : material)
     if (k === 19 || k === 27) continue
     raster(j, 1 / 0.88, sun)
     raster(j, 0, surface)
@@ -82,6 +86,147 @@ function port(i, out) {
       out[p + 2] = round(255 * clamp(glow[j]))
     }
 }
+
+// Three single-channel maps fit in the unused RGB tile beside the port
+// bakes. Stamp sweeps here once, rather than testing roads per fragment.
+function paths(i, out) {
+  const mark = (u, v, r) => {
+    const x = u / 0.625 + 127.5,
+      z = v / 0.625 + 127.5,
+      span = (r + 2.25) / 0.625
+    for (let b = max(0, floor(z - span)); b <= min(255, z + span); b++)
+      for (let a = max(0, floor(x - span)); a <= min(255, x + span); a++) {
+        const index = 4 * (256 + a + (256 + b) * 512) + i
+        out[index] = max(out[index], round(255 * clamp(0.5 + 0.225 * (r - hypot(a - x, b - z) * 0.625))))
+      }
+  }
+  function stroke(points, r) {
+    for (let j = 1; j < points.length; j++) {
+      const [x, z] = points[j - 1],
+        [X, Z] = points[j]
+      const n = ceil(hypot(x - X, z - Z) * 3)
+      for (let k = 0; k < n; k++) {
+        const t = k / n
+        mark(x + (X - x) * t, z + (Z - z) * t, r + 0.16 * sin(x + t * 4.3))
+      }
+    }
+  }
+  mark(0, 0, 12.2)
+  mark(-10, 9, 4.13)
+  stroke(
+    [
+      [-74, -5],
+      [-54, -1],
+      [-40, 1],
+      [-27, 0.3],
+      [-12, -0.8],
+      [0, 0],
+      [15, 1.9],
+      [35, -1.4],
+      [56, 0],
+      [71, 5],
+    ],
+    4.67,
+  )
+  stroke(
+    [
+      [2, -69],
+      [1, -48],
+      [-3, -31],
+      [0, -12],
+      [0, 0],
+      [0, 17],
+      [-0.3, 27],
+      [2, 39],
+      [-1, 60],
+      [-6, 73],
+    ],
+    3.86,
+  )
+  for (const b of buildings)
+    if (b.town === i) {
+      const dx = b.x - towns[i].x,
+        dz = b.z - towns[i].z,
+        dir = dz > 0 ? -1 : 1
+      const x = dx + (dx < 0 ? 8 : -8)
+      stroke(
+        [
+          [dx, dz + dir * 4.5],
+          [dx, dz + dir * 8.27],
+          [x, dz + dir * 9],
+        ],
+        1.61,
+      )
+      stroke(
+        [
+          [x, dz + dir * 9],
+          [x + sin(x + dz) * 0.79, dz + dir * 17],
+          [x, dz + dir * 25.5],
+        ],
+        1.243,
+      )
+    }
+  if (i === 0) {
+    mark(-38, 0, 9.33)
+    stroke(
+      [
+        [-22, 3],
+        [-17, 9],
+        [-11, 10],
+        [-5, 7],
+      ],
+      2.16,
+    )
+    stroke(
+      [
+        [-62, -44],
+        [-37, -45],
+        [-25, -39],
+        [-16, -27],
+        [-8, -25],
+        [-3, -18],
+      ],
+      2.33,
+    )
+  } else if (i === 1) {
+    stroke(
+      [
+        [-38, 1],
+        [-31, -12],
+        [-19, -20],
+        [2, -25],
+        [8, -32],
+        [8, -45],
+      ],
+      2.69,
+    )
+    mark(-27, -14, 4.7)
+  } else {
+    stroke(
+      [
+        [-50, 1],
+        [-35, 7],
+        [-27, 8],
+        [-23, 20],
+        [-16, 27],
+        [-4, 21],
+      ],
+      1.95,
+    )
+    stroke(
+      [
+        [5, -7],
+        [12, -9],
+        [23, -8],
+        [26, -23],
+        [42, -28],
+        [60, -31],
+      ],
+      2.19,
+    )
+  }
+}
+
 function spray(out, id) {
   const r = rng(12785 + id),
     fir = id >= 2

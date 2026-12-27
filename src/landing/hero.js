@@ -581,6 +581,8 @@ function gardener(a, p, site, t, u, actor, m, wave, neighbour = null) {
   const angle = Math.atan2(dot(toPlayer, cross(home, n)), dot(toPlayer, home))
   const f = worker ? tangent(n, worker.f) : heading(n, home, angle * interest)
   const pace = worker?.walk ? worker.travel * 5.44 : 0
+  const strideMix = worker?.pace ?? 1
+  if (worker?.greet) wave = worker.greet
   const cut = worker?.phase === 'cut' ? sin((PI * worker.delay) / 78) ** 2 : 0
   const dip = worker?.walk
     ? 0.088
@@ -625,9 +627,11 @@ function gardener(a, p, site, t, u, actor, m, wave, neighbour = null) {
   for (const limb of a.limbs) {
     const { arm, side, elbow, foot } = limb
     const moving = side === 1 ? lead : trail
-    const forward = worker?.walk ? side * 0.272 * sin(pace) : (moving * step - offset) / 0.938 + 0.06 * side
+    const forward = worker?.walk
+      ? side * 0.272 * sin(pace) * strideMix
+      : (moving * step - offset) / 0.938 + 0.06 * side
     const lift = worker?.walk
-      ? 0.098 * Math.max(0, side * cos(pace))
+      ? 0.098 * Math.max(0, side * cos(pace)) * strideMix
       : sin(PI * moving) * clamp(step * 4) * 0.103
     const ground =
       site.sample(
@@ -653,7 +657,7 @@ function gardener(a, p, site, t, u, actor, m, wave, neighbour = null) {
           ? 0.65 + side * 0.2 * sin(t * 4.4)
           : worker.phase === 'back'
             ? 0.67
-            : 0.14 - side * 0.31 * sin(pace) + 0.61 * cut
+            : 0.14 - side * 0.31 * sin(pace) * strideMix + 0.61 * cut
       elbow.rotation.x = worker.phase === 'back' ? 1.15 : 0.37 + 0.19 * cut
     }
   }

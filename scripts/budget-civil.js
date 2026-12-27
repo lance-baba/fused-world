@@ -56,6 +56,11 @@ if (process.env.FULL) {
     }
   assert.equal(g.works.length, 24)
 }
+// Replay different crowd phases against the same fully built skyline.
+if (process.env.RELAY) {
+  g.tick = Number(process.env.RELAY)
+  g.clock = g.tick / 20
+}
 let peak = 0,
   triangles = 0,
   calls = 0,
@@ -80,7 +85,34 @@ const fronts = process.env.FRONTS && buildings.map((b) => ({ x: b.x, z: b.z + pl
 for (const drone of [false, true]) {
   g.drone = drone
   const p = drone ? g.d : g.p
-  for (const { x, z } of fronts ||
+  // Sample funded streets at different moments without hiding any existing
+  // stress cases. Include the landing, the steps and the end of the quay.
+  const stations =
+    process.env.RELAY &&
+    towns.flatMap((t, i) => [
+      ...[
+        [-17.6, 1.55],
+        [-11, 5.7],
+        [-14, 12.6],
+        [-7, 13],
+        [-21, 0],
+        [2, 10],
+        [1, 19],
+        [30, 1],
+        [46, 1],
+        [60, 0],
+        ...(i === 1
+          ? [
+              [8, -51],
+              [8, -61],
+              [22, -61],
+              [-19, -61],
+            ]
+          : []),
+      ].map(([u, v]) => ({ x: t.x + u, z: t.z + v, town: i })),
+    ])
+  for (const { x, z, town } of stations ||
+    fronts ||
     (process.env.STREETS
       ? streets
       : [
@@ -99,6 +131,7 @@ for (const drone of [false, true]) {
                 { x: -edge, z: edge },
               ]),
         ])) {
+    if (stations) g.relay = { town, start: 0, output: 0 }
     Object.assign(p, { x, z, y: floor(g, x, z) })
     for (let i = 0; i < 8; i++)
       for (const [w, h] of [
