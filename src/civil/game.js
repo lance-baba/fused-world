@@ -30,6 +30,7 @@ import {
 } from './frontier.js'
 import { setPattern, startPattern, previewShift, seekPlant } from './metro-ui.js'
 import { landmark, policies, isWork, isShop, utilities, serviceArea, runs } from './industry.js'
+import { openWatch } from './watch-ui.js'
 import { topOf } from './skyline.js'
 import {
   openChapter,
@@ -92,6 +93,7 @@ let book = [],
   other = null,
   held = false
 let g = create(),
+  inspection = null,
   study = null,
   notice = 0,
   speed = 1,
@@ -105,7 +107,7 @@ let g = create(),
   backend = '',
   revision = 0
 function save() {
-  if (lab || study || drill || practice) return
+  if (lab || inspection || study || drill || practice) return
   try {
     if (g.city) {
       slots[g.city.planet] = g
@@ -220,7 +222,7 @@ const stamp = (i) => {
     '<path fill="#123444" d="M0 37Q25 35 47 39T92 35V44H0Z"/></svg>'
   )
 }
-const camera = () => study?.d || (g.drone ? g.d : g.p)
+const camera = () => inspection?.d || study?.d || (g.drone ? g.d : g.p)
 const targets = [
   ...sites,
   ...towns,
@@ -246,6 +248,21 @@ function close() {
   via = null
   relay = false
   menu.hidden = true
+}
+function finishWatch(message, explored, work) {
+  inspection = null
+  resetInputs()
+  $('#hud').hidden = false
+  revision++
+  if (explored) learned('watch')
+  if (message) {
+    close()
+    desk.trial = null
+    frameDistrict(g, work)
+    tell(message)
+    save()
+  }
+  ui()
 }
 function finishStudy(choice) {
   if (!study) return
@@ -712,27 +729,14 @@ function cityPins(g) {
   let pins = ''
   const selecting = tool === 'design' || tool === 'pattern'
   const named = []
-  const risk = tool === 'trains' ? desk.trial : null
-  let i = -1
+  const risk = ['trains', 'design', 'district'].includes(tool) ? desk.trial : null
   for (const n of selecting ? desk.options : c.nodes) {
-    i++
     const y = selecting ? Math.max(g.level, n.y) + 0.6 : platform(c, n) + topOf(c, n) * 0.5
     const uv = stats.project(n.x, y, n.z)
     if (!uv) continue
     const x = Math.round((uv[0] * innerWidth) / canvas.width),
       v = Math.round((uv[1] * innerHeight) / canvas.height)
     marks.push({ n, x, y: v })
-    if (
-      risk &&
-      (risk.before.wet[i] || risk.after.wet[i]) &&
-      x > 5 &&
-      v > 0 &&
-      x < innerWidth - 5 &&
-      v < innerHeight
-    ) {
-      const safe = !risk.after.wet[i]
-      pins += '<i class="' + (safe ? 'covered' : 'exposed') + '" style="left:' + x + 'px;top:' + v + 'px"></i>'
-    }
     if (
       !tool &&
       !n.on &&
@@ -752,6 +756,22 @@ function cityPins(g) {
         'px">' +
         (n.wetNow ? '受淹' : !n.enabled ? '休眠' : !n.linked ? '断联' : '缺电') +
         '</b>'
+    }
+  }
+  if (risk) {
+    // A new design is appended by the city command. Site indicators must
+    // never be indexed like street blocks, or taps select the wrong parcel.
+    for (let i = 0; i < risk.after.wet.length; i++) {
+      if (!risk.before.wet[i] && !risk.after.wet[i]) continue
+      const n = c.nodes[i] || desk.plot
+      const y = c.nodes[i] ? platform(c, n) + topOf(c, n) * 0.5 : Math.max(n.y, g.level) + 0.6
+      const uv = stats.project(n.x, y, n.z)
+      if (!uv) continue
+      const x = Math.round((uv[0] * innerWidth) / canvas.width),
+        v = Math.round((uv[1] * innerHeight) / canvas.height)
+      if (x < 5 || v < 0 || x > innerWidth - 5 || v > innerHeight) continue
+      const safe = !risk.after.wet[i]
+      pins += '<i class="' + (safe ? 'covered' : 'exposed') + '" style="left:' + x + 'px;top:' + v + 'px"></i>'
     }
   }
   return pins
@@ -781,7 +801,18 @@ function action(id) {
     return
   }
   if (!drill && /^try-(motion|swim|climb)$/.test(id)) return exercise(id.slice(4))
-  if (study) return
+  if (study || inspection) return
+  if (id === 'watch' && g.city && g.mine && g.drone && (!drill || g.wave === drill.wave)) {
+    resetInputs()
+    menu.hidden = true
+    notice = 0
+    const index =
+      tool === 'district' ? g.city.nodes.findIndex((n) => n.q === desk.plot.q && n.r === desk.plot.r) : -1
+    inspection = openWatch(g, index, finishWatch)
+    revision++
+    $('#hud').hidden = true
+    return
+  }
   if (!id || g.voyage?.end === 'launch') return
   if (id === 'guide-back') {
     menu.hidden = true
@@ -796,7 +827,12 @@ function action(id) {
   }
   if (id.startsWith('lesson-')) {
     menu.hidden = true
+    notice = 0
     selectLesson(id.slice(7), g)
+    if (id === 'lesson-auto') {
+      menu.hidden = false
+      put('#menu', handbook())
+    }
     ui()
     return
   }
@@ -820,6 +856,8 @@ function action(id) {
     save()
     return
   }
+  if (g.city && /^(catalog|factory|industry|plans|science|waterworks|trial|panorama|build-.+)$/.test(id))
+    notice = 0
   if (g.city && cityAction(id)) {
     ui()
     if (id !== 'more') save()
@@ -1111,7 +1149,7 @@ function action(id) {
   if (id !== 'more') save()
 }
 function ui() {
-  if (study) return
+  if (study || inspection) return
   const j = choose(),
     w = g.job
   const net = logistics(g)
@@ -1280,6 +1318,7 @@ function ui() {
     dispatch = ''
     $('#hold').hidden = $('#next').hidden = !g.mine
     $('#next').disabled = !!tool
+    if (tool === 'trains') tools += B('watch', '巡城')
     if (drill) {
       const over = g.wave !== drill.wave
       put(
@@ -1314,6 +1353,7 @@ function ui() {
       } else if (!tool && g.drone) {
         tools =
           B('endDrill', '退出演练') +
+          B('watch', '巡城') +
           (!g.city.shield && !g.city.used ? B('screen', '防潮 −28 电') : '') +
           B('resolveDrill', '推演至退水', true)
       }
@@ -1341,6 +1381,12 @@ function ui() {
   put('#tools', tools)
   coach(g, { tool, desk, held, drill, relay, exercise: practice?.topic, bad: j && check(g, j) })
   if (performance.now() > notice) $('#result').textContent = ''
+  $('#hud').classList.toggle(
+    'learning',
+    !practice &&
+      !flying &&
+      ((!g.city && !g.voyage && !g.drone && !g.mine) || (g.city && g.drone && !tool && !drill)),
+  )
 }
 const keys = new Set(),
   touch = new Map()
@@ -1359,6 +1405,10 @@ $('#back').onclick = () => {
   $('#back').hidden = true
 }
 window.onkeydown = (e) => {
+  if (inspection) {
+    if (e.code === 'Escape') inspection.close()
+    return
+  }
   if (practice && e.code === 'Escape') return action('more')
   if (!menu.hidden && e.code !== 'Escape') return
   if (g.voyage?.end) {
@@ -1435,6 +1485,7 @@ canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId)
   const shape =
     !study &&
+    !inspection &&
     (tool === 'dam' || tool === 'cut') &&
     Math.abs(e.clientX - innerWidth / 2) < innerWidth * 0.28 &&
     Math.abs(e.clientY - innerHeight / 2) < innerHeight * 0.25
@@ -1481,6 +1532,11 @@ window.onpointerup = window.onpointercancel = (e) => {
     $('#stick i').style.transform = ''
   }
   if (jetId === i) flying = false
+  if (inspection) {
+    if (e.type === 'pointerup' && a && a.drift < 9) inspection.tap(a.x, a.y)
+    touch.delete(i)
+    return
+  }
   if (!study && e.type === 'pointerup' && a && g.drone && a.drift < 9 && stats) {
     const pt = stats.pick((a.x * canvas.width) / innerWidth, (a.y * canvas.height) / innerHeight)
     if (pt && choose()) {
@@ -1509,6 +1565,7 @@ function reset() {
 window.onblur = reset
 window.onpagehide = reset
 function update() {
+  if (inspection) return inspection.advance(50)
   if (study) {
     study.step()
     return
@@ -1623,6 +1680,20 @@ async function main() {
       canvas.width = w
       canvas.height = h
     }
+    if (inspection) {
+      const scene = inspection.scene()
+      stats = render(scene, w, h, {
+        key: ['watch', revision, scene.key, scene.wall?.h, scene.dig, scene.job?.type, scene.works.length].join(
+          ':',
+        ),
+        steady: true,
+        fixedAim: aimCity(scene),
+        draft: inspection.draft(scene),
+        preview: null,
+      })
+      inspection.pins(stats, canvas)
+      return { backend, calls: stats.calls, triangles: stats.triangles, tiles: stats.tiles }
+    }
     const preview = study ? null : choose()
     const scene = study
       ? study.scene()
@@ -1715,6 +1786,27 @@ async function main() {
   function loop(now) {
     requestAnimationFrame(loop)
     if (document.hidden || !menu.hidden) {
+      prev = now
+      return
+    }
+    if (inspection) {
+      inspection.advance(Math.min(now - prev, 120))
+      const { yaw, pitch, x, z, range } = inspection.d
+      const tag = [
+        'watch',
+        revision,
+        inspection.change,
+        x,
+        z,
+        yaw,
+        pitch,
+        range,
+        innerWidth,
+        innerHeight,
+        devicePixelRatio,
+      ].join('/')
+      if (frozen !== tag) draw()
+      frozen = tag
       prev = now
       return
     }

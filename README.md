@@ -1,5 +1,13 @@
 # 一粒星球 · 最后的陆地
 
+## P8.2 汛前巡城
+
+[下载单文件试玩包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [游戏截图、玩法和验收](docs/P8.2.md)
+
+在 **文明崛起** 建好主控塔和一栋建筑后，点 **巡城**。按播放键看洪水经过哪几栋楼，或拖动水位线，看住户何时离家避险。试试垫高、潮墙和换址，只有按下修建才会花石料。想直接在大城市试，选 **240 区演练 → 巡城**。
+
+<img src="docs/views/p82-before.jpg" alt="云庭在第二次洪峰进水" width="260"> <img src="docs/views/p82-wall.jpg" alt="同一秒试建潮墙，云庭和穹田免于受淹" width="260">
+
 ## P8.1 跟着做
 
 [下载试玩 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [教程目录、实拍与验收记录](docs/P8.1.md)

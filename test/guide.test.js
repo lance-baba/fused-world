@@ -209,3 +209,48 @@ test('Guide | actual zoom, site gates, research, city utilities and evacuation p
   assert.ok(direction(city, 'monument', { tool: 'projects' }).done)
   assert.equal(direction(city, 'water', { tool: 'waterworks' }).target, 'model')
 })
+
+test('Movement | forgive a late ledge tap and an early landing tap, never a double jump or delayed jet', () => {
+  function edge() {
+    const g = create(),
+      b = buildings[0]
+    spawn(g, b.x + b.w + 0.2, b.z)
+    tick(g, { x: 1, run: true })
+    assert.ok(!g.p.grounded && g.p.vy < 0)
+    return g
+  }
+  const late = edge()
+  run(late, 2)
+  tick(late, { jump: true })
+  assert.ok(late.p.vy > 6)
+  const speed = late.p.vy
+  tick(late, { jump: true })
+  assert.ok(late.p.vy < speed)
+  const missed = edge()
+  run(missed, 3)
+  tick(missed, { jump: true })
+  assert.ok(missed.p.vy < 0)
+  run(missed, 26)
+  assert.equal(missed.p.grounded, true)
+  const jet = edge()
+  tick(jet, { fly: true })
+  assert.ok(!jet.p.grace)
+  const drop = () => {
+    const g = create()
+    const p = spawn(g, -66, -90)
+    p.grounded = false
+    p.y += 0.2
+    p.vy = -5
+    tick(g, { jump: true })
+    assert.ok(p.grounded)
+    return g
+  }
+  const early = drop()
+  tick(early)
+  assert.ok(early.p.vy > 6 && !early.p.grounded)
+  const cancelled = drop()
+  command(cancelled, 'fly')
+  command(cancelled, 'fly')
+  tick(cancelled)
+  assert.ok(cancelled.p.grounded)
+})

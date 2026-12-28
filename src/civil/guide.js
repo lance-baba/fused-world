@@ -39,6 +39,10 @@ const courses = {
   },
   city: {
     start: ['从主控塔到新城', '先接通穹田、云庭和电源，再沿亮线扩张。金色菱形是选址加成。'],
+    watch: [
+      '汛前巡城',
+      '红点会受淹，黄点会断联。拖动水位线看避险户数，试垫高和潮墙。青点是保住的街区，确认前不扣石。',
+    ],
     blocks: ['管理街区与巡街', '点街区可停机、垫高、回收或到街上。回收前先看哪些邻区会断开。'],
     science: ['研究与防潮', '研究院挨着铸造厂。磁轨跨峡，垂直城市增容，浮升利于浅水，潮汐可开防潮屏障。'],
     water: ['全城防洪', '坝渠分流，潮墙护住一圈。用水工预演看受淹范围，低地可垫高。'],
@@ -225,6 +229,9 @@ function cityStep(g, topic, { desk = {}, tool = '', held }, seen) {
   if (tool === 'worlds') return point('world-0,world-1,world-2', '选目标星，各星独立保存')
   if (!g.drone)
     return topic === 'blocks' ? win('到街上了！点回新城恢复俯瞰') : point('centre', '点回新城，恢复俯瞰')
+  if (topic === 'watch' && seen.watch) return win('会看汛情了！下次也可从街区直接巡城')
+  if (topic === 'watch' && c.nodes.length > 1 && (!tool || tool === 'district'))
+    return point('watch', '点巡城，拖动水位线看险情。试算不花石')
   if (tool === 'district') return point('street', '点到街上走走，也能在这里调整供电')
   if (tool === 'scrap') return point('cancelScrap', '先看断网影响，想保留就取消')
   if (tool === 'ledger' || tool === 'census') return point('street', '看供需和人口，点到街上巡查')
@@ -297,6 +304,7 @@ function cityStep(g, topic, { desk = {}, tool = '', held }, seen) {
     }
     return point('catalog', label)
   }
+  if (topic === 'watch' && c.nodes.length === 1) return build('garden')
   if (['zones', 'monument', 'station', 'train', 'shifts'].includes(topic) && c.nodes.length < 5) {
     const kind = ['garden', 'home', 'wind', 'mill'].find((k) => !has(k)) || 'home'
     const step = build(kind)

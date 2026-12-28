@@ -1,3 +1,4 @@
+import { projectFlood } from './watch.js'
 import { metropolis } from './metro-ui.js'
 import {
   isShop,
@@ -158,28 +159,9 @@ export function walk(g, n) {
 // Run both branches with the live tick function, only on explicit request.
 // No thumbnails, saved references or temporary scene edits enter the real timeline.
 export function compareWorks(g, order) {
-  if (!g.mine) return { error: '请先选定主控塔' }
-  const project = (choice) => {
-    const branch = JSON.parse(JSON.stringify(g))
-    if (choice) {
-      const error = command(branch, 'city', choice)
-      if (error) return { error }
-    }
-    // Keep the union of future wet roofs separate from the peak count in
-    // the report. A flood can recede on one bank before hitting the other.
-    const wet = order?.op === 'train' ? new Uint8Array(branch.city.nodes.length) : null
-    let lowest = branch.city.live
-    while (branch.wave === g.wave) {
-      tick(branch, null)
-      lowest = min(lowest, branch.city.live)
-      if (wet && branch.city.last === branch.tick)
-        for (let i = 0; i < wet.length; i++) if (branch.city.nodes[i].wetNow) wet[i] = 1
-    }
-    return { ...branch.report[0], lowest, wet }
-  }
-  const after = project(order)
+  const after = projectFlood(g, order)
   if (after.error) return after
-  const before = project()
+  const before = projectFlood(g)
   return { before, after }
 }
 export function cityEvent(g, v = null) {
@@ -279,7 +261,7 @@ export function advice(g) {
   if (!count(c, 'mill')) return '矿脉上建铸造厂，加快开采'
   if (!count(c, 'lab')) return '把研究院建在铸造厂旁，解锁科技'
   if (!count(c, 'levee') && !g.wall && !g.job && warning(g) < 50)
-    return '来水 ' + crest(g) + ' 米 · 预演或给低地建潮墙'
+    return '来水 ' + crest(g) + ' 米 · 点巡城看哪里会淹'
   if (c.skills.length < 2 && Object.keys(discoveries).some((k) => grantable(g, k)))
     return '选择一项科技 · 改变全城'
   if (residents(c) < 36 && count(c, 'home') * ceiling(c) + 4 < 36) return '扩建云庭，或研究垂直城市'
@@ -463,6 +445,7 @@ export function cityHud(g, tool, desk, slots, held) {
     if (!n.raised && !['hub', 'levee'].includes(n.kind))
       tools +=
         b('raise', '垫高 6 米 · ' + plinthCost + ' 石') + (g.stock >= plinthCost ? b('trial', '试算') : '')
+    if (c.nodes.length > 1) tools += b('watch', '巡城')
   } else if (tool === 'scrap' && n) {
     tip =
       '回收 ' +
@@ -526,6 +509,7 @@ export function cityHud(g, tool, desk, slots, held) {
   } else {
     tip = advice(g)
     tools =
+      (g.mine && c.nodes.length > 1 ? b('watch', '巡城') : '') +
       (c.shield || !c.skills.includes('surge') || c.used ? '' : b('screen', '防潮 −28 电')) +
       (c.opened ? b('worlds', '星图') : dock(c) && !launchNeed(g) ? b('openGate', '开启星门', true) : '') +
       (distance(g.d, c.nodes[0]) > 140 ? b('centre', '回新城') : '')

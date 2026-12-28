@@ -1018,6 +1018,77 @@
       .lessons header {display:flex;justify-content:space-between;align-items:center}
       .lessons small {font-weight:400;white-space:normal;line-height:1.55;margin:4px 0;color:#c1dadd}
       .lessons>small {margin:7px 0 14px}
+      #hud.learning #result:empty+#coach:not([hidden])~#bar #tip {display:none}
+      #watch [data-id=patrol-play] {display:grid;place-items:center;min-width:40px;padding:0;color:var(--sun)}
+      #watch [data-id=patrol-play] i{display:block;width:0;height:0;border:7px solid transparent;border-left:11px solid;margin:0 -9px 0 3px}
+      #watch [data-id=patrol-play][aria-pressed=true] i{width:10px;height:14px;border:none;border-inline:3px solid;margin:0}
+      #watch {
+        position:fixed;inset:0;pointer-events:none;--width:min(410px,100vw - var(--pad)*2);
+        font-variant-numeric:tabular-nums; color:#fff8df;
+      }
+      #watch :is(header,footer){
+        position:absolute;left:50%;transform:translateX(-50%);width:var(--width);
+        background:linear-gradient(130deg,#173a46f5,#0a222ff5);
+        border:1px solid #c9e3db60;box-shadow:0 6px 22px #071c2642,inset 0 1px #ffecbe26;
+        border-radius:19px;padding:8px 10px;pointer-events:auto
+      }
+      #watch header {top:var(--head)}
+      #watch footer {bottom:var(--foot)}
+      #watch :is(header,footer)>div {display:flex;align-items:center;gap:6px}
+      #watch strong {color:var(--sun);font-size:15px}
+      #watch header strong {flex:1;text-align:center}
+      #watch button {min-height:42px;padding:6px 11px;border-radius:12px;background:#c5ebeb0b;border-color:#c5ebeb45;font-size:14px;white-space:nowrap}
+      #watch button:not(:disabled):active {background:#5c888d}
+      #watch button:disabled {color:#aec5c4;opacity:.69}
+      #watch .totals {justify-content:space-around;margin:7px 0 2px;color:#c6ded8;font-size:13px}
+      #watch b {color:#fff9e8;font-size:15px}
+      #watch .focus {padding:3px 3px 9px;border-bottom:1px solid #c5ebeb2e}
+      #watch .focus span {margin:auto;font-size:13px}
+      #watch small {font-size:12px;color:#c7dedb;line-height:1.5}
+      #watch .tide {margin:5px 0 9px;gap:10px}
+      #watch output {display:grid;width:61px;font-size:12px;color:#b5d7d4}
+      #watch label {display:block;position:relative;flex:1;height:44px}
+      #watch svg,#watch input {position:absolute;inset:0;width:100%;height:100%;margin:0}
+      #watch input {opacity:0;cursor:ew-resize;pointer-events:auto}
+      #watch label:focus-within {outline:1px solid #f9d18977}
+      #watch .tide span {position:absolute;width:2px;height:100%;background:var(--sun);box-shadow:0 0 8px #ffb84e96}
+      #watch .tide span:after {content:'';position:absolute;top:45%;left:1px;transform:translate(-50%,-50%) rotate(45deg);border-radius:3px;width:11px;height:11px;background:var(--sun)}
+      #watch .plans button {flex:1}
+      #watch .plans [aria-pressed=true] {background:#315d62;color:#ffe6a5;border-color:#ecc679}
+      #watch .decision {justify-content:space-between;margin-top:7px;min-height:43px}
+      #watch .decision button:not(:disabled){background:linear-gradient(135deg,#ffe3a5,#efbe65);color:#202d31;font-weight:750}
+      #watch .decision button:disabled {min-height:32px;border:0;background:transparent;padding:0}
+      #watch .targets span {position:absolute;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 2px #102b32aa)}
+      #watch .targets i{display:block;width:12px;height:12px;transform:rotate(45deg);border-radius:3px;background:currentColor;border:2px solid #3b1b21}
+      #watch .targets .future i{background:#293947;border-color:currentColor}
+      #watch .targets .saved i{border-radius:50%;border-color:#0f4851}
+      #watch .targets .cut i{border-radius:50%;border-color:#553411;background:#2c3130;border:3px solid currentColor}
+      #watch .flood {color:#ff9481}
+      #watch .cut,#watch .site {color:var(--sun)}
+      #watch .saved {color:#72efd1}
+      #watch .focusPin {z-index:1}
+      #watch .focusPin i{outline:2px solid currentColor;outline-offset:4px}
+      #watch .targets em {position:absolute;white-space:nowrap;bottom:25px;left:50%;transform:translateX(-50%);background:#071f2ff2;font:600 12px system-ui;padding:4px 9px;border-radius:9px;border:1px solid}
+      #watch :is(header,footer) {z-index:2}
+      @media(max-width:380px),(max-height:480px){
+        #watch button {padding:5px 7px;font-size:13px}
+        #watch strong {font-size:14px}
+        #watch .focus span,#watch .totals {font-size:12px}
+        #watch small {font-size:11px}
+        #watch :is(header,footer)>div {gap:4px}
+      }
+      @media(max-height:480px) and (min-width:580px){
+        #watch {--width:278px}
+        #watch :is(header,footer){left:auto;right:var(--pad);transform:none;padding:6px 8px}
+        #watch .focus {padding-bottom:6px}
+        #watch .tide {margin:3px 0 5px}
+        #watch .decision {margin-top:4px}
+      }
+      @media(max-height:345px){
+        #watch :is(header,footer){padding:4px 7px}
+        #watch button {min-height:37px}
+        #watch .decision {min-height:37px}
+      }
     </style>
   </head>
   <body>
@@ -1046,6 +1117,7 @@
       <div id="menu" hidden></div>
     </div>
     <div id="outlook" hidden></div>
+    <div id="watch" hidden></div>
     <script>
       /*game*/
     </script>

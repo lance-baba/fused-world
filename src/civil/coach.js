@@ -10,6 +10,7 @@ let mode = '',
   seen = {},
   target = '',
   until,
+  timer,
   start,
   history = {}
 try {
@@ -18,12 +19,14 @@ try {
 } catch {}
 function mark(name) {
   if (mode === 'drill' || ['motion', 'swim', 'climb'].includes(mode)) return
-  history[mode + '/' + name] = true
+  if (name === 'show') delete history[mode + '/skip']
+  else history[mode + '/' + name] = true
   try {
     localStorage.setItem(key, JSON.stringify(history))
   } catch {}
 }
 function begin(id, g) {
+  clearTimeout(timer)
   topic = id
   seen = {}
   until = 0
@@ -71,6 +74,11 @@ export function handbook() {
     chapters[mode] +
     ' · 跟着做</strong><button data-id="guide-back">返回航图</button></header>' +
     '<small>选一课，在现场跟着金边做。点 × 可收起，随时从航图重学。</small>' +
+    (mode === 'drill'
+      ? ''
+      : '<button data-id="lesson-auto"><b>自动提示 · ' +
+        (history[mode + '/skip'] ? '已关闭' : '已开启') +
+        '</b><small>点此切换。已完成的课程不会重复出现。</small></button>') +
     practice +
     Object.entries(lessons(mode))
       .map(
@@ -89,7 +97,11 @@ export function handbook() {
   )
 }
 export function selectLesson(id, g) {
-  if (id === 'dismiss') {
+  if (id === 'auto') {
+    const off = history[mode + '/skip']
+    mark(off ? 'show' : 'skip')
+    begin(off && !history[mode + '/start'] ? 'start' : '', g)
+  } else if (id === 'dismiss') {
     mark('skip')
     begin('', g)
   } else if (Object.hasOwn(lessons(mode), id)) begin(id, g)
@@ -127,7 +139,11 @@ export function coach(g, ctx) {
     const auto = ctx.exercise || (mode === 'drill' ? 'drill' : 'start')
     begin(ctx.exercise || (history[mode + '/skip'] || history[mode + '/' + auto] ? '' : auto), g)
   }
-  if (until && performance.now() > until) topic = ''
+  if (until && performance.now() > until) {
+    topic = ''
+    until = 0
+    clearTimeout(timer)
+  }
   if (!topic && !ctx.exercise && !ctx.drill && !history[mode + '/skip']) {
     const hint = firstVisit[ctx.tool]
     if (hint && !history[mode + '/' + hint] && !history[mode + '/visit-' + hint]) {
@@ -150,6 +166,13 @@ export function coach(g, ctx) {
     if (next.done && !ctx.exercise) {
       mark(topic)
       until = performance.now() + 4300
+      // A paused city has no UI tick to clear the completion message.
+      timer = setTimeout(() => {
+        topic = ''
+        until = 0
+        card.hidden = true
+        glow('')
+      }, 4300)
     }
     const label = (next.done ? '✓ ' : '✦ ') + next.text
     if (copy.textContent !== label) copy.textContent = label

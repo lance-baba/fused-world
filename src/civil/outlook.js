@@ -60,7 +60,7 @@ export function issue(g, choice) {
 
 // Jobs, freight and the relay evolve in place. The flight log and completed
 // works are never edited during a forecast. Keep just one sample per second.
-function sample(s) {
+export function sample(s) {
   return {
     ...s,
     ...(s.city && {

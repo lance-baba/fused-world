@@ -107,6 +107,9 @@ export function floor(g, x, z, top = g.p?.y + 1.8) {
   return g.dig === 1 ? lockFloor(x, z, y) : y
 }
 export function fly(g) {
+  // A deferred takeoff must never survive a visit to the drone.
+  delete g.p.grace
+  delete g.p.buffer
   if (!g.drone) Object.assign(g.d, { x: g.p.x, z: g.p.z, yaw: g.p.yaw })
   g.drone = !g.drone
 }
@@ -126,6 +129,18 @@ export function move(g, v, water) {
     p.z = z
     return
   }
+  // Fixed 50 ms simulation steps. Allow a late tap just off a ledge, or
+  // remember a slightly early one on descent. Neither grants a second jump.
+  const supported = p.grounded || p.swim
+  const jump = !!((v.jump || p.buffer) && (supported || (p.grace && !air)))
+  if (jump || air) {
+    if (p.grace) delete p.grace
+    if (p.buffer) delete p.buffer
+  } else {
+    if (p.grace && !--p.grace) delete p.grace
+    if (p.buffer && !--p.buffer) delete p.buffer
+    if (v.jump && p.vy < 0) p.buffer = 3
+  }
   if (hypot(ux, uz) > 0.1) {
     const a = atan2(ux, uz) - p.angle
     p.angle += atan2(sin(a), cos(a)) * 0.54
@@ -135,7 +150,7 @@ export function move(g, v, water) {
   // Sweep even the fastest jet in short steps. Keep the tangent when a wall blocks one axis.
   const distance = hypot(x - oldX, z - oldZ)
   let grip = 0
-  if (distance > 0.0001 && p.grounded && !air && !v.jump) {
+  if (distance > 0.0001 && p.grounded && !air && !jump) {
     const stone = terrain(g, x, z, p.y + 1.8),
       rise = stone - p.y
     if (rise > distance * 0.67 && abs(floor(g, x, z) - stone) < 0.001)
@@ -162,7 +177,7 @@ export function move(g, v, water) {
   const moved = hypot(p.x - oldX, p.z - oldZ)
   p.climb = clamp((p.climb || 0) + clamp((moved > 0.001 ? grip : 0) - (p.climb || 0), -0.22, 0.22))
   p.step += moved * ((v.run ? 2.8 : 4.1) + p.climb * 2)
-  if (v.jump && (p.grounded || p.swim)) p.vy = 8
+  if (jump) p.vy = 8
   if (air) {
     p.vy += (18 - p.vy) * 0.24
     g.boost = max(0, g.boost - 5 * dt)
@@ -176,11 +191,12 @@ export function move(g, v, water) {
   const ground = floor(g, p.x, p.z),
     h = water(g, p.x, p.z)
   // Stay planted down a walkable ramp, but fall off a ledge normally.
-  if (p.grounded && !air && !v.jump && p.y > ground && p.y - ground <= min(0.62, 0.17 + moved * 1.28))
+  if (p.grounded && !air && !jump && p.y > ground && p.y - ground <= min(0.62, 0.17 + moved * 1.28))
     p.y = ground
   p.swim = h > ground + (p.swim ? 0.94 : 1.1) && p.y <= h - 0.8
   p.immersion = clamp((p.immersion || 0) + (p.swim ? 0.2 : -0.2))
   p.grounded = !p.swim && p.y <= ground
+  if (supported && !jump && !air && !p.swim && !p.grounded) p.grace = 3
   p.impact = max(0, p.impact - 0.16)
   if (p.swim || p.grounded) {
     if (p.vy < -6) p.impact = 1
