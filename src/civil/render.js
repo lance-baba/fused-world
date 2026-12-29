@@ -128,6 +128,9 @@ export function renderer(device) {
   let city = null
   let frontier = -1,
     clearance = null
+  // Live props change every frame. Upload only the active prefix, reusing
+  // its conversion buffer even as boats, rain and bystanders come and go.
+  let stream = new Float32Array(0)
   let world, rev, dig, waterKey, sector, remoteSector, contourKey, outline
   const kit = ensemble(dev, {
     residentSpans: true,
@@ -234,7 +237,8 @@ export function renderer(device) {
   return (g, w, h, v) => {
     world = g
     groves.set(g, nearby)
-    const { eye, aim } = lens(g, w / h, v.fixedAim),
+    if (v.owner && v.owner !== g) groves.set(v.owner, nearby)
+    const { eye, aim } = lens(g, w / h, v.fixedAim, v.shoulder),
       p = g.p,
       t = g.tick / 20
     const b = clamp((g.drone ? 0.6 : 0.515) / Math.sqrt(w / h), g.drone ? 0.444 : 0.375, 0.82),
@@ -435,6 +439,7 @@ export function renderer(device) {
         ahead(vp.elements, [a.x - 1, a.y + R - 1, -a.z - 1, a.x + 1, a.y + R + 3, -a.z + 1]),
       )
     }
+    let droneAnchor
     if (!g.drone) {
       local(m, p.x, p.y, p.z, p.angle)
       if (p.vy > 1 && !p.grounded)
@@ -443,6 +448,7 @@ export function renderer(device) {
         }
       const x = -1.35,
         y = 1.53 + sin(t * 2.4) * 0.094
+      droneAnchor = m.f(x, y, 0.46)
       m.ball(x, y, 0.46, 0.195, 0.14, 0.15, ivory, 7)
       for (const a of [-1, 1]) {
         m.rect(x + a * 0.205, y, 0.46, 0.135, 0.104, 0.21, slate)
@@ -468,7 +474,9 @@ export function renderer(device) {
     // A high, empty drone view can cull both the boat and the dam.
     // Don't upload a zero-sized vertex buffer or submit the previous frame.
     if (m.v.length) {
-      dev.set('live', m)
+      if (stream.length < m.v.length) stream = new Float32Array(2 ** Math.ceil(Math.log2(m.v.length)))
+      stream.set(m.v)
+      dev.set('live', { vertices: stream.subarray(0, m.v.length), stream: true })
       list.push('live')
       if (solid) cast.push({ key: 'live', first: 0, count: solid })
     }
@@ -511,6 +519,7 @@ export function renderer(device) {
       ...stats,
       backend: dev.name,
       project,
+      dronePin: droneAnchor && project(droneAnchor[0], droneAnchor[1] - R, -droneAnchor[2]),
       pick,
       tiles: grasses.pool.size,
       outer: outerTiles.pool.size,

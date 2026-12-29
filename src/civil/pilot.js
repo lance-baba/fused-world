@@ -204,16 +204,17 @@ export function move(g, v, water) {
     p.vy = 0
   }
 }
-export function lens(g, aspect = 1, fixedAim) {
+export function lens(g, aspect = 1, fixedAim, offset = false) {
   const p = g.drone ? g.d : g.p
   let r = p.range,
     lift = 0
-  const shoulder = Math.min(0.447, aspect * 0.255)
+  const shoulder = offset ? Math.min(0.447, aspect * 0.255) : 0
+  const liftRate = offset ? 0.123 : Math.min(0.13, 0.092 / Math.sqrt(aspect))
   if (!g.drone) {
     for (let t = 0.4; t < r; t += 0.24) {
       const x = p.x - sin(p.yaw) * cos(p.pitch) * t + cos(p.yaw) * shoulder * t
       const z = p.z - cos(p.yaw) * cos(p.pitch) * t - sin(p.yaw) * shoulder * t
-      const y = p.y + 1.31 + min(0.123, 1.1 / r) * t + sin(p.pitch) * t
+      const y = p.y + 1.31 + min(liftRate, 1.1 / r) * t + sin(p.pitch) * t
       const roof = floor(g, x, z, y + t * lift + 0.4)
       // On steep ground a short boom can push the pilot's back over the
       // whole screen. Lift its outer end over the slope before shortening.
@@ -230,7 +231,7 @@ export function lens(g, aspect = 1, fixedAim) {
   const shift = g.drone ? 0 : r * shoulder
   const aim = at(
     p.x + cos(p.yaw) * shift,
-    g.drone ? (fixedAim ?? Math.max(g.level, land(p.x, p.z, g.dig))) : p.y + 1.31 + Math.min(1.1, r * 0.123),
+    g.drone ? (fixedAim ?? Math.max(g.level, land(p.x, p.z, g.dig))) : p.y + 1.31 + Math.min(1.1, r * liftRate),
     p.z - sin(p.yaw) * shift,
   )
   return {

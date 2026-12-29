@@ -162,6 +162,14 @@ export function coach(g, ctx) {
     if (start.policy !== g.city.industry.policy) seen.shifted = true
   }
   const next = direction(g, topic, ctx, seen)
+  const mission = mode === 'valley' && topic === 'start'
+  card.classList.toggle('mission', mission)
+  if (mission) {
+    const step = g.mine ? 4 : !g.drone ? 1 : g.scan ? 3 : 2
+    const label = ['', '勘测', '扫描', '选矿', '水工'][step] + '　' + step + ' / 4'
+    const part = card.querySelector('.story small')
+    if (part.textContent !== label) part.textContent = label
+  }
   if (!until) {
     if (next.done && !ctx.exercise) {
       mark(topic)
@@ -174,7 +182,7 @@ export function coach(g, ctx) {
         glow('')
       }, 4300)
     }
-    const label = (next.done ? '✓ ' : '✦ ') + next.text
+    const label = (next.done ? '✓ ' : mission ? '' : '✦ ') + next.text
     if (copy.textContent !== label) copy.textContent = label
     glow(next.target || '')
     card.hidden = false

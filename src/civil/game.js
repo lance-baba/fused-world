@@ -30,6 +30,8 @@ import {
 } from './frontier.js'
 import { setPattern, startPattern, previewShift, seekPlant } from './metro-ui.js'
 import { landmark, policies, isWork, isShop, utilities, serviceArea, runs } from './industry.js'
+import { settings } from './settings.js'
+import { FrameClock, remember, inBetween, turn } from './display.js'
 import { openWatch } from './watch-ui.js'
 import { topOf } from './skyline.js'
 import {
@@ -103,9 +105,25 @@ let g = create(),
   via,
   relay = false,
   stats,
-  scale = 1,
+  previousPose = null,
   backend = '',
   revision = 0
+const desktop = matchMedia('(pointer:fine)').matches
+const clock = new FrameClock()
+const display = settings({
+  desktop,
+  clock,
+  canvas,
+  backend: () => backend,
+  reset: resetInputs,
+  apply() {
+    previousPose = null
+    display.stats()
+    revision++
+    ui()
+  },
+})
+const prefs = display.profile
 function save() {
   if (lab || inspection || study || drill || practice) return
   try {
@@ -172,11 +190,16 @@ if (!lab)
       desk = { tech: 'high', inherit: g.city.inherit }
     }
   } catch {}
+let lastMarkers = ''
 const put = (id, text) => {
   const el = $(id)
   if (id === '#menu' && !g.voyage?.end && text.startsWith('<strong>'))
-    text = '<button class="guideLink" data-id="guide">✦　玩法教学　·　跟着做　›</button>' + text
-  if (el.innerHTML !== text) el.innerHTML = text
+    text =
+      '<div class="directory"><button class="guideLink" data-id="guide">✦　玩法教学</button><button data-id="settings">画面设置</button></div>' +
+      text
+  if (id === '#markers') {
+    if (lastMarkers !== text) el.innerHTML = lastMarkers = text
+  } else if (el.innerHTML !== text) el.innerHTML = text
 }
 // Fuel and cargo change mid-gesture. Keep the original button under the
 // player's thumb so that a new number cannot cancel a tap.
@@ -790,6 +813,16 @@ function exercise(topic) {
   ui()
 }
 function action(id) {
+  if (display.open) return
+  if (id === 'beacon') {
+    if (g.city || g.voyage || g.mine || (g.drone && g.scan)) return
+    id = g.drone ? 'scan' : 'fly'
+  }
+  if (id === 'settings' || id === 'gear') {
+    menu.hidden = true
+    display.show()
+    return
+  }
   if (practice) {
     if (id === 'more') {
       const prev = practice
@@ -808,6 +841,7 @@ function action(id) {
     notice = 0
     const index =
       tool === 'district' ? g.city.nodes.findIndex((n) => n.q === desk.plot.q && n.r === desk.plot.r) : -1
+    clock.pause()
     inspection = openWatch(g, index, finishWatch)
     revision++
     $('#hud').hidden = true
@@ -841,6 +875,7 @@ function action(id) {
   if (id === 'study' || id === 'model' || id === 'testPower') {
     resetInputs()
     const j = choose()
+    clock.pause()
     study = openOutlook(g, j, finishStudy, id === 'testPower')
     revision++
     menu.hidden = true
@@ -976,7 +1011,7 @@ function action(id) {
   if (id === 'fly') {
     close()
     msg = command(g, 'fly')
-    if (g.drone && !g.mine) focus({ x: 0, z: 24 }, 505)
+    if (g.drone && !g.mine) focus({ x: 0, z: 24 }, g.scan && innerWidth < innerHeight ? 730 : 505)
   }
   if (id === 'land') {
     msg = command(g, 'land')
@@ -993,7 +1028,7 @@ function action(id) {
   }
   if (id === 'scan') {
     msg = command(g, id)
-    focus({ x: 0, z: 24 }, 565)
+    focus({ x: 0, z: 24 }, innerWidth < innerHeight ? 730 : 565)
   }
   if (id.startsWith('mine')) {
     msg = command(g, 'mine', Number(id.slice(4)))
@@ -1148,6 +1183,18 @@ function action(id) {
   ui()
   if (id !== 'more') save()
 }
+function guided() {
+  return (
+    !g.mine &&
+    !g.city &&
+    !g.voyage &&
+    !practice &&
+    !study &&
+    (!g.drone || !g.scan) &&
+    !$('#coach').hidden &&
+    $('#coach').classList.contains('mission')
+  )
+}
 function ui() {
   if (study || inspection) return
   const j = choose(),
@@ -1196,7 +1243,8 @@ function ui() {
     tools = ''
   if (!g.drone) {
     actions = B('jump', '跳跃') + B('jet', '喷射') + B('fly', '无人机', !g.mine)
-    if (!g.mine && g.tick < 220) tip = '长按喷射越过山谷 · 升起无人机勘测洪水'
+    if (!g.mine && g.tick < 220)
+      tip = desktop ? 'WASD 移动 · 鼠标拖动转向 · C 回正' : '长按喷射越过山谷 · 升起无人机勘测洪水'
     else if (!g.relay && g.tick < 460 && !g.mine && station(g) < 0) tip = '航图可直达三镇，选择本汛的协作工程'
     else if (flying) tip = '推进剂 ' + Math.round(g.boost) + '%'
   } else {
@@ -1365,8 +1413,8 @@ function ui() {
       '安全练习 · ' +
       {
         motion: '轻点跳跃，长按喷射，松手降落',
-        swim: '向前推摇杆，一直游到对岸',
-        climb: '向前推摇杆，沿山坡向上',
+        swim: desktop ? '按住 W，一直游到对岸' : '向前推摇杆，一直游到对岸',
+        climb: desktop ? '按住 W，沿山坡向上' : '向前推摇杆，沿山坡向上',
       }[practice.topic]
     actions = B('jump', '跳跃') + B('jet', '喷射')
     dispatch = tools = ''
@@ -1379,13 +1427,24 @@ function ui() {
   put('#tip', tip)
   put('#actions', actions)
   put('#tools', tools)
-  coach(g, { tool, desk, held, drill, relay, exercise: practice?.topic, bad: j && check(g, j) })
+  $('#hud').classList.toggle('landing', !aShip && !practice && !g.mine)
+  coach(g, { desktop, tool, desk, held, drill, relay, exercise: practice?.topic, bad: j && check(g, j) })
+  if (!guided()) $('#beacon').hidden = true
+  if (!g.mine && !aShip && !practice && !g.drone && $('#coach').hidden) {
+    put(
+      '#info',
+      '<strong>裂谷星 · 守住桥西港</strong><small>' +
+        (desktop ? '按 Tab 放飞无人机' : '点无人机勘测河谷') +
+        '</small>',
+    )
+  }
   if (performance.now() > notice) $('#result').textContent = ''
   $('#hud').classList.toggle(
     'learning',
     !practice &&
       !flying &&
-      ((!g.city && !g.voyage && !g.drone && !g.mine) || (g.city && g.drone && !tool && !drill)),
+      ((!g.city && !g.voyage && !g.mine && (!g.drone || $('#coach').classList.contains('mission'))) ||
+        (g.city && g.drone && !tool && !drill)),
   )
 }
 const keys = new Set(),
@@ -1405,6 +1464,19 @@ $('#back').onclick = () => {
   $('#back').hidden = true
 }
 window.onkeydown = (e) => {
+  if (display.open) return
+  if (menu.hidden && !study && !inspection && !e.repeat && !g.voyage?.end && !$('#hud').hidden) {
+    if (e.code === 'KeyO' || (e.code === 'Escape' && !tool && !practice)) {
+      e.preventDefault()
+      return action('gear')
+    }
+    if (e.code === 'KeyE' && g.drone && !g.city && !g.scan && !g.mine) return action('scan')
+    if (e.code === 'KeyC' && !g.drone) {
+      Object.assign(g.p, { yaw: g.p.angle, pitch: 0.166, range: 7.82 })
+      previousPose = null
+      return
+    }
+  }
   if (inspection) {
     if (e.code === 'Escape') inspection.close()
     return
@@ -1427,7 +1499,7 @@ window.onkeydown = (e) => {
     action('study')
     return
   }
-  if (e.code === 'Tab' || e.code === 'Space') e.preventDefault()
+  if ((e.code === 'Tab' || e.code === 'Space') && menu.hidden) e.preventDefault()
   if (e.repeat) return
   keys.add(e.code)
   if (!g.city && e.code === 'KeyE' && !tool && menu.hidden && !$('#hud').hidden && station(g) >= 0 && !g.relay)
@@ -1512,8 +1584,12 @@ canvas.onpointermove = (e) => {
     if (tool === 'dam' && Math.abs(x - a.startX) > 38) pos = sites[Number(x > a.startX)]
     if (a.size !== size || a.z !== pos.z) ui()
   } else if (touch.size === 1) {
-    p.yaw -= (x - a.x) * 0.005
-    p.pitch = clamp(p.pitch + (y - a.y) * 0.004, study?.boat ? 0.175 : g.drone || study ? 0.36 : -0.58, 1.49)
+    p.yaw += turn(x - a.x, e.pointerType === 'mouse', prefs)
+    p.pitch = clamp(
+      p.pitch + ((y - a.y) * 0.004 * prefs.sensitivity) / 100,
+      study?.boat ? 0.175 : g.drone || study ? 0.36 : -0.58,
+      1.49,
+    )
   } else {
     const b = [...touch.values()].find((b) => a !== b)
     zoom(Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, Math.hypot(b.x - x, b.y - y)))
@@ -1565,6 +1641,7 @@ function reset() {
 window.onblur = reset
 window.onpagehide = reset
 function update() {
+  if (display.open) return
   if (inspection) return inspection.advance(50)
   if (study) {
     study.step()
@@ -1672,10 +1749,8 @@ async function main() {
   backend = dev.name
   const render = renderer(dev)
   const steady = matchMedia('(prefers-reduced-motion: reduce)')
-  function draw() {
-    const r = Math.min(devicePixelRatio, 1.6, 1350 / Math.max(innerWidth, innerHeight)) * scale
-    const w = Math.round(innerWidth * r),
-      h = Math.round(innerHeight * r)
+  function draw(alpha = 1) {
+    const [w, h] = display.dimensions()
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w
       canvas.height = h
@@ -1699,8 +1774,10 @@ async function main() {
       ? study.scene()
       : g.voyage?.lift || g.voyage?.end === 'launch'
         ? pursuit(g, steady.matches)
-        : g
+        : inBetween(g, previousPose, alpha)
     stats = render(scene, w, h, {
+      owner: g,
+      shoulder: prefs.shoulder,
       key: [
         revision,
         study?.index,
@@ -1731,11 +1808,15 @@ async function main() {
     })
     let pins = ''
     if (!study && g.city && !choose()) pins = cityPins(g)
-    else if (!study && g.drone && g.scan && !g.voyage?.end) {
+    else if (!study && g.drone && (g.scan || guided()) && !g.voyage?.end) {
       const used = []
       for (const p of g.mine
         ? [...towns, sites[g.voyage?.chart === 1 ? 1 : 0], sites[2], wreck, g.mine]
-        : quarry) {
+        : g.voyage
+          ? quarry
+          : g.scan
+            ? [...quarry, towns[0]]
+            : [towns[0]]) {
         const a = stats.project(p.x, Math.max(land(p.x, p.z) + 24, p.type === 'dam' ? 65 : 18), p.z)
         if (!a) continue
         const x = (a[0] * innerWidth) / w,
@@ -1749,10 +1830,38 @@ async function main() {
         )
           continue
         used.push({ x, y })
-        pins += '<b style="left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px">' + p.title + '</b>'
+        const name = !g.mine && !g.voyage && quarry.includes(p) ? (p === quarry[0] ? '西矿' : '东矿') : p.title
+        const top =
+          !g.mine && !g.voyage && x < 390 && y < 232 && !$('#coach').hidden
+            ? Math.min(224, innerHeight - 116)
+            : y
+        pins += '<b style="left:' + Math.round(x) + 'px;top:' + Math.round(top) + 'px">' + name + '</b>'
       }
     }
     put('#markers', pins)
+    if (guided()) {
+      const button = $('#beacon')
+      const proj = g.drone ? stats.project(0, 12, 100) : stats.dronePin
+      const x = proj?.[0] / w,
+        y = proj?.[1] / h
+      // Reserve space for the objective, controls and the hero's face.
+      const nearPilot = !g.drone && Math.abs(x - 0.5) * innerWidth < 74
+      const hide =
+        !proj ||
+        x * innerWidth < 72 ||
+        (1 - x) * innerWidth < 72 ||
+        y * innerHeight < (x * innerWidth < 410 ? 228 : 123) ||
+        y * innerHeight > innerHeight - 112 ||
+        nearPilot ||
+        innerHeight < 480
+      if (button.hidden !== hide) button.hidden = hide
+      if (!hide) {
+        const caption = g.drone ? '扫描山谷' : '勘测河谷'
+        if (button.textContent !== caption) button.textContent = caption
+        button.style.left = x * 100 + '%'
+        button.style.top = y * 100 + '%'
+      }
+    }
     return { backend, calls: stats.calls, triangles: stats.triangles, tiles: stats.tiles }
   }
   ui()
@@ -1779,16 +1888,27 @@ async function main() {
   let prev = 0,
     last = 0,
     debt = 0,
-    avg = 25,
-    start = 0,
+    wasPaused = true,
     auto = 0,
     frozen = ''
+  document.addEventListener('visibilitychange', () => {
+    wasPaused = true
+    clock.pause()
+    resetInputs()
+  })
   function loop(now) {
     requestAnimationFrame(loop)
-    if (document.hidden || !menu.hidden) {
+    if (document.hidden || !menu.hidden || display.open) {
       prev = now
+      wasPaused = true
+      clock.pause()
       return
     }
+    if (wasPaused) {
+      prev = now
+      wasPaused = false
+    }
+    if (!clock.due(now, prefs.limit)) return
     if (inspection) {
       inspection.advance(Math.min(now - prev, 120))
       const { yaw, pitch, x, z, range } = inspection.d
@@ -1811,10 +1931,10 @@ async function main() {
       return
     }
     const delta = now - prev
-    if (delta < 1000 / 31) return
     prev = now
     debt += Math.min(delta, 210)
     while (debt >= 50) {
+      previousPose = study || speed !== 1 ? null : remember(g)
       update()
       observe(g)
       debt -= 50
@@ -1887,10 +2007,13 @@ async function main() {
       if (frozen !== tag) {
         ui()
         draw()
+        display.stats(true)
+        clock.pause(true)
       }
       frozen = tag
       return
     }
+    if (frozen) display.stats()
     frozen = ''
     if (now - last > 165) {
       ui()
@@ -1900,12 +2023,9 @@ async function main() {
       save()
       auto = now
     }
-    if (delta < 150) avg = avg * 0.92 + delta * 0.08
-    if (now - start > 2600) {
-      scale = clamp(scale + (avg > 47 ? -0.08 : avg < 36 ? 0.04 : 0), 0.68, 1)
-      start = now
-    }
-    draw()
+    if (dev.busy?.()) return
+    draw(debt / 50)
+    if (clock.present(now, prefs) || !clock.fps) display.stats()
   }
   requestAnimationFrame(loop)
 }

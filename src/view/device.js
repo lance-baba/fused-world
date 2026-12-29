@@ -65,7 +65,7 @@ function gl2(canvas, atlas) {
   gl.enable(gl.DEPTH_TEST)
   return {
     name: 'WebGL2',
-    upload(rec, data, index, spans) {
+    upload(rec, data, index, spans, stream) {
       if (spans && rec.buf) {
         gl.bindBuffer(gl.ARRAY_BUFFER, rec.buf)
         for (const [a, b] of spans) gl.bufferSubData(gl.ARRAY_BUFFER, a * 4, data.subarray(a, b))
@@ -73,14 +73,26 @@ function gl2(canvas, atlas) {
       }
       rec.buf ??= gl.createBuffer()
       gl.bindBuffer(gl.ARRAY_BUFFER, rec.buf)
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
+      gl.bufferData(gl.ARRAY_BUFFER, data, stream ? gl.STREAM_DRAW : gl.STATIC_DRAW)
+      // Bake the interleaved layout once per mesh. All four attributes
+      // and the element buffer used to be set again for every span/pass.
+      if (!rec.vao) {
+        rec.vao = gl.createVertexArray()
+        gl.bindVertexArray(rec.vao)
+        for (let i = 0; i < 4; i++) {
+          gl.enableVertexAttribArray(i)
+          gl.vertexAttribPointer(i, i === 3 ? 1 : 3, gl.FLOAT, false, 40, i * 12)
+        }
+      } else gl.bindVertexArray(rec.vao)
       if (index) {
         rec.ix ??= gl.createBuffer()
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, rec.ix)
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW)
       }
+      gl.bindVertexArray(null)
     },
     drop(r) {
+      if (r.vao) gl.deleteVertexArray(r.vao)
       gl.deleteBuffer(r.buf)
       if (r.ix) gl.deleteBuffer(r.ix)
     },
@@ -92,20 +104,17 @@ function gl2(canvas, atlas) {
         gl.useProgram(shadow ? depth : main)
         gl.viewport(0, 0, shadow ? resolution : canvas.width, shadow ? resolution : canvas.height)
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+        let bound
         for (const rec of list) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, rec.buf)
-          for (let i = 0; i < 4; i++) {
-            gl.enableVertexAttribArray(i)
-            gl.vertexAttribPointer(i, i === 3 ? 1 : 3, gl.FLOAT, false, 40, i * 12)
-          }
+          if (bound !== rec.vao) gl.bindVertexArray((bound = rec.vao))
           if (rec.indexed) {
-            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, rec.ix)
             gl.drawElements(gl.TRIANGLES, rec.count, gl.UNSIGNED_SHORT, 2 * (rec.first ?? 0))
           } else gl.drawArrays(gl.TRIANGLES, rec.first ?? 0, rec.count)
         }
       }
       if (cast.length) pass(true, cast)
       pass(false, objects)
+      gl.bindVertexArray(null)
     },
   }
 }
@@ -142,8 +151,7 @@ async function webgpu(canvas, onError, atlas) {
       depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' },
     })
   }
-  const depth = await pipeline(true),
-    scene = await pipeline(false)
+  const [depth, scene] = await Promise.all([pipeline(true), pipeline(false)])
   const u = device.createBuffer({
     size: typeof LAND_LIGHTS !== 'undefined' && LAND_LIGHTS ? 7472 : 176,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
@@ -209,9 +217,14 @@ async function webgpu(canvas, onError, atlas) {
   const context = canvas.getContext('webgpu')
   context.configure({ device, format, alphaMode: 'premultiplied' })
   device.addEventListener('uncapturederror', (e) => onError(e.error.message))
-  let color, z
+  let color,
+    z,
+    colorView,
+    depthView,
+    pending = 0
   return {
     name: 'WebGPU',
+    busy: () => pending >= 2,
     upload(rec, data, index, spans) {
       if (spans && rec.buf) {
         for (const [a, b] of spans) device.queue.writeBuffer(rec.buf, a * 4, data.subarray(a, b))
@@ -254,6 +267,8 @@ async function webgpu(canvas, onError, atlas) {
           })
         color = target(format)
         z = target('depth24plus')
+        colorView = color.createView()
+        depthView = z.createView()
       }
       const enc = device.createCommandEncoder()
       function pass(shadow, list) {
@@ -262,7 +277,7 @@ async function webgpu(canvas, onError, atlas) {
             ? []
             : [
                 {
-                  view: color.createView(),
+                  view: colorView,
                   resolveTarget: context.getCurrentTexture().createView(),
                   loadOp: 'clear',
                   storeOp: 'discard',
@@ -270,7 +285,7 @@ async function webgpu(canvas, onError, atlas) {
                 },
               ],
           depthStencilAttachment: {
-            view: shadow ? map : z.createView(),
+            view: shadow ? map : depthView,
             depthClearValue: 1,
             depthLoadOp: 'clear',
             depthStoreOp: shadow ? 'store' : 'discard',
@@ -278,10 +293,11 @@ async function webgpu(canvas, onError, atlas) {
         })
         r.setPipeline(shadow ? depth : scene)
         r.setBindGroup(0, shadow ? ds : ss)
+        let bound, index
         for (const v of list) {
-          r.setVertexBuffer(0, v.buf)
+          if (bound !== v.buf) r.setVertexBuffer(0, (bound = v.buf))
           if (v.indexed) {
-            r.setIndexBuffer(v.ix, 'uint16')
+            if (index !== v.ix) r.setIndexBuffer((index = v.ix), 'uint16')
             r.drawIndexed(v.count, 1, v.first ?? 0)
           } else r.draw(v.count, 1, v.first ?? 0)
         }
@@ -290,6 +306,15 @@ async function webgpu(canvas, onError, atlas) {
       if (cast.length) pass(true, cast)
       pass(false, objects)
       device.queue.submit([enc.finish()])
+      // The valley loop can skip visual samples if the GPU is two frames
+      // behind. Simulation never waits for a readback or a queue drain.
+      if (atlas && device.queue.onSubmittedWorkDone) {
+        pending++
+        const complete = () => {
+          pending--
+        }
+        device.queue.onSubmittedWorkDone().then(complete, complete)
+      }
     },
   }
 }
@@ -307,13 +332,14 @@ export async function device(canvas, prefer, fail, atlas) {
   const assets = new Map()
   return {
     name: api.name,
+    busy: api.busy,
     why,
     set(key, mesh) {
       const v = assets.get(key) || {},
         points = mesh.vertices ?? mesh.v,
         data = points instanceof Float32Array ? points : new Float32Array(points)
       const patch = mesh.spans && v.capacity === data.length && !mesh.index && !v.indexed
-      api.upload(v, data, mesh.index, patch ? mesh.spans : null)
+      api.upload(v, data, mesh.index, patch ? mesh.spans : null, mesh.stream)
       v.capacity = data.length
       v.indexed = !!mesh.index
       v.count = mesh.count ?? data.length / 10

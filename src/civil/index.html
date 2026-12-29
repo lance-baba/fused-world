@@ -1089,6 +1089,134 @@
         #watch button {min-height:37px}
         #watch .decision {min-height:37px}
       }
+      #settings {
+        --line:#c7eeea29;
+        width:min(425px,100vw - 2*var(--pad));
+        padding:0;
+        max-height:none;
+        border-radius:24px;
+        border:1px solid #dfebd856;
+        color:#fffaed;
+        background:radial-gradient(ellipse at 20% 0%,#224c51,transparent 50%),linear-gradient(150deg,#122e38,#081b28);
+        box-shadow:0 20px 100px #0007;
+        font-variant-numeric:tabular-nums;
+        overflow:hidden;
+      }
+      #settings::backdrop {background:#05151e89}
+      #settings section {
+        max-height:calc(100dvh - var(--foot) - var(--head) - 4px);
+        padding:0 clamp(15px,5vw,25px) 15px;
+        overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+        scrollbar-width:thin;scrollbar-color:#77acaa transparent;
+      }
+      #settings header,#settings footer,#settings label {display:flex;align-items:center;justify-content:space-between;gap:6px}
+      #settings header {position:sticky;top:0;padding:18px 0 15px;background:linear-gradient(125deg,#1e4249,#122d37);box-shadow:0 0 0 32px #18373e;clip-path:inset(0 -32px);border-bottom:1px solid var(--line);z-index:2}
+      #settings h2 {font-size:21px;margin:0 0 3px;letter-spacing:.05em;color:var(--sun)}
+      #settings button {font-size:14px;padding:7px 12px;background:none;white-space:nowrap;border-color:var(--line)}
+      #settings button[data-done]{background:#ffdc90;color:#122f39;font-weight:700}
+      #settings fieldset {padding:0;margin:16px 0 0;border:0;min-width:0}
+      #settings :is(legend,label){font-weight:560;font-size:14px}
+      #settings legend {padding:0 0 8px}
+      #settings fieldset div {display:flex;gap:3px;border-radius:14px;padding:3px;background:#04182488}
+      #settings fieldset button {flex:1;border-radius:11px;padding-inline:4px;color:#c3d9dc;border-color:transparent;min-height:40px}
+      #settings button[aria-pressed=true]{color:#ffdf9d;background:#315359;border-color:#e7c589a8}
+      #settings button:focus-visible,#settings input:focus-visible {outline:2px solid #ffeea2;outline-offset:2px}
+      #settings .qualityHint {margin-top:7px}
+      #settings .toggle {padding:11px 0;cursor:pointer}
+      #settings .toggle:has([name=meter]) {border-bottom:1px solid var(--line)}
+      #settings [type=checkbox] {appearance:none;width:46px;height:27px;border-radius:24px;margin:0;background:#506771;cursor:pointer}
+      #settings [type=checkbox]:before {content:'';display:block;border-radius:50%;background:#fff7e6;width:21px;height:21px;margin:3px}
+      #settings [type=checkbox]:checked {background:#35aa96}
+      #settings [type=checkbox]:checked:before {transform:translateX(19px)}
+      #settings .adjust {margin-top:16px;flex-wrap:wrap}
+      #settings output {color:#ffe2a6}
+      #settings [type=range] {margin:0;display:block;width:100%;height:28px;touch-action:none;accent-color:#ffda88;cursor:pointer}
+      #settings footer {padding-top:12px;border-top:1px solid var(--line)}
+      #settings .shortcuts {margin:0 0 14px;line-height:1.85}
+      #settings .status {color:#a2d1c5}
+      @media(max-height:750px) {
+        #settings header {padding:11px 0}
+        #settings fieldset,#settings .adjust {margin-top:10px}
+        #settings .toggle {padding:8px 0}
+        #settings .shortcuts {line-height:1.65;margin-bottom:9px}
+      }
+      #top #gear {display:grid;place-items:center;min-width:43px;padding:0}
+      #gear svg{height:21px;width:21px}
+      #meter {position:fixed;top:calc(var(--head) + 49px);right:var(--pad);background:#072131da;border-radius:10px;padding:6px 10px;font:12px ui-monospace,monospace;color:#e2ffef;pointer-events:none}
+      #meter[hidden],#hud:has(#menu:not([hidden])) #meter {display:none}
+      #menu .directory {display:flex;gap:6px;margin-bottom:10px}
+      #menu .directory button {margin:0;flex:auto;text-align:center;width:auto}
+      @media(max-width:640px) {
+        #hud.chapter #top #gear {display:none}
+        #meter {font-size:10px;right:auto;left:50%;transform:translateX(-50%);white-space:nowrap;top:auto;bottom:2px;padding:3px 8px}
+        #settings .shortcuts {display:none}
+      }
+      @media(max-width:390px){
+        #hud:not(.chapter) #top button {padding:7px 9px;min-width:36px}
+        #hud:not(.chapter) #top {gap:4px}
+        #hud:not(.chapter) #info {max-width:calc(100% - 166px);font-size:12px;padding:8px}
+        #hud:not(.chapter) #info small {font-size:11px}
+        #settings h2 {font-size:18px}
+        #settings .readout {font-size:11px}
+      }
+      @media(max-width:349px) {
+        #hud:not(.chapter) #top #gear {display:none}
+        #hud:not(.chapter) #info {max-width:calc(100% - 126px)}
+      }
+      @media(pointer:coarse) {#settings .shortcuts {display:none}}
+      #coach .story {display:none}
+      #coach.mission {
+        width:clamp(286px,31vw,355px);padding:11px 0 12px 16px;
+        border-radius:14px;border:1px solid #b8e7d858;
+        color:#eff9ee;line-height:1.6;
+        background:linear-gradient(119deg,#0a2433f5,#102c3bef);
+        box-shadow:0 4px 24px #12273439;
+      }
+      #coach.mission .story {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:4px}
+      #coach.mission strong {font-size:16px;letter-spacing:.04em;line-height:1.5}
+      #coach.mission small {font-size:12px;color:#a6e8d9}
+      #coach.mission .story:before {content:'';width:7px;height:7px;transform:rotate(45deg);border:2px solid var(--sun);background:#edc373;box-shadow:0 0 10px #eeac5299;margin-right:-6px}
+      .story strong {flex:1}
+      .mission>div {flex:1}
+      #coach.mission button {align-self:flex-start;margin-top:-6px}
+      #beacon {
+        position:absolute;transform:translate(-50%,-100%);margin-top:-21px;letter-spacing:.04em;
+        padding:6px 12px;min-height:39px;box-shadow:0 4px 20px #061a2088;
+        border:1px solid #ffdf9de0;background:#0d2736ed;color:#ffdf9d;
+        font-size:13px;white-space:nowrap;border-radius:12px;
+      }
+      #beacon:after {content:'';position:absolute;left:50%;bottom:-11px;transform:translate(-50%) rotate(45deg);background:var(--sun);border:2px solid #1b3740;width:8px;height:8px;box-shadow:0 0 0 3px #ffd98e4a}
+      #hud:has(#menu:not([hidden])) #beacon,#hud:has(#coach[hidden]) #beacon,#hud:has(#result:not(:empty)) #beacon {display:none}
+      @media(pointer:fine) and (min-width:720px) and (min-height:520px){
+        #hud.landing:not(.air) #coach.mission>div:after {display:block;content:'WASD 移动　拖动转向　C 回正';color:#abd8d1;margin-top:6px;font-size:12px}
+      }
+      #hud.landing.air #coach {top:calc(var(--head) + 74px)}
+      @media (pointer:fine) and (min-width:720px) {
+        #hud #stick {display:none}
+        #hud #top {gap:8px}
+        #top #gear:hover, #hud button:not(:disabled):hover {border-color:#f8dc9c;filter:brightness(1.1)}
+        #hud:not(.chapter) #navigation {bottom:var(--foot);top:auto;gap:8px}
+        #hud:not(.chapter) #navigation .enter{background:#0e2939d9;border-color:#bedcd35c;color:#fff7e5}
+        #hud:not(.chapter) #coach {top:calc(var(--head) + 74px)}
+        #hud:not(.chapter) #bar {max-width:min(600px,100% - 300px)}
+        #hud #actions button {min-height:44px}
+        #hud:not(.chapter) #actions [data-id=fly]:before,
+        #actions [data-id=jump]:before,#actions [data-id=jet]:before,#actions [data-id=scan]:before {
+          content:'Tab';display:inline-block;vertical-align:1px;
+          padding:2px 5px;margin-right:7px;font-size:11px;font-weight:600;border:1px solid currentColor;border-radius:5px;opacity:.8
+        }
+        #actions [data-id=jet]:before {content:'F'}
+        #actions [data-id=jump]:before {content:'空格'}
+        #actions [data-id=scan]:before {content:'E'}
+      }
+      @media(max-height:480px){
+        #coach.mission {padding:6px 0 7px 10px;width:278px}
+        #coach.mission .story {margin:0}
+        #coach.mission strong {font-size:14px}
+        #coach.mission small {font-size:11px}
+        #hud.landing #coach {top:calc(var(--head) + 115px)}
+        #hud.landing.air #coach{top:calc(var(--head) + 61px)}
+      }
     </style>
   </head>
   <body>
@@ -1098,16 +1226,19 @@
     </button>
     <div id="hud">
       <div id="markers"></div>
+      <button id="beacon" hidden></button>
       <div id="info">一粒星球 · 文明重建</div>
       <div id="navigation"></div>
       <div id="finish"></div>
       <div id="top">
+        <button id="gear" title="画面与操控" aria-label="画面与操控"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 6h6m4 0h6M4 12h10m4 0h2M4 18h2m4 0h10"/><circle cx="12" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
         <button id="speed">1×</button><button id="hold" hidden>暂停</button
         ><button id="next" hidden>快进</button><button id="more">航图</button>
       </div>
+      <div id="meter" hidden></div>
       <div id="stick"><i></i></div>
       <div id="result"></div>
-      <aside id="coach" hidden><span role="status"></span><button data-id="lesson-dismiss" aria-label="关闭教学">×</button></aside>
+      <aside id="coach" hidden><div><div class="story"><strong>守住桥西港</strong><small></small></div><span role="status"></span></div><button data-id="lesson-dismiss" aria-label="关闭教学">×</button></aside>
       <div id="bar">
         <div id="dispatch"></div>
         <div id="tip"></div>
@@ -1116,6 +1247,29 @@
       </div>
       <div id="menu" hidden></div>
     </div>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <section>
+        <header><div><h2 id="settings-title">画面与操控</h2><small class="readout"></small></div>
+          <button data-done autofocus>完成</button></header>
+        <fieldset><legend>帧率上限</legend>
+          <div><button data-option="limit" value="30">30 帧</button><button data-option="limit" value="60">60 帧</button><button data-option="limit" value="0">跟随屏幕</button></div>
+        </fieldset>
+        <fieldset><legend>画面清晰度</legend>
+          <div><button data-option="quality" value="auto">自动</button><button data-option="quality" value="low">流畅</button><button data-option="quality" value="normal">均衡</button><button data-option="quality" value="high">精细</button></div>
+          <small class="qualityHint"></small>
+        </fieldset>
+        <label class="toggle">显示实时帧率<input type="checkbox" name="meter" role="switch"></label>
+        <fieldset><legend>人物位置</legend>
+          <div><button data-option="shoulder" value="false">居中</button><button data-option="shoulder" value="true">左侧越肩</button></div>
+        </fieldset>
+        <label class="adjust">转向灵敏度<output>100%</output>
+          <input type="range" min="40" max="180" step="5" name="sensitivity" aria-label="转向灵敏度">
+        </label>
+        <label class="toggle">反转水平视角<input type="checkbox" name="reverse" role="switch"></label>
+        <small class="shortcuts">WASD 移动　Shift 奔跑　空格 跳跃　F 喷射<br>拖动 转向　滚轮 缩放　C 回正　Tab 无人机</small>
+        <footer><button data-defaults>恢复默认</button><small class="status"></small></footer>
+      </section>
+    </dialog>
     <div id="outlook" hidden></div>
     <div id="watch" hidden></div>
     <script>

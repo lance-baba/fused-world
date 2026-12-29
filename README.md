@@ -1,5 +1,15 @@
 # 一粒星球 · 最后的陆地
 
+## P8.3 山巅启程
+
+[下载离线试玩包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [操作、画面设置和验收](docs/P8.3.md)
+
+解压后用浏览器打开 **Civilization.html**。洪水将从北峡涌向山脚的桥西港。按 **Tab** 放飞无人机，按 **E** 扫描，再选 **东矿 · 筑坝 → 弧形水坝 → 开工**。也可以先走走，选矿才开始计时。
+
+电脑上用 **WASD** 移动，拖动鼠标转向，按 **C** 把镜头转回身后。按 **O** 或点右上角的滑杆图标，调节帧率、画面清晰度、人物位置和转向。手机上点主角旁的无人机标记就能开始。
+
+![从山头俯瞰桥西港，任务提示和无人机标记给出第一步](docs/views/p83-arrival.jpg)
+
 ## P8.2 汛前巡城
 
 [下载单文件试玩包](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [游戏截图、玩法和验收](docs/P8.2.md)
@@ -12,7 +22,7 @@
 
 [下载试玩 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [教程目录、实拍与验收记录](docs/P8.1.md)
 
-第一次玩，先推左下角摇杆。看到金色边框，就按提示试一次。选矿之后才开始防洪倒计时。
+第一次玩，在电脑上用 WASD 走动，手机上推左下角摇杆。看到金色边框，就按提示试一次。选矿之后才开始防洪倒计时。
 
 随时打开 **航图 → 玩法教学**，按当前模式挑一课。想先练动作，可以选 **跳跃喷射、游过河、攀山**。练习时原世界暂停，点 **返回原地** 就能接着玩。常规跟练会在自己的世界里建造、消耗材料，点 × 可以收起提示。
 
@@ -34,7 +44,7 @@
 
 [下载试玩 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [建城指南、实测与挑战](docs/P7.md)
 
-解压打开 Civilization.html，点左上角 **文明崛起**。已有进度可以在 **航图** 里进入。先选晴川星，放主控塔，从「建城」选择云庭和穹田。选中地块后点「试算」，看这次建设会让多少户人家搬去避险。手指点建筑可以停机、垫高、回收，也能到街上看看。
+解压打开 Civilization.html，点 **文明崛起**。已有进度可以在 **航图** 里进入。先选晴川星，放主控塔，从「建城」选择云庭和穹田。选中地块后点「试算」，看这次建设会让多少户人家搬去避险。手指点建筑可以停机、垫高、回收，也能到街上看看。
 
 | 选址 | 预演洪峰 | 星港 |
 | --- | --- | --- |
@@ -48,7 +58,7 @@
 
 [下载试玩 ZIP](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/examples/p6/Civilization.zip) · [单文件 HTML](https://raw.githubusercontent.com/lance-baba/fused-world/tiny-planet/Civilization.html) · [玩法、解法和实测](docs/P6.11.md)
 
-打开 Civilization.html，点左上角 **三汛起航**。已有建设进度可从 **航图** 进入。选定矿点才开始计时。自由建设和航程各自保存。
+打开 Civilization.html，点 **三汛起航**。已有建设进度可从 **航图** 进入。选定矿点才开始计时。自由建设和航程各自保存。
 
 先在山谷里建坝或开渠。点闪电选充能方式。进「对比预演」拖动洪水曲线，安排应急泵启动时间。造船和水利工程要共用一支施工队。点粮食可直接去建温室。用 **快进** 跳到下一处需要判断的时刻。
 

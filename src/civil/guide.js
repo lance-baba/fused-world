@@ -14,7 +14,7 @@ export const chapters = {
 export const chapter = (g, drill) => (drill ? 'drill' : g.city ? 'city' : g.voyage ? 'voyage' : 'valley')
 const courses = {
   valley: {
-    start: ['第一次降落', '先走几步，再派无人机找矿。选矿才开始倒计时。'],
+    start: ['第一次降落', '洪水将冲进河谷。派无人机找矿，建坝或开渠保护桥西港。选矿才开始计时。'],
     camera: ['转身与缩放', '单指拖动空白处转动镜头，双指捏合缩放。电脑拖动鼠标，用滚轮缩放。'],
     motion: ['跳跃、喷射与降落', '推满摇杆奔跑。键盘用 WASD、Shift、空格和 F。'],
     swim: ['游泳与上岸', '朝河里走，水过腰会自动划水。找缓岸游回去。'],
@@ -124,7 +124,7 @@ export function direction(g, topic, ctx = {}, seen = {}) {
           : point('stick', '朝浅滩游，脚碰到底就能走')
         : point('stick', '向深水走，过腰会自动划水')
     if (topic === 'climb')
-      return seen.climbed ? win('爬上来了！直壁可长按喷射') : point('stick', '对着陡坡一直往上推，会自动攀登')
+      return seen.climbed ? win('爬上来了！直壁可长按喷射') : point('stick', '朝陡坡持续前进，会自动攀登')
     if (!seen.jump) return point('jump', '双脚落地后，轻点跳跃')
     if (!seen.jet) return point('jet', '按住喷射飞起来，松手降落')
     return p.grounded || p.swim ? win('着陆成功！停在地面可补充推进剂') : point('', '松开喷射，等角色落地')
@@ -143,8 +143,16 @@ export function direction(g, topic, ctx = {}, seen = {}) {
     if (tool === 'worlds') return point('close', '选一颗星，再回到落点界面')
     if (tool !== 'design') return point('build-hub', '先选一颗星，再选主控塔落点')
   } else if (!c && !g.mine) {
-    if (!v && !g.drone && !g.scan && !seen.walk && topic === 'start')
-      return point('stick', '推左下摇杆走几步，拖画面转身')
+    if (!v && topic === 'start') {
+      if (!g.drone) {
+        if (ctx.desktop) return point('fly', '洪水将从北峡涌来。按 Tab 派无人机找矿筑坝。')
+        if (!seen.walk && !g.scan) return point('stick', '洪水将至。点无人机找石料筑坝，也可以先推摇杆探索。')
+        return point('fly', '点无人机升空，准备为桥西港筑坝。')
+      }
+      if (!g.scan)
+        return point('scan', ctx.desktop ? '按 E 扫描山谷，找到两岸的石矿。' : '点扫描山谷，找出东西两座石矿。')
+      return point('mine0,mine1', '东矿出石快，西矿靠近河道。选定一座矿才开始计时。')
+    }
     return first(g)
   }
   if (bad) return point(tool === 'dam' ? 'site' : '', '这里不能建。看下方原因，换个位置')
